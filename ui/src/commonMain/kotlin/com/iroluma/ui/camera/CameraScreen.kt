@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.iroluma.core.model.CaptureMode
+import com.iroluma.core.model.FlashMode
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.Content
@@ -302,7 +303,7 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
                 }
             }
         }
-        Hud(model, s, e, quiet)
+        Hud(model, s, e, quiet, landscape)
         NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp))
         val diag by model.diagnostics.collectAsState()
         if (diag) DiagnosticsView(model, Modifier.align(Alignment.CenterStart))
@@ -453,7 +454,7 @@ private fun LevelView(model: AppModel, modifier: Modifier) {
 
 /** Informations de prise de vue. Dessinées par l'interface : jamais présentes dans le fichier. */
 @Composable
-private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean) {
+private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
     val fonts = LocalFonts.current
     val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
     val rec = e.recording as? RecordingState.Active
@@ -478,9 +479,35 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             }
             BasicText(formatTimecode(rec?.elapsedMs ?: 0), style = fonts.hud.copy(fontSize = 19.sp))
         }
-        if (!quiet && !replaced) battery?.let { BatteryView(it, charging, Modifier.align(Alignment.CenterEnd)) }
+        // La touche du flash prend la place de la batterie, qui ne revient que presque vide. Un flash ne part pas quand la pose est réglée à la main.
+        val manual by model.manual.collectAsState()
+        val light = e.status == EngineStatus.RUNNING && e.capabilities.flash && !(photo && manual.manualExposure)
+        // Téléphone couché, l'affichage de caméscope occupe le coin : le milieu, lui, est libre.
+        Row(Modifier.align(if (replaced && landscape) Alignment.Center else Alignment.CenterEnd), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (!quiet && !replaced) battery?.takeIf { !light || it <= LOW_BATTERY }?.let { BatteryView(it, charging, Modifier) }
+            if (light) LightKey(model, s, photo)
+        }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
             style = fonts.label.copy(color = Color.Black, fontSize = 12.sp))
+    }
+}
+
+private const val LOW_BATTERY = 15
+
+/** Éclair barré, éclair et « A », éclair plein. La zone à toucher dépasse le dessin, sans grossir le bandeau. */
+@Composable
+private fun LightKey(model: AppModel, s: AppSettings, photo: Boolean) {
+    val lamp by model.lamp.collectAsState()
+    val mode = if (photo) s.flash else if (lamp) FlashMode.ON else FlashMode.OFF
+    val label = stringResource(when (mode) {
+        FlashMode.OFF -> if (photo) Res.string.flash_off else Res.string.lamp_off
+        FlashMode.AUTO -> Res.string.flash_auto
+        FlashMode.ON -> if (photo) Res.string.flash_on else Res.string.lamp_on
+    })
+    Box(Modifier.size(30.dp, 22.dp), Alignment.Center) {
+        Box(Modifier.requiredSize(54.dp, 48.dp).semantics { contentDescription = label; role = Role.Button }.pointerInput(Unit) { detectTapGestures { model.nextLight() } })
+        val color = if (mode == FlashMode.OFF) Color.White else Color(0xFFF0A81C)
+        GlyphIcon(when (mode) { FlashMode.OFF -> Glyph.FLASH_OFF; FlashMode.AUTO -> Glyph.FLASH_AUTO; FlashMode.ON -> Glyph.FLASH }, color, size = 24.dp)
     }
 }
 
@@ -495,7 +522,7 @@ private fun BatteryView(percent: Int, charging: Boolean, modifier: Modifier) = R
         val st = 1.4.dp.toPx(); val bw = size.width * .9f; val r = CornerRadius(3.6.dp.toPx())
         drawRoundRect(Color.White, Offset(st / 2, st / 2), Size(bw - st, size.height - st), r, style = Stroke(st))
         val inner = bw - st * 4
-        drawRoundRect(if (percent <= 15) Color(0xFFE5191C) else Color.White, Offset(st * 2, st * 2), Size(inner * percent.coerceIn(4, 100) / 100f, size.height - st * 4), CornerRadius(1.8.dp.toPx()))
+        drawRoundRect(if (percent <= LOW_BATTERY) Color(0xFFE5191C) else Color.White, Offset(st * 2, st * 2), Size(inner * percent.coerceIn(4, 100) / 100f, size.height - st * 4), CornerRadius(1.8.dp.toPx()))
         drawArc(Color.White, -90f, 180f, true, Offset(bw - st, size.height * .33f), Size(size.width * .1f, size.height * .34f))
     }
 }
@@ -539,6 +566,11 @@ private val Notice.text get() = when (this) {
     Notice.CACHE_IN_USE -> Res.string.cache_partly
     Notice.BODIES_FULL -> Res.string.body_full
     Notice.RECIPE_SAVED -> Res.string.recipe_saved
+    Notice.FLASH_OFF -> Res.string.flash_off
+    Notice.FLASH_AUTO -> Res.string.flash_auto
+    Notice.FLASH_ON -> Res.string.flash_on
+    Notice.LAMP_OFF -> Res.string.lamp_off
+    Notice.LAMP_ON -> Res.string.lamp_on
     Notice.LOCKED -> Res.string.locked_recording
     Notice.DELETE_FAILED -> Res.string.g_delete_failed
 }

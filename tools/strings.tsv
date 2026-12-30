@@ -349,3 +349,8 @@ films_recipes	Recipes	Recettes	Recetas	Ricette	Rezepte	レシピ
 films_photo	Photos only	Photo seulement	Solo foto	Solo foto	Nur Foto	写真専用
 films_film	Film	Films	Películas	Pellicole	Filme	フィルム
 films_tape	Video tapes	Bandes vidéo	Cintas de vídeo	Nastri video	Videobänder	ビデオテープ
+flash_off	Flash off	Flash désactivé	Flash desactivado	Flash disattivato	Blitz aus	フラッシュ：オフ
+flash_auto	Automatic flash	Flash automatique	Flash automático	Flash automatico	Blitz automatisch	フラッシュ：自動
+flash_on	Flash on	Flash forcé	Flash forzado	Flash forzato	Blitz immer an	フラッシュ：強制発光
+lamp_off	Light off	Lampe éteinte	Luz apagada	Luce spenta	Licht aus	ライト：オフ
+lamp_on	Light on	Lampe allumée	Luz encendida	Luce accesa	Licht an	ライト：オン

@@ -351,4 +351,9 @@
     <string name="films_photo">Photo seulement</string>
     <string name="films_film">Films</string>
     <string name="films_tape">Bandes vidéo</string>
+    <string name="flash_off">Flash désactivé</string>
+    <string name="flash_auto">Flash automatique</string>
+    <string name="flash_on">Flash forcé</string>
+    <string name="lamp_off">Lampe éteinte</string>
+    <string name="lamp_on">Lampe allumée</string>
 </resources>

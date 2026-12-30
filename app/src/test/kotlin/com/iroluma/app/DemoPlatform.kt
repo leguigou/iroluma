@@ -39,7 +39,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
             capabilities = CameraCapabilities(
                 lenses = listOf(LensOption("0", LensFacing.BACK, 25), LensOption("1", LensFacing.FRONT, 26)), zoomMin = .5f, zoomMax = 10f, evMin = -2f, evMax = 2f, evStep = .1f,
                 frameRates = mapOf(VideoResolution.HD720 to listOf(24, 30, 60), VideoResolution.FHD1080 to listOf(24, 30)), isoRange = 50..3200, shutterRangeNs = 100_000L..100_000_000L,
-                kelvin = true, whiteBalances = WhiteBalance.entries, manualFocus = true, stabilization = false, focusMetering = true,
+                kelvin = true, whiteBalances = WhiteBalance.entries, manualFocus = true, stabilization = false, focusMetering = true, flash = true,
             ),
         ),
     )
@@ -50,6 +50,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun setLook(look: ResolvedLook) { this.look.value = look }
     override fun setQuality(tier: QualityTier) = Unit
     override fun setManual(controls: ManualControls) = Unit
+    var light = FlashMode.OFF to false
+    override fun setLight(flash: FlashMode, lamp: Boolean) { light = flash to lamp }
     override fun setZoom(ratio: Float) { state.update { it.copy(zoom = ratio) } }
     override fun setExposure(ev: Float) { state.update { it.copy(ev = ev) } }
     override fun focusAt(x: Float, y: Float, lock: Boolean) = Unit

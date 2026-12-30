@@ -351,4 +351,9 @@
     <string name="films_photo">Solo foto</string>
     <string name="films_film">Pellicole</string>
     <string name="films_tape">Nastri video</string>
+    <string name="flash_off">Flash disattivato</string>
+    <string name="flash_auto">Flash automatico</string>
+    <string name="flash_on">Flash forzato</string>
+    <string name="lamp_off">Luce spenta</string>
+    <string name="lamp_on">Luce accesa</string>
 </resources>

@@ -351,4 +351,9 @@
     <string name="films_photo">写真専用</string>
     <string name="films_film">フィルム</string>
     <string name="films_tape">ビデオテープ</string>
+    <string name="flash_off">フラッシュ：オフ</string>
+    <string name="flash_auto">フラッシュ：自動</string>
+    <string name="flash_on">フラッシュ：強制発光</string>
+    <string name="lamp_off">ライト：オフ</string>
+    <string name="lamp_on">ライト：オン</string>
 </resources>

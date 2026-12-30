@@ -351,4 +351,9 @@
     <string name="films_photo">Nur Foto</string>
     <string name="films_film">Filme</string>
     <string name="films_tape">Videobänder</string>
+    <string name="flash_off">Blitz aus</string>
+    <string name="flash_auto">Blitz automatisch</string>
+    <string name="flash_on">Blitz immer an</string>
+    <string name="lamp_off">Licht aus</string>
+    <string name="lamp_on">Licht an</string>
 </resources>

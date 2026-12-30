@@ -36,7 +36,7 @@ enum class FoundKind { BODY, RECIPE, UNLOCK }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -64,6 +64,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private val _notice = MutableStateFlow<Pair<Int, Notice>?>(null)
     val notice: StateFlow<Pair<Int, Notice>?> = _notice
     val diagnostics = MutableStateFlow(false)
+    private val _lamp = MutableStateFlow(false)
+    /** Lampe allumée en vidéo. Jamais mémorisée d'une séance à l'autre. */
+    val lamp: StateFlow<Boolean> = _lamp
 
     private var lutCache: Pair<String, CubeLut>? = null
     private val _look = MutableStateFlow<ResolvedLook?>(null)
@@ -89,6 +92,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) }
         }
         scope.launch { resumeDevelopments() }
+        scope.launch { combine(settings.filterNotNull().map { it.flash }, _lamp) { f, l -> f to l }.distinctUntilChanged().collect { (f, l) -> camera.setLight(f, l) } }
+        // La lampe chauffe et vide la batterie : elle ne se rallume jamais seule en revenant à la vidéo ou à la caméra arrière.
+        scope.launch { engine.map { it.active.mode == CaptureMode.VIDEO && it.capabilities.flash }.distinctUntilChanged().collect { if (!it) _lamp.value = false } }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
@@ -484,6 +490,16 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun setMode(mode: CaptureMode) {
         if (settings.value?.let { content.profile(it.profileId).frame } != null) return say(Notice.PHOTO_ONLY)
         click(); capture { it.copy(mode = mode) }
+    }
+
+    /** Photo : désactivé, automatique, forcé. Vidéo : lampe allumée ou éteinte, aussi pendant une prise. */
+    fun nextLight() {
+        val e = engine.value; if (!e.capabilities.flash) return
+        click()
+        if (e.active.mode == CaptureMode.VIDEO) { _lamp.update { !it }; return say(if (_lamp.value) Notice.LAMP_ON else Notice.LAMP_OFF) }
+        val next = when (settings.value?.flash ?: return) { FlashMode.OFF -> FlashMode.AUTO; FlashMode.AUTO -> FlashMode.ON; FlashMode.ON -> FlashMode.OFF }
+        edit { it.copy(flash = next) }
+        say(when (next) { FlashMode.OFF -> Notice.FLASH_OFF; FlashMode.AUTO -> Notice.FLASH_AUTO; FlashMode.ON -> Notice.FLASH_ON })
     }
 
     /** Un bruit choisi se fait entendre tout de suite, même celui d'une pellicule qu'on n'a pas encore utilisée. */

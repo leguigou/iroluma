@@ -2,6 +2,7 @@ package com.iroluma.core.camera
 
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.CaptureConfig
+import com.iroluma.core.model.FlashMode
 import com.iroluma.core.model.LensFacing
 import com.iroluma.core.model.ManualControls
 import com.iroluma.core.model.QualityTier
@@ -24,6 +25,8 @@ interface CameraEngine {
     fun setLook(look: ResolvedLook)
     fun setQuality(tier: QualityTier)
     fun setManual(controls: ManualControls)
+    /** @param flash pour les photos ; @param lamp lumière continue, en vidéo seulement. Sans effet si la caméra n'a pas de flash. */
+    fun setLight(flash: FlashMode, lamp: Boolean)
     fun setZoom(ratio: Float)
     fun setExposure(ev: Float)
     /** Coordonnées normalisées dans l'image affichée, origine en haut à gauche. */
@@ -85,6 +88,8 @@ data class CameraCapabilities(
     val manualFocus: Boolean = false,
     val stabilization: Boolean = false,
     val focusMetering: Boolean = false,
+    /** La caméra en service a un flash, qui sert aussi de lampe en vidéo. */
+    val flash: Boolean = false,
 ) {
     val resolutions: List<VideoResolution> get() = VideoResolution.entries.filter { !frameRates[it].isNullOrEmpty() }
 

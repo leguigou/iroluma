@@ -72,6 +72,10 @@ data class ManualControls(
     val manualExposure: Boolean get() = iso != null || shutterNs != null
 }
 
+/** Flash d'une photo. En vidéo, la lampe est simplement allumée ou éteinte. */
+@Serializable
+enum class FlashMode { OFF, AUTO, ON }
+
 /** Configuration qui nécessite de reconstruire la session caméra lorsqu'elle change. */
 @Serializable
 enum class CaptureMode { VIDEO, PHOTO }

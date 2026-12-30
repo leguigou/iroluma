@@ -305,7 +305,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val range = zoomRange()
         _state.update {
             it.copy(
-                active = c, capabilities = caps.copy(zoomMin = range.start, zoomMax = range.endInclusive),
+                active = c, capabilities = caps.copy(zoomMin = range.start, zoomMax = range.endInclusive, flash = cam.cameraInfo.hasFlashUnit()),
                 zoom = (z?.zoomRatio ?: 1f) * scale, ev = 0f, focusLocked = false, output = null,
                 still = photo?.resolutionInfo?.let { i -> Framing.rotated(i.cropRect.width(), i.cropRect.height(), i.rotationDegrees) },
             )
@@ -313,12 +313,12 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         aeLock = false
         bound = base.id
         keep?.let { (zoom, ev) -> _state.update { it.copy(zoom = zoom.coerceIn(it.capabilities.zoomMin, it.capabilities.zoomMax), ev = ev) } }
-        applyManual()
+        applyManual(); applyLight()
         val obs = Observer<CameraState> { s ->
             val err = s.error
             when {
                 err != null && err.type == CameraState.ErrorType.CRITICAL -> recover("erreur caméra ${err.code}")
-                s.type == CameraState.Type.OPEN -> { _state.update { it.copy(status = EngineStatus.RUNNING) }; giveBack() }
+                s.type == CameraState.Type.OPEN -> { _state.update { it.copy(status = EngineStatus.RUNNING) }; giveBack(); applyLight() }
             }
         }
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
@@ -403,6 +403,17 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
     }
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
+
+    private var flash = FlashMode.OFF
+    private var lamp = false
+    override fun setLight(flash: FlashMode, lamp: Boolean) { this.flash = flash; this.lamp = lamp; applyLight() }
+    /** À refaire à chaque ouverture : la caméra oublie sa lampe en se fermant. */
+    private fun applyLight() {
+        val cam = camera?.takeIf { it.cameraInfo.hasFlashUnit() } ?: return
+        still?.flashMode = when (flash) { FlashMode.OFF -> ImageCapture.FLASH_MODE_OFF; FlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO; FlashMode.ON -> ImageCapture.FLASH_MODE_ON }
+        val on = lamp && still == null
+        if (on != (cam.cameraInfo.torchState.value == TorchState.ON)) cam.cameraControl.enableTorch(on)
+    }
 
     override fun setZoom(ratio: Float) {
         // Un geste pendant la réouverture l'emporte sur la valeur à rendre.

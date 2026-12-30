@@ -3,6 +3,7 @@ package com.iroluma.app
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
 import com.iroluma.core.look.*
+import kotlinx.coroutines.flow.update
 import com.iroluma.core.model.*
 import com.iroluma.ui.*
 import kotlinx.coroutines.*
@@ -363,6 +364,15 @@ class AppModelTest {
         assertEquals(DisplayStyle.CINE, m.look.value!!.overlay.style)
         m.selectFilm(content.profile("vhs-1995")); assertEquals(DisplayStyle.CAMCORDER, m.look.value!!.overlay.style)
         m.edit { it.copy(overlay = it.overlay.copy(style = DisplayStyle.MINIDV)) }; assertEquals(DisplayStyle.MINIDV, m.look.value!!.overlay.style)
+    }
+
+    @Test fun flashFollowsTheMode() {
+        val p = DemoPlatform(); val m = model(p); m.setMode(CaptureMode.PHOTO)
+        for (f in listOf(FlashMode.AUTO, FlashMode.ON, FlashMode.OFF, FlashMode.AUTO)) { m.nextLight(); assertEquals(f to false, p.camera.light); assertEquals(f, m.settings.value!!.flash) }
+        m.setMode(CaptureMode.VIDEO); m.nextLight(); assertTrue(p.camera.light.second); assertEquals(Notice.LAMP_ON, m.notice.value?.second)
+        // Repasser en photo éteint la lampe, qui ne se rallume pas seule ; le choix du flash reste.
+        m.setMode(CaptureMode.PHOTO); assertEquals(FlashMode.AUTO to false, p.camera.light); m.setMode(CaptureMode.VIDEO); assertFalse(m.lamp.value)
+        p.camera.state.update { it.copy(capabilities = it.capabilities.copy(flash = false)) }; m.nextLight(); assertFalse(m.lamp.value)
     }
 
     private val unlockLink = UnlockCode.LINK + "A".repeat(27)

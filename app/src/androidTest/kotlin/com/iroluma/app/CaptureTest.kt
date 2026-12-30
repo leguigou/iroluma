@@ -253,6 +253,8 @@ class CaptureTest {
     /** Instantané : bord blanc. Photobooth : quatre poses, une seule photo. La vidéo revient ensuite toute seule. */
     @Test fun instantFilmMakesAPaperSheet(): Unit = run { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("instant-camera"); screenshot("ecran-instant")
+        // Un flash forcé ne doit pas empêcher la photo.
+        if (m.engine.value.capabilities.flash) { m.nextLight(); m.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
         // Une autre pellicule rend la vidéo.
         m.selectFilm(m.content.profile("soleil-200"))

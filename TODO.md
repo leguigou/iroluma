@@ -31,9 +31,10 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 
 ## Problèmes connus
 - Lecture d'un QR Code : toujours en panne sur téléphone malgré la v43, cause inconnue. L'image vue à l'écran se lit pourtant sur ordinateur. Une seconde voie lit le viseur ; la ligne technique de l'écran de recherche (A : caméra, B : viseur ; images, taille, sombre–clair, durée) dira ce que reçoit le lecteur. À retirer une fois la panne comprise.
+- Flash et lampe : à essayer sur un vrai téléphone (l'émulateur n'éclaire rien). Pas de flash quand l'exposition est réglée à la main : la touche disparaît.
 - Écran de démarrage sans plaque blanche : à vérifier sur un téléphone Samsung.
 - Bruits de déclencheur (sept vrais enregistrements, la cabine photo synthétisée) : découpés d'après leur tracé, à écouter sur un vrai téléphone.
-- VHS, Surveillance, Peephole, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
+- VHS, Surveillance, Peephole, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone.
 - Changement de caméra en pause, veille des QR Codes dans le viseur et son coût : à vérifier sur un vrai téléphone. Traductions du site (es, it, de, ja) non relues par des locuteurs.
 - Photos : beaucoup de réseaux sociaux et de messageries effacent les informations EXIF, donc la recette. Une LUT importée n'y est que nommée.
 - Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.

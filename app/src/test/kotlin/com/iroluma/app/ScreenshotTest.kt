@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.update
 import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
@@ -112,6 +113,11 @@ class ScreenshotTest {
         (m.camera as DemoCamera).diagnostics.value = Diagnostics(scan = ScanReport(ScanPath(24, 1080, 810, 18, 231, 41), ScanPath(14, 1080, 1440, 12, 240, 63))) }
     @Test fun scanWithoutResult() = shot("106-qr-introuvable", fr) { lost(it) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanWithoutResultLandscape() = shot("107-qr-introuvable-paysage", fr) { lost(it) }
+    private val photo get() = fr.copy(capture = com.iroluma.core.model.CaptureConfig(mode = com.iroluma.core.model.CaptureMode.PHOTO))
+    @Test fun flashAuto() = shot("108-flash-auto", photo.copy(flash = com.iroluma.core.model.FlashMode.AUTO))
+    @Test fun lamp() = shot("109-lampe", fr, recording = true) { it.nextLight() }
+    @Test fun lowBattery() = shot("110-batterie-faible", fr) { (it.platform.batteryPercent as kotlinx.coroutines.flow.MutableStateFlow).value = 9 }
+    @Test fun noFlash() = shot("111-sans-flash", fr) { (it.camera as DemoCamera).state.update { s -> s.copy(capabilities = s.capabilities.copy(flash = false)) } }
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingMiniDv() = shot("98-en-charge-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }

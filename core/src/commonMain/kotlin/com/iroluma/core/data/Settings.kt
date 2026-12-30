@@ -11,6 +11,7 @@ import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.core.model.ExportCodec
+import com.iroluma.core.model.FlashMode
 import com.iroluma.core.model.ExportQuality
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.model.ManualControls
@@ -68,6 +69,7 @@ data class AppSettings(
     val watermark: Boolean = true,
     /** Date et affichage d'appareil d'époque. */
     val overlay: Overlay = Overlay(),
+    val flash: FlashMode = FlashMode.OFF,
     val grid: Boolean = false,
     val level: Boolean = false,
     val haptics: Boolean = true,
