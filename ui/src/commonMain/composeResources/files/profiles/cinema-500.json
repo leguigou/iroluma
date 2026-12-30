@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "cinema-500",
+  "name": "Cinema",
+  "speed": "500",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Hautes lumières très douces, peaux naturelles.",
+      "en": "Very soft highlights, natural skin.",
+      "es": "Luces muy suaves, pieles naturales.",
+      "it": "Luci morbidissime, incarnati naturali.",
+      "de": "Sehr weiche Lichter, natürliche Haut.",
+      "ja": "とても柔らかなハイライトと自然な肌。"
+    }
+  },
+  "cartridge": {
+    "base": "#2B2B2D",
+    "ink": "#E9DFC9",
+    "stripes": [
+      "#C98A2B",
+      "#3F6E8C"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.02,
+      "temperature": 0.02,
+      "contrast": 0.1,
+      "blackLift": 0.02,
+      "whitePoint": 0.97,
+      "shoulder": 0.9,
+      "saturation": 0.92,
+      "shadowDesat": 0.2,
+      "highlightDesat": 0.25,
+      "shadowTint": [
+        -0.022,
+        0.002,
+        0.022
+      ],
+      "highlightTint": [
+        0.026,
+        0.01,
+        -0.02
+      ],
+      "hueSat": [
+        1.0,
+        0.92,
+        0.74,
+        0.95,
+        0.86,
+        0.8
+      ],
+      "hueShift": [
+        0.01,
+        -0.014,
+        -0.03,
+        0.0,
+        -0.02,
+        0
+      ],
+      "hueLum": [
+        0.03,
+        0.01,
+        -0.03,
+        -0.02,
+        -0.04,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.2,
+      "size": 1.15,
+      "color": 0.2
+    },
+    "halation": 0.3,
+    "bloom": 0.22,
+    "diffusion": 0.14,
+    "vignette": 0.16,
+    "sharpness": -0.12
+  },
+  "suggestedFormat": "R239_1"
+}

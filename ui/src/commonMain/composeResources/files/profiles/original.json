@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "original",
+  "name": "Original",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Le rendu naturel de la caméra, sans effet.",
+      "en": "The camera's natural image, no effect.",
+      "es": "La imagen natural de la cámara, sin efectos.",
+      "it": "L'immagine naturale della fotocamera, senza effetti.",
+      "de": "Das natürliche Kamerabild ohne Effekt.",
+      "ja": "カメラ本来の自然な画、効果なし。"
+    }
+  },
+  "cartridge": {
+    "base": "#C9CBCD",
+    "ink": "#1C1C1E",
+    "stripes": [
+      "#8A8D90"
+    ],
+    "kind": "FILM"
+  },
+  "look": {}
+}

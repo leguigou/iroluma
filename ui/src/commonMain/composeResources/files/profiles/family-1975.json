@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "family-1975",
+  "name": "Family",
+  "speed": "1975",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Couleurs passées, douceur des films de famille.",
+      "en": "Faded colours, the softness of home movies.",
+      "es": "Colores desvaídos, dulzura de cine familiar.",
+      "it": "Colori sbiaditi, dolcezza dei filmini di famiglia.",
+      "de": "Verblasste Farben, sanft wie alte Familienfilme.",
+      "ja": "色あせた色彩、家族の映画のやさしさ。"
+    }
+  },
+  "cartridge": {
+    "base": "#8A5A2B",
+    "ink": "#F6E7C8",
+    "stripes": [
+      "#D98A2B",
+      "#5C7A3A"
+    ],
+    "kind": "CINE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.45,
+      "temperature": 0.24,
+      "tint": 0.08,
+      "contrast": -0.12,
+      "blackLift": 0.085,
+      "whitePoint": 0.94,
+      "saturation": 0.76,
+      "shadowTint": [
+        0.045,
+        0.004,
+        0.012
+      ],
+      "highlightTint": [
+        0.024,
+        0.012,
+        -0.07
+      ],
+      "hueSat": [
+        1.08,
+        0.96,
+        0.7,
+        0.6,
+        0.62,
+        0.95
+      ],
+      "hueShift": [
+        0.004,
+        -0.01,
+        -0.03,
+        -0.02,
+        0,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.34,
+      "size": 1.5,
+      "color": 0.3
+    },
+    "halation": 0.2,
+    "bloom": 0.22,
+    "diffusion": 0.28,
+    "vignette": 0.32,
+    "aberration": 0.2,
+    "sharpness": -0.32,
+    "dust": 0.3,
+    "scratches": 0.15,
+    "lightLeaks": 0.22,
+    "weave": 0.22,
+    "flicker": 0.2,
+    "visualFps": 24
+  }
+}

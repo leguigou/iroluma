@@ -1,0 +1,102 @@
+package com.iroluma.core.data
+
+import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.model.BodyTheme
+import kotlinx.serialization.Serializable
+
+/** Index des contenus embarqués : ajouter un fichier et son nom ici suffit à publier un profil ou un thème. */
+@Serializable
+data class ContentIndex(val schema: Int = 1, val profiles: List<String>, val themes: List<String>)
+
+class ContentException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
+
+class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
+    private val byId = profiles.associateBy { it.id }
+    val original: FilmProfile = byId.getValue(ORIGINAL)
+
+    fun profile(id: String?): FilmProfile = byId[id] ?: original
+    fun theme(id: String?): BodyTheme = themes.firstOrNull { it.id == id } ?: themes.first()
+
+    companion object {
+        const val ORIGINAL = "original"
+        const val SCHEMA = 1
+
+        suspend fun load(read: suspend (String) -> String): Content {
+            val index = IrolumaJson.decodeFromString<ContentIndex>(read("index.json"))
+            return Content(
+                index.profiles.map { parseProfile(read("profiles/$it.json"), it) },
+                index.themes.map { parseTheme(read("themes/$it.json"), it) },
+            )
+        }
+
+        fun parseProfile(json: String, expectedId: String? = null): FilmProfile {
+            val p = try {
+                IrolumaJson.decodeFromString<FilmProfile>(json)
+            } catch (e: Exception) {
+                throw ContentException("Profil illisible (${expectedId ?: "?"})", e)
+            }
+            fun check(ok: Boolean, what: String) { if (!ok) throw ContentException("Profil ${p.id} : $what") }
+            check(p.schema in 1..SCHEMA, "schéma ${p.schema} non pris en charge")
+            check(expectedId == null || p.id == expectedId, "identifiant différent du fichier $expectedId")
+            val l = p.look
+            val unit = mapOf(
+                "halation" to l.halation, "bloom" to l.bloom, "diffusion" to l.diffusion, "vignette" to l.vignette,
+                "aberration" to l.aberration, "dust" to l.dust, "scratches" to l.scratches, "lightLeaks" to l.lightLeaks,
+                "weave" to l.weave, "flicker" to l.flicker, "grain.amount" to l.grain.amount, "grain.color" to l.grain.color,
+                "analog.amount" to l.analog.amount,
+            )
+            unit.forEach { (k, v) -> check(v in 0f..1f, "$k hors de [0,1]") }
+            check(l.grain.size in 0.4f..4f, "grain.size hors de [0.4,4]")
+            check(l.visualFps in 0..60, "visualFps invalide")
+            val c = l.color
+            check(c.shadowTint.size == 3 && c.highlightTint.size == 3, "virage incomplet")
+            check(listOf(c.hueShift, c.hueSat, c.hueLum).all { it.size == 6 }, "6 teintes attendues")
+            check(c.monoMix == null || c.monoMix.size == 3 && c.monoMix.sum() > 0f, "monoMix invalide")
+            check(c.contrast in -1f..1f, "contraste hors de [-1,1]")
+            check(c.blackLift in 0f..0.4f && c.whitePoint in 0.6f..1f, "noirs ou blancs hors limites")
+            (listOf(p.cartridge.base, p.cartridge.ink) + p.cartridge.stripes).forEach { check(isColor(it), "couleur $it invalide") }
+            return p
+        }
+
+        fun parseTheme(json: String, expectedId: String? = null): BodyTheme {
+            val t = try {
+                IrolumaJson.decodeFromString<BodyTheme>(json)
+            } catch (e: Exception) {
+                throw ContentException("Thème illisible (${expectedId ?: "?"})", e)
+            }
+            if (t.schema !in 1..SCHEMA) throw ContentException("Thème ${t.id} : schéma non pris en charge")
+            if (expectedId != null && t.id != expectedId) throw ContentException("Thème ${t.id} : identifiant différent du fichier")
+            listOf(
+                t.metal.base, t.metal.edgeLight, t.metal.edgeDark, t.leather.base, t.engraving, t.engravingMuted, t.icon, t.filmIcon,
+                t.accent, t.button.top, t.button.bottom, t.button.rim, t.button.ink, t.shutter.lacquer, t.shutter.lacquerDark,
+                t.shutter.highlight, t.shutter.crownLight, t.shutter.crownDark, t.panel.background, t.panel.cell, t.panel.cellEdge,
+                t.panel.text, t.panel.textMuted, t.panel.active,
+            ).forEach { if (!isColor(it)) throw ContentException("Thème ${t.id} : couleur $it invalide") }
+            return t
+        }
+
+        private val COLOR = Regex("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
+        fun isColor(s: String) = COLOR.matches(s)
+    }
+}
+
+/** Règles de la version gratuite, centralisées pour être testées. */
+object Entitlements {
+    const val FREE_THEME = "classic-silver"
+
+    /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
+    fun enforce(s: AppSettings, content: Content, premium: Boolean): AppSettings {
+        if (premium) return s
+        val d = com.iroluma.core.look.LookAdjustments()
+        return s.copy(
+            profileId = if (content.profile(s.profileId).premium) content.profiles.first { !it.premium }.id else s.profileId,
+            themeId = if (content.theme(s.themeId).premium) FREE_THEME else s.themeId,
+            capture = if (s.capture.resolution == com.iroluma.core.model.VideoResolution.UHD4K)
+                s.capture.copy(resolution = com.iroluma.core.model.VideoResolution.FHD1080) else s.capture,
+            adjustments = s.adjustments.copy(
+                lutId = null, halation = d.halation, diffusion = d.diffusion,
+                contrast = d.contrast, saturation = d.saturation, sharpness = d.sharpness,
+            ),
+        )
+    }
+}

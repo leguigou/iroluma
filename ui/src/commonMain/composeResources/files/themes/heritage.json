@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "heritage",
+  "name": "Heritage",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Champagne, cuir cognac, laiton",
+      "en": "Champagne, cognac leather, brass",
+      "es": "Champán, cuero coñac, latón",
+      "it": "Champagne, pelle cognac, ottone",
+      "de": "Champagner, Cognacleder, Messing",
+      "ja": "シャンパン、コニャック革、真鍮"
+    }
+  },
+  "metal": {
+    "texture": "metal_matte",
+    "base": "#E6DCC6",
+    "edgeLight": "#FFFBEF",
+    "edgeDark": "#8F7F5F",
+    "sheen": 0.35
+  },
+  "leather": {
+    "texture": "leather",
+    "base": "#8A4820"
+  },
+  "engraving": "#2E1D10",
+  "engravingMuted": "#6A5440",
+  "icon": "#2E1D10",
+  "filmIcon": "#2E1D10",
+  "accent": "#E8740C",
+  "button": {
+    "top": "#F8F2E3",
+    "bottom": "#D3C7AC",
+    "rim": "#A08F6C",
+    "brushed": false,
+    "ink": "#2E1D10"
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#F3DDA2",
+    "crownDark": "#6B5122",
+    "knurls": 96
+  },
+  "panel": {
+    "background": "#241910",
+    "cell": "#35261A",
+    "cellEdge": "#57412D",
+    "text": "#F8F0E0",
+    "textMuted": "#CDBCA3",
+    "active": "#F0A81C"
+  },
+  "shadowStrength": 0.5,
+  "logo": "DARK_ON_LIGHT"
+}

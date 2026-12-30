@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "id": "vhs-1995",
+  "name": "VHS",
+  "speed": "1995",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Bande magnétique, chrominance qui bave, synchro fragile.",
+      "en": "Magnetic tape, bleeding chroma, fragile sync.",
+      "es": "Cinta magnética, croma corrido, sincronía frágil.",
+      "it": "Nastro magnetico, croma che sbava, sincronismo fragile.",
+      "de": "Magnetband, auslaufende Farben, wacklige Synchronisation.",
+      "ja": "磁気テープ、にじむ色、不安定な同期。"
+    }
+  },
+  "cartridge": {
+    "base": "#23262B",
+    "ink": "#F2F2F2",
+    "stripes": [
+      "#D43A2F",
+      "#2F6FD4"
+    ],
+    "kind": "TAPE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.06,
+      "temperature": -0.03,
+      "contrast": 0.06,
+      "blackLift": 0.055,
+      "whitePoint": 0.95,
+      "saturation": 1.14,
+      "highlightDesat": 0.2,
+      "shadowTint": [
+        0.004,
+        -0.004,
+        0.022
+      ],
+      "hueSat": [
+        1.22,
+        0.95,
+        0.88,
+        1,
+        1.1,
+        1.1
+      ],
+      "hueShift": [
+        -0.008,
+        0,
+        0.02,
+        0,
+        0,
+        0
+      ]
+    },
+    "bloom": 0.16,
+    "vignette": 0.06,
+    "analog": {
+      "amount": 1,
+      "lines": 240,
+      "chromaBleed": 0.8,
+      "chromaShift": 0.6,
+      "lineJitter": 0.4,
+      "noise": 0.6,
+      "headSwitch": 0.7,
+      "scanlines": 0.12
+    }
+  },
+  "suggestedFormat": "R4_3"
+}

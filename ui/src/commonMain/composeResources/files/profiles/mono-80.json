@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "mono-80",
+  "name": "Mono",
+  "speed": "80",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Noir et blanc à grain fin, contraste élégant.",
+      "en": "Fine-grain black and white, elegant contrast.",
+      "es": "Blanco y negro de grano fino, contraste elegante.",
+      "it": "Bianco e nero a grana fine, contrasto elegante.",
+      "de": "Feinkörniges Schwarzweiß, eleganter Kontrast.",
+      "ja": "微粒子のモノクローム、上品な階調。"
+    }
+  },
+  "cartridge": {
+    "base": "#1B1B1C",
+    "ink": "#EFEBE2",
+    "stripes": [
+      "#EFEBE2",
+      "#8C8C8C"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "monoMix": [
+        0.34,
+        0.5,
+        0.16
+      ],
+      "contrast": 0.24,
+      "shoulder": 0.4,
+      "blackLift": 0.012,
+      "shadowTint": [
+        0.004,
+        0.001,
+        -0.003
+      ],
+      "highlightTint": [
+        0.008,
+        0.004,
+        -0.004
+      ]
+    },
+    "grain": {
+      "amount": 0.15,
+      "size": 0.85
+    },
+    "halation": 0,
+    "bloom": 0.1,
+    "vignette": 0.14,
+    "sharpness": 0.1
+  }
+}

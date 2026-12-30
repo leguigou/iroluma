@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "chrome-64",
+  "name": "Chrome",
+  "speed": "64",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Bleus denses, ombres sobres. Le documentaire d'époque.",
+      "en": "Dense blues, restrained shadows. Vintage documentary.",
+      "es": "Azules densos, sombras sobrias. Documental de época.",
+      "it": "Blu densi, ombre sobrie. Documentario d'epoca.",
+      "de": "Dichtes Blau, ruhige Schatten. Dokumentarfilm von damals.",
+      "ja": "濃い青と抑えた影。往年のドキュメンタリー。"
+    }
+  },
+  "cartridge": {
+    "base": "#B9372B",
+    "ink": "#FFF4E0",
+    "stripes": [
+      "#F2C84B",
+      "#1C1C1C"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": -0.1,
+      "temperature": 0.05,
+      "contrast": 0.44,
+      "shoulder": 0.15,
+      "saturation": 1.12,
+      "shadowDesat": 0.45,
+      "shadowTint": [
+        -0.004,
+        -0.002,
+        0.012
+      ],
+      "highlightTint": [
+        0.014,
+        0.008,
+        -0.012
+      ],
+      "hueSat": [
+        1.16,
+        1.0,
+        0.78,
+        0.94,
+        1.2,
+        0.9
+      ],
+      "hueShift": [
+        -0.008,
+        -0.012,
+        -0.012,
+        0.01,
+        0.012,
+        0
+      ],
+      "hueLum": [
+        -0.05,
+        0,
+        -0.05,
+        -0.06,
+        -0.12,
+        -0.03
+      ]
+    },
+    "grain": {
+      "amount": 0.11,
+      "size": 0.8,
+      "color": 0.2
+    },
+    "halation": 0.08,
+    "vignette": 0.2,
+    "sharpness": 0.18,
+    "aberration": 0.1
+  }
+}

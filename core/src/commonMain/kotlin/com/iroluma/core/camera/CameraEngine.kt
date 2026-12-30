@@ -1,0 +1,120 @@
+package com.iroluma.core.camera
+
+import com.iroluma.core.look.ResolvedLook
+import com.iroluma.core.model.CaptureConfig
+import com.iroluma.core.model.LensFacing
+import com.iroluma.core.model.ManualControls
+import com.iroluma.core.model.QualityTier
+import com.iroluma.core.model.VideoResolution
+import com.iroluma.core.model.WhiteBalance
+import com.iroluma.core.render.PixelSize
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Contrat unique entre l'interface et la capture native. L'UI ne connaît ni CameraX ni AVFoundation,
+ * et aucune image vidéo ne traverse cette frontière : seulement des réglages et des états.
+ */
+interface CameraEngine {
+    val state: StateFlow<EngineState>
+    val events: SharedFlow<EngineEvent>
+    val diagnostics: StateFlow<Diagnostics>
+
+    fun configure(config: CaptureConfig)
+    fun setLook(look: ResolvedLook)
+    fun setQuality(tier: QualityTier)
+    fun setManual(controls: ManualControls)
+    fun setZoom(ratio: Float)
+    fun setExposure(ev: Float)
+    /** Coordonnées normalisées dans l'image affichée, origine en haut à gauche. */
+    fun focusAt(x: Float, y: Float, lock: Boolean)
+    fun clearFocusLock()
+    /** Aperçu sans effet tant que `true` (comparaison avant/après). N'affecte jamais le fichier. */
+    fun setBypassPreview(bypass: Boolean)
+    fun startRecording(request: RecordingRequest)
+    fun stopRecording()
+}
+
+data class RecordingRequest(
+    val audio: Boolean,
+    /** Faux : le fichier reçoit l'image brute alors que le viseur reste développé. */
+    val applyEffects: Boolean,
+)
+
+enum class EngineStatus { IDLE, STARTING, RUNNING, NO_CAMERA, ERROR }
+
+sealed interface RecordingState {
+    data object Idle : RecordingState
+    data object Starting : RecordingState
+    data class Active(val elapsedMs: Long, val hasAudio: Boolean) : RecordingState
+    data object Finalizing : RecordingState
+
+    val isBusy: Boolean get() = this != Idle
+}
+
+data class LensOption(val id: String, val facing: LensFacing, val focalEquivalent: Int?)
+
+/** Capacités mesurées sur le matériel ; ce qui n'y figure pas est désactivé dans l'interface. */
+data class CameraCapabilities(
+    val lenses: List<LensOption> = emptyList(),
+    val zoomMin: Float = 1f,
+    val zoomMax: Float = 1f,
+    val evMin: Float = 0f,
+    val evMax: Float = 0f,
+    val evStep: Float = 0f,
+    val frameRates: Map<VideoResolution, List<Int>> = emptyMap(),
+    val isoRange: IntRange? = null,
+    val shutterRangeNs: LongRange? = null,
+    val kelvin: Boolean = false,
+    val whiteBalances: List<WhiteBalance> = emptyList(),
+    val manualFocus: Boolean = false,
+    val stabilization: Boolean = false,
+    val focusMetering: Boolean = false,
+) {
+    val resolutions: List<VideoResolution> get() = VideoResolution.entries.filter { !frameRates[it].isNullOrEmpty() }
+
+    /** Ramène une demande à ce que le matériel sait faire, sans jamais monter en gamme. */
+    fun clamp(c: CaptureConfig): CaptureConfig {
+        if (frameRates.isEmpty()) return c
+        val res = resolutions.lastOrNull { it.ordinal <= c.resolution.ordinal } ?: resolutions.first()
+        val rates = frameRates.getValue(res)
+        val fps = if (c.fps in rates) c.fps else rates.minBy { kotlin.math.abs(it - c.fps) * 100 - it }
+        return c.copy(resolution = res, fps = fps, stabilization = c.stabilization && stabilization)
+    }
+}
+
+data class EngineState(
+    val status: EngineStatus = EngineStatus.IDLE,
+    val capabilities: CameraCapabilities = CameraCapabilities(),
+    val active: CaptureConfig = CaptureConfig(),
+    val recording: RecordingState = RecordingState.Idle,
+    val zoom: Float = 1f,
+    val ev: Float = 0f,
+    val focusLocked: Boolean = false,
+    /** Dimensions affichées réellement encodées, connues après ouverture de la session. */
+    val output: PixelSize? = null,
+    val thermalThrottled: Boolean = false,
+)
+
+enum class RecordError { NO_SPACE, INTERRUPTED, ENCODER, NO_DATA, UNKNOWN }
+
+sealed interface EngineEvent {
+    data class Saved(val media: CapturedMedia, val applyEffects: Boolean) : EngineEvent
+    data class Failed(val error: RecordError) : EngineEvent
+    data class FocusResult(val success: Boolean) : EngineEvent
+    data object AudioLost : EngineEvent
+    data object ThermalWarning : EngineEvent
+}
+
+data class CapturedMedia(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int)
+
+data class Diagnostics(
+    val previewFps: Float = 0f,
+    val inputFps: Float = 0f,
+    val recordFps: Float = 0f,
+    val renderMs: Float = 0f,
+    val droppedFrames: Long = 0,
+    val resolution: String = "",
+    val thermal: String = "",
+    val memoryMb: Int = 0,
+)

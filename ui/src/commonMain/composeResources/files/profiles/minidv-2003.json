@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "minidv-2003",
+  "name": "MiniDV",
+  "speed": "2003",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Contours accentués, blancs durs. Le caméscope familial.",
+      "en": "Crisp edges, hard whites. The family camcorder.",
+      "es": "Contornos marcados, blancos duros. La videocámara familiar.",
+      "it": "Contorni marcati, bianchi duri. La videocamera di famiglia.",
+      "de": "Harte Kanten, harte Weißtöne. Der Familien-Camcorder.",
+      "ja": "強い輪郭と硬い白。家庭用ビデオカメラ。"
+    }
+  },
+  "cartridge": {
+    "base": "#7D8A97",
+    "ink": "#101418",
+    "stripes": [
+      "#F2F2F2",
+      "#2B5F9E"
+    ],
+    "kind": "TAPE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "temperature": -0.05,
+      "tint": -0.04,
+      "contrast": 0.3,
+      "saturation": 1.05,
+      "highlightDesat": 0.5,
+      "highlightTint": [
+        0,
+        0.004,
+        0.006
+      ],
+      "hueSat": [
+        1.1,
+        1,
+        1.05,
+        1,
+        1.05,
+        1
+      ]
+    },
+    "sharpness": 0.85,
+    "vignette": 0.02,
+    "analog": {
+      "amount": 0.75,
+      "lines": 480,
+      "chromaBleed": 0.3,
+      "chromaShift": 0.1,
+      "lineJitter": 0,
+      "noise": 0.22,
+      "headSwitch": 0,
+      "scanlines": 0
+    }
+  },
+  "suggestedFormat": "R4_3"
+}

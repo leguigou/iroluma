@@ -1,0 +1,52 @@
+package com.iroluma.core.render
+
+import kotlin.math.abs
+
+/**
+ * CameraX livre un aperçu droit mais peut laisser le tampon vidéo dans le sens du capteur, avec une
+ * métadonnée de rotation. Les effets orientés (rayures, poussières, date, lignes VHS) doivent suivre
+ * la scène : on déduit l'orientation du tampon en comparant les deux matrices de texture.
+ *
+ * Matrices 4×4 en colonnes (convention android.opengl.Matrix), agissant sur (u, v, 0, 1).
+ */
+object Orientation {
+    /**
+     * Matrice 2×2 {a, b, c, d} (x' = a·x + b·y, y' = c·x + d·y) menant du tampon centré à la scène centrée.
+     * Le résultat est une rotation pure par quarts de tour (un éventuel miroir reste dans l'image, pas dans les effets).
+     */
+    fun bufferToScene(upright: FloatArray, buffer: FloatArray, out: FloatArray) {
+        // P⁻¹·V sur les parties linéaires.
+        val pa = upright[0]; val pb = upright[4]; val pc = upright[1]; val pd = upright[5]
+        val det = pa * pd - pb * pc
+        if (abs(det) < 1e-9f) { identity(out); return }
+        val va = buffer[0]; val vb = buffer[4]; val vc = buffer[1]; val vd = buffer[5]
+        val a = (pd * va - pb * vc) / det; val b = (pd * vb - pb * vd) / det
+        val c = (-pc * va + pa * vc) / det; val d = (-pc * vb + pa * vd) / det
+        // Ramène à la permutation signée la plus proche (les recadrages changent l'échelle).
+        if (abs(a) + abs(d) >= abs(b) + abs(c)) {
+            val sy = if (d < 0) -1f else 1f
+            out[0] = sy; out[1] = 0f; out[2] = 0f; out[3] = sy // det > 0 imposé par sx = sy
+        } else {
+            val sc = if (c < 0) -1f else 1f
+            out[0] = 0f; out[1] = -sc; out[2] = sc; out[3] = 0f
+        }
+    }
+
+    fun identity(out: FloatArray) { out[0] = 1f; out[1] = 0f; out[2] = 0f; out[3] = 1f }
+
+    fun swapsAxes(m: FloatArray): Boolean = abs(m[1]) > abs(m[0])
+
+    /** Matrice de texture vue depuis la scène droite : T · (scène → tampon). */
+    fun sceneTextureMatrix(texture: FloatArray, bufferToScene: FloatArray, out: FloatArray) {
+        // Inverse d'une rotation = transposée ; recentrage sur (0,5 ; 0,5).
+        val a = bufferToScene[0]; val b = bufferToScene[2]; val c = bufferToScene[1]; val d = bufferToScene[3]
+        val ox = 0.5f - (a + b) * 0.5f; val oy = 0.5f - (c + d) * 0.5f
+        for (r in 0..3) {
+            val x = texture[r]; val y = texture[4 + r]
+            out[r] = x * a + y * c
+            out[4 + r] = x * b + y * d
+            out[8 + r] = texture[8 + r]
+            out[12 + r] = x * ox + y * oy + texture[12 + r]
+        }
+    }
+}

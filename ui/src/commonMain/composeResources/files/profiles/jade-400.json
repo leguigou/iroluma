@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "jade-400",
+  "name": "Jade",
+  "speed": "400",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Verts profonds, ombres froides. La rue japonaise après la pluie.",
+      "en": "Deep greens, cool shadows. A Japanese street after rain.",
+      "es": "Verdes profundos, sombras frías. Una calle japonesa tras la lluvia.",
+      "it": "Verdi profondi, ombre fredde. Una strada giapponese dopo la pioggia.",
+      "de": "Tiefes Grün, kühle Schatten. Eine japanische Straße nach dem Regen.",
+      "ja": "深い緑と冷たい影。雨上がりの日本の街角。"
+    }
+  },
+  "cartridge": {
+    "base": "#1F5A44",
+    "ink": "#F0E6CC",
+    "stripes": [
+      "#D8C48E",
+      "#0F3325"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "temperature": -0.13,
+      "tint": -0.16,
+      "contrast": 0.12,
+      "shoulder": 0.4,
+      "blackLift": 0.03,
+      "saturation": 0.94,
+      "shadowDesat": 0.12,
+      "shadowTint": [
+        -0.03,
+        0.014,
+        0.026
+      ],
+      "highlightTint": [
+        0.004,
+        0.012,
+        -0.006
+      ],
+      "hueSat": [
+        0.9,
+        0.84,
+        1.14,
+        1.02,
+        0.96,
+        0.82
+      ],
+      "hueShift": [
+        0,
+        0.012,
+        0.03,
+        -0.012,
+        -0.045,
+        0
+      ],
+      "hueLum": [
+        0,
+        0,
+        -0.06,
+        -0.02,
+        -0.04,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.3,
+      "size": 1.1,
+      "color": 0.3
+    },
+    "halation": 0.12,
+    "bloom": 0.08,
+    "vignette": 0.12,
+    "sharpness": 0.04
+  }
+}

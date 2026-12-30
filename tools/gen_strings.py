@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""strings.tsv -> composeResources/values*/strings.xml. Le TSV est la source de vérité des traductions."""
+import os, csv
+from xml.sax.saxutils import escape
+here = os.path.dirname(os.path.abspath(__file__)); res = os.path.join(here, "../ui/src/commonMain/composeResources")
+rows = list(csv.DictReader(open(os.path.join(here, "strings.tsv"), encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE))
+for lang in ["en", "fr", "es", "it", "de", "ja"]:
+    d = os.path.join(res, "values" if lang == "en" else "values-" + lang); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "strings.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Généré par tools/gen_strings.py : modifier tools/strings.tsv -->\n<resources>\n')
+        for r in rows:
+            assert r[lang], (r["key"], lang)
+            f.write(f'    <string name="{r["key"]}">{escape(r[lang])}</string>\n')
+        f.write("</resources>\n")
+print(len(rows), "clés")

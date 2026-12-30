@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "mono-1600",
+  "name": "Mono",
+  "speed": "1600",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Très contrasté, grain marqué. Le reportage de nuit.",
+      "en": "High contrast, heavy grain. Night reportage.",
+      "es": "Muy contrastado, grano marcado. Reportaje nocturno.",
+      "it": "Molto contrastato, grana marcata. Reportage notturno.",
+      "de": "Harter Kontrast, kräftiges Korn. Nachtreportage.",
+      "ja": "高コントラストと荒い粒子。夜のルポルタージュ。"
+    }
+  },
+  "cartridge": {
+    "base": "#D9D4C8",
+    "ink": "#161616",
+    "stripes": [
+      "#161616",
+      "#B5341C"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "monoMix": [
+        0.55,
+        0.38,
+        0.07
+      ],
+      "exposure": 0.12,
+      "contrast": 0.82,
+      "blackLift": 0.006
+    },
+    "grain": {
+      "amount": 0.72,
+      "size": 1.7
+    },
+    "bloom": 0.18,
+    "vignette": 0.32,
+    "sharpness": 0.16,
+    "dust": 0.08
+  }
+}

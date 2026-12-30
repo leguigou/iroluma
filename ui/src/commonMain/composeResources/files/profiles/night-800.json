@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "night-800",
+  "name": "Night",
+  "speed": "800",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Nuit urbaine, halos rouges, ombres bleu-vert.",
+      "en": "City nights, red halos, teal shadows.",
+      "es": "Noche urbana, halos rojos, sombras verdeazuladas.",
+      "it": "Notte urbana, aloni rossi, ombre verde-blu.",
+      "de": "Stadtnacht, rote Lichthöfe, blaugrüne Schatten.",
+      "ja": "都会の夜、赤いハレーションと青緑の影。"
+    }
+  },
+  "cartridge": {
+    "base": "#16213F",
+    "ink": "#FF7A5C",
+    "stripes": [
+      "#E23D2E",
+      "#2FB6B0"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.2,
+      "temperature": -0.2,
+      "tint": -0.04,
+      "contrast": 0.2,
+      "blackLift": 0.022,
+      "saturation": 1.08,
+      "shoulder": 0.5,
+      "shadowTint": [
+        -0.045,
+        0.012,
+        0.05
+      ],
+      "highlightTint": [
+        0.03,
+        -0.002,
+        0.0
+      ],
+      "hueSat": [
+        1.2,
+        0.96,
+        0.86,
+        1.2,
+        1.05,
+        1.1
+      ],
+      "hueShift": [
+        -0.006,
+        -0.014,
+        0.03,
+        0,
+        -0.02,
+        0
+      ],
+      "hueLum": [
+        0.03,
+        0,
+        -0.04,
+        0.02,
+        -0.03,
+        0.02
+      ]
+    },
+    "grain": {
+      "amount": 0.48,
+      "size": 1.35,
+      "color": 0.45
+    },
+    "halation": 0.75,
+    "bloom": 0.35,
+    "diffusion": 0.12,
+    "vignette": 0.22,
+    "sharpness": -0.08,
+    "aberration": 0.15
+  }
+}

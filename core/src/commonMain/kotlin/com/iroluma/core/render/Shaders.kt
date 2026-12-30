@@ -1,0 +1,255 @@
+package com.iroluma.core.render
+
+/**
+ * Shaders GLSL ES 3.00 du moteur argentique. Constantes partagées : elles sont aussi exécutées en
+ * WebGL2 par `tools/shader-lab` et servent de référence au portage Metal (voir IOS_SETUP.md).
+ *
+ * Passes : SOURCE → HIGHLIGHTS → BLUR ×4 (halo serré et halo large) → FINISH.
+ */
+object Shaders {
+    /** Triangle strip plein écran sans tampon de sommets. */
+    const val VERTEX = """#version 300 es
+uniform mat4 uTex;
+uniform vec4 uOrient; // tampon -> scène (a, b, c, d)
+out vec2 vUv;   // coordonnée de lecture
+out vec2 vScene; // coordonnée dans la scène droite, origine en bas à gauche
+void main() {
+  vec2 p = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec2 c = p - 0.5;
+  vScene = vec2(dot(uOrient.xy, c), dot(uOrient.zw, c)) + 0.5;
+  vUv = (uTex * vec4(p, 0.0, 1.0)).xy;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+"""
+
+    private const val SOURCE_BODY = """
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+void main() { o = vec4(texture(uSrc, vUv).rgb, 1.0); }
+"""
+
+    const val SOURCE_2D = "#version 300 es\nuniform sampler2D uSrc;" + SOURCE_BODY
+    const val SOURCE_OES = "#version 300 es\n#extension GL_OES_EGL_image_external_essl3 : require\n" +
+        "precision highp float;\nuniform samplerExternalOES uSrc;" + SOURCE_BODY
+
+    /** Isole les hautes lumières en linéaire, avec une moyenne 4×4 stable contre le scintillement. */
+    const val HIGHLIGHTS = """#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform vec2 uStep; // un pixel source
+in vec2 vUv;
+out vec4 o;
+void main() {
+  vec3 c = texture(uSrc, vUv + uStep * vec2(-1.0, -1.0)).rgb + texture(uSrc, vUv + uStep * vec2(1.0, -1.0)).rgb
+         + texture(uSrc, vUv + uStep * vec2(-1.0, 1.0)).rgb + texture(uSrc, vUv + uStep * vec2(1.0, 1.0)).rgb;
+  c *= 0.25;
+  float m = max(c.r, max(c.g, c.b));
+  float k = smoothstep(0.62, 0.98, m);
+  // Racine carrée : garde de la précision dans une cible 8 bits.
+  // Alpha : luminance globale pour la diffusion.
+  vec3 lin = c * c;
+  o = vec4(sqrt(lin * k), dot(c, vec3(0.2126, 0.7152, 0.0722)));
+}
+"""
+
+    /** Flou gaussien 9 prises en 5 lectures bilinéaires, séparable. */
+    const val BLUR = """#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform vec2 uStep;
+in vec2 vUv;
+out vec4 o;
+void main() {
+  vec4 c = texture(uSrc, vUv) * 0.2270270270;
+  c += (texture(uSrc, vUv + uStep * 1.3846153846) + texture(uSrc, vUv - uStep * 1.3846153846)) * 0.3162162162;
+  c += (texture(uSrc, vUv + uStep * 3.2307692308) + texture(uSrc, vUv - uStep * 3.2307692308)) * 0.0702702703;
+  o = c;
+}
+"""
+
+    const val FINISH = """#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vScene;
+out vec4 o;
+
+uniform sampler2D uSrc;
+uniform sampler2D uNear;   // halo serré
+uniform sampler2D uFar;    // halo large
+uniform sampler2D uGrain;
+uniform sampler2D uStamp;  // date, alpha prémultiplié
+uniform sampler3D uLut;
+uniform float uLutSize;
+uniform vec2 uRes;         // taille de la scène en pixels
+uniform float uUnit;       // petit côté / 1080 : les effets gardent leur taille à toute résolution
+uniform float uSeconds;
+uniform float uSeed;
+uniform vec4 uWeave;       // x, y, rotation, zoom
+uniform vec4 uGlow;        // halation, bloom, diffusion, scintillement
+uniform vec4 uOptics;      // vignettage, aberration, netteté, fuite
+uniform vec4 uGrainA;      // quantité, taille, couleur, inversion
+uniform vec2 uGrainB;      // décalage de la tuile
+uniform vec4 uLeak;        // côté, position, largeur, teinte
+uniform vec4 uDust[6];
+uniform vec4 uScratch[2];
+uniform vec4 uAnalogA;     // quantité, lignes, bavure chroma, décalage chroma
+uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibles
+uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+vec3 src(vec2 uv) { return texture(uSrc, uv).rgb; }
+
+vec3 toYuv(vec3 c) {
+  float y = dot(c, LUMA);
+  return vec3(y, (c.b - y) * 0.539, (c.r - y) * 0.635);
+}
+vec3 toRgb(vec3 y) {
+  float r = y.x + y.z / 0.635, b = y.x + y.y / 0.539;
+  return vec3(r, (y.x - 0.2126 * r - 0.0722 * b) / 0.7152, b);
+}
+
+// Bande magnétique : luminance et chrominance n'ont pas la même définition.
+vec3 tape(vec2 uv) {
+  float lines = uAnalogA.y;
+  float row = floor(uv.y * lines);
+  float field = floor(uSeconds * 25.0);
+  float jit = (hash(vec2(row, field)) - 0.5) * uAnalogB.x * 0.006;
+  jit += sin(uv.y * 9.0 + uSeconds * 1.7) * uAnalogB.x * 0.0012;
+  float foot = smoothstep(0.035, 0.0, uv.y) * uAnalogB.z;
+  jit += foot * (0.05 + 0.04 * hash(vec2(row, field + 3.0)));
+  uv.x += jit;
+  uv.y = (row + 0.5 + (fract(uv.y * lines) - 0.5) * 0.75) / lines;
+  float px = 0.75 / lines * uRes.y / uRes.x;
+  vec3 y = toYuv(src(uv)) * 0.36;
+  y += (toYuv(src(uv - vec2(px, 0.0))) + toYuv(src(uv + vec2(px, 0.0)))) * 0.24;
+  y += (toYuv(src(uv - vec2(px * 2.2, 0.0))) + toYuv(src(uv + vec2(px * 2.2, 0.0)))) * 0.08;
+  // Suraccentuation du magnétoscope.
+  float edge = dot(src(uv) - src(uv - vec2(px * 2.5, 0.0)), LUMA);
+  y.x += edge * 0.22;
+  vec2 cuv = uv + vec2(uAnalogA.w * 0.008, -uAnalogA.w * 1.2 / lines);
+  float cs = px * (1.0 + 5.0 * uAnalogA.z);
+  vec2 ch = toYuv(src(cuv)).yz + toYuv(src(cuv - vec2(cs, 0.0))).yz + toYuv(src(cuv + vec2(cs, 0.0))).yz
+          + toYuv(src(cuv - vec2(cs * 2.0, 0.0))).yz + toYuv(src(cuv - vec2(cs * 3.0, 0.0))).yz;
+  y.yz = mix(y.yz, ch * 0.2, step(0.001, uAnalogA.z));
+  float n = hash(vec2(floor(uv.x * lines * 1.33), row) + field * 0.37) - 0.5;
+  float n2 = hash(vec2(floor(uv.x * lines * 0.2), row) + field * 0.71) - 0.5;
+  y.x += n * uAnalogB.y * 0.10;
+  y.yz += vec2(n2, -n2) * uAnalogB.y * 0.035;
+  y.x += foot * (hash(vec2(floor(uv.x * 90.0), row + field)) - 0.4) * 0.5;
+  // Pertes de signal ponctuelles.
+  float drop = step(0.9985, hash(vec2(row * 1.7, field))) * step(hash(vec2(field, row)), uv.x) * uAnalogB.y;
+  y.x = mix(y.x, 0.85, drop * 0.7);
+  return clamp(toRgb(y), 0.0, 1.0);
+}
+
+void main() {
+  float ratio = uRes.x / uRes.y;
+  // Instabilité d'entraînement, dans un repère isotrope.
+  vec2 c = (vScene - 0.5) * vec2(ratio, 1.0);
+  float cr = cos(uWeave.z), sr = sin(uWeave.z);
+  c = mat2(cr, sr, -sr, cr) * c / uWeave.w;
+  vec2 uv = c / vec2(ratio, 1.0) + 0.5 + uWeave.xy;
+  vec2 d = uv - 0.5;
+  float r2 = dot(d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)), d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)));
+  vec2 px = uUnit / uRes;
+
+  // --- Optique
+  vec3 col = src(uv);
+  if (uAnalogA.x > 0.0) {
+    col = mix(col, tape(uv), uAnalogA.x);
+  } else if (uOptics.y > 0.0) {
+    vec2 ab = d * r2 * uOptics.y * 0.03;
+    col.r = src(uv - ab).r;
+    col.b = src(uv + ab).b;
+  }
+  if (uOptics.z != 0.0) {
+    vec2 s = px * (uOptics.z > 0.0 ? 1.2 : 1.8);
+    vec3 n = (src(uv + vec2(s.x, 0.0)) + src(uv - vec2(s.x, 0.0)) + src(uv + vec2(0.0, s.y)) + src(uv - vec2(0.0, s.y))) * 0.25;
+    col = uOptics.z > 0.0 ? clamp(col + (col - n) * uOptics.z * 1.6, 0.0, 1.0) : mix(col, n, -uOptics.z * 0.85);
+  }
+
+  // --- Lumière dans l'émulsion, en linéaire approché (gamma 2)
+  vec3 lin = col * col;
+  vec4 near = texture(uNear, uv);
+  vec4 far = texture(uFar, uv);
+  if (uGlow.x > 0.0) {
+    // La lumière traverse le film, rebondit au dos et réexpose surtout la couche rouge.
+    float lit = max(lin.r, max(lin.g, lin.b));
+    float hal = dot(near.rgb * near.rgb, vec3(0.5, 0.35, 0.15)) * 0.75 + dot(far.rgb * far.rgb, vec3(0.5, 0.35, 0.15)) * 0.9;
+    lin += vec3(1.0, 0.26, 0.05) * hal * uGlow.x * (1.0 - 0.75 * smoothstep(0.35, 1.0, lit));
+  }
+  vec3 bloom = near.rgb * near.rgb * 0.4 + far.rgb * far.rgb * 0.6;
+  lin = 1.0 - (1.0 - min(lin, 1.0)) * (1.0 - min(bloom * uGlow.y * 0.55, 0.9));
+  // Diffusion : voile laiteux proportionnel à la lumière environnante.
+  float veil = far.a * far.a;
+  lin = mix(lin, lin * 0.92 + veil * 0.2 + bloom * 0.3, uGlow.z * 0.7);
+  lin *= uGlow.w;
+  lin *= 1.0 - uOptics.x * smoothstep(0.08, 0.62, r2) * 0.85;
+  col = sqrt(clamp(lin, 0.0, 1.0));
+
+  // --- Développement : LUT 3D, échantillonnée au centre des texels
+  col = texture(uLut, col * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize).rgb;
+
+  // --- Grain : densité maximale dans les demi-teintes basses, presque nulle dans les blancs
+  float y = dot(col, LUMA);
+  if (uGrainA.x > 0.0) {
+    vec2 g = vScene * uRes / (256.0 * uUnit * uGrainA.y) + uGrainB;
+    vec4 a = texture(uGrain, vec2(g.x * uGrainA.w, g.y));
+    vec4 b = texture(uGrain, g.yx * 0.61 + uGrainB.yx);
+    vec3 n = (a.rgb * 0.75 + b.gbr * 0.55 - 0.65) + (b.a - 0.5) * 0.5;
+    n = mix(vec3(n.r), n, uGrainA.z);
+    float resp = smoothstep(0.0, 0.22, y) * (1.0 - smoothstep(0.45, 1.05, y) * 0.86) + 0.12;
+    col += n * uGrainA.x * resp * 0.62;
+  }
+
+  // --- Défauts de la copie
+  if (uOptics.w > 0.0) {
+    float side = uLeak.x > 0.5 ? 1.0 - vScene.x : vScene.x;
+    float wob = 0.10 * sin(vScene.y * 5.0 + uSeconds * 1.3) + 0.05 * sin(vScene.y * 11.0 - uSeconds * 0.9);
+    float edge = exp(-max(side + wob * uLeak.z, 0.0) / (uLeak.z * 0.55));
+    float along = exp(-pow((vScene.y - uLeak.y) / (uLeak.z * 1.4), 2.0));
+    float l = edge * along * uOptics.w;
+    vec3 hot = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.62, 0.22), uLeak.w);
+    vec3 leak = mix(vec3(0.85, 0.10, 0.03), hot, smoothstep(0.1, 0.6, l)) * l * 1.25 + vec3(0.35, 0.28, 0.12) * l * l;
+    col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(leak, 0.0, 0.97));
+  }
+  for (int i = 0; i < 6; i++) {
+    vec4 q = uDust[i];
+    if (q.w == 0.0) continue;
+    vec2 v = (vScene - q.xy) * uRes / min(uRes.x, uRes.y);
+    float ang = atan(v.y, v.x);
+    float shape = q.z * (1.0 + 0.35 * sin(ang * 3.0 + q.x * 40.0) + 0.22 * sin(ang * 7.0 + q.y * 60.0));
+    float m = (1.0 - smoothstep(shape * 0.65, shape * 1.15, length(v))) * abs(q.w);
+    col = mix(col, q.w > 0.0 ? vec3(0.93, 0.90, 0.84) : vec3(0.05, 0.045, 0.04), m);
+  }
+  for (int i = 0; i < 2; i++) {
+    vec4 q = uScratch[i];
+    if (q.z <= 0.0) continue;
+    float x = abs(vScene.x - q.x - 0.0015 * sin(vScene.y * 6.0 + q.w * 6.28)) * uRes.x / min(uRes.x, uRes.y);
+    float m = (1.0 - smoothstep(q.y * 0.4, q.y * 1.4, x)) * q.z * (0.55 + 0.45 * step(0.3, hash(vec2(floor(vScene.y * 60.0), q.w))));
+    col = mix(col, vec3(0.90, 0.93, 0.86), m);
+  }
+  if (uAnalogA.x > 0.0 && uAnalogB.w > 0.0) {
+    col *= 1.0 - uAnalogA.x * uAnalogB.w * (0.5 - 0.5 * cos(vScene.y * uAnalogA.y * 6.2831853));
+  }
+  if (uStampRect.z > 0.0) {
+    vec2 s = (vScene - uStampRect.xy) / uStampRect.zw;
+    if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) {
+      vec4 t = texture(uStamp, vec2(s.x, 1.0 - s.y));
+      col = col * (1.0 - t.a) + t.rgb;
+    }
+  }
+  // Tramage d'un demi-pas de quantification contre les aplats en escalier.
+  col += (hash(vScene * uRes + uSeed) - 0.5) / 255.0;
+  o = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+"""
+}

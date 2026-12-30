@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "soleil-200",
+  "name": "Soleil",
+  "speed": "200",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Tons chauds, hautes lumières dorées. L'été des années 90.",
+      "en": "Warm tones, golden highlights. A nineties summer.",
+      "es": "Tonos cálidos, luces doradas. Un verano de los 90.",
+      "it": "Toni caldi, luci dorate. Un'estate anni '90.",
+      "de": "Warme Töne, goldene Lichter. Ein Sommer der Neunziger.",
+      "ja": "暖かな色調と金色のハイライト。90年代の夏。"
+    }
+  },
+  "cartridge": {
+    "base": "#E9A92B",
+    "ink": "#2A1A0C",
+    "stripes": [
+      "#B5341C",
+      "#7A2413"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.08,
+      "temperature": 0.17,
+      "tint": 0.02,
+      "contrast": 0.16,
+      "shoulder": 0.5,
+      "blackLift": 0.018,
+      "saturation": 1.06,
+      "shadowTint": [
+        0.012,
+        0.004,
+        -0.012
+      ],
+      "highlightTint": [
+        0.035,
+        0.016,
+        -0.05
+      ],
+      "hueSat": [
+        0.96,
+        1.12,
+        0.86,
+        0.88,
+        0.94,
+        0.95
+      ],
+      "hueShift": [
+        0.006,
+        -0.006,
+        -0.022,
+        -0.01,
+        -0.006,
+        0
+      ],
+      "hueLum": [
+        0.03,
+        0.03,
+        -0.02,
+        0,
+        -0.02,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.2,
+      "size": 1.0,
+      "color": 0.25
+    },
+    "halation": 0.22,
+    "bloom": 0.16,
+    "vignette": 0.14,
+    "sharpness": -0.08,
+    "lightLeaks": 0.08,
+    "dust": 0.03
+  }
+}

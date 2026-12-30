@@ -1,0 +1,170 @@
+key	en	fr	es	it	de	ja
+q_title	Quick menu	Réglages rapides	Ajustes rápidos	Regolazioni rapide	Schnellmenü	クイックメニュー
+films_title	Films	Pellicules	Películas	Pellicole	Filme	フィルム
+body_title	Body	Boîtier	Cuerpo	Corpo	Gehäuse	ボディ
+settings_title	Settings	Paramètres	Ajustes	Impostazioni	Einstellungen	設定
+gallery_title	Contact sheet	Planche contact	Hoja de contactos	Provini	Kontaktbogen	コンタクトシート
+develop_title	Develop	Développement	Revelado	Sviluppo	Entwicklung	現像
+q_iso	ISO	ISO	ISO	ISO	ISO	ISO
+q_shutter	Shutter	Vitesse	Obturador	Otturatore	Verschluss	シャッター
+q_white_balance	White bal.	Balance	Balance	Bilanciam.	Weißabgl.	WB
+q_fps	Frame rate	Cadence	Cadencia	Cadenza	Bildrate	フレーム数
+q_grain	Grain	Grain	Grano	Grana	Korn	粒子
+q_format	Format	Format	Formato	Formato	Format	比率
+q_kelvin	Kelvin	Kelvin	Kelvin	Kelvin	Kelvin	色温度
+q_focus	Focus	Mise au point	Enfoque	Fuoco	Fokus	フォーカス
+q_resolution	Resolution	Résolution	Resolución	Risoluzione	Auflösung	解像度
+q_intensity	Film strength	Intensité	Intensidad	Intensità	Filmstärke	フィルム強度
+q_stabilization	Stabiliser	Stabilisation	Estabiliz.	Stabilizz.	Stabilisator	手ブレ補正
+q_exposure	Exposure	Exposition	Exposición	Esposizione	Belichtung	露出補正
+q_contrast	Contrast	Contraste	Contraste	Contrasto	Kontrast	コントラスト
+q_saturation	Saturation	Saturation	Saturación	Saturazione	Sättigung	彩度
+q_sharpness	Sharpness	Netteté	Nitidez	Nitidezza	Schärfe	シャープネス
+q_vignette	Vignette	Vignettage	Viñeteado	Vignettatura	Vignette	周辺減光
+q_halation	Halation	Halation	Halación	Alone	Halation	ハレーション
+q_diffusion	Diffusion	Diffusion	Difusión	Diffusione	Diffusion	ディフュージョン
+q_imperfections	Flaws	Imperfections	Defectos	Difetti	Defekte	劣化効果
+v_auto	AUTO	AUTO	AUTO	AUTO	AUTO	AUTO
+v_film	Film	Film	Film	Film	Film	標準
+v_on	On	Activé	Sí	Attivo	Ein	オン
+v_off	Off	Désactivé	No	Disattivo	Aus	オフ
+v_infinity	∞	∞	∞	∞	∞	∞
+wb_tungsten	Tungsten	Tungstène	Tungsteno	Tungsteno	Glühlampe	電球
+wb_fluorescent	Fluorescent	Fluo	Fluorescente	Fluorescente	Leuchtstoff	蛍光灯
+wb_daylight	Daylight	Soleil	Soleado	Sole	Tageslicht	晴天
+wb_cloudy	Cloudy	Nuageux	Nublado	Nuvoloso	Bewölkt	曇天
+wb_shade	Shade	Ombre	Sombra	Ombra	Schatten	日陰
+unsupported	Not available on this lens	Non disponible sur cet objectif	No disponible en este objetivo	Non disponibile con questo obiettivo	Mit diesem Objektiv nicht verfügbar	このレンズでは使用できません
+locked_recording	Unavailable while recording	Indisponible pendant l'enregistrement	No disponible durante la grabación	Non disponibile durante la registrazione	Während der Aufnahme nicht verfügbar	録画中は変更できません
+premium_only	Included in IROLUMA Premium	Inclus dans IROLUMA Premium	Incluido en IROLUMA Premium	Incluso in IROLUMA Premium	In IROLUMA Premium enthalten	IROLUMAプレミアムに含まれます
+compare	Hold to compare	Maintenir pour comparer	Mantener para comparar	Tieni premuto per confrontare	Zum Vergleichen halten	長押しで比較
+favorite	Favourite	Favori	Favorito	Preferito	Favorit	お気に入り
+save_recipe	Save recipe	Enregistrer la recette	Guardar receta	Salva ricetta	Rezept speichern	レシピを保存
+recipe_name	Recipe %1$d	Recette %1$d	Receta %1$d	Ricetta %1$d	Rezept %1$d	レシピ %1$d
+recipe_saved	Recipe saved	Recette enregistrée	Receta guardada	Ricetta salvata	Rezept gespeichert	レシピを保存しました
+recipe_delete	Delete recipe	Supprimer la recette	Eliminar receta	Elimina ricetta	Rezept löschen	レシピを削除
+close	Close	Fermer	Cerrar	Chiudi	Schließen	閉じる
+cancel	Cancel	Annuler	Cancelar	Annulla	Abbrechen	キャンセル
+delete	Delete	Supprimer	Eliminar	Elimina	Löschen	削除
+back	Back	Retour	Atrás	Indietro	Zurück	戻る
+a11y_record	Start recording	Démarrer l'enregistrement	Iniciar grabación	Avvia registrazione	Aufnahme starten	録画を開始
+a11y_stop	Stop recording	Arrêter l'enregistrement	Detener grabación	Ferma registrazione	Aufnahme stoppen	録画を停止
+a11y_switch	Switch camera	Changer de caméra	Cambiar de cámara	Cambia fotocamera	Kamera wechseln	カメラを切り替え
+a11y_gallery	Open contact sheet	Ouvrir la planche contact	Abrir hoja de contactos	Apri i provini	Kontaktbogen öffnen	コンタクトシートを開く
+a11y_ev	Exposure compensation	Correction d'exposition	Compensación de exposición	Compensazione esposizione	Belichtungskorrektur	露出補正
+a11y_battery	Battery %1$d percent	Batterie %1$d pour cent	Batería %1$d por ciento	Batteria %1$d per cento	Akku %1$d Prozent	バッテリー残量 %1$d パーセント
+a11y_viewfinder	Viewfinder	Viseur	Visor	Mirino	Sucher	ファインダー
+a11y_film	Film: %1$s	Pellicule : %1$s	Película: %1$s	Pellicola: %1$s	Film: %1$s	フィルム：%1$s
+ae_af_lock	AE/AF LOCK	AE/AF VERROUILLÉ	AE/AF BLOQUEADO	AE/AF BLOCCATO	AE/AF GESPERRT	AE/AFロック
+perm_camera_title	The viewfinder needs the camera	Le viseur a besoin de la caméra	El visor necesita la cámara	Il mirino ha bisogno della fotocamera	Der Sucher braucht die Kamera	ファインダーにはカメラの許可が必要です
+perm_camera_text	Images stay on this phone. Nothing is ever sent.	Les images restent sur ce téléphone. Rien n'est jamais envoyé.	Las imágenes se quedan en este teléfono. Nunca se envía nada.	Le immagini restano su questo telefono. Nulla viene mai inviato.	Alle Bilder bleiben auf diesem Telefon. Nichts wird gesendet.	映像はこの端末にのみ保存され、送信されることはありません。
+perm_allow	Allow	Autoriser	Permitir	Consenti	Erlauben	許可する
+perm_settings	Open system settings	Ouvrir les réglages système	Abrir ajustes del sistema	Apri impostazioni di sistema	Systemeinstellungen öffnen	システム設定を開く
+mic_denied	Microphone not allowed: recording without sound	Micro non autorisé : enregistrement sans son	Micrófono no permitido: grabación sin sonido	Microfono non consentito: registrazione senza audio	Mikrofon nicht erlaubt: Aufnahme ohne Ton	マイクが許可されていないため、音声なしで録画します
+no_camera	No usable camera on this device	Aucune caméra utilisable sur cet appareil	No hay cámara utilizable en este dispositivo	Nessuna fotocamera utilizzabile su questo dispositivo	Keine nutzbare Kamera auf diesem Gerät	使用できるカメラがありません
+camera_error	The camera could not be opened. Another app may be using it.	La caméra n'a pas pu s'ouvrir. Une autre application l'utilise peut-être.	No se pudo abrir la cámara. Quizá otra aplicación la esté usando.	Impossibile aprire la fotocamera. Forse è in uso da un'altra app.	Die Kamera ließ sich nicht öffnen. Vielleicht nutzt sie eine andere App.	カメラを起動できません。他のアプリが使用中の可能性があります。
+retry	Try again	Réessayer	Reintentar	Riprova	Erneut versuchen	再試行
+saved	Saved to your phone	Enregistrée sur le téléphone	Guardado en el teléfono	Salvato sul telefono	Auf dem Telefon gespeichert	端末に保存しました
+developing	Developing…	Développement en cours…	Revelando…	Sviluppo in corso…	Wird entwickelt…	現像中…
+err_space	Not enough space left on this phone	Espace insuffisant sur le téléphone	No queda espacio en el teléfono	Spazio insufficiente sul telefono	Nicht genug Speicherplatz	端末の空き容量が不足しています
+err_interrupted	Recording was interrupted	L'enregistrement a été interrompu	La grabación se interrumpió	La registrazione è stata interrotta	Die Aufnahme wurde unterbrochen	録画が中断されました
+err_short	Recording too short, nothing was saved	Enregistrement trop court, rien n'a été gardé	Grabación demasiado corta, no se guardó nada	Registrazione troppo breve, nulla è stato salvato	Aufnahme zu kurz, nichts gespeichert	録画が短すぎるため保存されませんでした
+err_record	Recording failed	L'enregistrement a échoué	Error al grabar	Registrazione non riuscita	Aufnahme fehlgeschlagen	録画に失敗しました
+err_export	Development failed. The original is intact.	Le développement a échoué. L'original est intact.	El revelado falló. El original está intacto.	Sviluppo non riuscito. L'originale è intatto.	Entwicklung fehlgeschlagen. Das Original ist unversehrt.	現像に失敗しました。オリジナルは無事です。
+err_lut	This LUT cannot be read (3D .cube expected)	LUT illisible (fichier .cube 3D attendu)	LUT ilegible (se espera un .cube 3D)	LUT illeggibile (atteso un .cube 3D)	LUT nicht lesbar (3D-.cube erwartet)	LUTを読み込めません（3D .cube形式が必要です）
+err_import	This video cannot be imported	Cette vidéo ne peut pas être importée	No se puede importar este vídeo	Impossibile importare questo video	Dieses Video kann nicht importiert werden	この動画は読み込めません
+warn_heat	The phone is hot: quality of effects reduced	Téléphone chaud : qualité des effets réduite	Teléfono caliente: calidad de efectos reducida	Telefono caldo: qualità degli effetti ridotta	Telefon ist heiß: Effektqualität reduziert	端末が高温のため、効果の品質を下げました
+warn_audio	Sound was lost during the recording	Le son a été perdu pendant l'enregistrement	Se perdió el sonido durante la grabación	Audio perso durante la registrazione	Der Ton ging während der Aufnahme verloren	録画中に音声が途切れました
+s_camera	Camera	Caméra	Cámara	Fotocamera	Kamera	カメラ
+s_film	Film	Pellicule	Película	Pellicola	Film	フィルム
+s_body	Body	Boîtier	Cuerpo	Corpo	Gehäuse	ボディ
+s_storage	Storage	Stockage	Almacenamiento	Archiviazione	Speicher	保存
+s_app	Application	Application	Aplicación	Applicazione	App	アプリ
+s_resolution	Resolution	Résolution	Resolución	Risoluzione	Auflösung	解像度
+s_fps	Frame rate	Fréquence d'images	Fotogramas por segundo	Frequenza fotogrammi	Bildrate	フレームレート
+s_format	Frame format	Format d'image	Formato de imagen	Formato immagine	Bildformat	画面比率
+s_lens	Lens	Objectif	Objetivo	Obiettivo	Objektiv	レンズ
+s_stabilization	Stabilisation	Stabilisation	Estabilización	Stabilizzazione	Stabilisierung	手ブレ補正
+s_audio	Record sound	Enregistrer le son	Grabar sonido	Registra audio	Ton aufnehmen	音声を録音
+s_grid	Composition grid	Grille de composition	Cuadrícula	Griglia di composizione	Gitterlinien	グリッド表示
+s_level	Electronic level	Niveau électronique	Nivel electrónico	Livella elettronica	Elektronische Wasserwaage	電子水準器
+s_mirror	Mirror selfie videos	Caméra selfie en miroir	Reflejar vídeos selfie	Specchia video selfie	Selfie-Videos spiegeln	自撮り動画を左右反転
+s_minimal	Minimal display while recording	Affichage minimal en enregistrement	Pantalla mínima al grabar	Schermo minimo in registrazione	Reduzierte Anzeige bei Aufnahme	録画中は表示を最小限にする
+s_quality	Effects quality	Qualité des effets	Calidad de los efectos	Qualità degli effetti	Effektqualität	効果の品質
+quality_eco	Economy	Économique	Económica	Economica	Sparsam	省電力
+quality_balanced	Balanced	Équilibrée	Equilibrada	Bilanciata	Ausgewogen	バランス
+quality_high	High	Haute	Alta	Alta	Hoch	高品質
+s_default_film	Film at startup	Pellicule au démarrage	Película al iniciar	Pellicola all'avvio	Film beim Start	起動時のフィルム
+s_last_film	Last used	Dernière utilisée	Última utilizada	Ultima usata	Zuletzt verwendet	前回のフィルム
+s_date_stamp	Burn date into the picture	Incruster la date dans l'image	Imprimir la fecha en la imagen	Stampa la data sull'immagine	Datum ins Bild einbelichten	日付を写し込む
+s_import_lut	Import a .cube LUT	Importer une LUT .cube	Importar una LUT .cube	Importa una LUT .cube	.cube-LUT importieren	.cube LUTを読み込む
+s_lut	Active LUT	LUT active	LUT activa	LUT attiva	Aktive LUT	使用中のLUT
+s_none	None	Aucune	Ninguna	Nessuna	Keine	なし
+s_reset_film	Reset film adjustments	Réinitialiser les réglages de pellicule	Restablecer ajustes de película	Ripristina regolazioni pellicola	Filmeinstellungen zurücksetzen	フィルム調整をリセット
+s_theme	Finish	Finition	Acabado	Finitura	Ausführung	仕上げ
+s_haptics	Haptic detents	Crans haptiques	Respuesta háptica	Scatti tattili	Haptische Rasten	触覚フィードバック
+s_sounds	Mechanical sounds	Sons mécaniques	Sonidos mecánicos	Suoni meccanici	Mechanische Geräusche	メカニカルサウンド
+s_animations	Panel animations	Animation des panneaux	Animaciones de paneles	Animazioni dei pannelli	Panel-Animationen	パネルのアニメーション
+s_quick_order	Q menu shortcuts	Raccourcis du menu Q	Atajos del menú Q	Scorciatoie del menu Q	Kurzbefehle im Q-Menü	Qメニューの項目
+s_quick_help	Tap to show or hide. The first six stay in view.	Touchez pour afficher ou masquer. Les six premiers restent visibles.	Toca para mostrar u ocultar. Los seis primeros quedan a la vista.	Tocca per mostrare o nascondere. I primi sei restano visibili.	Tippen zum Ein- oder Ausblenden. Die ersten sechs bleiben sichtbar.	タップで表示・非表示。最初の6項目が常に見えます。
+s_save_mode	What to save	Fichiers enregistrés	Qué guardar	Cosa salvare	Was gespeichert wird	保存する内容
+save_effects	Developed	Développée	Revelado	Sviluppato	Entwickelt	現像済み
+save_original	Original	Originale	Original	Originale	Original	オリジナル
+save_both	Both	Les deux	Ambos	Entrambi	Beides	両方
+save_both_help	The original is recorded first, then developed right after.	L'original est enregistré d'abord, puis développé juste après.	Primero se graba el original y se revela justo después.	Prima si registra l'originale, poi viene sviluppato subito dopo.	Zuerst wird das Original aufgenommen und direkt danach entwickelt.	オリジナルを録画した直後に現像します。
+s_codec	Export codec	Codec d'export	Códec de exportación	Codec di esportazione	Export-Codec	書き出しコーデック
+s_export_quality	Export quality	Qualité d'export	Calidad de exportación	Qualità di esportazione	Export-Qualität	書き出し品質
+exp_compact	Compact	Compacte	Compacta	Compatta	Kompakt	コンパクト
+exp_standard	Standard	Standard	Estándar	Standard	Standard	標準
+exp_master	Master	Master	Máster	Master	Master	マスター
+s_free_space	Free space	Espace disponible	Espacio libre	Spazio disponibile	Freier Speicher	空き容量
+s_clear_cache	Clear cache	Vider le cache	Vaciar caché	Svuota cache	Cache leeren	キャッシュを消去
+s_folder	Videos are saved in Movies/IROLUMA	Les vidéos sont enregistrées dans Movies/IROLUMA	Los vídeos se guardan en Movies/IROLUMA	I video sono salvati in Movies/IROLUMA	Videos liegen in Movies/IROLUMA	動画は Movies/IROLUMA に保存されます
+s_language	Language	Langue	Idioma	Lingua	Sprache	言語
+s_system	System	Système	Sistema	Sistema	System	システム
+s_privacy	Privacy	Confidentialité	Privacidad	Privacy	Datenschutz	プライバシー
+s_licenses	Licences	Licences	Licencias	Licenze	Lizenzen	ライセンス
+s_version	Version	Version	Versión	Versione	Version	バージョン
+s_reset_all	Reset all settings	Réinitialiser tous les paramètres	Restablecer todos los ajustes	Ripristina tutte le impostazioni	Alle Einstellungen zurücksetzen	すべての設定をリセット
+s_reset_confirm	Reset all settings? Your videos and recipes are kept.	Réinitialiser tous les paramètres ? Vos vidéos et recettes sont conservées.	¿Restablecer todos los ajustes? Se conservan tus vídeos y recetas.	Ripristinare tutte le impostazioni? Video e ricette restano.	Alle Einstellungen zurücksetzen? Videos und Rezepte bleiben erhalten.	すべての設定をリセットしますか？動画とレシピは残ります。
+s_reset	Reset	Réinitialiser	Restablecer	Ripristina	Zurücksetzen	リセット
+s_dev_premium	Development: premium unlocked	Développement : premium déverrouillé	Desarrollo: premium desbloqueado	Sviluppo: premium sbloccato	Entwicklung: Premium freigeschaltet	開発用：プレミアム解放
+s_dev_diag	Development: diagnostics overlay	Développement : diagnostic à l'écran	Desarrollo: diagnóstico en pantalla	Sviluppo: diagnostica a schermo	Entwicklung: Diagnoseanzeige	開発用：診断表示
+g_empty	No picture yet. Close this sheet and film something you want to remember.	Rien encore ici. Refermez la planche et filmez ce dont vous voulez vous souvenir.	Aún no hay nada. Cierra la hoja y graba algo que quieras recordar.	Ancora nulla. Chiudi e filma qualcosa che vuoi ricordare.	Noch leer. Schließen Sie den Bogen und filmen Sie eine Erinnerung.	まだ何もありません。閉じて、覚えておきたいものを撮りましょう。
+g_import	Import	Importer	Importar	Importa	Importieren	読み込む
+g_all	All	Tout	Todo	Tutto	Alle	すべて
+g_favorites	Favourites	Favoris	Favoritos	Preferiti	Favoriten	お気に入り
+g_share	Share	Partager	Compartir	Condividi	Teilen	共有
+g_info	Details	Informations	Detalles	Dettagli	Details	詳細
+g_delete_confirm	Delete this video from the phone? This cannot be undone.	Supprimer cette vidéo du téléphone ? Cette action est définitive.	¿Eliminar este vídeo del teléfono? No se puede deshacer.	Eliminare questo video dal telefono? L'azione è definitiva.	Dieses Video vom Telefon löschen? Das lässt sich nicht rückgängig machen.	この動画を端末から削除しますか？元に戻せません。
+g_remove_confirm	Remove this imported video from the sheet? The file itself is kept.	Retirer cette vidéo importée de la planche ? Le fichier est conservé.	¿Quitar este vídeo importado de la hoja? El archivo se conserva.	Rimuovere questo video importato? Il file viene conservato.	Dieses importierte Video entfernen? Die Datei bleibt erhalten.	読み込んだ動画を一覧から外しますか？ファイルは残ります。
+g_delete_failed	The system refused to delete this file	Le système a refusé la suppression	El sistema rechazó eliminar el archivo	Il sistema ha rifiutato l'eliminazione	Das System hat das Löschen verweigert	システムが削除を拒否しました
+i_date	Date	Date	Fecha	Data	Datum	日付
+i_duration	Duration	Durée	Duración	Durata	Dauer	長さ
+i_size	Size	Taille	Tamaño	Dimensione	Größe	サイズ
+i_dimensions	Dimensions	Dimensions	Dimensiones	Dimensioni	Abmessungen	寸法
+i_film	Film	Pellicule	Película	Pellicola	Film	フィルム
+i_kind	Kind	Nature	Tipo	Tipo	Art	種類
+kind_developed	Developed	Développée	Revelado	Sviluppato	Entwickelt	現像済み
+kind_original	Original	Original	Original	Originale	Original	オリジナル
+kind_imported	Imported	Importée	Importado	Importato	Importiert	読み込み
+e_trim_in	Start	Début	Inicio	Inizio	Anfang	開始
+e_trim_out	End	Fin	Fin	Fine	Ende	終了
+e_format_source	Source	Source	Origen	Sorgente	Quelle	元の比率
+e_export	Develop a copy	Développer une copie	Revelar una copia	Sviluppa una copia	Kopie entwickeln	コピーを現像
+e_keep_original	The original file is never modified.	Le fichier original n'est jamais modifié.	El archivo original nunca se modifica.	Il file originale non viene mai modificato.	Die Originaldatei wird nie verändert.	元のファイルは変更されません。
+e_play	Play	Lecture	Reproducir	Riproduci	Abspielen	再生
+e_pause	Pause	Pause	Pausa	Pausa	Pause	一時停止
+p_title	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA プレミアム
+p_line_films	All fourteen films	Les quatorze pellicules	Las catorce películas	Tutte le quattordici pellicole	Alle vierzehn Filme	14種類すべてのフィルム
+p_line_bodies	Graphite and Heritage bodies	Boîtiers Graphite et Heritage	Cuerpos Graphite y Heritage	Corpi Graphite e Heritage	Gehäuse Graphite und Heritage	GraphiteとHeritageのボディ
+p_line_4k	4K recording where the phone supports it	Enregistrement 4K si le téléphone le permet	Grabación 4K si el teléfono lo permite	Registrazione 4K se il telefono lo supporta	4K-Aufnahme, sofern das Telefon es kann	対応端末での4K録画
+p_line_tools	Recipes, LUT import, advanced controls	Recettes, import de LUT, réglages avancés	Recetas, importación de LUT, ajustes avanzados	Ricette, importazione LUT, regolazioni avanzate	Rezepte, LUT-Import, erweiterte Regler	レシピ、LUT読み込み、詳細設定
+p_monthly	Monthly	Mensuel	Mensual	Mensile	Monatlich	月額
+p_yearly	Yearly	Annuel	Anual	Annuale	Jährlich	年額
+p_lifetime	Lifetime	Achat définitif	Compra única	Acquisto unico	Einmalkauf	買い切り
+p_restore	Restore purchases	Restaurer les achats	Restaurar compras	Ripristina acquisti	Käufe wiederherstellen	購入を復元
+p_unavailable	The store is not reachable. No purchase is possible right now.	La boutique n'est pas joignable. Aucun achat possible pour le moment.	La tienda no está disponible. No es posible comprar ahora.	Lo store non è raggiungibile. Nessun acquisto possibile al momento.	Der Store ist nicht erreichbar. Derzeit ist kein Kauf möglich.	ストアに接続できません。現在は購入できません。
+p_pending	Purchase pending confirmation by the store	Achat en attente de confirmation par la boutique	Compra pendiente de confirmación	Acquisto in attesa di conferma	Kauf wartet auf Bestätigung	ストアの確認待ちです
+p_active	Premium is active. Thank you.	Premium est actif. Merci.	Premium está activo. Gracias.	Premium è attivo. Grazie.	Premium ist aktiv. Danke.	プレミアムが有効です。ありがとうございます。
+privacy_text	IROLUMA works entirely on your phone.\n\nCamera: used only while the viewfinder is open.\nMicrophone: used only while recording, if you enable sound.\nVideos: saved in your gallery. IROLUMA sees only the videos it made and those you import.\n\nNo account, no server, no advertising, no analytics, no location. Purchases, if any, are handled by the official store.	IROLUMA fonctionne entièrement sur votre téléphone.\n\nCaméra : utilisée uniquement lorsque le viseur est ouvert.\nMicro : utilisé uniquement pendant l'enregistrement, si vous activez le son.\nVidéos : enregistrées dans votre galerie. IROLUMA ne voit que les vidéos qu'elle a créées et celles que vous importez.\n\nNi compte, ni serveur, ni publicité, ni statistiques, ni localisation. Les achats éventuels sont gérés par la boutique officielle.	IROLUMA funciona por completo en tu teléfono.\n\nCámara: solo mientras el visor está abierto.\nMicrófono: solo durante la grabación, si activas el sonido.\nVídeos: guardados en tu galería. IROLUMA solo ve los vídeos que creó y los que importas.\n\nSin cuenta, servidor, publicidad, analíticas ni ubicación. Las compras las gestiona la tienda oficial.	IROLUMA funziona interamente sul tuo telefono.\n\nFotocamera: usata solo mentre il mirino è aperto.\nMicrofono: usato solo durante la registrazione, se attivi l'audio.\nVideo: salvati nella tua galleria. IROLUMA vede solo i video che ha creato e quelli che importi.\n\nNessun account, server, pubblicità, statistica o posizione. Gli acquisti sono gestiti dallo store ufficiale.	IROLUMA arbeitet vollständig auf Ihrem Telefon.\n\nKamera: nur solange der Sucher geöffnet ist.\nMikrofon: nur während der Aufnahme, wenn Ton aktiviert ist.\nVideos: in Ihrer Galerie gespeichert. IROLUMA sieht nur eigene und von Ihnen importierte Videos.\n\nKein Konto, kein Server, keine Werbung, keine Statistik, kein Standort. Käufe wickelt der offizielle Store ab.	IROLUMAはすべて端末内で動作します。\n\nカメラ：ファインダー表示中のみ使用します。\nマイク：音声録音を有効にした録画中のみ使用します。\n動画：ギャラリーに保存されます。IROLUMAが参照するのは、作成した動画と読み込んだ動画だけです。\n\nアカウント、サーバー、広告、解析、位置情報は一切ありません。購入は公式ストアが処理します。

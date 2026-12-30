@@ -1,0 +1,45 @@
+package com.iroluma.core.render
+
+import com.iroluma.core.look.ResolvedLook
+
+/**
+ * Uniformes de la passe FINISH qui dépendent du look et du temps, calculés en un seul endroit pour
+ * OpenGL ES, Metal et l'atelier WebGL. Tableaux réutilisés : aucune allocation par image.
+ */
+class FilmUniforms {
+    val seconds = FloatArray(1)
+    val seed = FloatArray(1)
+    val weave = FloatArray(4)
+    val glow = FloatArray(4)
+    val optics = FloatArray(4)
+    val grainA = FloatArray(4)
+    val grainB = FloatArray(2)
+    val leak = FloatArray(4)
+    val analogA = FloatArray(4)
+    val analogB = FloatArray(4)
+    var dust = FloatArray(FrameDynamics.MAX_DUST * 4); private set
+    var scratch = FloatArray(FrameDynamics.MAX_SCRATCH * 4); private set
+
+    fun update(look: ResolvedLook, d: FrameDynamics) {
+        val e = look.effects
+        seconds[0] = d.seconds; seed[0] = d.seed
+        set(weave, d.weaveX, d.weaveY, d.weaveRot, d.weaveZoom)
+        set(glow, e.halation, e.bloom, e.diffusion, d.flicker)
+        set(optics, e.vignette, e.aberration, e.sharpness, d.leakIntensity)
+        set(grainA, e.grain.amount, e.grain.size, e.grain.color, d.grainFlip)
+        grainB[0] = d.grainX; grainB[1] = d.grainY
+        set(leak, d.leakSide, d.leakPos, maxOf(d.leakWidth, 0.05f), d.leakHue)
+        val a = e.analog
+        set(analogA, a.amount, if (a.lines > 0) a.lines.toFloat() else 480f, a.chromaBleed, a.chromaShift)
+        set(analogB, a.lineJitter, a.noise, a.headSwitch, a.scanlines)
+        dust = d.dust; scratch = d.scratches
+    }
+
+    fun entries(): List<Pair<String, FloatArray>> = listOf(
+        "uSeconds" to seconds, "uSeed" to seed, "uWeave" to weave, "uGlow" to glow, "uOptics" to optics,
+        "uGrainA" to grainA, "uGrainB" to grainB, "uLeak" to leak, "uAnalogA" to analogA, "uAnalogB" to analogB,
+        "uDust" to dust, "uScratch" to scratch,
+    )
+
+    private fun set(t: FloatArray, a: Float, b: Float, c: Float, d: Float) { t[0] = a; t[1] = b; t[2] = c; t[3] = d }
+}

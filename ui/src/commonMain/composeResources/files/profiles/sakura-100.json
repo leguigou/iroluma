@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "sakura-100",
+  "name": "Sakura",
+  "speed": "100",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Pastels, roses subtils, peaux lumineuses.",
+      "en": "Pastels, subtle pinks, luminous skin.",
+      "es": "Pasteles, rosas sutiles, pieles luminosas.",
+      "it": "Pastelli, rosa delicati, incarnati luminosi.",
+      "de": "Pastelltöne, zartes Rosa, leuchtende Haut.",
+      "ja": "淡いパステルと繊細な桜色、明るい肌。"
+    }
+  },
+  "cartridge": {
+    "base": "#E9B9BE",
+    "ink": "#5B2A35",
+    "stripes": [
+      "#FFFFFF",
+      "#C96F7F"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.75,
+      "temperature": 0.02,
+      "tint": 0.08,
+      "contrast": -0.3,
+      "blackLift": 0.07,
+      "whitePoint": 0.985,
+      "saturation": 0.82,
+      "highlightDesat": 0.25,
+      "shoulder": 0.6,
+      "shadowTint": [
+        0.02,
+        0.004,
+        0.024
+      ],
+      "highlightTint": [
+        0.022,
+        -0.004,
+        0.008
+      ],
+      "hueSat": [
+        1.02,
+        0.8,
+        0.72,
+        0.86,
+        0.84,
+        1.1
+      ],
+      "hueShift": [
+        -0.012,
+        -0.01,
+        -0.01,
+        0,
+        0.012,
+        0
+      ],
+      "hueLum": [
+        0.07,
+        0.03,
+        0.02,
+        0.02,
+        0.03,
+        0.04
+      ]
+    },
+    "grain": {
+      "amount": 0.13,
+      "size": 0.9,
+      "color": 0.15
+    },
+    "halation": 0.1,
+    "bloom": 0.3,
+    "diffusion": 0.3,
+    "vignette": 0.03,
+    "sharpness": -0.2
+  }
+}

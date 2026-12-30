@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/* Atelier de shaders : exécute les vrais shaders GLSL ES 3.00 et les vraies LUT du moteur en WebGL2 (Chromium headless).
+ *   ./gradlew -Piroluma.coreOnly=true :core:jvmTest --tests '*exportShaderLab*' -PshaderLabOut=$PWD/tools/shader-lab/out
+ *   node tools/shader-lab/render.js photo.png sortie.png [profil,profil…] [image 0-4] [largeur]                                   */
+const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const [,, input, output, ids, frame = '1', width = '540'] = process.argv;
+const out = path.join(__dirname, 'out');
+(async () => {
+  const lab = JSON.parse(fs.readFileSync(path.join(out, 'lab.json')));
+  const looks = lab.looks.filter(l => !ids || ids === 'all' || ids.split(',').includes(l.id));
+  const b64 = f => fs.readFileSync(f).toString('base64');
+  const data = { ...lab, looks: looks.map(l => ({ ...l, u: l.frames[+frame], bytes: b64(path.join(out, l.id + '.lut')) })),
+    grain: b64(path.join(out, 'grain.bin')), image: 'data:image/png;base64,' + b64(input), width: +width };
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage();
+  page.on('console', m => console.log(m.text()));
+  const url = await page.evaluate(async d => {
+    const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const img = new Image(); img.src = d.image; await img.decode();
+    const W = d.width, H = Math.round(W * img.height / img.width);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true });
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
+      if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const prog = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, d.vertex)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+    const P = { source: prog(d.source), high: prog(d.highlights), blur: prog(d.blur), finish: prog(d.finish) };
+    const tex = (w, h, data, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      for (const [k, v] of [['MIN_FILTER', gl.LINEAR], ['MAG_FILTER', gl.LINEAR], ['WRAP_S', wrap], ['WRAP_T', wrap]]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], v); return t; };
+    const fbo = (w, h) => { const t = tex(w, h, null), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; };
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    const src = tex(1, 1, null); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    const grain = tex(256, 256, bytes(d.grain), gl.REPEAT), stamp = tex(1, 1, null);
+    const I = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+    const run = (p, target, texs, u) => { gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null); gl.viewport(0, 0, target ? target.w : W, target ? target.h : H);
+      const loc = n => gl.getUniformLocation(p, n); gl.uniformMatrix4fv(loc('uTex'), false, I); gl.uniform4f(loc('uOrient'), 1, 0, 0, 1);
+      texs.forEach(([n, t, k], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k || gl.TEXTURE_2D, t); gl.uniform1i(loc(n), i); });
+      for (const [k, v] of Object.entries(u || {})) { const l = loc(k); if (l) (v.length > 4 ? gl.uniform4fv(l, v) : gl[`uniform${v.length}fv`](l, v)); }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const D = 4, N = Math.min(W, H);
+    const s = fbo(W, H), n1 = fbo(W/D|0, H/D|0), n2 = fbo(W/D|0, H/D|0), f1 = fbo(W/D/3|0, H/D/3|0), f2 = fbo(W/D/3|0, H/D/3|0);
+    const cols = Math.min(5, d.looks.length), rows = Math.ceil(d.looks.length / cols);
+    const sheet = document.createElement('canvas'); sheet.width = W * cols; sheet.height = (H + 26) * rows; const c = sheet.getContext('2d'); c.font = '18px sans-serif'; c.fillStyle = '#fff';
+    d.looks.forEach((l, i) => {
+      const lut = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, lut); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, d.lut, d.lut, d.lut, 0, gl.RGB, gl.UNSIGNED_BYTE, bytes(l.bytes));
+      for (const k of ['S', 'T', 'R']) gl.texParameteri(gl.TEXTURE_3D, gl['TEXTURE_WRAP_' + k], gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      run(P.source, s, [['uSrc', src]]);
+      run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
+      run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });
+      run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
+      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut, gl.TEXTURE_3D]],
+        { ...l.u, uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: [0, 0, 0, 0] });
+      const e = gl.getError(); if (e) throw new Error('GL ' + e);
+      const x = (i % cols) * W, y = (i / cols | 0) * (H + 26); c.drawImage(cv, x, y + 26); c.fillText(l.id, x + 6, y + 19);
+    });
+    return sheet.toDataURL('image/png');
+  }, data);
+  fs.writeFileSync(output, Buffer.from(url.split(',')[1], 'base64'));
+  await browser.close();
+})().catch(e => { console.error(e.message); process.exit(1); });

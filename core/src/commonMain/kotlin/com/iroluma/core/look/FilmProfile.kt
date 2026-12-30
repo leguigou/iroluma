@@ -1,0 +1,169 @@
+package com.iroluma.core.look
+
+import com.iroluma.core.model.AspectFormat
+import com.iroluma.core.model.LocalizedText
+import kotlinx.serialization.Serializable
+
+/** Profil de pellicule versionné (voir FILM_PROFILES.md). */
+@Serializable
+data class FilmProfile(
+    val schema: Int = 1,
+    val id: String,
+    val name: String,
+    /** Sensibilité affichée sur la cartouche, purement esthétique. */
+    val speed: String = "",
+    val description: LocalizedText,
+    val premium: Boolean = false,
+    val cartridge: Cartridge,
+    val suggestedFormat: AspectFormat? = null,
+    val look: FilmLook = FilmLook(),
+) {
+    val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
+}
+
+@Serializable
+data class Cartridge(
+    val base: String,
+    val ink: String,
+    val stripes: List<String> = emptyList(),
+    val kind: String = "FILM",
+)
+
+@Serializable
+data class FilmLook(
+    val color: ColorLook = ColorLook(),
+    val grain: Grain = Grain(),
+    val halation: Float = 0f,
+    val bloom: Float = 0f,
+    val diffusion: Float = 0f,
+    val vignette: Float = 0f,
+    val aberration: Float = 0f,
+    /** -1 (optique très douce) … +1 (accentuation numérique). */
+    val sharpness: Float = 0f,
+    val dust: Float = 0f,
+    val scratches: Float = 0f,
+    val lightLeaks: Float = 0f,
+    val weave: Float = 0f,
+    val flicker: Float = 0f,
+    /** Cadence visuelle simulée, 0 = cadence de capture. Le fichier garde sa cadence réelle. */
+    val visualFps: Int = 0,
+    val analog: AnalogVideo = AnalogVideo(),
+)
+
+/** Transformation colorimétrique, cuite dans une LUT 3D par [LutBaker]. */
+@Serializable
+data class ColorLook(
+    val exposure: Float = 0f,
+    val temperature: Float = 0f,
+    val tint: Float = 0f,
+    val contrast: Float = 0f,
+    val blackLift: Float = 0f,
+    val whitePoint: Float = 1f,
+    val shoulder: Float = 0f,
+    val saturation: Float = 1f,
+    /** Saturation retirée dans les ombres / hautes lumières. */
+    val shadowDesat: Float = 0f,
+    val highlightDesat: Float = 0f,
+    val shadowTint: List<Float> = listOf(0f, 0f, 0f),
+    val highlightTint: List<Float> = listOf(0f, 0f, 0f),
+    /** Réglages sélectifs sur 6 teintes : rouge, jaune, vert, cyan, bleu, magenta. */
+    val hueShift: List<Float> = listOf(0f, 0f, 0f, 0f, 0f, 0f),
+    val hueSat: List<Float> = listOf(1f, 1f, 1f, 1f, 1f, 1f),
+    val hueLum: List<Float> = listOf(0f, 0f, 0f, 0f, 0f, 0f),
+    /** Noir et blanc : poids RVB du mélangeur. `null` = couleur. */
+    val monoMix: List<Float>? = null,
+)
+
+@Serializable
+data class Grain(
+    val amount: Float = 0f,
+    val size: Float = 1f,
+    /** 0 = monochrome, 1 = entièrement coloré. */
+    val color: Float = 0f,
+)
+
+/** Défauts propres aux caméscopes (VHS, MiniDV). */
+@Serializable
+data class AnalogVideo(
+    val amount: Float = 0f,
+    /** Lignes utiles simulées, 0 = pas de réduction. */
+    val lines: Int = 0,
+    val chromaBleed: Float = 0f,
+    val chromaShift: Float = 0f,
+    val lineJitter: Float = 0f,
+    val noise: Float = 0f,
+    val headSwitch: Float = 0f,
+    val scanlines: Float = 0f,
+)
+
+/** Réglages de l'utilisateur appliqués par-dessus un profil. Neutres par défaut. */
+@Serializable
+data class LookAdjustments(
+    val intensity: Float = 1f,
+    /** `null` = valeur de la pellicule. */
+    val grain: Float? = null,
+    val halation: Float? = null,
+    val diffusion: Float? = null,
+    val vignette: Float? = null,
+    /** Multiplicateur des poussières, rayures, fuites, instabilité et scintillement. */
+    val imperfections: Float = 1f,
+    val exposure: Float = 0f,
+    val contrast: Float = 0f,
+    val saturation: Float = 1f,
+    val sharpness: Float = 0f,
+    val lutId: String? = null,
+    val dateStamp: Boolean = false,
+)
+
+@Serializable
+data class Recipe(
+    val id: String,
+    val name: String,
+    val profileId: String,
+    val adjustments: LookAdjustments = LookAdjustments(),
+    val createdAt: Long = 0,
+)
+
+/** Rendu final : profil + réglages, prêt pour le moteur GPU. */
+data class ResolvedLook(
+    val profile: FilmProfile,
+    val adjustments: LookAdjustments,
+    val color: ColorLook,
+    val lutIntensity: Float,
+    val effects: FilmLook,
+    val userLut: CubeLut?,
+) {
+    val isNeutral: Boolean
+        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && !adjustments.dateStamp
+}
+
+object LookResolver {
+    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null): ResolvedLook {
+        val k = a.intensity.coerceIn(0f, 1f)
+        val imp = a.imperfections.coerceIn(0f, 2f) * k
+        val l = profile.look
+        return ResolvedLook(
+            profile = profile,
+            adjustments = a,
+            // Les réglages utilisateur s'ajoutent après l'intensité : voir LutBaker.
+            color = l.color,
+            lutIntensity = k,
+            effects = l.copy(
+                grain = l.grain.copy(amount = (a.grain ?: (l.grain.amount * k)).coerceIn(0f, 1f)),
+                halation = a.halation ?: (l.halation * k),
+                bloom = l.bloom * k,
+                diffusion = a.diffusion ?: (l.diffusion * k),
+                vignette = a.vignette ?: (l.vignette * k),
+                aberration = l.aberration * k,
+                sharpness = (l.sharpness * k + a.sharpness).coerceIn(-1f, 1f),
+                dust = l.dust * imp,
+                scratches = l.scratches * imp,
+                lightLeaks = l.lightLeaks * imp,
+                weave = l.weave * imp,
+                flicker = l.flicker * imp,
+                analog = l.analog.copy(amount = (l.analog.amount * k).coerceIn(0f, 1f)),
+            ),
+            userLut = userLut,
+        )
+    }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "classic-silver",
+  "name": "Classic Silver",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Aluminium brossé, cuir noir",
+      "en": "Brushed aluminium, black leather",
+      "es": "Aluminio cepillado, cuero negro",
+      "it": "Alluminio spazzolato, pelle nera",
+      "de": "Gebürstetes Aluminium, schwarzes Leder",
+      "ja": "ヘアラインアルミ、黒革"
+    }
+  },
+  "metal": {
+    "texture": "metal_brushed",
+    "base": "#C9C8C7",
+    "edgeLight": "#FFFFFF",
+    "edgeDark": "#6E6D6C",
+    "sheen": 0.55
+  },
+  "leather": {
+    "texture": "leather",
+    "base": "#1D1D1E"
+  },
+  "engraving": "#161616",
+  "engravingMuted": "#4A4A4A",
+  "icon": "#1A1A1A",
+  "filmIcon": "#1A1A1A",
+  "accent": "#E8740C",
+  "button": {
+    "top": "#EDECEB",
+    "bottom": "#A9A8A7",
+    "rim": "#777675",
+    "brushed": true,
+    "ink": "#161616"
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#F4F3F2",
+    "crownDark": "#5C5B5A",
+    "knurls": 96
+  },
+  "panel": {
+    "background": "#1A1A1B",
+    "cell": "#29292A",
+    "cellEdge": "#454546",
+    "text": "#F4F3F0",
+    "textMuted": "#B9B7B2",
+    "active": "#F0A81C"
+  },
+  "shadowStrength": 0.55,
+  "logo": "DARK_ON_LIGHT"
+}

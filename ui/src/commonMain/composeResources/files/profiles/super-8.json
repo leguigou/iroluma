@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "super-8",
+  "name": "Super",
+  "speed": "8",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "18 images par seconde, poussières et cadre qui danse.",
+      "en": "18 frames per second, dust and a dancing frame.",
+      "es": "18 imágenes por segundo, polvo y encuadre inquieto.",
+      "it": "18 fotogrammi al secondo, polvere e quadro che danza.",
+      "de": "18 Bilder pro Sekunde, Staub und tanzender Bildstand.",
+      "ja": "毎秒18コマ、ほこりと揺れるフレーム。"
+    }
+  },
+  "cartridge": {
+    "base": "#C9502B",
+    "ink": "#FFF1D6",
+    "stripes": [
+      "#F2B33D",
+      "#6B2413"
+    ],
+    "kind": "CINE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.1,
+      "temperature": 0.22,
+      "tint": 0.05,
+      "contrast": 0.3,
+      "blackLift": 0.03,
+      "whitePoint": 0.97,
+      "saturation": 1.1,
+      "shadowDesat": 0.2,
+      "shoulder": 0.4,
+      "shadowTint": [
+        0.03,
+        -0.002,
+        -0.004
+      ],
+      "highlightTint": [
+        0.03,
+        0.012,
+        -0.06
+      ],
+      "hueSat": [
+        1.12,
+        1.05,
+        0.78,
+        0.8,
+        0.8,
+        1
+      ],
+      "hueShift": [
+        0.004,
+        -0.01,
+        -0.03,
+        -0.03,
+        -0.03,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.62,
+      "size": 2.1,
+      "color": 0.3
+    },
+    "halation": 0.4,
+    "bloom": 0.3,
+    "diffusion": 0.1,
+    "vignette": 0.62,
+    "aberration": 0.4,
+    "sharpness": -0.55,
+    "dust": 0.75,
+    "scratches": 0.45,
+    "lightLeaks": 0.45,
+    "weave": 0.8,
+    "flicker": 0.6,
+    "visualFps": 18
+  },
+  "suggestedFormat": "R4_3"
+}
