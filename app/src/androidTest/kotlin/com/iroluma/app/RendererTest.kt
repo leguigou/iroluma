@@ -120,7 +120,9 @@ class RendererTest {
             val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = Overlay(style, date = true, time = true, corner = Corner.BOTTOM_LEFT, direction = Direction.HORIZONTAL, indicators = Indicators.VIDEO)))
             fun changed(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(out.getPixel(x, y)) - 0x30) > 30 } }
             assertTrue(changed(30..400, 860..930) > 150, "$style : date absente en bas à gauche")
-            assertTrue(changed(20..700, 20..110) > 60, "$style : témoins absents en haut")
+            // Surveillance n'écrit en haut que « REC », pendant une prise, ou la pile du viseur : rien sur une photo.
+            val top = changed(20..700, 20..110)
+            if (style == DisplayStyle.SURVEILLANCE) assertEquals(0, top, "$style : rien n'est attendu en haut") else assertTrue(top > 60, "$style : témoins absents en haut")
             assertEquals(0, changed(200..600, 300..700), "$style : le centre doit rester libre")
         }
         // Date verticale, le long du bord droit.
