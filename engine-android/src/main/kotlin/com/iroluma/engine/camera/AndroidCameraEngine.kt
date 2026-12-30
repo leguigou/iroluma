@@ -5,6 +5,7 @@ package com.iroluma.engine.camera
 import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
+import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest as R
 import android.hardware.camera2.CameraMetadata as M
 import android.hardware.camera2.params.ColorSpaceTransform
@@ -26,6 +27,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.*
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.iroluma.core.camera.*
@@ -83,7 +85,17 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private var hot = false
     private var stateObserver: Pair<CameraInfo, Observer<CameraState>>? = null
 
+    private val cameras = app.getSystemService(CameraManager::class.java)
+    private var recovery: Job? = null
+    private var attempts = 0
+
     init {
+        // Caméra rendue par une autre application ou service caméra relancé : on repart sans attendre un geste.
+        cameras?.registerAvailabilityCallback(main, object : CameraManager.AvailabilityCallback() {
+            override fun onCameraAvailable(cameraId: String) {
+                if (view != null && _state.value.status.let { it == EngineStatus.ERROR || it == EngineStatus.NO_CAMERA }) { attempts = 0; recover("caméra $cameraId de retour") }
+            }
+        })
         if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java)?.addThermalStatusListener(main) { onThermal(it) }
         scope.launch {
             while (isActive) { delay(1000); if (camera != null) measure() }
@@ -100,6 +112,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     fun detach(view: PreviewView) {
         if (this.view !== view) return
         this.view = null; owner = null
+        recovery?.cancel(); attempts = 0
         unbind()
         _state.update { it.copy(status = EngineStatus.IDLE) }
     }
@@ -112,6 +125,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun configure(config: CaptureConfig) {
         this.config = config
+        attempts = 0
         if (recording == null) rebind()
     }
 
@@ -124,7 +138,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val p = provider
         if (p == null) {
             val f = ProcessCameraProvider.getInstance(app)
-            f.addListener({ try { provider = f.get(); rebind() } catch (e: Exception) { Log.e(TAG, "Provider", e); fail() } }, main)
+            f.addListener({ try { provider = f.get(); rebind() } catch (e: Exception) { Log.e(TAG, "Provider", e); recover("initialisation") } }, main)
             return
         }
         val owner = owner ?: return; val view = view ?: return; val wanted = config ?: return
@@ -132,13 +146,45 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         _state.update { it.copy(status = EngineStatus.STARTING) }
         try {
             bind(p, owner, view, wanted)
-        } catch (e: Exception) { Log.e(TAG, "Session", e); fail() }
+            if (_state.value.status == EngineStatus.STARTING) watch()
+        } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
+    }
+
+    /** Une ouverture qui n'aboutit pas ne doit pas laisser un viseur noir. */
+    private fun watch() {
+        recovery?.cancel()
+        recovery = scope.launch(Dispatchers.Main) {
+            delay(OPEN_TIMEOUT_MS)
+            if (_state.value.status == EngineStatus.STARTING && owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) recover("ouverture trop longue")
+        }
+    }
+
+    /**
+     * Repart de zéro après une panne. Si le service caméra d'Android redémarre, CameraX 1.5 peut garder une liste
+     * de caméras vide jusqu'à la fin du processus : seule une nouvelle instance la relit.
+     */
+    @SuppressLint("VisibleForTests")
+    private fun recover(reason: String, final: EngineStatus = EngineStatus.ERROR) {
+        recovery?.cancel()
+        if (view == null) return
+        if (attempts >= MAX_ATTEMPTS) { Log.w(TAG, "Abandon : $reason"); _state.update { it.copy(status = final) }; return }
+        val wait = 400L shl attempts++
+        Log.w(TAG, "Reprise $attempts dans $wait ms : $reason")
+        _state.update { it.copy(status = EngineStatus.STARTING) }
+        recovery = scope.launch(Dispatchers.Main) {
+            delay(wait)
+            // Clore d'abord la prise en cours, pour garder ce qui a été filmé.
+            if (recording != null) { stopRecording(); withTimeoutOrNull(4_000) { while (recording != null) delay(50) } }
+            unbind()
+            val old = provider; provider = null
+            if (old != null) old.shutdownAsync().addListener({ rebind() }, main) else rebind()
+        }
     }
 
     private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig) {
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
-        if (infos.isEmpty()) { _state.update { it.copy(status = EngineStatus.NO_CAMERA) }; return }
+        if (infos.isEmpty()) { recover("aucune caméra listée", EngineStatus.NO_CAMERA); return }
         val (lens, info) = infos.firstOrNull { it.first.id == wanted.lensId }
             ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
         val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
@@ -176,8 +222,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val obs = Observer<CameraState> { s ->
             val err = s.error
             when {
-                err != null && err.type == CameraState.ErrorType.CRITICAL -> fail()
-                s.type == CameraState.Type.OPEN -> _state.update { it.copy(status = EngineStatus.RUNNING) }
+                err != null && err.type == CameraState.ErrorType.CRITICAL -> recover("erreur caméra ${err.code}")
+                err != null && s.type != CameraState.Type.OPEN && _state.value.status == EngineStatus.RUNNING -> { _state.update { it.copy(status = EngineStatus.STARTING) }; watch() }
+                s.type == CameraState.Type.OPEN -> { recovery?.cancel(); recovery = scope.launch(Dispatchers.Main) { delay(OPEN_TIMEOUT_MS); attempts = 0 }; _state.update { it.copy(status = EngineStatus.RUNNING) } }
             }
         }
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
@@ -377,6 +424,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     companion object {
         private const val TAG = "IrolumaCamera"
+        private const val OPEN_TIMEOUT_MS = 12_000L
+        private const val MAX_ATTEMPTS = 5
         const val FOLDER = "Movies/IROLUMA"
     }
 }

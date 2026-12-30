@@ -24,6 +24,8 @@
 
 - Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
 
+- CameraX 1.5.1 peut garder une liste de caméras vide après un redémarrage du service caméra : contourné par `recover()`. À revoir en changeant de version.
+
 ## Vérifié
 - Tests de `core`, tests du modèle, 23 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.

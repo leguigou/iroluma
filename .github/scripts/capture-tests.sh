@@ -9,11 +9,27 @@ adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
+
+# Panne réelle : on tue le service caméra pendant que le viseur tourne, l'application doit reprendre seule.
+PKG=com.iroluma.camera.debug
+active() { adb shell dumpsys media.camera | sed -n '/Active Camera Clients/,/Allowed user/p' | grep -q "$PKG"; }
+wait_active() { for _ in $(seq 30); do active && return 0; sleep 2; done; return 1; }
+RECOVERY=échec
+adb root >/dev/null; adb wait-for-device; sleep 2
+adb shell pm grant $PKG android.permission.CAMERA; adb shell pm grant $PKG android.permission.RECORD_AUDIO
+adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
+if wait_active; then
+  sleep 5; OLD=$(adb shell pidof cameraserver); adb shell kill -9 $OLD; sleep 8
+  NEW=$(adb shell pidof cameraserver)
+  if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then RECOVERY=ok; fi
+  sleep 8; adb exec-out screencap -p > capture-out/reprise.png
+fi
+echo "REPRISE APRÈS PANNE CAMÉRA : $RECOVERY" | tee capture-out/reprise.txt
 adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
 adb pull /sdcard/Movies/IROLUMA capture-out/movies || true
 # `am instrument` renvoie 0 même si un test échoue : le verdict se lit dans sa sortie.
-if ! grep -q "^OK (" capture-out/instrumentation.txt; then
+if ! grep -q "^OK (" capture-out/instrumentation.txt || [ "$RECOVERY" != ok ]; then
   echo "--- Journal utile"
   grep -E "TestRunner: (started|failed|finished)|Abort message|Cmdline: .*camera|FATAL EXCEPTION|IrolumaGL|IrolumaCamera|CameraDevice\.on|public camera state|evicted" capture-out/logcat.txt | cut -c1-240 | tail -150
   exit 1
