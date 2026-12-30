@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Image produite par tools/gen_icon.py -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_plate" />
-    <foreground android:drawable="@drawable/ic_sun" />
-    <monochrome android:drawable="@drawable/ic_sun_mono" />
+    <background android:drawable="@color/icon_leather" />
+    <foreground android:drawable="@mipmap/ic_launcher_art" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
 </adaptive-icon>

@@ -13,4 +13,4 @@ Interface, `AppModel`, profils, thèmes, `LutBaker`, `FrameDynamics`, `FilmUnifo
 5. Export par `AVAssetReader` / `AVAssetWriter`, photothèque par Photos, achats par StoreKit 2.
 6. `Info.plist` : `NSCameraUsageDescription`, `NSMicrophoneUsageDescription`, `NSPhotoLibraryAddUsageDescription`.
 
-Icône : `branding/ios-icon-1024.svg`, à exporter en PNG 1024 sans transparence.
+Icône : `branding/icone-1024.png` (1024 px, sans transparence).
