@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Incrustation IROLUMA</title>
+  <meta name="description" content="Un modèle d'incrustation à installer dans IROLUMA.">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <link rel="stylesheet" href="/atelier/atelier.css?v=2">
+</head>
+<body>
+  <main class="atelier">
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <h1 id="nom"></h1>
+    <p class="lead" id="vide" hidden data-t="vide"></p>
+    <canvas id="vue" role="img" hidden style="display:block;width:min(20rem,82vw);height:auto;margin:1.5rem auto 0;border-radius:12px"></canvas>
+    <div class="actions">
+      <a class="btn primary" id="ouvrir" hidden data-t="ouvrir"></a>
+      <a class="btn" id="modifier" href="/atelier/incrustations/" data-t="modifier"></a>
+      <a class="btn" href="/apk/latest.apk" download data-t="telecharger"></a>
+    </div>
+    <p class="lead" data-t="aide"></p>
+    <noscript><p class="lead">Activez JavaScript pour voir l'incrustation. / Enable JavaScript to see the overlay.</p></noscript>
+  </main>
+  <script src="/assets/langue.js?v=2"></script>
+  <script src="/atelier/incrustations/osd.js"></script>
+  <script src="/atelier/incrustations/vue.js"></script>
+  <script>
+    // Le modèle est lu ici, dans le navigateur : ce qui suit le # n'est jamais envoyé au serveur.
+    (function () {
+      var T = {
+        fr: { ouvrir: 'Ouvrir dans IROLUMA', modifier: 'Modifier dans l\'atelier', telecharger: 'Télécharger l\'APK Android', vide: 'Ce lien ne contient pas d\'incrustation lisible.', aide: 'Pas encore IROLUMA ? Installez l\'application, puis visez à nouveau le QR Code.' },
+        en: { ouvrir: 'Open in IROLUMA', modifier: 'Edit in the workshop', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable overlay.', aide: 'No IROLUMA yet? Install the app, then point it at the QR Code again.' },
+        es: { ouvrir: 'Abrir en IROLUMA', modifier: 'Editar en el taller', telecharger: 'Descargar el APK de Android', vide: 'Este enlace no contiene ninguna sobreimpresión legible.', aide: '¿Aún no tienes IROLUMA? Instala la aplicación y vuelve a apuntar al código QR.' },
+        it: { ouvrir: 'Apri in IROLUMA', modifier: 'Modifica nel laboratorio', telecharger: 'Scarica l\'APK Android', vide: 'Questo link non contiene una sovrimpressione leggibile.', aide: 'Non hai ancora IROLUMA? Installa l\'app, poi inquadra di nuovo il codice QR.' },
+        de: { ouvrir: 'In IROLUMA öffnen', modifier: 'In der Werkstatt bearbeiten', telecharger: 'Android-APK herunterladen', vide: 'Dieser Link enthält keine lesbare Einblendung.', aide: 'Noch kein IROLUMA? Installiere die App und richte sie dann erneut auf den QR-Code.' },
+        ja: { ouvrir: 'IROLUMAで開く', modifier: 'アトリエで編集', telecharger: 'Android用APKをダウンロード', vide: 'このリンクには読み取れる焼き込みがありません。', aide: 'IROLUMAをお持ちでない場合は、アプリを入れてからもう一度QRコードに向けてください。' }
+      };
+      var $ = function (id) { return document.getElementById(id); };
+      Langue.choisir(T);
+      function lire() {
+        var o = Osd.decode(location.hash.slice(1));
+        $('vide').hidden = !!o; $('ouvrir').hidden = !o; $('nom').textContent = o ? o.name : ''; $('modifier').href = '/atelier/incrustations/' + Langue.suite() + (o ? '#' + Osd.encode(o) : ''); $('vue').hidden = true;
+        if (!o) return;
+        $('ouvrir').href = Osd.open(o);
+        Vue.ready.then(function () { Vue.draw($('vue'), o); $('vue').setAttribute('aria-label', o.name); $('vue').hidden = false; });
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

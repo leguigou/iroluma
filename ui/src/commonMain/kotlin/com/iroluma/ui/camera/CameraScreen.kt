@@ -134,7 +134,9 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val film = model.content.profile(s.profileId)
     val lens = model.content.lens(s.lens.id)
-    val a11yFilm = stringResource(Res.string.a11y_film, film.fullName) + ", " + stringResource(Res.string.a11y_lens, lens.name)
+    // Une recette choisie donne son nom à la plaque ; sa pellicule passe à la seconde ligne, à côté de l'objectif.
+    val name = s.recipe?.name ?: film.fullName; val under = listOfNotNull(film.fullName.takeIf { s.recipe != null }, lens.name).joinToString(" · ")
+    val a11yFilm = listOfNotNull(s.recipe?.name).joinToString("") { "$it, " } + stringResource(Res.string.a11y_film, film.fullName) + ", " + stringResource(Res.string.a11y_lens, lens.name)
     val dim by animateFloatAsState(if (quiet) .38f else 1f, label = "dim")
     BoxWithConstraints(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
         // En paysage la plaque est étroite : elle se resserre pour que les noms se lisent en entier.
@@ -152,8 +154,8 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
             ) {
                 GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = if (narrow) 26.dp else 32.dp)
                 Column(Modifier.padding(start = if (narrow) 7.dp else 11.dp, end = if (narrow) 0.dp else 5.dp).weight(1f, fill = false)) {
-                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 17.sp, .5.sp))
-                    BasicText(lens.name.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = if (narrow) .5.sp else 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 12.sp, .5.sp))
+                    BasicText(name.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 17.sp, .5.sp))
+                    BasicText(under.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = if (narrow) .5.sp else 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 12.sp, .5.sp))
                 }
                 if (!narrow) GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
             }

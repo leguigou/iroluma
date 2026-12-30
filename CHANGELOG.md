@@ -1,6 +1,12 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Plaque du viseur : une recette choisie y affiche son nom ; sa pellicule et l'objectif passent à la ligne du dessous.
+- Signature IROLUMA : l'interrupteur est toujours visible dans les paramètres. Activé et grisé sans Premium, il se coupe à la main avec Premium. Ouvrir Premium ne la retire plus tout seul.
+- Modèles d'incrustation : atelier sur le site, QR Code à filmer, jusqu'à 30 modèles nommés et partageables. Trois textes libres au plus par modèle.
+- « Débloquer par parrainage » : la touche mène à la page du site qui explique tout.
+- Même image dans le viseur, la photo, la vidéo, l'export et le développement : les halos ont désormais la même taille quelle que soit la définition.
+- Site : nouvelle page d'accueil avec les écrans de l'application, comparaison des pellicules et effet de profondeur ; page « Débloquer Premium ».
 - Éditeur d'incrustations (Paramètres) : la date se déplace au doigt dans l'aperçu, avec un cran au milieu. Date automatique ou choisie, heure et compteur activables, police VHS, numérique ou argentique, couleur au choix, opacité.
 - Bordure de pellicule : perforations 35 mm, Super 8, fenêtre de projecteur ou bord droit, quatre couleurs et largeur réglable, dans le viseur, les vidéos et les photos.
 - Caméra avant : la date, les témoins et la signature se lisent à l'endroit, dans le viseur comme dans la vidéo. Le miroir est désormais le même des deux côtés, activé d'office et réglable (« Caméra selfie en miroir »).

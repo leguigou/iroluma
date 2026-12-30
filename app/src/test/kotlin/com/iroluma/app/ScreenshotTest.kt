@@ -137,6 +137,8 @@ class ScreenshotTest {
     @Test fun developLens() = shot("33-developper-pellicule", fr, screen = Screen.Develop("m2"))
     private val tokyo = Recipe("t", "Tokyo Rain", "night-800", LookAdjustments(grain = .32f, halation = .45f, temperature = 3800, saturation = .88f, contrast = .08f, vignette = .24f), LensChoice("soft-mist"))
     @Test fun recipe() = shot("34-recette", fr.copy(recipes = listOf(tokyo)), screen = Screen.RecipeCard("t"))
+    @Test fun recipeOnThePlate() = shot("137-recette-plaque", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"))
+    @Test @Config(qualifiers = "w891dp-h411dp-land-420dpi") fun recipeOnThePlateWide() = shot("138-recette-plaque-paysage", fr.copy(recipes = listOf(tokyo.copy(name = "Été indien à la mer 2026")), profileId = "epoca-1980", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"))
     @Test fun recipeInStrip() = shot("35-recettes-tiroir", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"), Panel.FILMS)
     @Test fun recipeImport() = shot("36-recette-import", fr.copy(themeId = "forest"), screen = Screen.RecipeImport)
     @Test fun recipeReceived() = shot("37-recette-recue", AppSettings(language = "ja"), premium = false) { it.receive(RecipeCode.link(tokyo)) }
@@ -245,6 +247,8 @@ class ScreenshotTest {
     @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))
     private fun plan(p: OfferPeriod, renews: Boolean): (AppModel) -> Unit = { m -> (m.platform.purchases.state as kotlinx.coroutines.flow.MutableStateFlow).value = PurchaseState(premium = true, plan = p, renews = renews) }
     @Test fun premiumYearly() = shot("112-premium-annuel", fr, screen = Screen.Premium, act = plan(OfferPeriod.YEARLY, true))
+    @Test fun signatureLocked() = shot("139-signature-verrouillee", fr, screen = Screen.Settings, premium = false) { it.settingsQuery = "signature" }
+    @Test fun signatureInPremium() = shot("140-signature-premium", fr, screen = Screen.Settings) { it.settingsQuery = "watermark" }
     @Test fun premiumCancelled() = shot("113-premium-resilie", fr.copy(language = "de"), screen = Screen.Premium, act = plan(OfferPeriod.MONTHLY, false))
     @Test fun premiumInSettings() = shot("114-premium-parametres", fr, screen = Screen.Settings, act = plan(OfferPeriod.LIFETIME, true))
     @Test fun premiumByCode() = shot("115-premium-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }

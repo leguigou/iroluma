@@ -200,10 +200,10 @@
     <string name="lens_virtual">Virtuelles Objektiv</string>
     <string name="lens_strength">Objektivstärke</string>
     <string name="a11y_lens">Objektiv: %1$s</string>
-    <string name="s_watermark">IROLUMA-Signatur auf Videos</string>
+    <string name="s_watermark">IROLUMA-Signatur auf Fotos und Videos</string>
     <string name="s_watermark_off">IROLUMA-Signatur entfernen</string>
     <string name="p_line_lenses">Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl</string>
-    <string name="p_line_watermark">Videos ohne IROLUMA-Signatur</string>
+    <string name="p_line_watermark">Die IROLUMA-Signatur lässt sich ausschalten</string>
     <string name="options">Optionen</string>
     <string name="look_edit">Werte ändern</string>
     <string name="film_reset">Originalwerte</string>

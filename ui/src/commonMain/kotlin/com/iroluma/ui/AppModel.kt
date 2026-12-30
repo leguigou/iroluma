@@ -177,9 +177,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (engine.value.recording.isBusy) return
         scope.launch {
             platform.referral.confirm()
-            val had = premium.value.premium
             when (platform.referral.sync()) {
-                ReferralResult.REWARD -> { if (!had) platform.settings.update { it.copy(watermark = false) }; say(Notice.TIER_REACHED) }
+                ReferralResult.REWARD -> say(Notice.TIER_REACHED)
                 ReferralResult.MOVED -> say(Notice.SPONSOR_MOVED)
                 else -> if (platform.referral.giftJustEnded()) say(Notice.BE_SPONSOR)
             }
@@ -197,7 +196,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
     }
     fun becomeSponsor() = request({ start() }) {}
-    fun acceptInvite(code: String) = request({ join(code) }) { platform.settings.update { it.copy(watermark = false) }; toCamera(); say(Notice.INVITED) }
+    fun acceptInvite(code: String) = request({ join(code) }) { toCamera(); say(Notice.INVITED) }
     fun moveSponsor(key: String) = request({ restore(key) }) { _stack.update { st -> st.filterNot { it is Screen.SponsorMove || it == Screen.Referral } + Screen.Referral } }
     private fun showReferral(s: Screen) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
@@ -424,8 +423,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch {
             try {
                 say(when (platform.unlock.redeem(token)) {
-                    // La signature s'efface aussitôt, sans réglage à chercher.
-                    UnlockResult.OK -> { platform.settings.update { it.copy(watermark = false) }; Notice.UNLOCKED }
+                    // La signature reste : c'est à la personne de la couper dans les réglages.
+                    UnlockResult.OK -> Notice.UNLOCKED
                     UnlockResult.USED -> Notice.UNLOCK_USED
                     UnlockResult.UNKNOWN -> Notice.UNLOCK_UNKNOWN
                     UnlockResult.UNREACHABLE -> Notice.UNLOCK_OFFLINE

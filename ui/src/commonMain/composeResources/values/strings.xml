@@ -200,10 +200,10 @@
     <string name="lens_virtual">Virtual lens</string>
     <string name="lens_strength">Lens strength</string>
     <string name="a11y_lens">Lens: %1$s</string>
-    <string name="s_watermark">IROLUMA signature on videos</string>
+    <string name="s_watermark">IROLUMA signature on photos and videos</string>
     <string name="s_watermark_off">Remove the IROLUMA signature</string>
     <string name="p_line_lenses">Six more virtual lenses, including Anamorphic and Swirl</string>
-    <string name="p_line_watermark">Videos without the IROLUMA signature</string>
+    <string name="p_line_watermark">The IROLUMA signature can be turned off</string>
     <string name="options">Options</string>
     <string name="look_edit">Adjust values</string>
     <string name="film_reset">Original values</string>

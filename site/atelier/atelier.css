@@ -42,3 +42,16 @@ input[type=range] { flex: 1 1 10rem; min-height: 44px; accent-color: #e8740c; }
   .remise canvas { max-width: 19rem; }
 }
 [hidden] { display: none !important; }
+/* Atelier d'incrustations */
+.pose canvas { max-height: 34rem; width: auto; max-width: 100%; border-radius: 12px; touch-action: none; cursor: grab; }
+.pose canvas:active { cursor: grabbing; }
+.pose .sens { justify-content: center; margin-top: 1rem; }
+.pose .hint { margin: .6rem 0 0; text-align: center; }
+.ailleurs { margin-top: .4rem; }
+.ailleurs a { color: #f0a43c; }
+.texte { margin-bottom: .9rem; } .texte input[type=text] { flex: 1 1 12rem; width: auto; min-width: 0; } .texte input[type=range] { flex: 1 1 7rem; }
+input[type=date] { min-height: 46px; padding: .4rem .8rem; border: 1px solid #5c3d2a; border-radius: 9px; background: #0f0906; color: #f9f0e4; color-scheme: dark; font: inherit; }
+.libre.pris { border: 1px solid #f59a2c; box-shadow: 0 0 0 1px #f59a2c; }
+fieldset .hint { margin: .9rem 0 0; text-align: left; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 820px) { .pose canvas { max-height: 44vh; max-width: 88vw; } .pose .hint { display: none; } .pose .sens { margin-top: .6rem; } }

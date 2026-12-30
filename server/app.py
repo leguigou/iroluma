@@ -910,6 +910,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         with open(full, "rb") as f:
             body = f.read()
+        # Les pages citent l'adresse d'origine (lien canonique, plan du site) : un changement de domaine se règle dans BASE_URL seul.
+        if BASE_URL and ext in (".html", ".xml", ".txt"):
+            body = body.replace(b"https://iroluma.deloffre.fr", BASE_URL.encode())
         self.send_response(200)
         self.send_header("Content-Type", SITE_TYPES[ext])
         self.send_header("Content-Length", str(len(body)))

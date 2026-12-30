@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier d'incrustations — IROLUMA</title>
+  <meta name="description" content="Composez la date, les textes et la bordure de vos vidéos et photos IROLUMA. Filmez le QR Code obtenu pour installer le modèle dans l'application.">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="canonical" href="https://iroluma.deloffre.fr/atelier/incrustations/">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <link rel="stylesheet" href="/atelier/atelier.css?v=2">
+</head>
+<body>
+  <main class="atelier">
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <h1 data-t="titre">Atelier d'incrustations</h1>
+    <p class="lead" style="margin-top:.5rem" data-t="intro"></p>
+    <p class="lead ailleurs"><a href="/atelier/" id="boitiers" data-t="boitiers"></a></p>
+    <noscript><p class="lead">Activez JavaScript pour utiliser l'atelier. / Enable JavaScript to use the workshop.</p></noscript>
+    <div class="etabli" id="etabli" hidden>
+      <div class="apercu pose">
+        <canvas id="vue" role="application" tabindex="0" aria-describedby="aide"></canvas>
+        <div class="rang sens" id="sens"></div>
+        <p class="hint" id="aide" data-t="glisser"></p>
+      </div>
+      <div>
+        <fieldset><legend data-t="depart"></legend><div class="modeles" id="modeles"></div></fieldset>
+        <fieldset><legend><label for="nom" data-t="nom"></label></legend><input type="text" id="nom" maxlength="32" autocomplete="off"></fieldset>
+        <fieldset><legend data-t="d_text"></legend><div class="rang" id="montrer"></div><div class="rang" id="quand"></div><div class="rang" id="jour" hidden><label class="sr-only" for="date" data-t="d_when"></label><input type="date" id="date" min="1930-01-01" max="2035-12-31"></div><div class="rang" id="ordre"></div></fieldset>
+        <fieldset><legend data-t="d_captions"></legend><div id="textes"></div><button type="button" class="choix" id="ajouter" data-t="d_caption_add"></button><p class="hint" data-t="d_caption_help"></p></fieldset>
+        <fieldset><legend data-t="d_writing"></legend><div class="rang" id="font"></div><div class="rang" id="color"></div><div class="rang"><span><label for="opacity" data-t="d_opacity"></label></span><input type="range" id="opacity" min="15" max="100" step="5"></div></fieldset>
+        <fieldset><legend data-t="d_place"></legend><div class="rang" id="corner"></div><div class="rang" id="direction"></div></fieldset>
+        <fieldset><legend data-t="d_border"></legend><div class="rang" id="kind"></div><div id="bord"><div class="rang" id="bcolor"></div><div class="rang"><span><label for="bwidth" data-t="d_width"></label></span><input type="range" id="bwidth" min="0" max="100" step="5"></div></div></fieldset>
+        <fieldset><legend data-t="d_indicators"></legend><div class="rang" id="indicators"></div><div class="rang" id="style"></div><p class="hint" data-t="d_indicators_help"></p></fieldset>
+        <section class="remise">
+          <canvas id="qr" role="img" width="600" height="600"></canvas>
+          <div>
+            <h2 data-t="installer"></h2>
+            <p data-t="mode"></p>
+            <div class="rang">
+              <a class="btn primary" id="ouvrir" data-t="ouvrir"></a>
+              <button type="button" class="btn" id="image" data-t="image"></button>
+              <button type="button" class="btn" id="lien" data-t="lien"></button>
+            </div>
+            <p id="etat" role="status" style="margin:.75rem 0 0;min-height:1.5em"></p>
+          </div>
+        </section>
+        <p class="hint" data-t="vie"></p>
+      </div>
+    </div>
+  </main>
+  <script src="/assets/langue.js?v=2"></script>
+  <script src="textes.js"></script>
+  <script src="/assets/qrcode.js"></script>
+  <script src="osd.js"></script>
+  <script src="vue.js"></script>
+  <script src="atelier.js"></script>
+</body>
+</html>

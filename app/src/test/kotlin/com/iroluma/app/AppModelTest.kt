@@ -424,7 +424,7 @@ class AppModelTest {
         m.openFound(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertTrue(p.asked.isEmpty(), "rien ne part avant le bouton")
         p.referralAnswer = ReferralResult.OFFLINE; m.acceptInvite("Ab3_-Ab3_-xy"); assertEquals(ReferralResult.OFFLINE, m.refusal.value); assertFalse(m.premium.value.premium)
         p.referralAnswer = ReferralResult.OK; m.acceptInvite("Ab3_-Ab3_-xy")
-        assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.INVITED, m.notice.value?.second); assertTrue(m.premium.value.premium); assertFalse(m.look.value!!.watermark)
+        assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.INVITED, m.notice.value?.second); assertTrue(m.premium.value.premium); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
         assertFalse("confirm" in p.asked)
         p.media.add(MediaEntry("n", "demo:n", 0, 5_000, 1, 1080, 1440, MediaKind.DEVELOPED)); assertEquals(1, p.asked.count { it == "confirm" })
     }
@@ -460,9 +460,10 @@ class AppModelTest {
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertFalse(m.scanning.value); assertFalse(p.camera.searching)
         assertEquals(Notice.UNLOCKED, m.notice.value?.second)
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertNull(m.found.value, "code déjà utilisé proposé à nouveau")
-        assertFalse(m.look.value!!.watermark); assertEquals("sakura", m.settings.value!!.themeId)
+        // La signature reste activée tant que la personne ne la coupe pas elle-même.
+        assertTrue(m.look.value!!.watermark); assertEquals("sakura", m.settings.value!!.themeId)
         assertTrue(m.premium.value.premium); assertEquals(p.unlockedUntil.value, m.premium.value.until); assertTrue(m.selectFilm(content.profile("vhs-1995")))
-        m.toggleWatermark(true); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
+        m.toggleWatermark(false); assertFalse(m.look.value!!.watermark); m.toggleWatermark(true); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false)
         // L'échéance ne change rien pendant une prise ; tout se referme avec elle.
         m.shutter(); p.unlockedUntil.value = null
         assertTrue(m.premium.value.premium); assertEquals("vhs-1995", m.settings.value!!.profileId); assertFalse(m.look.value!!.watermark)

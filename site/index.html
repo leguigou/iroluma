@@ -3,100 +3,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IROLUMA — caméra vidéo argentique pour Android</title>
-  <meta name="description" content="IROLUMA est une caméra vidéo argentique pour Android : 28 pellicules appliquées en direct, le fichier enregistré contient ce que montre le viseur. Ni compte, ni télémétrie.">
-  <meta name="theme-color" content="#0b0d12">
+  <title>IROLUMA — caméra argentique pour Android</title>
+  <meta name="description" content="IROLUMA est une caméra argentique pour Android : 27 pellicules appliquées en direct, le fichier enregistré contient ce que montre le viseur. Ni compte, ni télémétrie.">
+  <meta name="theme-color" content="#cfcdca">
   <meta property="og:title" content="IROLUMA — La couleur des souvenirs">
-  <meta property="og:description" content="Caméra vidéo argentique pour Android. Le fichier enregistré contient ce que montre le viseur.">
+  <meta property="og:description" content="Caméra argentique pour Android. Le fichier enregistré contient ce que montre le viseur.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://iroluma.deloffre.fr/">
+  <meta property="og:image" content="https://iroluma.deloffre.fr/assets/icone.png">
   <link rel="canonical" href="https://iroluma.deloffre.fr/">
-  <link rel="icon" href="assets/icone.png" type="image/png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="preload" href="/assets/barlow.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/accueil.css">
 </head>
 <body>
+  <header class="barre plaque">
+    <a class="marque" href="/"><svg viewBox="0 0 1560 214" role="img" aria-label="IROLUMA"><path fill="#1d1b19" fill-rule="evenodd" d="M0 11H41V203H0ZM142 11H238.5A61.5 61.5 0 0 1 257 131L310 203H262L215 134H182V203H142ZM182 48V98H238A25 25 0 0 0 238 48ZM648 11H689V164H789V203H648ZM853 11H894V121A44.5 44.5 0 0 0 983 121V11H1024V121A85.5 85.5 0 0 1 853 121ZM1103 11H1147L1202 98L1258 11H1302V203H1261V85L1203 173L1143 85V203H1103ZM1436 11H1483L1560 203H1517L1502 162H1417L1402 203H1359ZM1459 59L1433 123H1485Z"/><path fill="#C8100E" d="M354.5 118A115 115 0 1 1 584.5 118ZM356.1 134H582.9A115 115 0 0 1 576.15 158H362.85A115 115 0 0 1 356.1 134ZM370.1 173H568.9A115 115 0 0 1 543.5 203H395.5A115 115 0 0 1 370.1 173Z"/></svg></a>
+    <nav>
+      <a href="#pellicules" data-t="nav1">Pellicules</a>
+      <a href="#appareil" data-t="nav2">L'appareil</a>
+      <a href="/debloquer/" data-suite>Premium</a>
+    </nav>
+  </header>
+
   <main>
-    <header class="head">
-      <h1 class="sr-only" data-t="titre">IROLUMA — caméra vidéo argentique pour Android</h1>
-      <img class="logo" src="assets/logo.svg" alt="IROLUMA" width="360" height="96">
-      <p class="tagline" data-t="devise">La couleur des souvenirs</p>
-    </header>
-
-    <p class="lead" data-t="intro">
-      Caméra vidéo argentique pour Android. Les pellicules sont appliquées en direct sur le GPU,
-      et le fichier enregistré contient ce que montre le viseur. Tout se passe sur le téléphone :
-      ni compte, ni télémétrie.
-    </p>
-
-    <div class="actions">
-      <a class="btn primary" href="/apk/latest.apk" download data-t="telecharger">Télécharger l'APK</a>
-      <a class="btn" href="/atelier/" id="atelier" data-t="atelier">Créer son boîtier</a>
-      <a class="btn" href="/apk/" data-t="toutes">Toutes les versions</a>
-    </div>
-
-    <section class="versions" aria-labelledby="titre-versions">
-      <h2 id="titre-versions" data-t="dernieres">Dernières versions</h2>
-      <ul id="liste">
-        <li class="vide" data-t="attente">Chargement…</li>
-      </ul>
-      <p class="hint" data-t="garde">Les 4 dernières versions sont conservées, la plus récente en premier.</p>
+    <section class="ouverture">
+      <div class="cuir" data-p="-.35"></div>
+      <div class="large">
+        <div class="mots">
+          <h1 data-t="devise">La couleur des souvenirs</h1>
+          <p data-t="intro">IROLUMA transforme votre téléphone Android en caméra argentique. Vous choisissez une pellicule, vous cadrez, et la vidéo ou la photo garde exactement ce que montre le viseur.</p>
+          <div class="actions">
+            <a class="touche rouge" href="/apk/latest.apk" download data-t="telecharger">Télécharger pour Android</a>
+            <a class="touche plaque" href="#pellicules" data-t="essayer">Voir les pellicules</a>
+          </div>
+        </div>
+        <div class="scene" aria-hidden="true">
+          <div class="tirage t1" data-p=".10"><img src="/assets/films/mono-80.webp" alt="" width="600" height="801"></div>
+          <div class="tirage t2" data-p=".16"><img src="/assets/films/epoca-1940.webp" alt="" width="600" height="801"></div>
+          <div class="tirage t3" data-p=".34"><img src="/assets/films/instant-camera.webp" alt="" width="600" height="801"></div>
+          <div class="tirage t4" data-p=".20"><img src="/assets/films/epoca-1960.webp" alt="" width="600" height="801"></div>
+          <div class="telephone" data-p=".05"><img src="/assets/ecrans/viseur.webp" alt="" width="640" height="1387"></div>
+          <img class="cartouche c1" data-p=".48" src="/assets/cartouches/soleil-200.webp" alt="" width="176" height="256">
+          <img class="cartouche c2" data-p=".58" src="/assets/cartouches/super-8.webp" alt="" width="176" height="256">
+          <img class="cartouche c3" data-p=".40" src="/assets/cartouches/night-800.webp" alt="" width="176" height="256">
+        </div>
+      </div>
     </section>
 
-    <footer>
-      <p><span data-t="source">Code source :</span> <a href="https://github.com/leguigou/iroluma">github.com/leguigou/iroluma</a></p>
-      <p class="small" data-t="cle">APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.</p>
-    </footer>
+    <section class="noir pellicules" id="pellicules">
+      <div class="large">
+        <div class="tete"><h2 data-t="p_titre">Une scène, 27 pellicules</h2><p data-t="p_texte">Touchez une cartouche, puis glissez sur l'image pour la comparer à l'original. Ce sont les vrais effets de l'application.</p></div>
+        <div class="banc">
+          <div class="viseur plaque">
+            <div class="vues" id="vues"><img id="vue" src="/assets/films/soleil-200.webp" alt="" width="600" height="801"><img id="origine" src="/assets/films/original.webp" alt="" width="600" height="801" loading="lazy"><i></i></div>
+            <label for="compare" data-t="p_comparer">Comparer avec l'original</label>
+            <input type="range" id="compare" min="0" max="100" value="38">
+          </div>
+          <div>
+            <h3 class="nom"><span id="nom">Soleil 200</span><small id="acces"></small></h3>
+            <p id="desc" aria-live="polite"></p>
+            <ul class="rail" id="rail"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="bande" aria-hidden="true"><div class="film" id="film" data-x="-.55"></div></div>
+
+    <section class="appareil" id="appareil">
+      <div class="large">
+        <article class="trait">
+          <div class="image"><div class="telephone" data-p=".07"><img src="/assets/ecrans/prise.webp" alt="" width="640" height="1387" loading="lazy"></div></div>
+          <div><h2 data-t="a_titre">Ce que vous voyez est ce que vous gardez</h2><p data-t="a_texte">Le même moteur dessine le viseur, la photo, la vidéo et l'export : grain, halos, poussières, défauts de bande. Vous pouvez aussi garder l'original et choisir la pellicule plus tard.</p></div>
+        </article>
+        <article class="trait">
+          <div class="image trio"><div class="telephone" data-p=".18"><img src="/assets/ecrans/sakura.webp" alt="" width="640" height="1387" loading="lazy"></div><div class="telephone" data-p=".04"><img src="/assets/ecrans/forest.webp" alt="" width="640" height="1387" loading="lazy"></div><div class="telephone" data-p=".18"><img src="/assets/ecrans/midnight.webp" alt="" width="640" height="1387" loading="lazy"></div></div>
+          <div><h2 data-t="b_titre">Huit boîtiers, et le vôtre</h2><p data-t="b_texte">Cuir orange, vert ou bleu nuit, métal brossé, laiton. Composez aussi votre propre boîtier ici, puis filmez son QR Code pour l'installer.</p><a class="touche plaque" href="/atelier/" data-suite data-t="b_lien">Créer mon boîtier</a></div>
+        </article>
+        <article class="trait">
+          <div class="image"><div class="telephone" data-p=".07"><img src="/assets/ecrans/incrustations.webp" alt="" width="640" height="1387" loading="lazy"></div></div>
+          <div><h2 data-t="c_titre">Une date, un mot, une bordure</h2><p data-t="c_texte">Placez au doigt la date, l'heure, un compteur ou vos propres textes. Bordure perforée, Super 8 ou papier. Préparez un modèle ici et partagez-le par QR Code.</p><a class="touche plaque" href="/atelier/incrustations/" data-suite data-t="c_lien">Créer une incrustation</a></div>
+        </article>
+        <article class="trait">
+          <div class="image"><div class="telephone" data-p=".07"><img src="/assets/ecrans/reglages.webp" alt="" width="640" height="1387" loading="lazy"></div></div>
+          <div><h2 data-t="d_titre">Vos recettes se partagent</h2><p data-t="d_texte">Réglez le grain, la lumière et l'objectif, donnez un nom au résultat. Un QR Code suffit pour que vos amis filment avec la même image.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="chiffres plaque">
+      <div class="large">
+        <dl><div><dt data-t="n1">pellicules</dt><dd>27</dd></div><div><dt data-t="n2">objectifs</dt><dd>9</dd></div><div><dt data-t="n3">boîtiers</dt><dd>8</dd></div><div><dt data-t="n4">langues</dt><dd>6</dd></div></dl>
+        <p data-t="prive">Ni compte, ni publicité, ni télémétrie. Vos images restent sur votre téléphone.</p>
+      </div>
+    </section>
+
+    <section class="premium">
+      <div class="large">
+        <div><h2 data-t="u_titre">Ouvrir Premium en invitant des amis</h2><p data-t="u_texte">Toutes les pellicules, tous les boîtiers et tous les objectifs, et une signature que vous pouvez désactiver. Le parrainage ouvre Premium par paliers, et vos amis reçoivent aussi un cadeau.</p><a class="touche plaque" href="/debloquer/" data-suite data-t="u_lien">Voir comment ça marche</a></div>
+        <div class="eventail" aria-hidden="true"><img src="/assets/cartouches/chrome-64.webp" alt="" width="176" height="256" data-p=".12" style="--r:-10deg" loading="lazy"><img src="/assets/cartouches/sakura-100.webp" alt="" width="176" height="256" data-p=".22" style="--r:3deg" loading="lazy"><img src="/assets/cartouches/vhs-1995.webp" alt="" width="176" height="256" data-p=".32" style="--r:12deg" loading="lazy"></div>
+      </div>
+    </section>
+
+    <section class="noir versions" id="telecharger">
+      <div class="large">
+        <h2 data-t="v_titre">Installer IROLUMA</h2>
+        <a class="touche rouge" href="/apk/latest.apk" download data-t="telecharger">Télécharger pour Android</a>
+        <ul id="liste"><li><span data-t="attente">Chargement…</span></li></ul>
+        <p class="fin" data-t="cle">Versions de test, à installer l'une par-dessus l'autre. Les quatre dernières sont conservées.</p>
+      </div>
+    </section>
   </main>
 
-  <script src="/assets/langue.js"></script>
-  <script>
-    (function () {
-      var t = Langue.choisir({
-        fr: { titre: 'IROLUMA — caméra vidéo argentique pour Android', devise: 'La couleur des souvenirs', intro: 'Caméra vidéo argentique pour Android. Les pellicules sont appliquées en direct sur le GPU, et le fichier enregistré contient ce que montre le viseur. Tout se passe sur le téléphone : ni compte, ni télémétrie.', telecharger: "Télécharger l'APK", atelier: 'Créer son boîtier', toutes: 'Toutes les versions', dernieres: 'Dernières versions', attente: 'Chargement…', garde: 'Les 4 dernières versions sont conservées, la plus récente en premier.', source: 'Code source :', cle: "APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.", aucun: 'Aucun APK pour le moment.', prendre: 'Télécharger', panne: 'Liste indisponible pour le moment.', depot: 'Ouvrir le dépôt' },
-        en: { titre: 'IROLUMA — film-look video camera for Android', devise: 'The Color of Memory', intro: 'Film-look video camera for Android. Film stocks are applied live on the GPU, and the recorded file contains what the viewfinder shows. Everything happens on the phone: no account, no telemetry.', telecharger: 'Download the APK', atelier: 'Create your body', toutes: 'All versions', dernieres: 'Latest versions', attente: 'Loading…', garde: 'The last 4 versions are kept, newest first.', source: 'Source code:', cle: 'Test APKs, signed with the development key: each version installs over the previous one.', aucun: 'No APK at the moment.', prendre: 'Download', panne: 'The list is not available at the moment.', depot: 'Open the repository' },
-        es: { titre: 'IROLUMA — cámara de vídeo con aspecto de película para Android', devise: 'El color de los recuerdos', intro: 'Cámara de vídeo con aspecto de película para Android. Las películas se aplican en directo en la GPU y el archivo grabado contiene lo que muestra el visor. Todo ocurre en el teléfono: sin cuenta ni telemetría.', telecharger: 'Descargar el APK', atelier: 'Crear tu cuerpo', toutes: 'Todas las versiones', dernieres: 'Últimas versiones', attente: 'Cargando…', garde: 'Se conservan las 4 últimas versiones, la más reciente primero.', source: 'Código fuente:', cle: 'APK de prueba, firmados con la clave de desarrollo: cada versión se instala sobre la anterior.', aucun: 'No hay ningún APK por ahora.', prendre: 'Descargar', panne: 'La lista no está disponible por ahora.', depot: 'Abrir el repositorio' },
-        it: { titre: 'IROLUMA — videocamera con resa analogica per Android', devise: 'Il colore dei ricordi', intro: 'Videocamera con resa analogica per Android. Le pellicole sono applicate in diretta sulla GPU e il file registrato contiene ciò che mostra il mirino. Tutto avviene sul telefono: nessun account, nessuna telemetria.', telecharger: "Scarica l'APK", atelier: 'Crea il tuo corpo macchina', toutes: 'Tutte le versioni', dernieres: 'Ultime versioni', attente: 'Caricamento…', garde: 'Sono conservate le ultime 4 versioni, la più recente per prima.', source: 'Codice sorgente:', cle: 'APK di prova, firmati con la chiave di sviluppo: ogni versione si installa sopra la precedente.', aucun: 'Nessun APK al momento.', prendre: 'Scarica', panne: "L'elenco non è disponibile al momento.", depot: "Apri l'archivio" },
-        de: { titre: 'IROLUMA — Videokamera mit Filmlook für Android', devise: 'Die Farbe der Erinnerung', intro: 'Videokamera mit Filmlook für Android. Die Filme werden live auf der GPU angewendet, und die aufgenommene Datei enthält, was der Sucher zeigt. Alles geschieht auf dem Telefon: kein Konto, keine Telemetrie.', telecharger: 'APK herunterladen', atelier: 'Eigenes Gehäuse gestalten', toutes: 'Alle Versionen', dernieres: 'Neueste Versionen', attente: 'Wird geladen…', garde: 'Die letzten 4 Versionen bleiben erhalten, die neueste zuerst.', source: 'Quellcode:', cle: 'Test-APKs, mit dem Entwicklungsschlüssel signiert: Jede Version wird über die vorherige installiert.', aucun: 'Zurzeit kein APK vorhanden.', prendre: 'Herunterladen', panne: 'Die Liste ist zurzeit nicht verfügbar.', depot: 'Archiv öffnen' },
-        ja: { titre: 'IROLUMA — Android用フィルムビデオカメラ', devise: '記憶の色', intro: 'Android用のフィルムビデオカメラです。フィルムの効果はGPUでリアルタイムに適用され、ファインダーに映るものがそのまま記録されます。すべて端末内で処理され、アカウントもテレメトリもありません。', telecharger: 'APKをダウンロード', atelier: 'ボディを作る', toutes: 'すべてのバージョン', dernieres: '最新バージョン', attente: '読み込み中…', garde: '最新の4バージョンを新しい順に保存しています。', source: 'ソースコード：', cle: '開発用の鍵で署名したテスト版APKです。新しいバージョンは以前のものに上書きインストールできます。', aucun: '現在APKはありません。', prendre: 'ダウンロード', panne: '現在、一覧を表示できません。', depot: '保管場所を開く' }
-      });
-      document.title = t.titre;
-      document.getElementById('atelier').href = '/atelier/' + Langue.suite();
-      var liste = document.getElementById('liste');
-      function humain(n) {
-        if (!n) return '';
-        var f = n >= 1048576 ? [n / 1048576, 'megabyte', 1] : n >= 1024 ? [n / 1024, 'kilobyte', 0] : [n, 'byte', 0];
-        return new Intl.NumberFormat(t.code, { style: 'unit', unit: f[1], maximumFractionDigits: f[2] }).format(f[0]);
-      }
-      function quand(iso) {
-        var d = new Date(iso);
-        return isNaN(d) ? '' : d.toLocaleString(t.code, { dateStyle: 'long', timeStyle: 'short' });
-      }
-      fetch('/apk/index.json', { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (data) {
-          var items = (data && data.items) || [];
-          if (!items.length) { liste.innerHTML = '<li class="vide">' + esc(t.aucun) + '</li>'; return; }
-          liste.innerHTML = items.map(function (it) {
-            var nom = it.file || '';
-            return '<li class="item">' +
-              '<div class="infos">' +
-                '<div class="ver">' + esc(it.version || nom) + '</div>' +
-                '<div class="meta">' + esc(humain(it.size)) + ' · ' + esc(quand(it.uploadedAt)) + '</div>' +
-                (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
-              '</div>' +
-              '<a class="btn small" href="/apk/' + encodeURIComponent(nom) + '">' + esc(t.prendre) + '</a>' +
-            '</li>';
-          }).join('');
-        })
-        .catch(function () {
-          liste.innerHTML = '<li class="vide">' + esc(t.panne) + ' <a href="/apk/">' + esc(t.depot) + '</a></li>';
-        });
-      function esc(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-      }
-    })();
-  </script>
+  <footer><div class="large"><a href="/apk/" data-t="toutes">Toutes les versions</a><a href="https://github.com/leguigou/iroluma" data-t="source">Code source</a><p data-t="note" style="padding:.4rem 0">Écrans de l'application, avec une scène de démonstration dans le viseur.</p></div></footer>
+
+  <script src="/assets/langue.js?v=2"></script>
+  <script src="/assets/films/liste.js"></script>
+  <script src="/assets/accueil.js"></script>
+  <script src="/assets/profondeur.js"></script>
 </body>
 </html>

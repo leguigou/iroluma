@@ -198,10 +198,10 @@ lenses_title	Lens	Objectif	Objetivo	Obiettivo	Objektiv	レンズ
 lens_virtual	Virtual lens	Objectif virtuel	Objetivo virtual	Obiettivo virtuale	Virtuelles Objektiv	仮想レンズ
 lens_strength	Lens strength	Force de l'objectif	Fuerza del objetivo	Forza dell'obiettivo	Objektivstärke	レンズ強度
 a11y_lens	Lens: %1$s	Objectif : %1$s	Objetivo: %1$s	Obiettivo: %1$s	Objektiv: %1$s	レンズ：%1$s
-s_watermark	IROLUMA signature on videos	Signature IROLUMA sur les vidéos	Firma IROLUMA en los vídeos	Firma IROLUMA sui video	IROLUMA-Signatur auf Videos	動画にIROLUMAの署名を入れる
+s_watermark	IROLUMA signature on photos and videos	Signature IROLUMA sur les photos et vidéos	Firma IROLUMA en las fotos y los vídeos	Firma IROLUMA su foto e video	IROLUMA-Signatur auf Fotos und Videos	写真と動画にIROLUMAの署名を入れる
 s_watermark_off	Remove the IROLUMA signature	Retirer la signature IROLUMA	Quitar la firma IROLUMA	Rimuovi la firma IROLUMA	IROLUMA-Signatur entfernen	IROLUMAの署名を消す
 p_line_lenses	Six more virtual lenses, including Anamorphic and Swirl	Six objectifs virtuels de plus, dont Anamorphic et Swirl	Seis objetivos virtuales más, como Anamorphic y Swirl	Sei obiettivi virtuali in più, come Anamorphic e Swirl	Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl	AnamorphicやSwirlなど、さらに6本の仮想レンズ
-p_line_watermark	Videos without the IROLUMA signature	Vidéos sans la signature IROLUMA	Vídeos sin la firma IROLUMA	Video senza la firma IROLUMA	Videos ohne IROLUMA-Signatur	IROLUMAの署名なしの動画
+p_line_watermark	The IROLUMA signature can be turned off	La signature IROLUMA peut être désactivée	La firma IROLUMA se puede desactivar	La firma IROLUMA si può disattivare	Die IROLUMA-Signatur lässt sich ausschalten	IROLUMAの署名をオフにできます
 options	Options	Options	Opciones	Opzioni	Optionen	オプション
 look_edit	Adjust values	Modifier les valeurs	Modificar los valores	Modifica i valori	Werte ändern	値を調整
 film_reset	Original values	Valeurs d'origine	Valores originales	Valori originali	Originalwerte	元の値に戻す

@@ -20,7 +20,15 @@ import com.iroluma.ui.*
 import kotlinx.coroutines.flow.*
 
 /** Scène dessinée réservée aux tests visuels. Absente de l'application, elle ne peut pas remplacer la caméra. */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.demoScene() {
+/** Pour les captures du site (tools/site_shots.sh) : une photo passée par les vrais shaders remplace la scène dessinée. */
+var demoPhotos: java.io.File? = null
+fun demoPhoto(name: String): ImageBitmap? = demoPhotos?.resolve("$name.png")?.takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path).asImageBitmap() }
+
+fun androidx.compose.ui.graphics.drawscope.DrawScope.demoScene(photo: ImageBitmap? = demoPhoto("soleil-200")) {
+    if (photo != null) {
+        val k = maxOf(size.width / photo.width, size.height / photo.height); val cw = (size.width / k).toInt(); val ch = (size.height / k).toInt()
+        return drawImage(photo, androidx.compose.ui.unit.IntOffset((photo.width - cw) / 2, (photo.height - ch) / 2), androidx.compose.ui.unit.IntSize(cw, ch), dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+    }
     val w = size.width; val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFF5F95C4), Color(0xFFBCD3DF), Color(0xFFF2DDBB)), 0f, h * .58f))
     drawCircle(Color(0xFFFFF3D6), w * .06f, Offset(w * .72f, h * .30f))
@@ -181,8 +189,9 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override fun holdDisplay(viewfinder: Boolean, recording: Boolean) = Unit
     /** Remplace le moteur : la scène, puis ce qu'il inscrit dans l'image. */
     @Composable override fun Viewfinder(modifier: Modifier) {
-        Canvas(modifier) { demoScene() }
-        val look = camera.look.collectAsState().value; val o = look?.overlay
+        val look = camera.look.collectAsState().value; val o = look?.overlay; val photo = look?.let { demoPhoto("vue-" + it.profile.id) }
+        Canvas(modifier) { demoScene(photo) }
+        if (photo != null) return
         if (o?.baked == true) com.iroluma.ui.design.OsdView(o, com.iroluma.core.look.OsdState(clock(0), 72, 80), true, o.indicators == com.iroluma.core.look.Indicators.VIDEO, look.watermark, modifier)
     }
     @Composable override fun VideoSurface(player: PlayerController, modifier: Modifier) = Canvas(modifier) { demoScene() }

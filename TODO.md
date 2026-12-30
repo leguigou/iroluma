@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 28 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
+- Socle, pipeline GPU, LUT, `.cube`, 27 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Parrainage par paliers (application, `/p/`, `/i/`, `/adminluma/parrains/`), fermé par défaut. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
@@ -9,12 +9,21 @@
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
 - Moteur Android (CameraX, OpenGL ES 3, Media3), achats Google Play côté application.
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).
+- Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
+- Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
 ## En cours
 - Essais sur téléphone.
 
+## Prochaine version (demandé)
+- Garder ou non les originaux, au choix.
+- Reprise des exports interrompus.
+- Sauvegarde et restauration des projets ; export des préférences et des recettes ; transfert entre deux téléphones.
+
 ## Reste à faire
+- Page `/debloquer/` : développer l'achat (demande produit, plus tard).
+- `site/assets/films`, `ecrans` : confirmer le droit de publier la scène de démonstration, tirée des images fournies.
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
 - `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
@@ -69,6 +78,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Date, témoins et signature à l'endroit en caméra avant, viseur et fichier, téléphone debout et couché ; date VHS entière avec Portrait 50.
 - Fluidité de VHS et Surveillance avec un objectif qui déforme (une passe de rendu de plus).
 - Formats hauts : rien d'écrit sous la barre d'état.
+- Modèle d'incrustation : filmer le QR Code de l'atelier, puis « Ouvrir ».
 - Éditeur d'incrustations : confort du glissement, lisibilité des couleurs choisies, bordures dans une vraie vidéo et une vraie photo.
 - Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.
 - Passage répété entre « effets » et « original + effets », sans image noire.

@@ -18,7 +18,21 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/adminluma/parrains/` | page protégée : paliers, ouverture et suivi du parrainage |
 | `https://iroluma.deloffre.fr/p/` | conditions du parrainage, et page du parrain avec sa clé |
 | `https://iroluma.deloffre.fr/i/` | invitation à envoyer aux filleuls |
+| `https://iroluma.deloffre.fr/debloquer/` | les façons d'ouvrir Premium, ouverte depuis l'application |
+| `https://iroluma.deloffre.fr/atelier/` | atelier de boîtiers ; `/b/` ouvre un boîtier partagé |
+| `https://iroluma.deloffre.fr/atelier/incrustations/` | atelier d'incrustations ; `/o/` ouvre un modèle partagé |
 | `https://iroluma.deloffre.fr/health` | état du service |
+
+## Changer d'adresse
+
+Les chemins (`/debloquer/`, `/atelier/`, `/apk/`…) ne bougent pas, seul le nom de domaine change.
+
+1. Faire pointer le nouveau domaine sur le serveur.
+2. `docker-compose.yml` : `BASE_URL`, et les deux règles `Host(...)`. Garder aussi l'ancien domaine : ``Host(`nouveau`) || Host(`ancien`)``. Les pages citent alors la nouvelle adresse d'elles-mêmes.
+3. `core/.../data/Site.kt` : le nouveau nom dans `HOST`, l'ancien dans `FORMER`, puis `python3 tools/gen_strings.py`.
+4. GitHub : `vars.APK_HUB_URL`.
+
+Garder l'ancien domaine en service tant que des versions installées s'en servent : elles y cherchent leurs mises à jour et y valident leurs QR Codes. À essayer d'abord hors production.
 
 ## Envoi automatique (CI)
 

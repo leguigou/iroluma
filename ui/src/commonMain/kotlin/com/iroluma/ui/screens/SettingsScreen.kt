@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
@@ -90,8 +91,8 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 Group(stringResource(Res.string.s_film)) {
                     val films = model.content.profiles.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
-                    if (purchases.premium) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
-                    else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
+                    // Toujours visible : sans Premium, il reste activé et grisé, et le toucher mène à Premium.
+                    Switch(model, stringResource(Res.string.s_watermark), s.watermark || !purchases.premium, locked = !purchases.premium, keywords = listOf(stringResource(Res.string.s_watermark_off), "watermark"), onChange = model::toggleWatermark)
                     Link(stringResource(Res.string.scan_title), "", keywords = listOf(stringResource(Res.string.p_title), stringResource(Res.string.s_watermark_off), stringResource(Res.string.recipe_import))) { model.click(); model.scan(true) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
@@ -252,13 +253,14 @@ internal fun Link(label: String, value: String, accent: Boolean = false, locked:
 
 /** Interrupteur à glissière mécanique. */
 @Composable
-internal fun Switch(model: AppModel, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    if (!found(label)) return
+internal fun Switch(model: AppModel, label: String, value: Boolean, locked: Boolean = false, keywords: List<String> = emptyList(), onChange: (Boolean) -> Unit) {
+    if (!found(label, more = keywords)) return
     val skin = LocalSkin.current
     val f by animateFloatAsState(if (value) 1f else 0f, label = "switch")
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value, role = Role.Switch) { model.click(); onChange(it) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(label, Modifier.weight(1f).padding(end = 12.dp))
-        Box(Modifier.size(50.dp, 26.dp).drawBehind {
+        Label(label, Modifier.weight(1f).padding(end = 12.dp), if (locked) skin.textMuted else skin.text)
+        if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted, Modifier.padding(end = 8.dp), size = 19.dp)
+        Box(Modifier.size(50.dp, 26.dp).alpha(if (locked) .4f else 1f).drawBehind {
             val r = CornerRadius(size.height / 2)
             drawRoundRect(Color(0xFF0B0B0C), cornerRadius = r); drawRoundRect(skin.active.copy(alpha = .85f * f), cornerRadius = r)
             drawRoundRect(Color.Black.copy(alpha = .6f), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))

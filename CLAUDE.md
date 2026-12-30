@@ -25,5 +25,7 @@ Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 ## Vérifier
 - `./gradlew :core:jvmTest` ; sans dépôt Google : ajouter `-Piroluma.coreOnly=true`.
 - Rendu des shaders sans téléphone : `tools/shader-lab/render.js`.
+- Même image partout : `SameImageTest` et `CaptureTest` comparent au viseur les photos, vidéos et exports produits (résultats dans `correspondance.txt`).
+- Images du site : `bash tools/site_shots.sh`, après un changement de pellicule ou d'écran.
 - La CI (`.github/workflows/android.yml`) compile l'APK, produit les captures et filme sur émulateur.
 - Ne jamais annoncer comme testé sur téléphone ce qui ne l'a été que sur émulateur. Tenir TODO.md à jour.

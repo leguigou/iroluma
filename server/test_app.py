@@ -9,7 +9,8 @@ import threading
 import unittest
 from urllib.parse import urlencode
 
-os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_PUBLIC="1", UNLOCK_CODE="")
+os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_PUBLIC="1", UNLOCK_CODE="",
+                  SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app  # noqa: E402
 
@@ -47,6 +48,31 @@ class Unlocks(unittest.TestCase):
         for flag in ("HttpOnly", "Secure", "SameSite=Strict", "Path=/adminluma;"):
             self.assertIn(flag, headers["Set-Cookie"])
         return headers["Set-Cookie"].split(";")[0]
+
+    def test_site_pages_and_a_new_domain(self):
+        for path in ("/", "/debloquer/", "/atelier/", "/atelier/incrustations/", "/o/", "/b/", "/r/", "/p/", "/i/"):
+            status, body, _ = self.call("GET", path)
+            self.assertEqual(200, status, path)
+            # Chaque fichier cité par la page existe.
+            for link in re.findall(r'(?:src|href)="([^"#]+?)(?:[?#][^"]*)?"', body):
+                if not link.startswith(("http", "/apk/")):
+                    self.assertEqual(200, self.call_status(link if link.startswith("/") else path + link), (path, link))
+        self.assertEqual("/debloquer/", self.call("GET", "/debloquer")[2]["Location"])
+        app.BASE_URL = "https://exemple.test"
+        try:
+            for path in ("/", "/sitemap.xml", "/robots.txt"):
+                body = self.call("GET", path)[1]
+                self.assertIn("https://exemple.test/", body)
+                self.assertNotIn("deloffre", body, path)
+        finally:
+            app.BASE_URL = ""
+
+    def call_status(self, path):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("GET", path)
+        status = c.getresponse().status
+        c.close()
+        return status
 
     def test_old_address_is_gone(self):
         self.assertEqual(404, self.call("GET", "/admin/")[0])
