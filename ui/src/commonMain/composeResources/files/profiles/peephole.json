@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "peephole",
+  "name": "Peephole",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Comme à travers un judas de porte : petite image ronde et bombée, bord flou, tour sombre.",
+      "en": "Like looking through a door peephole: a small, bulging round picture with a soft edge and dark surround.",
+      "es": "Como por la mirilla de una puerta: imagen redonda y abombada, borde difuso, contorno oscuro.",
+      "it": "Come dallo spioncino di una porta: immagine tonda e bombata, bordo sfocato, contorno scuro.",
+      "de": "Wie durch einen Türspion: kleines, gewölbtes Rundbild mit weichem Rand und dunklem Umfeld.",
+      "ja": "ドアののぞき穴から見たような、丸くふくらんだ小さな画面と暗い縁。"
+    }
+  },
+  "cartridge": {
+    "base": "#14506E",
+    "ink": "#F3E9D2",
+    "stripes": [
+      "#C98A3C",
+      "#2A1D14"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "temperature": -0.06,
+      "contrast": 0.14,
+      "blackLift": 0.035,
+      "whitePoint": 0.95,
+      "saturation": 1.1,
+      "shadowTint": [
+        0.012,
+        0.002,
+        -0.006
+      ],
+      "highlightTint": [
+        -0.012,
+        0.004,
+        0.02
+      ],
+      "hueSat": [
+        0.95,
+        0.9,
+        0.95,
+        1.15,
+        1.2,
+        1
+      ]
+    },
+    "grain": {
+      "amount": 0.36,
+      "size": 1.2,
+      "color": 0.6
+    },
+    "bloom": 0.22,
+    "diffusion": 0.1,
+    "sharpness": -0.3,
+    "fisheye": 1
+  },
+  "display": "CINE",
+  "sound": "REFLEX"
+}

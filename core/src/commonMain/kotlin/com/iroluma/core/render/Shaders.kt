@@ -151,15 +151,30 @@ vec2 lens(vec2 uv, float ratio) {
   return 0.5 + d * (1.0 + uLens.y * r2) / ((1.0 + uLens.y) * uLens.x);
 }
 
-// Fish-eye : le centre est grossi, les bords se tassent jusqu'au cercle. Rend la lecture (xy) et le rayon (z), 1 au bord du cercle.
-vec3 fisheye(vec2 uv, float ratio) {
-  vec2 unit = 0.5 * min(ratio, 1.0) / vec2(ratio, 1.0); // demi petit côté
-  vec2 e = (uv - 0.5) / unit / 0.985;
-  float r = length(e);
-  // Au bord du cercle, la lecture va jusqu'au bout du grand côté aussi : rien de l'image n'est perdu.
-  vec2 far = 0.5 / unit;
-  vec2 q = e * mix(0.52, 1.0, min(r * r, 1.0)) * mix(vec2(1.0), far, min(r * r * r, 1.0));
-  return vec3(clamp(0.5 + q * unit, 0.0, 1.0), r);
+// Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
+vec2 peephole(vec2 uv, float ratio) {
+  vec2 e = (uv - vec2(0.505, 0.508)) * vec2(ratio, 1.0) / (0.5 * min(ratio, 1.0) * 0.86);
+  // Le verre est serti à la main : son bord n'est pas un cercle parfait.
+  float a = atan(e.y, e.x);
+  return e * (1.0 + 0.010 * sin(a * 2.0 + 0.7) + 0.006 * sin(a * 5.0 + 2.1));
+}
+// Le centre est un peu grossi, les bords se tassent, et la lecture va jusqu'au bout du grand côté : rien de l'image n'est perdu.
+vec2 bulge(vec2 e, float ratio) {
+  float r2 = min(dot(e, e), 1.0);
+  vec2 unit = 0.5 * min(ratio, 1.0) / vec2(ratio, 1.0);
+  return clamp(0.5 + e * unit * mix(0.66, 1.0, r2) * mix(vec2(1.0), 0.5 / unit, r2 * sqrt(r2)), 0.002, 0.998);
+}
+// Verre bon marché : le bleu et le rouge se séparent et le point se perd vers le bord.
+vec3 glass(vec2 e, float ratio) {
+  float r2 = min(dot(e, e), 1.2), w = r2 * r2;
+  vec2 side = vec2(-e.y, e.x) * 0.020 * w;
+  vec3 c = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    float s = float(k) / 3.0 - 0.5;
+    vec2 p = e * (1.0 + s * 0.05 * w) + side * (k == 1 || k == 2 ? 1.0 : -1.0);
+    c += vec3(src(bulge(p * (1.0 + 0.014 * w), ratio)).r, src(bulge(p, ratio)).g, src(bulge(p * (1.0 - 0.026 * w), ratio)).b);
+  }
+  return c * 0.25;
 }
 
 // Bords doux et flou tournant : seize lectures, décalées au hasard d'un pixel à l'autre pour ne pas dessiner de fantômes.
@@ -263,11 +278,11 @@ void main() {
   vec2 px = uUnit / uRes;
   if (uLens.x != 1.0 || uLens.y != 0.0) uv = lens(uv, ratio);
   float rim = 1.0;
+  vec2 hole = vec2(0.0);
   if (uLensB.w > 0.0) {
-    vec3 f = fisheye(uv, ratio);
-    uv = f.xy;
-    // Le verre assombrit et teinte l'image juste avant son bord.
-    rim = (1.0 - smoothstep(0.985, 1.0, f.z)) * (1.0 - 0.55 * smoothstep(0.80, 1.0, f.z));
+    hole = peephole(uv, ratio);
+    uv = bulge(hole, ratio);
+    rim = 1.0 - smoothstep(0.93, 1.04, length(hole));
   }
 
   // --- Optique
@@ -279,6 +294,7 @@ void main() {
     col.r = src(uv - ab).r;
     col.b = src(uv + ab).b;
   }
+  if (uLensB.w > 0.0) col = glass(hole, ratio);
   if (uOptics.z != 0.0) {
     vec2 s = px * (uOptics.z > 0.0 ? 1.2 : 1.8);
     vec3 n = (src(uv + vec2(s.x, 0.0)) + src(uv - vec2(s.x, 0.0)) + src(uv + vec2(0.0, s.y)) + src(uv - vec2(0.0, s.y))) * 0.25;
@@ -297,6 +313,17 @@ void main() {
   vec3 lin = col * col;
   vec4 near = texture(uNear, uv);
   vec4 far = texture(uFar, uv);
+  if (uLensB.w > 0.0) {
+    float r = length(hole);
+    // Le tube : noir contre le verre, puis un brun qui prend un peu de la lumière de la scène.
+    float lit = 0.35 + 0.9 * texture(uFar, vec2(0.5)).a;
+    float side = 0.16 + 0.95 * smoothstep(0.5, -1.7, dot(hole, vec2(0.80, 0.35))) + 0.55 * smoothstep(0.8, 1.9, dot(hole, vec2(0.7, -0.7)));
+    vec3 tube = vec3(0.080, 0.050, 0.030) * smoothstep(1.02, 1.62, r) * side * lit;
+    // Un liseré bleuté borde le verre.
+    lin = lin * (1.0 - 0.55 * smoothstep(0.70, 1.0, r)) + vec3(0.02, 0.07, 0.16) * smoothstep(0.80, 0.95, r) * far.a;
+    lin = mix(tube, lin, rim);
+    near *= rim; far *= rim;
+  }
   if (uGlow.x > 0.0) {
     // La lumière traverse le film, rebondit au dos et réexpose surtout la couche rouge.
     float lit = max(lin.r, max(lin.g, lin.b));
@@ -409,7 +436,6 @@ void main() {
     float m = (1.0 - smoothstep(w * 0.4, w * 1.4, x)) * q.z * gap;
     col = mix(col, q.y > 0.0 ? vec3(0.93, 0.94, 0.88) : vec3(0.06, 0.05, 0.05), m);
   }
-  col *= rim;
   if (uAnalogA.x > 0.0 && uAnalogB.w > 0.0) {
     col *= 1.0 - uAnalogA.x * uAnalogB.w * (0.5 - 0.5 * cos(vScene.y * uAnalogA.y * 6.2831853));
   }

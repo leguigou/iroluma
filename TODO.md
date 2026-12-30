@@ -30,8 +30,8 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
-- Bruits de déclencheur : synthétisés, à écouter sur un vrai téléphone.
-- VHS, Surveillance, Fish Eye, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
+- Bruits de déclencheur (sept vrais enregistrements, la cabine photo synthétisée) : découpés d'après leur tracé, à écouter sur un vrai téléphone.
+- VHS, Surveillance, Peephole, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
 - Changement de caméra en pause, veille des QR Codes dans le viseur et son coût : à vérifier sur un vrai téléphone. Traductions du site (es, it, de, ja) non relues par des locuteurs.
 - Photos : beaucoup de réseaux sociaux et de messageries effacent les informations EXIF, donc la recette. Une LUT importée n'y est que nommée.
 - Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.

@@ -1,9 +1,9 @@
 # Journal
 
 ## 0.1.0 — non publiée
-- Deux pellicules gratuites : Surveillance (image terne et saccadée, « CAM 01 », date et heure à la seconde) et Fish Eye (image ronde et bombée).
+- Deux pellicules gratuites : Surveillance (image terne et saccadée, « CAM 01 », date et heure à la seconde) et Peephole (fish-eye de judas de porte : petite image ronde et bombée, bord flou, tour sombre).
 - Toutes les pellicules sur un seul écran, favoris en premier, avec une étoile sur chacune.
-- Un bruit de déclencheur par type d'appareil, modifiable pellicule par pellicule ; interrupteur dans les paramètres.
+- Un bruit de déclencheur par type d'appareil, tiré de vrais appareils sauf la cabine photo, modifiable pellicule par pellicule ; interrupteur dans les paramètres.
 - VHS 1995 refaite comme une cassette fatiguée : traits parasites au hasard, bords tremblants, bas d'image déchiré, décrochages de piste. La date du moment s'y écrit d'office (« DEC.30 2026 ») et subit les mêmes défauts que l'image.
 - Deux pellicules photo, gratuites : Instant Camera (bord blanc, comme dans le viseur) et Photobooth (quatre poses sépia réunies en une seule photo). Le mode vidéo est alors bloqué, puis revient avec la pellicule suivante.
 - Valeurs de la pellicule à la volée : une touche au bout de la réglette d'exposition ouvre une bande étroite (intensité, vignettage, grain, contraste…), même pendant une prise. Un repère marque la valeur d'origine.
