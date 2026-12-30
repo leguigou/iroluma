@@ -52,9 +52,9 @@ class PlayPurchaseManager(context: Context, private val activity: () -> Activity
 
     private fun offer(p: ProductDetails): Offer? {
         val price = p.oneTimePurchaseOfferDetails?.formattedPrice ?: p.subscriptionOfferDetails?.firstOrNull()?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice ?: return null
-        val period = when (p.productId) { MONTHLY -> OfferPeriod.MONTHLY; YEARLY -> OfferPeriod.YEARLY; else -> OfferPeriod.LIFETIME }
-        return Offer(p.productId, period, price)
+        return Offer(p.productId, period(p.productId), price)
     }
+    private fun period(id: String) = when (id) { MONTHLY -> OfferPeriod.MONTHLY; YEARLY -> OfferPeriod.YEARLY; else -> OfferPeriod.LIFETIME }
 
     private fun queryPurchases() {
         val found = ArrayList<Purchase>(); var pending = 2; var failed = false
@@ -71,7 +71,12 @@ class PlayPurchaseManager(context: Context, private val activity: () -> Activity
         val owned = list.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.any { p -> p in ALL } }
         owned.filterNot { it.isAcknowledged }.forEach { client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(it.purchaseToken).build()) {} }
         val waiting = list.any { it.purchaseState == Purchase.PurchaseState.PENDING }
-        _state.update { it.copy(premium = owned.isNotEmpty() || (!complete && it.premium), pending = waiting) }
+        // L'achat définitif l'emporte sur un abonnement encore ouvert.
+        val best = listOf(LIFETIME, YEARLY, MONTHLY).firstNotNullOfOrNull { id -> owned.firstOrNull { id in it.products }?.let { id to it } }
+        _state.update {
+            if (best == null && !complete) it.copy(pending = waiting)
+            else it.copy(premium = best != null, pending = waiting, plan = best?.first?.let(::period), renews = best?.second?.isAutoRenewing ?: true)
+        }
     }
 
     override fun refresh() { if (client.isReady) { queryProducts(); queryPurchases() } else connect() }

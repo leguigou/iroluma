@@ -233,6 +233,10 @@ data class PurchaseState(
     val loading: Boolean = false,
     val pending: Boolean = false,
     val offers: List<Offer> = emptyList(),
+    /** Formule en cours. `null` : aucune, ou inconnue. */
+    val plan: OfferPeriod? = null,
+    /** Faux quand l'abonnement est résilié et court jusqu'à la fin de la période payée. Google Play n'en donne pas la date à l'application. */
+    val renews: Boolean = true,
 )
 
 interface HapticFeedbackManager {

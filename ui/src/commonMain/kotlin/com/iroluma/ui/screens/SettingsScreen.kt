@@ -55,7 +55,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 Modifier.weight(1f).fillMaxWidth().fadeTop(scroll).verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
                 empty = { BasicText(stringResource(Res.string.s_search_none), Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) },
             ) {
-                if (!purchases.premium) Group(null) { Link(stringResource(Res.string.p_title), "", accent = true) { model.open(Screen.Premium) } }
+                Group(null) {
+                    Link(stringResource(Res.string.p_title), planName(purchases), accent = true) { model.open(Screen.Premium) }
+                    if (!purchases.premium) until?.let { Value(stringResource(Res.string.un_until), model.platform.formatDate(it)) }
+                }
 
                 Group(stringResource(Res.string.s_camera)) {
                     if (caps.resolutions.isNotEmpty()) {
@@ -89,7 +92,6 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
                     if (purchases.premium || until != null) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
                     else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
-                    until?.let { Value(stringResource(Res.string.un_until), model.platform.formatDate(it)) }
                     Link(stringResource(Res.string.scan_title), "", keywords = listOf(stringResource(Res.string.s_watermark_off), stringResource(Res.string.recipe_import))) { model.click(); model.scan(true) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
@@ -224,6 +226,13 @@ private fun Label(text: String, modifier: Modifier = Modifier, color: Color = Lo
 
 @Composable
 internal fun Note(text: String) { if (found(text)) BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted)) }
+
+/** « Actif · Annuel », ou « Non actif ». */
+@Composable
+private fun planName(p: PurchaseState): String {
+    val plan = p.plan?.let { stringResource(it.title) }
+    return if (!p.premium) stringResource(Res.string.p_off) else listOfNotNull(stringResource(Res.string.p_on), plan).joinToString(" · ")
+}
 
 @Composable
 private fun Value(label: String, value: String, modifier: Modifier = Modifier) { if (found(label)) Row(modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

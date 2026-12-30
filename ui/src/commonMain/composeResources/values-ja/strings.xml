@@ -172,6 +172,13 @@
     <string name="p_unavailable">ストアに接続できません。現在は購入できません。</string>
     <string name="p_pending">ストアの確認待ちです</string>
     <string name="p_active">プレミアムが有効です。ありがとうございます。</string>
+    <string name="p_on">有効</string>
+    <string name="p_off">無効</string>
+    <string name="p_forever">無期限</string>
+    <string name="p_renews">自動更新されます。日付は Google Play で確認できます。</string>
+    <string name="p_ends">解約済み：支払い済み期間の終了まで有効です。日付は Google Play で確認できます。</string>
+    <string name="p_manage">Google Play で管理</string>
+    <string name="p_signature_only">QRコードで消えるのは署名だけです。その他のプレミアム機能はロックされたままです。</string>
     <string name="privacy_text">IROLUMAはすべて端末内で動作します。\n\nカメラ：ファインダー表示中のみ使用します。\nマイク：音声録音を有効にした録画中のみ使用します。\n動画：ギャラリーに保存されます。IROLUMAが参照するのは、作成した動画と読み込んだ動画だけです。\n\nアカウント、サーバー、広告、解析、位置情報は一切ありません。購入は公式ストアが処理します。</string>
     <string name="up_title">新しいバージョンがあります</string>
     <string name="up_download">ダウンロード</string>

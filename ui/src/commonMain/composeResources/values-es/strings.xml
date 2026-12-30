@@ -172,6 +172,13 @@
     <string name="p_unavailable">La tienda no está disponible. No es posible comprar ahora.</string>
     <string name="p_pending">Compra pendiente de confirmación</string>
     <string name="p_active">Premium está activo. Gracias.</string>
+    <string name="p_on">Activo</string>
+    <string name="p_off">No activo</string>
+    <string name="p_forever">Sin fecha de fin</string>
+    <string name="p_renews">Se renueva automáticamente. La fecha aparece en Google Play.</string>
+    <string name="p_ends">Cancelado: activo hasta el final del periodo pagado. La fecha aparece en Google Play.</string>
+    <string name="p_manage">Gestionar en Google Play</string>
+    <string name="p_signature_only">El código QR solo retira la firma. El resto de Premium sigue bloqueado.</string>
     <string name="privacy_text">IROLUMA funciona por completo en tu teléfono.\n\nCámara: solo mientras el visor está abierto.\nMicrófono: solo durante la grabación, si activas el sonido.\nVídeos: guardados en tu galería. IROLUMA solo ve los vídeos que creó y los que importas.\n\nSin cuenta, servidor, publicidad, analíticas ni ubicación. Las compras las gestiona la tienda oficial.</string>
     <string name="up_title">Hay una nueva versión</string>
     <string name="up_download">Descargar</string>

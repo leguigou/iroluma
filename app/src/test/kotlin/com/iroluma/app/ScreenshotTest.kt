@@ -162,6 +162,12 @@ class ScreenshotTest {
     @Test fun settings() = shot("08-parametres", fr, screen = Screen.Settings)
     @Test fun gallery() = shot("09-planche-contact", fr, screen = Screen.Gallery)
     @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))
+    private fun plan(p: OfferPeriod, renews: Boolean): (AppModel) -> Unit = { m -> (m.platform.purchases.state as kotlinx.coroutines.flow.MutableStateFlow).value = PurchaseState(premium = true, plan = p, renews = renews) }
+    @Test fun premiumYearly() = shot("112-premium-annuel", fr, screen = Screen.Premium, act = plan(OfferPeriod.YEARLY, true))
+    @Test fun premiumCancelled() = shot("113-premium-resilie", fr.copy(language = "de"), screen = Screen.Premium, act = plan(OfferPeriod.MONTHLY, false))
+    @Test fun premiumInSettings() = shot("114-premium-parametres", fr, screen = Screen.Settings, act = plan(OfferPeriod.LIFETIME, true))
+    @Test fun signatureOnly() = shot("115-signature-seule", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
+    @Test fun signatureOnlyPremium() = shot("116-signature-premium", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
     private fun search(name: String, q: String, s: AppSettings = fr) = shot(name, s, screen = Screen.Settings) { it.settingsQuery = q }

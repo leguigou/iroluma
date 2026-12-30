@@ -19,10 +19,13 @@ private fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.f
     Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(18.dp), Arrangement.spacedBy(16.dp), content = content)
 }
 
+internal val OfferPeriod.title get() = when (this) { OfferPeriod.MONTHLY -> Res.string.p_monthly; OfferPeriod.YEARLY -> Res.string.p_yearly; OfferPeriod.LIFETIME -> Res.string.p_lifetime }
+
 @Composable
 fun PremiumScreen(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val p by model.premium.collectAsState()
+    val until by model.platform.unlock.until.collectAsState()
     LaunchedEffect(Unit) { model.platform.purchases.refresh() }
     Page(model, stringResource(Res.string.p_title)) {
         Scroll {
@@ -34,14 +37,26 @@ fun PremiumScreen(model: AppModel) {
                     Row { GlyphIcon(Glyph.CHECK, skin.active, Modifier.padding(end = 12.dp), size = 20.dp); BasicText(stringResource(it), style = fonts.body.copy(color = skin.text)) }
                 }
             }
+            if (!p.premium) until?.let {
+                BasicText(stringResource(Res.string.un_until) + " " + model.platform.formatDate(it), style = fonts.body.copy(color = skin.active))
+                BasicText(stringResource(Res.string.p_signature_only), style = fonts.body.copy(color = skin.text))
+            }
             when {
-                p.premium -> BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
+                p.premium -> {
+                    BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
+                    // Google Play ne communique pas l'échéance à une application sans serveur : on renvoie vers elle plutôt que de la deviner.
+                    p.plan?.let { plan ->
+                        val end = stringResource(if (plan == OfferPeriod.LIFETIME) Res.string.p_forever else if (p.renews) Res.string.p_renews else Res.string.p_ends)
+                        BasicText(stringResource(plan.title) + "\n" + end, style = fonts.body.copy(color = skin.text))
+                        if (plan != OfferPeriod.LIFETIME) MetalButton(stringResource(Res.string.p_manage), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink("https://play.google.com/store/account/subscriptions") }
+                    }
+                }
                 p.pending -> BasicText(stringResource(Res.string.p_pending), style = fonts.body.copy(color = skin.active))
                 p.offers.isEmpty() -> BasicText(if (p.loading) "…" else stringResource(Res.string.p_unavailable), style = fonts.body.copy(color = skin.textMuted))
                 // Les prix affichés sont ceux renvoyés par la boutique, dans la devise de l'utilisateur.
                 else -> p.offers.sortedBy { it.period }.forEach { o ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).metalPlate(skin, 10.dp).clickable(role = Role.Button) { model.click(); model.platform.purchases.purchase(o.id) }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(stringResource(when (o.period) { OfferPeriod.MONTHLY -> Res.string.p_monthly; OfferPeriod.YEARLY -> Res.string.p_yearly; OfferPeriod.LIFETIME -> Res.string.p_lifetime }), Modifier.weight(1f), style = fonts.engraved.copy(color = skin.engraving))
+                        BasicText(stringResource(o.period.title), Modifier.weight(1f), style = fonts.engraved.copy(color = skin.engraving))
                         BasicText(o.price, style = fonts.value.copy(color = skin.engraving))
                     }
                 }
