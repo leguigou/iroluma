@@ -20,7 +20,14 @@
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
-- Personnalisation séparée des matières, mode gaucher.
+- Mode gaucher.
+
+## Projet : boîtiers personnalisés et galerie communautaire (demande produit, rien de commencé)
+Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets compressé) : il tient dans un QR Code.
+1. Atelier sur le site : modèle de départ, cuir, métal, déclencheur, gravures, aperçu en direct. Le boîtier part dans le QR Code lui-même, sans serveur ni compte ; l'application le lit hors ligne, le valide (couleurs, contraste, tailles) et l'ajoute à sa liste.
+2. Galerie choisie : les propositions sont relues avant publication sur le site.
+3. Communauté ouverte (votes, profils, envois directs) : demande comptes, modération, signalement, mentions légales et RGPD. Contredit la règle « pas de backend ni de compte » de CLAUDE.md : à trancher avant de commencer.
+- Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
 - Quart de tour du téléphone : le viseur se reconstruit, à vérifier en conditions réelles (durée du noir, rotation automatique coupée).
