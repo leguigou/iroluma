@@ -19,6 +19,10 @@ data class FilmProfile(
     val look: FilmLook = FilmLook(),
     /** Affichage de l'appareil qui allait avec cette image. */
     val display: DisplayStyle = DisplayStyle.CINE,
+    /** L'appareil écrivait toujours la date sur l'image. */
+    val dated: Boolean = false,
+    /** Pellicule réservée à la photo, et son papier. */
+    val frame: PrintFrame? = null,
 ) {
     val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
 }
@@ -98,6 +102,12 @@ data class AnalogVideo(
     val noise: Float = 0f,
     val headSwitch: Float = 0f,
     val scanlines: Float = 0f,
+    /** Décrochages de piste : l'image se tord en zigzag et perd ses couleurs, par moments. */
+    val tracking: Float = 0f,
+    /** Traits blancs laissés par l'usure de la bande. */
+    val dropouts: Float = 0f,
+    /** Bords noirs irréguliers de l'image de bande. */
+    val border: Float = 0f,
 )
 
 /** Réglages de l'utilisateur appliqués par-dessus un profil. Neutres par défaut. */
@@ -190,7 +200,7 @@ object LookResolver {
                 lightLeaks = l.lightLeaks * imp,
                 weave = l.weave * imp,
                 flicker = l.flicker * imp,
-                analog = l.analog.copy(amount = (l.analog.amount * k).coerceIn(0f, 1f)),
+                analog = l.analog.copy(amount = (l.analog.amount * k).coerceIn(0f, 1f), tracking = (l.analog.tracking * imp).coerceIn(0f, 1f), dropouts = (l.analog.dropouts * imp).coerceIn(0f, 1f)),
             ),
             userLut = userLut,
             optics = lens,

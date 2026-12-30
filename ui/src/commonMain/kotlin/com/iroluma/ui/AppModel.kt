@@ -35,7 +35,7 @@ enum class FoundKind { BODY, RECIPE, UNLOCK }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -75,7 +75,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val start = s.defaultProfileId
                 if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
             }
-            settings.filterNotNull().distinctUntilChangedBy { listOf(it.profileId, it.adjustments, it.lens, it.watermark, it.overlay) }.collectLatest { s ->
+            settings.filterNotNull().map(::framed).distinctUntilChangedBy { listOf(it.profileId, it.adjustments, it.lens, it.watermark, it.overlay) }.collectLatest { s ->
                 val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay)
                 _look.value = r
                 camera.setLook(r)
@@ -196,10 +196,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     // --- Pellicules
     fun selectFilm(p: FilmProfile): Boolean {
         if (p.premium && !requirePremium()) return false
+        if (modeLocked(p.id)) { say(Notice.LOCKED); return false }
         click()
         edit { it.withFilm(p.id) }
         return true
     }
+    /** Passer de la vidéo à une pellicule photo rouvre la caméra : jamais pendant une prise. */
+    private fun modeLocked(id: String) = engine.value.recording.isBusy && (content.profile(id).frame != null || settings.value?.let { content.profile(it.profileId).frame } != null)
     /** Charge la pellicule ou la recette si besoin, puis ouvre ses valeurs. */
     fun editLook(m: FilmMenu) {
         val s = settings.value ?: return
@@ -223,7 +226,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun selectRecipe(r: Recipe): Boolean {
         if (Entitlements.needsPremium(r, content) && !requirePremium()) return false
         val lens = r.lens?.let { content.lens(it.id) }
-        if (lens != null && formatLocked(lens)) { say(Notice.LOCKED); return false }
+        if (lens != null && formatLocked(lens) || modeLocked(r.profileId)) { say(Notice.LOCKED); return false }
         click(); edit { it.withRecipe(r, lens) }
         return true
     }
@@ -414,11 +417,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             RecordingState.Idle -> {
                 if (e.status != EngineStatus.RUNNING) return
                 if (platform.freeSpaceBytes() < MIN_FREE_BYTES) return say(Notice.NO_SPACE)
-                if (s.capture.mode == CaptureMode.PHOTO) {
+                if (framed(s).capture.mode == CaptureMode.PHOTO) {
                     // Le viseur passe encore d'un mode à l'autre.
                     if (e.active.mode != CaptureMode.PHOTO) return
                     shutterFeedback(); _panel.value = Panel.NONE
-                    return camera.takePhoto(PhotoRequest(developed = s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS, note = photoNote(s, e)))
+                    val film = content.profile(s.profileId); val frame = film.frame
+                    val finish = if (frame != PrintFrame.BOOTH) null else LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = s.watermark, overlay = s.overlay.on(film).copy(indicators = Indicators.OFF))
+                    return camera.takePhoto(PhotoRequest(developed = frame != null || s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS, note = photoNote(s, e), frame = frame, finish = finish))
                 }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
@@ -433,7 +438,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun photoNote(s: AppSettings, e: EngineState): PhotoNote {
         val film = content.profile(s.profileId)
         val name = s.recipe?.takeIf { !s.recipeModified }?.name ?: film.name
-        return PhotoNote.of(Recipe("", name, s.profileId, s.adjustments, s.lens), film, content.lens(s.lens.id), s.luts.firstOrNull { it.id == s.adjustments.lutId }?.name, s.overlay.date, e, _manual.value)
+        return PhotoNote.of(Recipe("", name, s.profileId, s.adjustments, s.lens), film, content.lens(s.lens.id), s.luts.firstOrNull { it.id == s.adjustments.lutId }?.name, s.overlay.on(film).date, e, _manual.value)
     }
     private fun haptic() { if (settings.value?.haptics == true) platform.haptics.shutter() }
     private fun pause() { haptic(); camera.pauseRecording() }
@@ -454,9 +459,25 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** Clôt la vidéo, en cours ou suspendue. */
     fun finish() { if (engine.value.recording is RecordingState.Active) { shutterFeedback(); camera.stopRecording() } }
 
-    fun captureConfig(s: AppSettings) = s.capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
+    fun captureConfig(s: AppSettings) = framed(s).capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
 
-    fun setMode(mode: CaptureMode) { click(); capture { it.copy(mode = mode) } }
+    /** Formats que la pellicule en place permet. */
+    fun shapes(s: AppSettings) = content.profile(s.profileId).frame?.shapes ?: AspectFormat.SHAPES
+
+    /**
+     * Réglages en vigueur. Une pellicule à tirage impose la photo et son format, sans toucher aux choix enregistrés :
+     * ils reviennent avec la pellicule suivante. La cabine pose date et signature sur la feuille, pas sur chaque pose.
+     */
+    fun framed(s: AppSettings): AppSettings {
+        val f = content.profile(s.profileId).frame ?: return s
+        val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.shape(s.capture.format))
+        return if (f == PrintFrame.BOOTH) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c)
+    }
+
+    fun setMode(mode: CaptureMode) {
+        if (settings.value?.let { content.profile(it.profileId).frame } != null) return say(Notice.PHOTO_ONLY)
+        click(); capture { it.copy(mode = mode) }
+    }
 
     private fun shutterFeedback() {
         if (settings.value?.haptics == true) platform.haptics.shutter()

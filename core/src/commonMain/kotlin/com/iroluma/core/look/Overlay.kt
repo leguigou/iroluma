@@ -24,16 +24,21 @@ data class Overlay(
     val indicators: Indicators = Indicators.OFF,
     /** Année affichée à la place de la vraie. `null` = la vraie. */
     val year: Int? = null,
+    /** Les pellicules qui portaient toujours la date ([FilmProfile.dated]) l'écrivent sans qu'on la demande. */
+    val tape: Boolean = true,
 ) {
     val stamped get() = date || time
     /** Le moteur a quelque chose à écrire dans l'image. */
     val baked get() = stamped || indicators == Indicators.VIDEO
-    fun on(film: FilmProfile) = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
+    fun on(film: FilmProfile): Overlay {
+        val o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
+        return if (film.dated && tape && !stamped) o.copy(date = true, time = true) else o
+    }
 }
 
 data class OsdClock(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int, val second: Int)
 /** @param elapsed secondes filmées, ou `null` en attente. */
-data class OsdState(val clock: OsdClock, val elapsed: Int?, val battery: Int?)
+data class OsdState(val clock: OsdClock, val elapsed: Int?, val battery: Int?, val charging: Boolean = false)
 
 /** Tracé SVG à remplir, ou à tirer au trait si [stroke] > 0. [halo] passe dessous : contour net, ou lueur si [soft]. */
 class OsdPath(val data: String, val color: Int, val stroke: Float = 0f, val halo: Int = 0, val haloWidth: Float = 0f, val soft: Boolean = false,
@@ -65,12 +70,15 @@ object Osd {
         }
         if (date && o.stamped) {
             val lines = stampLines(o, s.clock)
+            val old = o.style == DisplayStyle.CAMCORDER
+            // Les vieux caméscopes écrivaient la date en plus grand que leurs témoins, un peu à l'intérieur de l'image.
+            val pen = if (old) Dots(pen.color, 7.4f, true, out) else pen
             val at = place(o, w, h, mark)
             val step = pen.height * 1.45f
             val long = lines.maxOf { pen.width(it) }
             val framed = o.indicators != Indicators.OFF
             // À l'intérieur du cadre quand l'appareil en dessine un.
-            val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else M
+            val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else if (old) 84f else M
             val yTop = if (framed || at.vertical) M + 105f else M
             val first = out.size
             if (!at.vertical) {
@@ -116,14 +124,16 @@ object Osd {
     fun stampLines(o: Overlay, c: OsdClock): List<String> {
         val y = o.year ?: c.year
         val d = when (o.style) {
-            DisplayStyle.CAMCORDER -> { val m = MONTHS[c.month - 1]; val day = c.day.toString().padStart(2); when (o.order) { DateOrder.YMD -> "$y $m $day"; DateOrder.DMY -> "$day $m $y"; DateOrder.MDY -> "$m $day $y" } }
+            // L'écriture des vieux caméscopes : « MAY.01 1988 ».
+            DisplayStyle.CAMCORDER -> { val m = MONTHS[c.month - 1]; if (o.order == DateOrder.DMY) "${c.day.two()}.$m $y" else "$m.${c.day.two()} $y" }
             DisplayStyle.MINIDV -> ordered(o.order, "$y", c, " ") { "$it".padStart(2) }
             DisplayStyle.DIGITAL -> ordered(o.order, "$y", c, "/") { it.two() }
             else -> ordered(o.order, "'" + (y % 100).two(), c, " ") { "$it".padStart(2) }
         }
-        val half = o.order == DateOrder.MDY && o.style == DisplayStyle.CAMCORDER
+        // Heure sur douze heures, précédée de AM ou PM ; le jour en tête va avec vingt-quatre heures.
+        val half = o.style == DisplayStyle.CAMCORDER && o.order != DateOrder.DMY
         val hour = if (half) ((c.hour + 11) % 12 + 1).toString().padStart(2) else if (o.style == DisplayStyle.CAMCORDER) c.hour.toString().padStart(2) else c.hour.two()
-        val t = (if (half) (if (c.hour < 12) "AM " else "PM ") else "") + hour + ":" + c.minute.two() + if (o.style == DisplayStyle.MINIDV) ":" + c.second.two() else ""
+        val t = (if (half) (if (c.hour < 12) "AM  " else "PM  ") else "") + hour + ":" + c.minute.two() + if (o.style == DisplayStyle.MINIDV) ":" + c.second.two() else ""
         return when {
             !o.time -> listOf(d.trim())
             !o.date -> listOf(t.trim())
@@ -160,13 +170,13 @@ object Osd {
         if (s.elapsed != null) { p.dot(M + 17f, M + 21f, 17f); p.text("REC", M + 48f, M) } else p.text("STBY", M, M)
         val t = counter(s.elapsed ?: 0); p.text(t, w - M - p.width(t), M)
         p.text("SP", M, M + 61f)
-        s.battery?.let { battery(p, w - M - 74f, M + 63f, 74f, 32f, it) }
+        s.battery?.let { battery(p, w - M - 74f, M + 63f, 74f, 32f, it, s.charging) }
     }
 
     /** MiniDV : batterie à gauche, état et code temporel à droite, voyant rouge. */
     private fun miniDv(p: Pen, s: OsdState, w: Float) {
         var x = M
-        s.battery?.let { battery(p, x, M, 62f, 30f, it); x += 78f; p.text("$it%", x, M); }
+        s.battery?.let { battery(p, x, M, 62f, 30f, it, s.charging); x += 78f; p.text("$it%", x, M); }
         val t = counter(s.elapsed ?: 0); val state = if (s.elapsed != null) "REC" else "STBY"
         val tx = w - M - p.width(t); val sx = tx - p.width(state) - 34f
         p.text(t, tx, M); p.text(state, sx, M)
@@ -181,12 +191,14 @@ object Osd {
         val y = 62f; val e = s.elapsed ?: 0
         if (s.elapsed != null) p.dot(76f, y + 15f, 12f)
         p.text((e / 3600).two() + ":" + (e / 60 % 60).two() + ":" + (e % 60).two(), if (s.elapsed != null) 102f else 64f, y)
-        s.battery?.let { battery(p, w - 64f - 62f, y, 62f, 30f, it) }
+        s.battery?.let { battery(p, w - 64f - 62f, y, 62f, 30f, it, s.charging) }
     }
 
     private fun counter(e: Int) = "${e / 3600}:" + (e / 60 % 60).two() + ":" + (e % 60).two()
 
-    private fun battery(p: Pen, x: Float, y: Float, w: Float, h: Float, percent: Int) {
+    private fun battery(p: Pen, x: Float, y: Float, w: Float, h: Float, percent: Int, charging: Boolean) {
+        // En charge : un éclair à gauche de la pile.
+        if (charging) { val u = h / 30f; val l = x - 26f * u; p.fill("M${l + 11 * u} ${y}L${l} ${y + 17 * u}H${l + 8 * u}L${l + 5 * u} ${y + 30 * u}L${l + 17 * u} ${y + 11 * u}H${l + 9 * u}Z", p.color) }
         p.line("M$x ${y}H${x + w - 8f}V${y + h}H${x}ZM${x + w} ${y + h * .32f}V${y + h * .68f}", 4f)
         val n = ((percent.coerceIn(0, 100) + 24) / 25).coerceAtLeast(1); val cell = (w - 8f - 12f) / 4f
         val b = StringBuilder(); for (i in 0 until n) rect(b, x + 7f + i * cell, y + 7f, cell - 3f, h - 14f)
@@ -296,7 +308,7 @@ object Osd {
     /** Colonnes de cinq octets, bit 0 en haut. */
     private val GLYPHS = mapOf(
         '0' to "3E5149453E", '1' to "00427F4000", '2' to "4261514946", '3' to "2141454B31", '4' to "1814127F10", '5' to "2745454539", '6' to "3C4A494930", '7' to "0171090503", '8' to "3649494936", '9' to "064949291E",
-        'A' to "7E1111117E", 'B' to "7F49494936", 'C' to "3E41414122", 'D' to "7F4141221C", 'E' to "7F49494941", 'F' to "7F09090901", 'G' to "3E4149497A", 'J' to "2040413F01", 'L' to "7F40404040", 'M' to "7F020C027F",
+        'A' to "7E1111117E", 'B' to "7F49494936", 'C' to "3E41414122", 'D' to "7F4141221C", 'E' to "7F49494941", 'F' to "7F09090901", 'G' to "3E4149497A", 'J' to "2040413F01", 'L' to "7F40404040", 'M' to "7F020C027F", '.' to "0000600000", 
         'N' to "7F0408107F", 'O' to "3E4141413E", 'P' to "7F09090906", 'R' to "7F09192946", 'S' to "4649494931", 'T' to "01017F0101", 'U' to "3F4040403F", 'V' to "1F2040201F", 'Y' to "0708700807", ':' to "0036360000", '%' to "2313086462",
     )
     private val LINES = mapOf(

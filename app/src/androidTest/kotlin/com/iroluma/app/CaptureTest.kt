@@ -10,6 +10,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.PrintFrame
+import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.model.*
 import com.iroluma.ui.*
 import kotlinx.coroutines.*
@@ -81,7 +83,7 @@ class CaptureTest {
     }
 
     /** Date incrustée : prouve aussi l'orientation des effets dans le fichier (en bas à gauche). */
-    @Test fun dateStampIsUpright() = run { m ->
+    @Test fun dateStampIsUpright(): Unit = run { m ->
         m.ready("original", AspectFormat.R3_4)
         m.platform.settings.update { it.copy(overlay = com.iroluma.core.look.Overlay(com.iroluma.core.look.DisplayStyle.CINE, date = true, time = true, corner = com.iroluma.core.look.Corner.BOTTOM_LEFT, direction = com.iroluma.core.look.Direction.HORIZONTAL)) }; delay(1500)
         val f = check(m.film(2), .75f, "video-date").copy(Bitmap.Config.ARGB_8888, false)
@@ -102,14 +104,14 @@ class CaptureTest {
         return m
     }
 
-    @Test fun recordsDevelopedVideo() = run { m ->
+    @Test fun recordsDevelopedVideo(): Unit = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4); screenshot("ecran-mono")
         val f = check(m.film(3), .75f, "video-mono")
         // Le noir et blanc prouve que l'effet est dans le fichier, pas seulement à l'écran.
         val c = mean(f); assertTrue(abs(c[0] - c[1]) < 4 && abs(c[1] - c[2]) < 4, "couleur résiduelle ${c.toList()}")
     }
 
-    @Test fun previewMatchesFile() = run { m ->
+    @Test fun previewMatchesFile(): Unit = run { m ->
         m.ready("sakura-100", AspectFormat.R1_1); screenshot("ecran-sakura")
         val view = assertNotNull(findPreview(app.platform)); val before = assertNotNull(view.bitmap)
         val f = check(m.film(2), 1f, "video-sakura"); save(before, "viseur-sakura")
@@ -117,7 +119,7 @@ class CaptureTest {
         for (i in 0..2) assertTrue(abs(a[i] - b[i]) < 22, "viseur ${a.toList()} fichier ${b.toList()}")
     }
 
-    @Test fun keepsOriginalThenDevelopsIt() = run { m ->
+    @Test fun keepsOriginalThenDevelopsIt(): Unit = run { m ->
         m.ready("mono-80", AspectFormat.R3_4, SaveMode.BOTH)
         // Le viseur garde le noir et blanc pendant que le fichier reste en couleur.
         val v = mean(assertNotNull(findPreview(app.platform)?.bitmap)); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
@@ -130,7 +132,7 @@ class CaptureTest {
     }
 
     /** Le même réglage donne une image debout ou large selon l'écran, et le zoom survit au quart de tour. */
-    @Test fun formatFollowsTheScreen() = run { m ->
+    @Test fun formatFollowsTheScreen(): Unit = run { m ->
         m.ready("super-8", AspectFormat.R9_16); m.camera.setZoom(1.5f); check(m.film(2), 9 / 16f, "video-super8-debout")
         app.platform.currentActivity()!!.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.format == AspectFormat.R16_9 && it.output != null }
@@ -141,7 +143,7 @@ class CaptureTest {
     private fun folder(u: Uri) = app.contentResolver.query(u, arrayOf("relative_path"), null, null, null)!!.use { it.moveToFirst(); it.getString(0) }
 
     /** Suspendue, la prise ne s'allonge pas ; reprise, elle continue dans le même fichier. */
-    @Test fun pausedTimeIsNotInTheFile() = run { m ->
+    @Test fun pausedTimeIsNotInTheFile(): Unit = run { m ->
         m.ready("soleil-200", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
         val start = android.os.SystemClock.elapsedRealtime()
@@ -161,7 +163,7 @@ class CaptureTest {
     }
 
     /** Changer de caméra pendant une pause : un seul fichier, les deux vues dedans, droites et de même taille. */
-    @Test fun cameraSwitchedDuringAPauseStaysInOneFile() = run { m ->
+    @Test fun cameraSwitchedDuringAPauseStaysInOneFile(): Unit = run { m ->
         m.ready("original", AspectFormat.R9_16); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
@@ -181,7 +183,7 @@ class CaptureTest {
     }
 
     /** Ultra grand-angle vu comme une caméra à part : le zoom passe de l'une à l'autre, jamais pendant que ça filme. */
-    @Test fun zoomingOutChangesLens() = run { m ->
+    @Test fun zoomingOutChangesLens(): Unit = run { m ->
         val engine = m.camera as com.iroluma.engine.camera.AndroidCameraEngine; engine.pretendWide = true
         try {
             m.ready("original", AspectFormat.R9_16); m.camera.setZoom(1f)
@@ -206,7 +208,7 @@ class CaptureTest {
     }
 
     /** En 4:3, les deux caméras de l'émulateur n'ont pas la même taille : le refus garde la prise, qui reprend et se termine. */
-    @Test fun mismatchedCameraKeepsTheTake() = run { m ->
+    @Test fun mismatchedCameraKeepsTheTake(): Unit = run { m ->
         m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
         m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
@@ -232,8 +234,36 @@ class CaptureTest {
         }
     }
 
+    /** Instantané : bord blanc. Photobooth : quatre poses, une seule photo. La vidéo revient ensuite toute seule. */
+    @Test fun printFilmsMakePaperSheets(): Unit = run { m ->
+        m.ready("soleil-200", AspectFormat.R3_4)
+        suspend fun load(id: String) {
+            m.selectFilm(m.content.profile(id))
+            m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; m.lit()
+        }
+        suspend fun sheet(name: String, shots: Int, ratio: Float) {
+            val before = m.library.value.map { it.id }.toSet()
+            repeat(shots) { i ->
+                m.shutter()
+                if (i < shots - 1) { m.engine.first { it.poses.size == i + 1 && it.recording == RecordingState.Idle }; assertEquals(before, m.library.value.map { it.id }.toSet(), "pose rangée seule") }
+            }
+            val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+            m.engine.first { it.poses.isEmpty() && it.recording == RecordingState.Idle }
+            val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
+            assertEquals(ratio, b.width.toFloat() / b.height, .02f, "$name ${b.width}×${b.height}")
+            val paper = b.getPixel(b.width / 2, 4)
+            assertTrue(android.graphics.Color.red(paper) > 225 && android.graphics.Color.blue(paper) > 210, "$name : bord ${Integer.toHexString(paper)}")
+            save(Bitmap.createScaledBitmap(b, 720, 720 * b.height / b.width, true), name)
+        }
+        load("instant-camera"); screenshot("ecran-instant"); sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
+        load("photobooth"); sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
+        m.selectFilm(m.content.profile("soleil-200"))
+        m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
+        m.lit(); assertTrue(m.film(2).durationMs > 1000)
+    }
+
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
-    @Test fun takesDevelopedPhoto() = run { m ->
+    @Test fun takesDevelopedPhoto(): Unit = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)
         m.setMode(CaptureMode.PHOTO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null }

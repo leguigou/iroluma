@@ -66,7 +66,10 @@
       "lineJitter": 0.22,
       "noise": 0.42,
       "headSwitch": 0.4,
-      "scanlines": 0.06
+      "scanlines": 0.06,
+      "tracking": 0.3,
+      "dropouts": 0.3,
+      "border": 0.5
     }
   },
   "suggestedFormat": "R4_3",

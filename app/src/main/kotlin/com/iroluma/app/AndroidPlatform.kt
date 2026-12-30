@@ -120,16 +120,21 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
 
     // --- Système
 
-    override val batteryPercent: StateFlow<Int?> = callbackFlow {
+    private val power: SharedFlow<Pair<Int, Boolean>> = callbackFlow {
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent) {
                 val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                if (level >= 0 && scale > 0) trySend(level * 100 / scale)
+                val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                // Branché et déjà plein : l'éclair reste, le téléphone est bien alimenté.
+                val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 && (status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
+                if (level >= 0 && scale > 0) trySend(level * 100 / scale to plugged)
             }
         }
         ContextCompat.registerReceiver(app, r, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         awaitClose { app.unregisterReceiver(r) }
-    }.stateIn(scope, SharingStarted.WhileSubscribed(2000), null)
+    }.shareIn(scope, SharingStarted.WhileSubscribed(2000), 1)
+    override val batteryPercent: StateFlow<Int?> = power.map { it.first }.stateIn(scope, SharingStarted.WhileSubscribed(2000), null)
+    override val charging: StateFlow<Boolean> = power.map { it.second }.stateIn(scope, SharingStarted.WhileSubscribed(2000), false)
 
     override val roll: Flow<Float> = callbackFlow {
         val m = app.getSystemService(SensorManager::class.java)
@@ -196,7 +201,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     }
 
     override suspend fun photo(uri: String): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { Recipes.bitmap(app, uri.toUri(), 2400)?.asImageBitmap() }.getOrNull() }
-    private fun isImage(u: Uri) = app.contentResolver.getType(u)?.startsWith("image/") == true
+    private fun isImage(u: Uri) = u.scheme == "file" && u.path?.endsWith(".jpg") == true || app.contentResolver.getType(u)?.startsWith("image/") == true
 
     override fun player(uri: String, develop: Boolean): PlayerController = AndroidPlayer(app, uri, develop)
 

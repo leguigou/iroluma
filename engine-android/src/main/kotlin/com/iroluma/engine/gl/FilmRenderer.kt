@@ -32,6 +32,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val highlights = Program(Shaders.VERTEX, Shaders.HIGHLIGHTS)
     private val blur = Program(Shaders.VERTEX, Shaders.BLUR)
     private val finish = Program(Shaders.VERTEX, Shaders.FINISH)
+    private val writing = Program(Shaders.VERTEX, Shaders.STAMP)
     private val vao = IntArray(1).also { glGenVertexArrays(1, it, 0) }[0]
     private val grain = texture(GL_TEXTURE_2D, GL_REPEAT).also {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GrainTexture.SIZE, GrainTexture.SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, tile())
@@ -99,12 +100,19 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         target.ensure(sw, sh)
         val d = target.dynamics
         d.update(timeNs, e)
+        // Sur une bande, la date fait partie de l'image : elle en prend les défauts.
+        val taped = look.overlay.baked && e.analog.dropouts > 0f
         // Cadence simulée : l'image captée est tenue jusqu'au cran suivant, le fichier garde sa cadence.
         if (e.visualFps == 0 || d.slot != target.held) {
             target.held = d.slot
             val src = target.src!!
             Orientation.sceneTextureMatrix(texMatrix, bufferToScene, scene)
             source.use(scene, upright); bind(0, kind, input, source, "uSrc"); src.bind(); quad()
+            if (taped) {
+                overlay(target, look, sw, sh, timeNs)
+                writing.use(identity, upright); bind(5, GL_TEXTURE_2D, target.osdTex, writing, "uStamp"); src.bind()
+                glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); quad(); glDisable(GL_BLEND)
+            }
             if (e.halation > 0f || e.bloom > 0f || e.diffusion > 0f || look.optics.streak > 0f || look.optics.mist > 0f) glow(target, src)
         }
         uniforms.update(look, d)
@@ -124,7 +132,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uWeave"], 1, u.weave, 0); glUniform4fv(finish["uGlow"], 1, u.glow, 0)
         glUniform4fv(finish["uOptics"], 1, u.optics, 0); glUniform4fv(finish["uGrainA"], 1, u.grainA, 0)
         glUniform2fv(finish["uGrainB"], 1, u.grainB, 0); glUniform4fv(finish["uLeak"], 1, u.leak, 0)
-        glUniform4fv(finish["uAnalogA"], 1, u.analogA, 0); glUniform4fv(finish["uAnalogB"], 1, u.analogB, 0)
+        glUniform4fv(finish["uAnalogA"], 1, u.analogA, 0); glUniform4fv(finish["uAnalogB"], 1, u.analogB, 0); glUniform4fv(finish["uTape"], 1, u.tape, 0)
         glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
         glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
         glUniform4fv(finish["uLens"], 1, u.lens, 0); glUniform4fv(finish["uLensB"], 1, u.lensB, 0)
@@ -133,8 +141,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
             glUniform4f(finish["uMarkRect"], 1f - mw - 0.03f * minOf(sw, sh) / sw, 0.03f * minOf(sw, sh) / sh, mw, mh)
         } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
-        val osd = look.overlay.baked
-        if (osd) overlay(target, look, sw, sh, timeNs)
+        val osd = look.overlay.baked && !taped
+        if (osd) { overlay(target, look, sw, sh, timeNs); bind(5, GL_TEXTURE_2D, target.osdTex, finish, "uStamp") }
         glUniform4f(finish["uStampRect"], 0f, 0f, if (osd) 1f else 0f, if (osd) 1f else 0f)
         output(framebuffer, width, height); quad()
         finishFrame(GL_TEXTURE_2D)
@@ -193,7 +201,6 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, t.osdTex)
             if (fresh) GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0) else GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bmp)
         }
-        bind(5, GL_TEXTURE_2D, t.osdTex, finish, "uStamp")
     }
 
     /** Signature dessinée une fois, avec une ombre pour rester lisible sur un ciel clair. */
@@ -223,7 +230,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private fun finishFrame(kind: Int) { glActiveTexture(GL_TEXTURE0); glBindTexture(kind, 0); glBindVertexArray(0); glUseProgram(0) }
 
     fun release() {
-        listOf(source, highlights, blur, finish).forEach { it.delete() }
+        listOf(source, highlights, blur, finish, writing).forEach { it.delete() }
         glDeleteTextures(4, intArrayOf(grain, lut, stamp, mark), 0); glDeleteVertexArrays(1, intArrayOf(vao), 0)
         uploaded = null
     }

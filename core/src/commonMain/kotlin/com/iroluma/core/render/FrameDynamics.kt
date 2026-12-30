@@ -29,6 +29,10 @@ class FrameDynamics {
     var leakWidth = 0f; private set
     var leakHue = 0f; private set
     var seed = 0f; private set
+    /** Décrochage de piste d'une bande : force et hauteur, puis densité des pertes de signal. */
+    var slip = 0f; private set
+    var slipPos = 0f; private set
+    var drops = 0f; private set
     /** MAX_DUST × (x, y, rayon, densité signée). Rayon en fraction du petit côté. */
     val dust = FloatArray(MAX_DUST * 4)
     /** Densité des petites saletés, avec des bouffées : une vieille copie n'est jamais sale régulièrement. */
@@ -81,6 +85,17 @@ class FrameDynamics {
             }
         }
 
+        // Bande : une secousse légère de temps en temps, un vrai décrochage plus rarement.
+        val a = look.analog
+        slip = 0f; drops = 0f
+        if (a.tracking > 0f || a.dropouts > 0f) {
+            val n = (t / SLIP_WINDOW).toLong(); val u = (((t / SLIP_WINDOW) - n).toFloat() - 0.1f - 0.4f * rnd(n, 201)) / (0.16f + 0.3f * rnd(n, 202))
+            if (rnd(n, 200) < 0.3f + 0.5f * a.tracking && u in 0f..1f)
+                slip = a.tracking * sin(u * PI.toFloat()) * (if (rnd(n, 203) > 0.62f) 1f else 0.34f) * (0.8f + 0.2f * rnd(s, 204))
+            slipPos = rnd(n, 205) + 0.4f * (u.coerceIn(0f, 1f) - 0.5f)
+            drops = a.dropouts * (if (rnd((t * 3).toLong(), 206) < 0.22f) 2.2f else 0.6f + 0.6f * rnd(s, 207))
+        }
+
         val burst = (t * 2.2).toLong()
         val gust = if (rnd(burst, 30) < 0.2f) 1.6f + rnd(burst, 31) else 0.55f + 0.7f * rnd(s, 32)
         dirt = look.dust * gust
@@ -126,6 +141,7 @@ class FrameDynamics {
         /** Le grain change au plus 24 fois par seconde, même en capture 60 i/s. */
         const val GRAIN_FPS = 24
         const val LEAK_WINDOW = 5.0
+        const val SLIP_WINDOW = 3.4
         internal const val AMP_X = 0.0045f
         internal const val AMP_Y = 0.0085f
         internal const val AMP_ROT = 0.0028f

@@ -327,4 +327,9 @@
     <string name="sto_others">Altre app e sistema</string>
     <string name="sto_cache">Cache</string>
     <string name="switch_refused">Questo video non può continuare con l'altro obiettivo. Terminalo prima.</string>
+    <string name="d_tape">Data sempre in VHS</string>
+    <string name="photo_only">Questa pellicola scatta solo foto</string>
+    <string name="booth_progress">Photobooth: %1$d foto su %2$d scattate</string>
+    <string name="booth_undo">Rimuovi l'ultima foto</string>
+    <string name="a11y_charging">in carica</string>
 </resources>

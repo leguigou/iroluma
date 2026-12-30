@@ -3,12 +3,14 @@
 import json, os
 R = os.path.join(os.path.dirname(__file__), "../ui/src/commonMain/composeResources/files")
 
-def prof(id, name, speed, base, ink, stripes, look, fr, en, es, it, de, ja, premium=True, fmt=None, kind="FILM"):
+def prof(id, name, speed, base, ink, stripes, look, fr, en, es, it, de, ja, premium=True, fmt=None, kind="FILM", frame=None):
     d = dict(schema=1, id=id, name=name, speed=speed, premium=premium,
              description=dict(values=dict(fr=fr, en=en, es=es, it=it, de=de, ja=ja)),
              cartridge=dict(base=base, ink=ink, stripes=stripes, kind=kind), look=look)
     if fmt: d["suggestedFormat"] = fmt
     d["display"] = DISPLAY.get(id, "CINE")
+    if id == "vhs-1995": d["dated"] = True
+    if frame: d["frame"] = frame
     return d
 
 # Affichage de l'appareil qui allait avec l'image ; les autres pellicules prennent le viseur ciné et le dos dateur.
@@ -80,7 +82,7 @@ P = [
   "Colori sbiaditi, dolcezza dei filmini di famiglia.","Verblasste Farben, sanft wie alte Familienfilme.","色あせた色彩、家族の映画のやさしさ。",kind="CINE"),
  prof("vhs-1995","VHS","1995","#23262B","#F2F2F2",["#D43A2F","#2F6FD4"],
   dict(color=dict(exposure=.06,temperature=-.03,contrast=.06,blackLift=.055,whitePoint=.95,saturation=1.14,highlightDesat=.2,shadowTint=[.004,-.004,.022],hueSat=[1.22,.95,.88,1,1.1,1.1],hueShift=[-.008,0,.02,0,0,0]),
-   bloom=.16,vignette=.06,analog=dict(amount=1,lines=240,chromaBleed=.8,chromaShift=.6,lineJitter=.4,noise=.6,headSwitch=.7,scanlines=.12)),
+   bloom=.16,vignette=.06,analog=dict(amount=1,lines=240,chromaBleed=.8,chromaShift=.6,lineJitter=.55,noise=.8,headSwitch=1,scanlines=.14,tracking=.85,dropouts=.8,border=1)),
   "Bande magnétique, chrominance qui bave, synchro fragile.","Magnetic tape, bleeding chroma, fragile sync.","Cinta magnética, croma corrido, sincronía frágil.",
   "Nastro magnetico, croma che sbava, sincronismo fragile.","Magnetband, auslaufende Farben, wacklige Synchronisation.","磁気テープ、にじむ色、不安定な同期。",fmt="R4_3",kind="TAPE"),
  prof("minidv-2003","MiniDV","2003","#7D8A97","#101418",["#F2F2F2","#2B5F9E"],
@@ -94,6 +96,20 @@ P = [
    grain=dict(amount=.17,size=1.3,color=.2),bloom=.26,diffusion=.36,vignette=.26,halation=.1,sharpness=-.36),
   "Blancs crème, noirs relevés, douceur chimique.","Creamy whites, lifted blacks, chemical softness.","Blancos crema, negros elevados, suavidad química.",
   "Bianchi crema, neri sollevati, morbidezza chimica.","Cremiges Weiß, angehobenes Schwarz, chemische Sanftheit.","クリーム色の白、浮いた黒、化学的な柔らかさ。",fmt="R1_1"),
+ # Réservées à la photo : elles sortent sur leur papier.
+ prof("instant-camera","Instant Camera","","#F4F0E6","#2B2B2D",["#4C8FC0","#E8A33A","#C94F3D"],
+  dict(color=dict(exposure=.3,temperature=.05,tint=.015,contrast=.2,blackLift=.06,whitePoint=.965,saturation=.94,shoulder=.8,highlightDesat=.35,
+    shadowTint=[-.02,.012,.036],highlightTint=[.022,.012,-.035],hueSat=[1.08,.96,.84,1.04,1.02,.94],hueShift=[.004,-.006,.008,-.014,-.035,0],hueLum=[.03,.03,-.02,0,-.02,0]),
+   grain=dict(amount=.12,size=1.2,color=.25),bloom=.3,diffusion=.2,vignette=.42,halation=.08,sharpness=-.2),
+  "Photo instantanée à bord blanc : lumière franche au centre, coins sombres. Photo seulement.","White-bordered instant photo: bright centre, dark corners. Photo only.",
+  "Foto instantánea con borde blanco: centro luminoso, esquinas oscuras. Solo foto.","Foto istantanea con bordo bianco: centro luminoso, angoli scuri. Solo foto.",
+  "Sofortbild mit weißem Rand: helle Mitte, dunkle Ecken. Nur Foto.","白フチのインスタント写真。中央は明るく、四隅は暗め。写真専用。",premium=False,frame="INSTANT"),
+ prof("photobooth","Photobooth","","#5A4634","#F3E7D2",["#C9A77B","#2B211A"],
+  dict(color=dict(monoMix=[.3,.52,.18],exposure=.2,contrast=.3,shoulder=.55,blackLift=.03,whitePoint=.97,shadowTint=[.05,.012,-.035],highlightTint=[.05,.012,-.095]),
+   grain=dict(amount=.24,size=1.25),bloom=.2,diffusion=.12,vignette=.3,sharpness=-.1,dust=.06),
+  "Quatre poses sépia réunies sur une seule feuille, comme en cabine. Photo seulement.","Four sepia poses on a single sheet, like a photo booth. Photo only.",
+  "Cuatro poses sepia en una sola hoja, como en un fotomatón. Solo foto.","Quattro pose seppia su un solo foglio, come in cabina. Solo foto.",
+  "Vier Sepia-Posen auf einem Blatt, wie im Fotoautomaten. Nur Foto.","セピア調の4枚を1枚にまとめる、証明写真機スタイル。写真専用。",premium=False,frame="BOOTH"),
  prof("original","Original","","#C9CBCD","#1C1C1E",["#8A8D90"],dict(),
   "Le rendu naturel de la caméra, sans effet.","The camera's natural image, no effect.","La imagen natural de la cámara, sin efectos.",
   "L'immagine naturale della fotocamera, senza effetti.","Das natürliche Kamerabild ohne Effekt.","カメラ本来の自然な画、効果なし。",premium=False),
@@ -141,7 +157,7 @@ P[-1:-1] = [
    "Negativo colore 35 mm: tinte vive, luce generosa.","35-mm-Farbnegativ: lebhafte Farben, großzügiges Licht.","35ミリカラーネガ。鮮やかな色と豊かな光。"),fmt=None,kind="FILM"),
  era(1990,"#2A2540","#F2F2F2",["#23A6A0","#E0457B"],
   dict(color=dict(exposure=.1,temperature=-.08,tint=.05,contrast=.02,blackLift=.075,whitePoint=.95,saturation=.98,highlightDesat=.25,shadowTint=[.006,-.006,.03],hueSat=[1.15,.92,.86,1,1.12,1.1],hueShift=[-.01,0,.015,0,0,0]),
-   bloom=.2,vignette=.1,sharpness=.25,analog=dict(amount=1,lines=330,chromaBleed=.62,chromaShift=.4,lineJitter=.22,noise=.42,headSwitch=.4,scanlines=.06)),
+   bloom=.2,vignette=.1,sharpness=.25,analog=dict(amount=1,lines=330,chromaBleed=.62,chromaShift=.4,lineJitter=.22,noise=.42,headSwitch=.4,scanlines=.06,tracking=.3,dropouts=.3,border=.5)),
   ("Caméscope à bande : couleurs froides, léger flottement.","Tape camcorder: cool colours, slight flutter.","Videocámara de cinta: colores fríos, leve vibración.",
    "Videocamera a nastro: colori freddi, lieve tremolio.","Band-Camcorder: kühle Farben, leichtes Flattern.","テープ式ビデオカメラ。冷たい色とわずかな揺れ。"),kind="TAPE"),
  era(2000,"#B4BEC8","#1A2430",["#2B5F9E","#F2F2F2"],

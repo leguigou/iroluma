@@ -38,6 +38,8 @@ interface AppPlatform {
     fun openSystemSettings()
 
     val batteryPercent: StateFlow<Int?>
+    /** Le téléphone est branché et se recharge. */
+    val charging: StateFlow<Boolean>
     /** Inclinaison latérale en degrés, 0 = horizon droit. Vide si aucun capteur. */
     val roll: Flow<Float>
     val reduceMotion: Boolean

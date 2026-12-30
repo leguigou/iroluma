@@ -58,7 +58,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun setBypassPreview(bypass: Boolean) = Unit
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     var photos = mutableListOf<PhotoRequest>()
-    override fun takePhoto(request: PhotoRequest) { photos += request }
+    override fun takePhoto(request: PhotoRequest) { photos += request; if (request.frame == com.iroluma.core.look.PrintFrame.BOOTH) state.update { it.copy(poses = if (it.poses.size == 3) emptyList() else it.poses + "pose:${photos.size}") } }
+    override fun dropPose() { state.update { it.copy(poses = it.poses.dropLast(1)) } }
     private fun paused(on: Boolean) = state.update { s -> s.copy(recording = (s.recording as RecordingState.Active).copy(paused = on)) }
     override fun pauseRecording() = paused(true)
     override fun resumeRecording() = paused(false)
@@ -115,6 +116,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override fun requestMicrophone() = Unit
     override fun openSystemSettings() = Unit
     override val batteryPercent = MutableStateFlow<Int?>(86)
+    override val charging = MutableStateFlow(false)
     override val roll: Flow<Float> = flowOf(0f)
     override val reduceMotion = true
     override val version = "0.1.0 (32)"

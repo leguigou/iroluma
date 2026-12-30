@@ -40,7 +40,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     DisposableEffect(player) { onDispose { player.release() } }
 
     // Une vidéo déjà développée repart de l'original : on n'empile pas deux pellicules par surprise.
-    var profileId by remember { mutableStateOf(if (m.kind == MediaKind.DEVELOPED) Content.ORIGINAL else m.profileId ?: s.profileId) }
+    var profileId by remember { mutableStateOf(if (m.kind == MediaKind.DEVELOPED) Content.ORIGINAL else (m.profileId ?: s.profileId).takeIf { model.content.profile(it).frame == null } ?: Content.ORIGINAL) }
     var adjustments by remember { mutableStateOf(if (m.kind == MediaKind.ORIGINAL) m.adjustments ?: LookAdjustments() else LookAdjustments()) }
     // Un original garde l'objectif de la prise ; une vidéo déjà développée en a déjà traversé un.
     var lens by remember { mutableStateOf(m.lens?.takeIf { m.kind == MediaKind.ORIGINAL && (purchases.premium || !model.content.lens(it.id).premium) } ?: LensChoice()) }
@@ -83,7 +83,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
             else FilmStrip(
                 model, profileId, adjustments, s.recipes, s.favoriteProfiles,
                 onFilm = { p -> if (!p.premium || model.requirePremium()) { model.click(); if (p.id != profileId) { tried[profileId] = adjustments; profileId = p.id; adjustments = (tried[p.id] ?: s.adjustmentsOf(p.id)).copy(dateStamp = adjustments.dateStamp, lutId = adjustments.lutId) } } },
-                onRecipe = { r -> if (!Entitlements.needsPremium(r, model.content) || model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments; r.lens?.let { lens = it; format = model.content.lens(it.id).format ?: format } } }, Modifier.height(158.dp), lens,
+                onRecipe = { r -> if (!Entitlements.needsPremium(r, model.content) || model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments; r.lens?.let { lens = it; format = model.content.lens(it.id).format ?: format } } }, Modifier.height(158.dp), lens, photo = false,
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
                 Tab(stringResource(Res.string.lens_virtual), selected == Tool.LENS) { selected = Tool.LENS }

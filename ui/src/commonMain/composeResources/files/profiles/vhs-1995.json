@@ -61,12 +61,16 @@
       "lines": 240,
       "chromaBleed": 0.8,
       "chromaShift": 0.6,
-      "lineJitter": 0.4,
-      "noise": 0.6,
-      "headSwitch": 0.7,
-      "scanlines": 0.12
+      "lineJitter": 0.55,
+      "noise": 0.8,
+      "headSwitch": 1,
+      "scanlines": 0.14,
+      "tracking": 0.85,
+      "dropouts": 0.8,
+      "border": 1
     }
   },
   "suggestedFormat": "R4_3",
-  "display": "CAMCORDER"
+  "display": "CAMCORDER",
+  "dated": true
 }

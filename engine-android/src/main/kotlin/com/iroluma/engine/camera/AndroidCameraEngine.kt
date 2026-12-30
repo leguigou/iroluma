@@ -39,7 +39,10 @@ import com.iroluma.core.model.*
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
+import com.iroluma.core.look.PrintFrame
+import com.iroluma.engine.media.BoothRoll
 import com.iroluma.engine.media.PhotoLab
+import com.iroluma.engine.media.PrintLab
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.text.SimpleDateFormat
@@ -57,7 +60,9 @@ private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwa
  * quitter l'écran caméra libère le capteur. Appels sur le fil principal.
  */
 class AndroidCameraEngine(private val app: Context, private val scope: CoroutineScope) : CameraEngine {
-    private val _state = MutableStateFlow(EngineState())
+    private val booth = BoothRoll(app)
+    private fun poses() = booth.list().map { android.net.Uri.fromFile(it).toString() }
+    private val _state = MutableStateFlow(EngineState(poses = poses()))
     override val state: StateFlow<EngineState> = _state
     private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 16)
     override val events: SharedFlow<EngineEvent> = _events
@@ -552,6 +557,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val takenAt = System.currentTimeMillis()
         shooting = true
         _state.update { it.copy(recording = RecordingState.Finalizing) }
+        // La feuille n'avait pas pu être tirée la fois d'avant : on réessaie, sans reprendre de pose.
+        if (request.frame == PrintFrame.BOOTH && booth.list().size >= PrintFrame.BOOTH.shots) {
+            io.execute { val saved = try { listOf(printBooth(request, takenAt)) } catch (e: Throwable) { listOf(failed(e)) }; main.execute { done(saved) } }
+            return
+        }
         capture.takePicture(io, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 val saved = mutableListOf<EngineEvent>()
@@ -559,11 +569,17 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                     val time = image.imageInfo.timestamp
                     val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
                     if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true, null), false)
-                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false, request.note), true)
+                    val frame = request.frame
+                    if (frame != null) {
+                        val small = PrintLab.reduce(raw, PrintLab.side(frame)).also { if (it !== raw) raw.recycle() }
+                        val image = PhotoLab.develop(small, look, time, takenAt); small.recycle()
+                        if (frame == PrintFrame.BOOTH) {
+                            booth.add(image, takenAt); image.recycle()
+                            if (booth.list().size >= frame.shots) saved += printBooth(request, takenAt)
+                        } else saved += EngineEvent.Saved(PhotoLab.save(app, PrintLab.compose(frame, image.width, image.height) { image }, takenAt, false, request.note), true)
+                    } else if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false, request.note), true)
                 } catch (e: Throwable) {
-                    // La mémoire peut manquer sur un petit téléphone : la prise échoue, l'application continue.
-                    if (e !is Exception && e !is OutOfMemoryError) throw e
-                    Log.e(TAG, "Photo", e); saved += EngineEvent.Failed(RecordError.UNKNOWN)
+                    saved += failed(e)
                 }
                 main.execute { done(saved) }
             }
@@ -571,9 +587,29 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         })
     }
 
+    /** La mémoire peut manquer sur un petit téléphone : la prise échoue, l'application continue. */
+    private fun failed(e: Throwable): EngineEvent {
+        if (e !is Exception && e !is OutOfMemoryError) throw e
+        Log.e(TAG, "Photo", e); return EngineEvent.Failed(RecordError.UNKNOWN)
+    }
+
+    /** Les poses ne sont effacées qu'une fois la feuille dans la galerie. */
+    private fun printBooth(request: PhotoRequest, takenAt: Long): EngineEvent {
+        val sheet = booth.sheet()
+        val finish = request.finish?.takeIf { !it.isNeutral }
+        val media = PhotoLab.save(app, if (finish == null) sheet else PhotoLab.develop(sheet, finish, takenAt * 1_000_000 % 3_600_000_000_000, takenAt), takenAt, false, request.note)
+        booth.clear()
+        return EngineEvent.Saved(media, true)
+    }
+
+    override fun dropPose() {
+        if (shooting) return
+        booth.removeLast(); _state.update { it.copy(poses = poses()) }
+    }
+
     private fun done(events: List<EngineEvent>) {
         shooting = false
-        _state.update { it.copy(recording = RecordingState.Idle) }
+        _state.update { it.copy(recording = RecordingState.Idle, poses = poses()) }
         events.forEach(_events::tryEmit)
         catchUp()
     }

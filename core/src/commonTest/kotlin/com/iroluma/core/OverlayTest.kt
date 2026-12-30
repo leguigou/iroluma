@@ -11,11 +11,31 @@ class OverlayTest {
         val o = Overlay(DisplayStyle.CINE, date = true, time = true)
         assertEquals(listOf("'98  7  4  00:05"), line(o))
         assertEquals(listOf("4  7 '98"), line(o.copy(time = false, order = DateOrder.DMY)))
-        assertEquals(listOf("AM 12:05", "JUL  4 1998"), line(o.copy(style = DisplayStyle.CAMCORDER, order = DateOrder.MDY)))
-        assertEquals(listOf("0:05", "4 JUL 1998"), line(o.copy(style = DisplayStyle.CAMCORDER, order = DateOrder.DMY)))
+        assertEquals(listOf("AM  12:05", "JUL.04 1998"), line(o.copy(style = DisplayStyle.CAMCORDER, order = DateOrder.MDY)))
+        assertEquals(listOf("0:05", "04.JUL 1998"), line(o.copy(style = DisplayStyle.CAMCORDER, order = DateOrder.DMY)))
         assertEquals(listOf("1998/07/04"), line(o.copy(style = DisplayStyle.DIGITAL, time = false)))
         assertEquals(listOf("00:05:09"), line(o.copy(style = DisplayStyle.MINIDV, date = false)))
         assertEquals(listOf("'75  7  4"), line(o.copy(time = false, year = 1975)))
+    }
+
+    /** Une pellicule VHS porte d'office la date du moment, jamais une date inventée. */
+    @Test fun tapeAlwaysCarriesTheRealDate() {
+        val vhs = FilmProfile(id = "vhs", name = "VHS", description = com.iroluma.core.model.LocalizedText(mapOf("en" to "x")), cartridge = Cartridge("#000000", "#FFFFFF"), display = DisplayStyle.CAMCORDER, dated = true)
+        val now = OsdClock(2026, 12, 30, 17, 13, 0)
+        assertEquals(listOf("PM   5:13", "DEC.30 2026"), Osd.stampLines(Overlay().on(vhs), now))
+        assertFalse(Overlay(tape = false).on(vhs).stamped); assertFalse(Overlay().on(vhs.copy(dated = false)).stamped)
+        assertEquals(listOf("DEC.30 2026"), Osd.stampLines(Overlay(date = true).on(vhs), now))
+    }
+
+    @Test fun printsKeepTheirProportions() {
+        val instant = PrintLayout.of(PrintFrame.INSTANT, 300f, 400f); val c = instant.cells.single()
+        assertTrue(instant.height - c.y - c.h > 3 * c.y && c.x == c.y && instant.width == c.w + 2 * c.x)
+        val booth = PrintLayout.of(PrintFrame.BOOTH, 300f, 400f)
+        assertEquals(PrintFrame.BOOTH.shots, booth.cells.size)
+        for (p in booth.cells) assertTrue(p.x > 0 && p.y > 0 && p.x + p.w < booth.width && p.y + p.h < booth.height)
+        for (a in booth.cells) for (b in booth.cells) if (a !== b) assertTrue(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)
+        assertEquals(com.iroluma.core.model.AspectFormat.R1_1, PrintFrame.INSTANT.shape(com.iroluma.core.model.AspectFormat.R1_1))
+        assertEquals(com.iroluma.core.model.AspectFormat.R3_4, PrintFrame.BOOTH.shape(com.iroluma.core.model.AspectFormat.R9_16))
     }
 
     /** Rien ne sort de l'image, dans tous les formats et tous les coins. */

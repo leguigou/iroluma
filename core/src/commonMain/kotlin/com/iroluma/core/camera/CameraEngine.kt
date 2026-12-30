@@ -42,6 +42,8 @@ interface CameraEngine {
     fun restore(zoom: Float, ev: Float)
     /** Une photo en pleine définition, développée comme le viseur. L'état passe par [RecordingState.Finalizing]. */
     fun takePhoto(request: PhotoRequest)
+    /** Retire la dernière pose de la cabine photo. */
+    fun dropPose()
 }
 
 data class RecordingRequest(
@@ -51,7 +53,8 @@ data class RecordingRequest(
 )
 
 /** Au moins un des deux : la photo développée, le cliché tel que la caméra l'a donné. */
-data class PhotoRequest(val developed: Boolean, val original: Boolean, /** Écrit dans la photo développée ; l'original, lui, n'a ni pellicule ni recette. */ val note: com.iroluma.core.look.PhotoNote? = null)
+data class PhotoRequest(val developed: Boolean, val original: Boolean, /** Écrit dans la photo développée ; l'original, lui, n'a ni pellicule ni recette. */ val note: com.iroluma.core.look.PhotoNote? = null,
+    val frame: com.iroluma.core.look.PrintFrame? = null, /** Date et signature posées une seule fois sur la feuille entière. */ val finish: com.iroluma.core.look.ResolvedLook? = null)
 
 enum class EngineStatus { IDLE, STARTING, RUNNING, NO_CAMERA, ERROR }
 
@@ -108,6 +111,8 @@ data class EngineState(
     /** Dimensions d'une photo, en mode photo. */
     val still: PixelSize? = null,
     val thermalThrottled: Boolean = false,
+    /** Poses de la cabine photo en attente des suivantes. */
+    val poses: List<String> = emptyList(),
 )
 
 enum class RecordError { NO_SPACE, INTERRUPTED, ENCODER, NO_DATA, UNKNOWN }

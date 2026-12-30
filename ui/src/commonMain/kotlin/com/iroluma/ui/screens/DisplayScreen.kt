@@ -60,8 +60,11 @@ fun DisplayScreen(model: AppModel, s: AppSettings) {
                     Choice(model, stringResource(Res.string.d_color), listOf(Res.string.d_color_auto, Res.string.d_orange, Res.string.d_white, Res.string.d_yellow, Res.string.d_green, Res.string.d_red).map { stringResource(it) }, o.color.ordinal) { i -> change { it.copy(color = DisplayColor.entries[i]) } }
                 }
                 Group(stringResource(Res.string.d_date)) {
-                    Choice(model, stringResource(Res.string.d_show), dateModes(), dateMode(o)) { i -> change { it.withDateMode(i) } }
-                    Choice(model, stringResource(Res.string.d_order), DateOrder.entries.map { Osd.stampLines(shown.copy(date = true, time = false, order = it), now).first() }, o.order.ordinal) { i -> change { it.copy(order = DateOrder.entries[i]) } }
+                    Choice(model, stringResource(Res.string.d_show), dateModes(), dateMode(shown)) { i -> change { it.withDateMode(i) } }
+                    Switch(model, stringResource(Res.string.d_tape), o.tape) { on -> change { it.copy(tape = on) } }
+                    // Le caméscope VHS n'a que deux écritures : « MAY.01 1988 » ou « 01.MAY 1988 ».
+                    val orders = if (shown.style == DisplayStyle.CAMCORDER) listOf(DateOrder.MDY, DateOrder.DMY) else DateOrder.entries
+                    Choice(model, stringResource(Res.string.d_order), orders.map { Osd.stampLines(shown.copy(date = true, time = false, order = it), now).first() }, orders.indexOf(o.order).coerceAtLeast(0)) { i -> change { it.copy(order = orders[i]) } }
                     // Le coin bas droit n'est proposé que si la signature n'y est pas.
                     val corners = Corner.entries.filter { it != Corner.BOTTOM_RIGHT || !s.watermark }
                     val place = Osd.place(shown, ratio, 1f, s.watermark)
@@ -74,7 +77,7 @@ fun DisplayScreen(model: AppModel, s: AppSettings) {
                 Group(stringResource(Res.string.d_indicators)) {
                     Choice(model, stringResource(Res.string.d_show), listOf(Res.string.d_none, Res.string.d_viewfinder, Res.string.d_video).map { stringResource(it) }, o.indicators.ordinal) { i -> change { it.copy(indicators = Indicators.entries[i]) } }
                     Note(stringResource(Res.string.d_indicators_help))
-                    if (s.saveMode == SaveMode.ORIGINAL && o.baked) Note(stringResource(Res.string.d_original_note))
+                    if (s.saveMode == SaveMode.ORIGINAL && shown.baked) Note(stringResource(Res.string.d_original_note))
                 }
             }
         }

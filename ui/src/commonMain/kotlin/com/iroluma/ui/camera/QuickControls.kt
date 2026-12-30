@@ -29,9 +29,12 @@ class QuickControl(
     /** Change la session caméra : indisponible pendant l'enregistrement. */
     val structural: Boolean = false,
     val automatic: Boolean = false,
+    /** Cran d'origine de la pellicule, repéré sur la réglette. */
+    val origin: Int? = null,
     val select: (Int) -> Unit,
 ) {
     val value: String get() = options.getOrNull(index) ?: "—"
+    val changed get() = origin != null && index != origin
 }
 
 private fun percentSteps() = (0..100).map { "$it %" }
@@ -80,7 +83,8 @@ val WhiteBalance.title: StringResource
 @Composable
 fun dateModes() = listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_day), stringResource(Res.string.d_day_time), stringResource(Res.string.d_time))
 fun dateMode(o: Overlay) = when { o.date && o.time -> 2; o.date -> 1; o.time -> 3; else -> 0 }
-fun Overlay.withDateMode(i: Int) = copy(date = i == 1 || i == 2, time = i >= 2)
+/** Un choix fait à la main l'emporte sur la date d'office des pellicules VHS. */
+fun Overlay.withDateMode(i: Int) = copy(date = i == 1 || i == 2, time = i >= 2, tape = false)
 
 /** Réglages de rendu : communs au viseur et au développement d'une vidéo existante. */
 @Composable
@@ -89,31 +93,30 @@ fun lookControl(q: QuickSetting, a: LookAdjustments, profile: FilmProfile, chang
     val label = stringResource(q.title)
     val look = profile.look
 
-    // Premier cran = valeur d'origine de la pellicule, puis 0 à 100 %.
-    fun overridable(value: Float?, set: (LookAdjustments, Float?) -> LookAdjustments) = QuickControl(
-        q, label, listOf(film) + percentSteps(), if (value == null) 0 else 1 + (value * 100).roundToInt().coerceIn(0, 100), automatic = value == null,
-    ) { i -> change { set(it, if (i == 0) null else (i - 1) / 100f) } }
+    // Valeur affichée : celle réellement appliquée, comme sur une bague graduée. Revenir au repère rend la main à la pellicule.
+    fun overridable(value: Float?, own: Float, set: (LookAdjustments, Float?) -> LookAdjustments): QuickControl {
+        val origin = (own * a.intensity * 100).roundToInt().coerceIn(0, 100)
+        return QuickControl(q, label, percentSteps(), value?.let { (it * 100).roundToInt().coerceIn(0, 100) } ?: origin, automatic = value == null, origin = origin) { i ->
+            change { set(it, if (i == origin) null else i / 100f) }
+        }
+    }
 
     fun signed(value: Float, set: (LookAdjustments, Float) -> LookAdjustments) =
-        QuickControl(q, label, signedSteps(), (value * 50).roundToInt().coerceIn(-50, 50) + 50) { i -> change { set(it, (i - 50) / 50f) } }
+        QuickControl(q, label, signedSteps(), (value * 50).roundToInt().coerceIn(-50, 50) + 50, origin = 50) { i -> change { set(it, (i - 50) / 50f) } }
 
     return when (q) {
-        QuickSetting.GRAIN -> {
-            // Valeur affichée : celle réellement appliquée, comme sur une bague graduée.
-            val v = a.grain ?: (look.grain.amount * a.intensity)
-            QuickControl(q, label, percentSteps(), (v * 100).roundToInt().coerceIn(0, 100), automatic = a.grain == null) { i -> change { it.copy(grain = i / 100f) } }
-        }
-        QuickSetting.INTENSITY -> QuickControl(q, label, percentSteps(), (a.intensity * 100).roundToInt()) { i -> change { it.copy(intensity = i / 100f) } }
+        QuickSetting.GRAIN -> overridable(a.grain, look.grain.amount) { s, v -> s.copy(grain = v) }
+        QuickSetting.INTENSITY -> QuickControl(q, label, percentSteps(), (a.intensity * 100).roundToInt(), origin = 100) { i -> change { it.copy(intensity = i / 100f) } }
         QuickSetting.CONTRAST -> signed(a.contrast) { s, v -> s.copy(contrast = v) }
         QuickSetting.SATURATION -> signed(a.saturation - 1f) { s, v -> s.copy(saturation = 1f + v) }
         QuickSetting.SHARPNESS -> signed(a.sharpness) { s, v -> s.copy(sharpness = v) }
-        QuickSetting.VIGNETTE -> overridable(a.vignette) { s, v -> s.copy(vignette = v) }
-        QuickSetting.HALATION -> overridable(a.halation) { s, v -> s.copy(halation = v) }
-        QuickSetting.DIFFUSION -> overridable(a.diffusion) { s, v -> s.copy(diffusion = v) }
-        QuickSetting.TEMPERATURE -> QuickControl(q, label, listOf(film) + kelvins.map { "$it K" }, a.temperature?.let { t -> 1 + kelvins.indices.minBy { kotlin.math.abs(kelvins[it] - t) } } ?: 0, automatic = a.temperature == null) { i ->
+        QuickSetting.VIGNETTE -> overridable(a.vignette, look.vignette) { s, v -> s.copy(vignette = v) }
+        QuickSetting.HALATION -> overridable(a.halation, look.halation) { s, v -> s.copy(halation = v) }
+        QuickSetting.DIFFUSION -> overridable(a.diffusion, look.diffusion) { s, v -> s.copy(diffusion = v) }
+        QuickSetting.TEMPERATURE -> QuickControl(q, label, listOf(film) + kelvins.map { "$it K" }, a.temperature?.let { t -> 1 + kelvins.indices.minBy { kotlin.math.abs(kelvins[it] - t) } } ?: 0, automatic = a.temperature == null, origin = 0) { i ->
             change { it.copy(temperature = if (i == 0) null else kelvins[i - 1]) }
         }
-        QuickSetting.IMPERFECTIONS -> QuickControl(q, label, (0..20).map { "${it * 10} %" }, (a.imperfections * 10).roundToInt().coerceIn(0, 20)) { i -> change { it.copy(imperfections = i / 10f) } }
+        QuickSetting.IMPERFECTIONS -> QuickControl(q, label, (0..20).map { "${it * 10} %" }, (a.imperfections * 10).roundToInt().coerceIn(0, 20), origin = 10) { i -> change { it.copy(imperfections = i / 10f) } }
         else -> null
     }
 }
@@ -171,7 +174,7 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
             }
         }
         QuickSetting.FORMAT ->
-            QuickControl(q, label, AspectFormat.SHAPES.map { it.oriented(true).label }, AspectFormat.SHAPES.indexOf(s.capture.format.oriented(false)), structural = true) { i -> model.capture { it.copy(format = AspectFormat.SHAPES[i]) } }
+            model.shapes(s).let { l -> QuickControl(q, label, l.map { it.oriented(true).label }, l.indexOf(model.framed(s).capture.format.oriented(false)), structural = true) { i -> model.capture { it.copy(format = l[i]) } } }
         QuickSetting.STABILIZATION ->
             if (!caps.stabilization) off()
             else QuickControl(q, label, listOf(stringResource(Res.string.v_off), stringResource(Res.string.v_on)), if (e.active.stabilization) 1 else 0, structural = true) { i -> model.capture { it.copy(stabilization = i == 1) } }
@@ -182,7 +185,7 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
                 QuickControl(q, label, (0..n).map { formatEv(caps.evMin + it * caps.evStep) }, ((e.ev - caps.evMin) / caps.evStep).roundToInt()) { i -> model.camera.setExposure(caps.evMin + i * caps.evStep) }
             }
         }
-        QuickSetting.DATE -> QuickControl(q, label, dateModes(), dateMode(s.overlay)) { i -> model.edit { it.copy(overlay = it.overlay.withDateMode(i)) } }
+        QuickSetting.DATE -> QuickControl(q, label, dateModes(), dateMode(s.overlay.on(model.content.profile(s.profileId)))) { i -> model.edit { it.copy(overlay = it.overlay.withDateMode(i)) } }
         QuickSetting.INDICATORS -> QuickControl(q, label, listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_viewfinder), stringResource(Res.string.d_video)), s.overlay.indicators.ordinal) { i ->
             model.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.entries[i])) }
         }

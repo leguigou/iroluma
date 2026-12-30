@@ -27,10 +27,13 @@ import androidx.compose.ui.unit.*
 import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
+import com.iroluma.core.data.Content
 import com.iroluma.core.look.DisplayStyle
 import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Osd
 import com.iroluma.core.look.OsdState
+import com.iroluma.core.look.PrintFrame
+import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.render.Framing
 import com.iroluma.ui.*
 import com.iroluma.ui.design.*
@@ -97,7 +100,7 @@ private fun BodyColumn(
 ) {
     val skin = LocalSkin.current; val motion = LocalMotion.current
     val height by animateDpAsState(
-        if (panel == Panel.NONE) PLATE else minOf(if (s.recipeModified && panel != Panel.BODY) DRAWER + RECIPE_BAR else DRAWER, maxDrawer),
+        if (panel == Panel.NONE) PLATE else minOf((if (panel == Panel.LOOK) TUNE else DRAWER) + if (s.recipeModified && panel != Panel.BODY) RECIPE_BAR else 0.dp, maxDrawer),
         if (motion) spring(dampingRatio = .86f, stiffness = 420f) else snap(), label = "drawer",
     )
     // En paysage, le tiroir ne peut pas grandir : la barre de recette prend alors la place de la réglette.
@@ -115,7 +118,7 @@ private fun BodyColumn(
                 when (p) {
                     Panel.NONE -> ControlPlate(model, s, e, quiet, end)
                     Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
-                    Panel.LOOK -> Drawer(s.recipe?.name ?: model.content.profile(s.profileId).fullName, { model.toggle(Panel.LOOK) }) { QuickPanel(model, s, e, lookSettings) }
+                    Panel.LOOK -> TuneDrawer(model, s, e, maxDrawer < TUNE + if (s.recipeModified) RECIPE_BAR else 0.dp)
                     Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s, tight) }
                     Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s, tight) }
                     Panel.BODY -> KitDrawer(model, Panel.BODY) { BodyPanel(model, s, skins) }
@@ -145,7 +148,7 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
             ) {
                 GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = 32.dp)
                 Column(Modifier.padding(start = 11.dp, end = 5.dp).weight(1f, fill = false)) {
-                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(12.sp, 17.sp, .5.sp))
                     BasicText(lens.name.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
@@ -159,10 +162,19 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
         Box(Modifier.fillMaxWidth().height(2.dp).groove(skin, false))
         val manual by model.manual.collectAsState()
         val caps = e.capabilities
-        ExposureRuler(
-            e.ev, caps.evMin, caps.evMax, if (manual.manualExposure) 0f else caps.evStep, stringResource(Res.string.a11y_ev),
-            onChange = model.camera::setExposure, onTick = model::tick,
-        )
+        Box {
+            ExposureRuler(
+                e.ev, caps.evMin, caps.evMax, if (manual.manualExposure) 0f else caps.evStep, stringResource(Res.string.a11y_ev),
+                onChange = model.camera::setExposure, onTick = model::tick,
+            )
+            // Au bout de la réglette : elle laisse la place aux valeurs de la pellicule, vignettage, grain, contraste…
+            if (s.profileId != Content.ORIGINAL) {
+                val tune = stringResource(Res.string.look_edit)
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.LOOK) }.semantics { contentDescription = tune }, Alignment.Center) {
+                    GlyphIcon(Glyph.TUNE, skin.icon, size = 25.dp)
+                }
+            }
+        }
     }
 }
 
@@ -210,11 +222,12 @@ private fun DoneKey(model: AppModel) {
 /** Dernière prise, et dessous le choix entre film et photo. */
 @Composable
 private fun LeftHand(model: AppModel, e: EngineState) {
+    val s by model.settings.collectAsState(); val framed = s?.let { model.content.profile(it.profileId).frame } != null
     val photo = e.active.mode == CaptureMode.PHOTO
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (e.recording is RecordingState.Active) DoneKey(model) else LastFrame(model, e)
         ModeSwitch(photo, stringResource(Res.string.a11y_mode), stringResource(if (photo) Res.string.mode_photo else Res.string.mode_video), !e.recording.isBusy,
-            { model.setMode(if (photo) CaptureMode.VIDEO else CaptureMode.PHOTO) }, Modifier.padding(top = 2.dp))
+            { model.setMode(if (photo) CaptureMode.VIDEO else CaptureMode.PHOTO) }, Modifier.padding(top = 2.dp), locked = framed)
     }
 }
 
@@ -248,20 +261,25 @@ private fun FloatingControls(model: AppModel, e: EngineState, modifier: Modifier
 // ---------------------------------------------------------------- Viseur
 
 @Composable
-private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
+private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
+    val s = model.framed(chosen); val frame = model.content.profile(s.profileId).frame
     val permissions by model.platform.permissions.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
-        val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.oriented(landscape).ratio)
-        val gap = maxHeight.value - ih
+        // Une photo instantanée se compose dans son bord blanc ; l'image garde la même place dans la mise en page.
+        val ratio = s.capture.format.oriented(landscape).ratio
+        val sheet = if (frame == PrintFrame.INSTANT) PrintLayout.of(frame, ratio, 1f) else null
+        val (pw, ph) = Framing.fit(maxWidth.value, maxHeight.value - if (sheet != null) 34f else 0f, sheet?.ratio ?: ratio)
+        val k = pw / (sheet?.width ?: ratio); val iw = ratio * k; val ih = k; val cell = sheet?.cells?.first()
+        val gap = maxHeight.value - ph
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
         // La bague de zoom passe au-dessus d'une date écrite en bas.
         val place = Osd.place(s.overlay.on(model.content.profile(s.profileId)), iw, ih, s.watermark)
-        val dated = s.overlay.stamped && !place.top && !place.vertical
+        val written = s.overlay.on(model.content.profile(s.profileId)); val dated = written.stamped && !place.top && !place.vertical
         // Sur une image étroite, elle passe aussi au-dessus de la signature, qui occupe le coin bas droit.
         val signed = s.watermark && iw / 2 + zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2 > iw - minOf(iw, ih) * .27f
-        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * .18f) else if (signed) maxOf(clear, minOf(iw, ih) * .078f) else clear
+        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * if (written.style == DisplayStyle.CAMCORDER) .22f else .18f) else if (signed) maxOf(clear, minOf(iw, ih) * .078f) else clear
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
                 Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),
@@ -272,12 +290,16 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
             e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(model.captureConfig(s)) }
             // Un petit reste de hauteur va sous la barre d'état ; l'image touche alors le boîtier.
             permissions.camera == Permission.GRANTED -> Box(
-                if (gap > 72) Modifier.align(Alignment.Center).size(iw.dp, ih.dp)
-                else Modifier.align(Alignment.BottomCenter).size(iw.dp, ih.dp),
+                if (gap > 72) Modifier.align(Alignment.Center).size(pw.dp, ph.dp)
+                else Modifier.align(Alignment.BottomCenter).size(pw.dp, ph.dp),
             ) {
+                if (sheet != null) Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFFBF9F3), Color(PrintLayout.PAPER), Color(0xFFE9E4D8)))) })
+                Box(Modifier.offset(((cell?.x ?: 0f) * k).dp, ((cell?.y ?: 0f) * k).dp).size(iw.dp, ih.dp)) {
                 val label = stringResource(Res.string.a11y_viewfinder)
                 model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })
                 Overlays(model, s, e, zoomLift.dp)
+                if (frame == PrintFrame.BOOTH) BoothSheet(model, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
+                }
             }
         }
         Hud(model, s, e, quiet)
@@ -373,9 +395,9 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
     )
     if (s.overlay.indicators == Indicators.VIEWFINDER) {
         // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
-        val battery by model.platform.batteryPercent.collectAsState()
+        val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
         val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
-        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery), false, true, s.watermark, Modifier.fillMaxSize())
+        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging), false, true, s.watermark, Modifier.fillMaxSize())
     }
     // L'obturateur : l'image se ferme un instant au déclenchement.
     val shot = e.active.mode == CaptureMode.PHOTO && e.recording is RecordingState.Finalizing
@@ -384,6 +406,35 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
     if (curtain.value > 0f) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = curtain.value) })
     if (s.level) LevelView(model, Modifier.fillMaxSize())
     ZoomRing(e.zoom, e.capabilities.zoomMin, e.capabilities.zoomMax, stringResource(Res.string.a11y_zoom), model.camera::setZoom, model::tick, Modifier.align(Alignment.BottomCenter).padding(bottom = zoomLift))
+}
+
+/** La feuille du photobooth, qui se remplit pose après pose. */
+@Composable
+private fun BoothSheet(model: AppModel, e: EngineState, landscape: Boolean, modifier: Modifier) {
+    val fonts = LocalFonts.current
+    val shots = PrintFrame.BOOTH.shots; val n = e.poses.size.coerceAtMost(shots)
+    val side = 40f; val w = if (landscape) side * 4 / 3 else side; val h = if (landscape) side else side * 4 / 3
+    val l = PrintLayout.of(PrintFrame.BOOTH, w, h)
+    val label = stringResource(Res.string.booth_progress, n, shots)
+    Row(modifier, Arrangement.spacedBy(2.dp), Alignment.Bottom) {
+        Box(Modifier.size(l.width.dp, l.height.dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(PrintLayout.PAPER)).semantics { contentDescription = label }) {
+            l.cells.forEachIndexed { i, c ->
+                val uri = e.poses.getOrNull(i)
+                val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
+                Box(Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C)) else Modifier), Alignment.Center) {
+                    image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = 17.sp))
+                }
+            }
+        }
+        // Une pose ratée se refait sans recommencer les autres.
+        if (n > 0) {
+            val undo = stringResource(Res.string.booth_undo)
+            Box(Modifier.size(48.dp).clickable(enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) {
+                Box(Modifier.size(34.dp).background(Color.Black.copy(alpha = .55f), CircleShape), Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 19.dp) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -404,7 +455,7 @@ private fun LevelView(model: AppModel, modifier: Modifier) {
 @Composable
 private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean) {
     val fonts = LocalFonts.current
-    val battery by model.platform.batteryPercent.collectAsState()
+    val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
     val rec = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
     // Un affichage de caméscope montre déjà le compteur et la batterie.
@@ -427,16 +478,20 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             }
             BasicText(formatTimecode(rec?.elapsedMs ?: 0), style = fonts.hud.copy(fontSize = 19.sp))
         }
-        if (!quiet && !replaced) battery?.let { BatteryView(it, Modifier.align(Alignment.CenterEnd)) }
+        if (!quiet && !replaced) battery?.let { BatteryView(it, charging, Modifier.align(Alignment.CenterEnd)) }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
             style = fonts.label.copy(color = Color.Black, fontSize = 12.sp))
     }
 }
 
 @Composable
-private fun BatteryView(percent: Int, modifier: Modifier) {
-    val label = stringResource(Res.string.a11y_battery, percent)
-    Canvas(modifier.size(30.dp, 15.dp).semantics { contentDescription = label }) {
+private fun BatteryView(percent: Int, charging: Boolean, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    val label = stringResource(Res.string.a11y_battery, percent) + if (charging) ", " + stringResource(Res.string.a11y_charging) else ""
+    if (charging) Canvas(Modifier.size(9.dp, 15.dp)) {
+        val w = size.width; val h = size.height
+        drawPath(Path().apply { moveTo(w * .66f, 0f); lineTo(0f, h * .57f); lineTo(w * .46f, h * .57f); lineTo(w * .3f, h); lineTo(w, h * .38f); lineTo(w * .53f, h * .38f); close() }, Color(0xFFF0A81C))
+    }
+    Canvas(Modifier.size(30.dp, 15.dp).semantics { contentDescription = label }) {
         val st = 1.4.dp.toPx(); val bw = size.width * .9f; val r = CornerRadius(3.6.dp.toPx())
         drawRoundRect(Color.White, Offset(st / 2, st / 2), Size(bw - st, size.height - st), r, style = Stroke(st))
         val inner = bw - st * 4
@@ -473,6 +528,7 @@ private val Notice.text get() = when (this) {
     Notice.LUT_ERROR -> Res.string.err_lut
     Notice.IMPORT_ERROR -> Res.string.err_import
     Notice.HEAT -> Res.string.warn_heat
+    Notice.PHOTO_ONLY -> Res.string.photo_only
     Notice.SWITCH_REFUSED -> Res.string.switch_refused
     Notice.AUDIO_LOST -> Res.string.warn_audio
     Notice.MIC_DENIED -> Res.string.mic_denied

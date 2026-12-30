@@ -327,4 +327,9 @@
     <string name="sto_others">Other apps and system</string>
     <string name="sto_cache">Cache</string>
     <string name="switch_refused">This video can't continue with the other lens. Finish it first.</string>
+    <string name="d_tape">Date always on VHS</string>
+    <string name="photo_only">This film only takes photos</string>
+    <string name="booth_progress">Photobooth: %1$d of %2$d photos taken</string>
+    <string name="booth_undo">Remove the last photo</string>
+    <string name="a11y_charging">charging</string>
 </resources>

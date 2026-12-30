@@ -51,7 +51,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
                 "halation" to l.halation, "bloom" to l.bloom, "diffusion" to l.diffusion, "vignette" to l.vignette,
                 "aberration" to l.aberration, "dust" to l.dust, "sparkle" to l.sparkle, "scratches" to l.scratches, "lightLeaks" to l.lightLeaks,
                 "weave" to l.weave, "flicker" to l.flicker, "grain.amount" to l.grain.amount, "grain.color" to l.grain.color,
-                "analog.amount" to l.analog.amount,
+                "analog.amount" to l.analog.amount, "analog.tracking" to l.analog.tracking, "analog.dropouts" to l.analog.dropouts, "analog.border" to l.analog.border,
             )
             unit.forEach { (k, v) -> check(v in 0f..1f, "$k hors de [0,1]") }
             check(l.grain.size in 0.4f..4f, "grain.size hors de [0.4,4]")

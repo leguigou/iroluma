@@ -78,9 +78,9 @@ fun ExposureRuler(ev: Float, min: Float, max: Float, step: Float, label: String,
                 progressBarRangeInfo = ProgressBarRangeInfo(ev, lo..hi, count - 2)
                 if (supported) setProgress { v -> set(((v - lo) / s).roundToInt().coerceIn(0, count - 1)); true } else disabled()
             }
-            .detents(count, 52.dp, index, supported, onReset = { onTick(); onChange(0f) }) { set(it) }
+            .detents(count, 60.dp, index, supported, onReset = { onTick(); onChange(0f) }) { set(it) }
             .drawWithCache {
-                val pad = 52.dp.toPx(); val span = size.width - 2 * pad; val px = 1.dp.toPx()
+                val pad = 60.dp.toPx(); val span = size.width - 2 * pad; val px = 1.dp.toPx()
                 val base = 45.dp.toPx()
                 val texts = (-2..2).filter { it >= lo - .01f && it <= hi + .01f }.map { it to measurer.measure(if (it > 0) "+$it" else if (it < 0) "−${-it}" else "0", style) }
                 val ink = if (supported) skin.engraving else skin.engraving.copy(alpha = .35f)
@@ -115,7 +115,7 @@ fun formatEv(ev: Float): String {
 
 /** Réglette des tiroirs : partie active ambrée et bouton métallique. Chaque cran déclenche un tic. */
 @Composable
-fun DialRuler(count: Int, index: Int, label: String, value: String, onIndex: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun DialRuler(count: Int, index: Int, label: String, value: String, onIndex: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, /** Cran marqué d'un repère : la valeur d'origine. */ origin: Int? = null) {
     val skin = LocalSkin.current
     val motion = LocalMotion.current
     val f by animateFloatAsState(if (count < 2) 0f else index / (count - 1f), if (motion) spring(stiffness = 1800f) else snap(), label = "dial")
@@ -142,6 +142,10 @@ fun DialRuler(count: Int, index: Int, label: String, value: String, onIndex: (In
                         val on = i / total.toFloat() <= f + .001f
                         val h = (if (i % sub == 0) 10.dp else 5.dp).toPx()
                         drawLine((if (on) skin.active else skin.textMuted).copy(alpha = if (enabled) 1f else .35f), Offset(x, cy - h), Offset(x, cy + h), if (i % sub == 0) px * 1.7f else px * 1.1f)
+                    }
+                    if (origin != null && count > 1 && enabled) {
+                        val x = pad + span * origin / (count - 1); val y = cy + 14.dp.toPx(); val w = 4.dp.toPx()
+                        drawPath(Path().apply { moveTo(x, y); lineTo(x + w, y + w * 1.5f); lineTo(x - w, y + w * 1.5f); close() }, skin.text)
                     }
                     if (count > 1 && enabled) {
                         val c = Offset(pad + span * f, cy)

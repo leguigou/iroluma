@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "instant-camera",
+  "name": "Instant Camera",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Photo instantanée à bord blanc : lumière franche au centre, coins sombres. Photo seulement.",
+      "en": "White-bordered instant photo: bright centre, dark corners. Photo only.",
+      "es": "Foto instantánea con borde blanco: centro luminoso, esquinas oscuras. Solo foto.",
+      "it": "Foto istantanea con bordo bianco: centro luminoso, angoli scuri. Solo foto.",
+      "de": "Sofortbild mit weißem Rand: helle Mitte, dunkle Ecken. Nur Foto.",
+      "ja": "白フチのインスタント写真。中央は明るく、四隅は暗め。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#F4F0E6",
+    "ink": "#2B2B2D",
+    "stripes": [
+      "#4C8FC0",
+      "#E8A33A",
+      "#C94F3D"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.3,
+      "temperature": 0.05,
+      "tint": 0.015,
+      "contrast": 0.2,
+      "blackLift": 0.06,
+      "whitePoint": 0.965,
+      "saturation": 0.94,
+      "shoulder": 0.8,
+      "highlightDesat": 0.35,
+      "shadowTint": [
+        -0.02,
+        0.012,
+        0.036
+      ],
+      "highlightTint": [
+        0.022,
+        0.012,
+        -0.035
+      ],
+      "hueSat": [
+        1.08,
+        0.96,
+        0.84,
+        1.04,
+        1.02,
+        0.94
+      ],
+      "hueShift": [
+        0.004,
+        -0.006,
+        0.008,
+        -0.014,
+        -0.035,
+        0
+      ],
+      "hueLum": [
+        0.03,
+        0.03,
+        -0.02,
+        0,
+        -0.02,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.12,
+      "size": 1.2,
+      "color": 0.25
+    },
+    "bloom": 0.3,
+    "diffusion": 0.2,
+    "vignette": 0.42,
+    "halation": 0.08,
+    "sharpness": -0.2
+  },
+  "display": "CINE",
+  "frame": "INSTANT"
+}

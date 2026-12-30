@@ -102,6 +102,16 @@ class ScreenshotTest {
     private val edited get() = fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments.copy(grain = .5f), lens = tokyo.lens!!, recipeId = "t")
     @Test fun recipeOptions() = shot("40-options-recette", edited, Panel.FILMS) { it.showMenu(FilmMenu("night-800", "t")) }
     @Test fun filmOptions() = shot("41-options-pellicule", fr, Panel.FILMS) { it.showMenu(FilmMenu("soleil-200")) }
+    @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
+    @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
+    @Test fun chargingMiniDv() = shot("98-en-charge-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
+    @Test fun chargingDigital() = shot("99-en-charge-numerique", fr.copy(overlay = osd(DisplayStyle.DIGITAL))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
+    @Test fun filmValues() = shot("90-valeurs-pellicule", fr.copy(filmAdjustments = mapOf("soleil-200" to com.iroluma.core.look.LookAdjustments(vignette = .6f)), adjustments = com.iroluma.core.look.LookAdjustments(vignette = .6f)), Panel.LOOK)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeValues() = shot("91-paysage-valeurs", edited, Panel.LOOK)
+    @Test fun instant() = shot("92-instant-camera", fr.copy(profileId = "instant-camera"))
+    @Test fun photobooth() = shot("93-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeBooth() = shot("94-paysage-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeInstant() = shot("95-paysage-instant", fr.copy(profileId = "instant-camera"))
     @Test fun recipeValues() = shot("42-valeurs-recette", edited, Panel.LOOK)
     @Test fun recipeEditedStrip() = shot("43-recette-modifiee", edited, Panel.FILMS)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeEdited() = shot("44-paysage-modifiee", edited, Panel.FILMS)

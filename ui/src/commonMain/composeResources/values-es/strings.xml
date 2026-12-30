@@ -327,4 +327,9 @@
     <string name="sto_others">Otras aplicaciones y sistema</string>
     <string name="sto_cache">Caché</string>
     <string name="switch_refused">Este vídeo no puede continuar con el otro objetivo. Termínalo primero.</string>
+    <string name="d_tape">Fecha siempre en VHS</string>
+    <string name="photo_only">Esta película solo hace fotos</string>
+    <string name="booth_progress">Fotomatón: %1$d de %2$d fotos hechas</string>
+    <string name="booth_undo">Quitar la última foto</string>
+    <string name="a11y_charging">cargando</string>
 </resources>

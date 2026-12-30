@@ -68,6 +68,15 @@ void main() {
 }
 """
 
+    /** Écrit la date dans l'image avant la bande, pour qu'elle en subisse les défauts comme le reste. Alpha prémultiplié. */
+    const val STAMP = """#version 300 es
+precision highp float;
+uniform sampler2D uStamp;
+in vec2 vScene;
+out vec4 o;
+void main() { o = texture(uStamp, vec2(vScene.x, 1.0 - vScene.y)); }
+"""
+
     const val FINISH = """#version 300 es
 precision highp float;
 in vec2 vScene;
@@ -98,6 +107,7 @@ uniform vec4 uHair[2];
 uniform vec4 uWear;        // saletés, éclats, densité inégale, tirage de l'image
 uniform vec4 uAnalogA;     // quantité, lignes, bavure chroma, décalage chroma
 uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibles
+uniform vec4 uTape;        // décrochage, sa hauteur, pertes de signal, bords noirs
 uniform vec4 uLens;        // recadrage, barillet, flou des bords, flou tournant
 uniform vec4 uLensB;       // traînées, contraste, auréoles
 uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
@@ -170,37 +180,63 @@ vec3 toRgb(vec3 y) {
   return vec3(r, (y.x - 0.2126 * r - 0.0722 * b) / 0.7152, b);
 }
 
+// Perte de signal : un trait qui commence net et s'éteint vers la droite. Un tirage par ligne et par case.
+float streak(float x, float row, float field, float cells, float density) {
+  float at = x * cells + hash(vec2(row * 0.37, field * 0.11)) * 7.0;
+  vec2 k = vec2(floor(at) * 1.31 + row * 0.73, field * 0.171 + cells);
+  if (hash(k) > density) return 0.0;
+  float d = fract(at) - hash(k.yx + 3.1) * 0.6, l = 0.04 + 0.36 * pow(hash(k + 7.7), 3.0);
+  return d < 0.0 ? 0.0 : (1.0 - smoothstep(l * 0.5, l, d)) * (0.55 + 0.45 * hash(k.yx + 5.3));
+}
+
 // Bande magnétique : luminance et chrominance n'ont pas la même définition.
 vec3 tape(vec2 uv) {
   float lines = uAnalogA.y;
   float row = floor(uv.y * lines);
   float field = floor(uSeconds * 25.0);
-  float jit = (hash(vec2(row, field)) - 0.5) * uAnalogB.x * 0.006;
+  float line = hash(vec2(row, field));
+  float jit = (line - 0.5) * uAnalogB.x * 0.006;
   jit += sin(uv.y * 9.0 + uSeconds * 1.7) * uAnalogB.x * 0.0012;
-  float foot = smoothstep(0.035, 0.0, uv.y) * uAnalogB.z;
-  jit += foot * (0.05 + 0.04 * hash(vec2(row, field + 3.0)));
+  // Haut de l'image qui flotte : la synchro se rétablit en quelques lignes.
+  jit += smoothstep(0.93, 1.0, uv.y) * sin(uSeconds * 5.3) * uAnalogB.x * 0.012;
+  // Décrochage : une bande étroite quand il est léger, toute l'image quand il est franc.
+  float slip = uTape.x * (1.0 - smoothstep(0.0, mix(0.10, 1.1, uTape.x * uTape.x), abs(uv.y - uTape.y)));
+  float tooth = abs(fract(row / 13.0 + field * 0.31) - 0.5) * 4.0 - 1.0;
+  jit += slip * (tooth * 0.016 + (hash(vec2(field, row * 1.3)) - 0.5) * 0.022 + 0.02 * sin(uv.y * 5.0 + field));
+  // Commutation des têtes, tout en bas.
+  float foot = smoothstep(0.035, 0.026, uv.y) * uAnalogB.z;
+  jit += foot * (0.05 + 0.05 * hash(vec2(row, field + 3.0)));
   uv.x += jit;
   uv.y = (row + 0.5 + (fract(uv.y * lines) - 0.5) * 0.75) / lines;
   float px = 0.75 / lines * uRes.y / uRes.x;
   vec3 y = toYuv(src(uv)) * 0.36;
   y += (toYuv(src(uv - vec2(px, 0.0))) + toYuv(src(uv + vec2(px, 0.0)))) * 0.24;
   y += (toYuv(src(uv - vec2(px * 2.2, 0.0))) + toYuv(src(uv + vec2(px * 2.2, 0.0)))) * 0.08;
-  // Suraccentuation du magnétoscope.
-  float edge = dot(src(uv) - src(uv - vec2(px * 2.5, 0.0)), LUMA);
-  y.x += edge * 0.22;
+  // Suraccentuation du magnétoscope, et son écho.
+  vec3 here = src(uv);
+  y.x += dot(here - src(uv - vec2(px * 2.5, 0.0)), LUMA) * 0.26 - dot(here - src(uv - vec2(px * 6.0, 0.0)), LUMA) * 0.07;
   vec2 cuv = uv + vec2(uAnalogA.w * 0.008, -uAnalogA.w * 1.2 / lines);
   float cs = px * (1.0 + 5.0 * uAnalogA.z);
   vec2 ch = toYuv(src(cuv)).yz + toYuv(src(cuv - vec2(cs, 0.0))).yz + toYuv(src(cuv + vec2(cs, 0.0))).yz
           + toYuv(src(cuv - vec2(cs * 2.0, 0.0))).yz + toYuv(src(cuv - vec2(cs * 3.0, 0.0))).yz;
-  y.yz = mix(y.yz, ch * 0.2, step(0.001, uAnalogA.z));
+  y.yz = mix(y.yz, ch * 0.2, step(0.001, uAnalogA.z)) * (1.0 - 0.85 * min(slip * 1.6, 1.0));
   float n = hash(vec2(floor(uv.x * lines * 1.33), row) + field * 0.37) - 0.5;
   float n2 = hash(vec2(floor(uv.x * lines * 0.2), row) + field * 0.71) - 0.5;
-  y.x += n * uAnalogB.y * 0.10;
+  y.x += n * (uAnalogB.y * 0.10 + slip * 0.22);
   y.yz += vec2(n2, -n2) * uAnalogB.y * 0.035;
   y.x += foot * (hash(vec2(floor(uv.x * 90.0), row + field)) - 0.4) * 0.5;
-  // Pertes de signal ponctuelles.
-  float drop = step(0.9985, hash(vec2(row * 1.7, field))) * step(hash(vec2(field, row)), uv.x) * uAnalogB.y;
-  y.x = mix(y.x, 0.85, drop * 0.7);
+  // Traits parasites : rares partout, groupés par plaques, plus nombreux vers le bas et pendant un décrochage.
+  float clump = step(0.90, hash(vec2(floor(uv.y * 11.0) * 1.9, floor(uSeconds * 6.0) * 0.77)));
+  float wear = uTape.z * (0.010 + 0.24 * clump + 0.20 * smoothstep(0.16, 0.02, uv.y)) + slip * 0.30;
+  float drop = max(streak(uv.x, row, field, 5.0, wear * 0.45), streak(uv.x, row + 311.0, field, 17.0, wear));
+  // De loin en loin, une ligne entière se perd.
+  drop = max(drop, step(1.0 - 0.0022 * uTape.z, hash(vec2(row * 1.7, field * 0.83))) * step(line, uv.x) * 0.8);
+  // Liseré de parasites juste au-dessus de la commutation.
+  drop = max(drop, uAnalogB.z * step(abs(uv.y - 0.031), 0.9 / lines) * step(0.45, hash(vec2(floor(uv.x * 70.0), field))));
+  y = mix(y, vec3(hash(vec2(row, field * 1.9)) > 0.16 ? 0.94 : 0.05, 0.0, 0.0), drop * 0.9);
+  // L'image de bande est un peu plus étroite que le cadre : ses bords suivent les tremblements.
+  float m = 0.018 * uTape.w, soft = px * 0.9;
+  y *= mix(1.0, smoothstep(m - soft, m + soft, uv.x) * (1.0 - smoothstep(1.0 - m - soft, 1.0 - m + soft, uv.x)), step(0.0001, m));
   return clamp(toRgb(y), 0.0, 1.0);
 }
 

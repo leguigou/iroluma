@@ -119,6 +119,26 @@ class AppModelTest {
         assertEquals(LensFacing.BACK, m.settings.value!!.capture.facing); assertEquals(Notice.SWITCH_REFUSED, m.notice.value?.second)
     }
 
+    /** Une pellicule à tirage impose la photo sans effacer les choix de la vidéo. */
+    @Test fun printFilmsOnlyTakePhotos() {
+        val chosen = CaptureConfig(format = AspectFormat.R9_16)
+        val p = DemoPlatform(AppSettings(capture = chosen)); val m = model(p)
+        fun s() = m.settings.value!!
+        assertTrue(m.selectFilm(content.profile("photobooth")))
+        assertEquals(CaptureMode.PHOTO, m.captureConfig(s()).mode); assertEquals(AspectFormat.R3_4, m.captureConfig(s()).format); assertEquals(chosen, s().capture)
+        m.setMode(CaptureMode.VIDEO); assertEquals(Notice.PHOTO_ONLY, m.notice.value?.second); assertEquals(CaptureMode.PHOTO, m.captureConfig(s()).mode)
+        // Ni date ni signature sur chaque pose : elles vont sur la feuille.
+        assertFalse(m.look.value!!.watermark); assertFalse(m.look.value!!.overlay.baked)
+        repeat(3) { m.shutter() }
+        assertEquals(3, m.engine.value.poses.size); p.camera.dropPose(); assertEquals(2, m.engine.value.poses.size)
+        val asked = p.camera.photos.last(); assertEquals(PrintFrame.BOOTH, asked.frame); assertTrue(asked.developed && asked.finish!!.watermark)
+        m.selectFilm(content.profile("instant-camera")); m.shutter()
+        assertEquals(PrintFrame.INSTANT, p.camera.photos.last().frame); assertNull(p.camera.photos.last().finish)
+        m.selectFilm(content.profile("soleil-200")); assertEquals(CaptureMode.VIDEO, m.captureConfig(s()).mode); assertEquals(AspectFormat.R9_16, m.captureConfig(s()).format)
+        // Pendant une vidéo, on ne passe pas à une pellicule photo.
+        m.shutter(); assertFalse(m.selectFilm(content.profile("instant-camera"))); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("soleil-200", s().profileId)
+    }
+
     @Test fun deniedMicrophoneRecordsSilently() {
         val p = DemoPlatform().apply { permissions.value = PermissionState(Permission.GRANTED, Permission.BLOCKED) }; val m = model(p)
         m.shutter()

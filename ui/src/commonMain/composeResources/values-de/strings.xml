@@ -327,4 +327,9 @@
     <string name="sto_others">Andere Apps und System</string>
     <string name="sto_cache">Cache</string>
     <string name="switch_refused">Dieses Video kann mit dem anderen Objektiv nicht weiterlaufen. Beende es zuerst.</string>
+    <string name="d_tape">Datum bei VHS immer an</string>
+    <string name="photo_only">Dieser Film macht nur Fotos</string>
+    <string name="booth_progress">Photobooth: %1$d von %2$d Fotos aufgenommen</string>
+    <string name="booth_undo">Letztes Foto entfernen</string>
+    <string name="a11y_charging">wird geladen</string>
 </resources>

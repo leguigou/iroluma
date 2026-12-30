@@ -325,3 +325,8 @@ sto_originals	of which originals	dont originaux	de ellos, originales	di cui orig
 sto_others	Other apps and system	Autres applications et système	Otras aplicaciones y sistema	Altre app e sistema	Andere Apps und System	他のアプリとシステム
 sto_cache	Cache	Cache	Caché	Cache	Cache	キャッシュ
 switch_refused	This video can't continue with the other lens. Finish it first.	Cette vidéo ne peut pas continuer avec l'autre objectif. Terminez-la d'abord.	Este vídeo no puede continuar con el otro objetivo. Termínalo primero.	Questo video non può continuare con l'altro obiettivo. Terminalo prima.	Dieses Video kann mit dem anderen Objektiv nicht weiterlaufen. Beende es zuerst.	この動画は別のレンズでは続けられません。先に終了してください。
+d_tape	Date always on VHS	Date d'office en VHS	Fecha siempre en VHS	Data sempre in VHS	Datum bei VHS immer an	VHSでは常に日付を表示
+photo_only	This film only takes photos	Cette pellicule ne prend que des photos	Esta película solo hace fotos	Questa pellicola scatta solo foto	Dieser Film macht nur Fotos	このフィルムは写真専用です
+booth_progress	Photobooth: %1$d of %2$d photos taken	Photobooth : %1$d photos prises sur %2$d	Fotomatón: %1$d de %2$d fotos hechas	Photobooth: %1$d foto su %2$d scattate	Photobooth: %1$d von %2$d Fotos aufgenommen	フォトブース：%2$d枚中%1$d枚撮影済み
+booth_undo	Remove the last photo	Retirer la dernière photo	Quitar la última foto	Rimuovi l'ultima foto	Letztes Foto entfernen	最後の写真を削除
+a11y_charging	charging	en charge	cargando	in carica	wird geladen	充電中

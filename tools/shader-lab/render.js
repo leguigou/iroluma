@@ -54,6 +54,12 @@ const out = path.join(__dirname, 'out');
     d.looks.forEach((l, i) => {
       const lut = tex(1, 1, null); const raw = bytes(l.bytes);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, d.lut * d.lut, d.lut, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, new Uint32Array(raw.buffer));
+      const pic = document.createElement('canvas'); pic.width = W; pic.height = H; const pc = pic.getContext('2d'); pc.drawImage(img, 0, 0, W, H);
+      const rgba = n => `rgba(${n >>> 16 & 255},${n >>> 8 & 255},${n & 255},${(n >>> 24) / 255})`;
+      pc.translate(0, H - 4 / 3 * N); pc.scale(N / 1000, N / 1000); pc.lineCap = pc.lineJoin = 'round'; // la date est calée en bas à gauche
+      for (const o of l.osd || []) { const p = new Path2D(o.d); if (o.h) { pc.strokeStyle = rgba(o.h); pc.lineWidth = o.hw; pc.stroke(p); }
+        if (o.s) { pc.strokeStyle = rgba(o.c); pc.lineWidth = o.s; pc.stroke(p); } else { pc.fillStyle = rgba(o.c); pc.fill(p); } }
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       run(P.source, s, [['uSrc', src]]);
       run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });

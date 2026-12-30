@@ -17,6 +17,7 @@ class FilmUniforms {
     val leak = FloatArray(4)
     val analogA = FloatArray(4)
     val analogB = FloatArray(4)
+    val tape = FloatArray(4)
     var dust = FloatArray(FrameDynamics.MAX_DUST * 4); private set
     val wear = FloatArray(4)
     val lens = FloatArray(4)
@@ -36,6 +37,7 @@ class FilmUniforms {
         val a = e.analog
         set(analogA, a.amount, if (a.lines > 0) a.lines.toFloat() else 480f, a.chromaBleed, a.chromaShift)
         set(analogB, a.lineJitter, a.noise, a.headSwitch, a.scanlines)
+        set(tape, d.slip, d.slipPos, d.drops, a.border)
         val o = look.optics
         set(lens, o.crop, o.distortion, o.edgeBlur, o.swirl); set(lensB, o.streak, o.contrast, o.mist, 0f)
         set(wear, d.dirt, e.sparkle, e.dust, d.wearSeed)
@@ -44,7 +46,7 @@ class FilmUniforms {
 
     fun entries(): List<Pair<String, FloatArray>> = listOf(
         "uSeconds" to seconds, "uSeed" to seed, "uWeave" to weave, "uGlow" to glow, "uOptics" to optics,
-        "uGrainA" to grainA, "uGrainB" to grainB, "uLeak" to leak, "uAnalogA" to analogA, "uAnalogB" to analogB,
+        "uGrainA" to grainA, "uGrainB" to grainB, "uLeak" to leak, "uAnalogA" to analogA, "uAnalogB" to analogB, "uTape" to tape,
         "uDust" to dust, "uScratch" to scratch, "uWear" to wear, "uHair" to hair, "uLens" to lens, "uLensB" to lensB,
     )
 

@@ -19,14 +19,14 @@ import androidx.compose.ui.unit.dp
 
 /** Curseur à deux crans, film ou photo : un bouton de métal qui coulisse dans une rainure. */
 @Composable
-fun ModeSwitch(photo: Boolean, label: String, value: String, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun ModeSwitch(photo: Boolean, label: String, value: String, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, /** Photo seulement : la caméra est grisée, et un appui dit pourquoi. */ locked: Boolean = false) {
     val skin = LocalSkin.current
     val slide by animateFloatAsState(if (photo) 1f else 0f, if (LocalMotion.current) spring(dampingRatio = .8f, stiffness = 700f) else snap(), label = "mode")
     Box(
         // La zone à toucher dépasse la rainure.
         modifier.size(72.dp, 44.dp).alpha(if (enabled) 1f else .4f)
             .clickable(remember { MutableInteractionSource() }, null, enabled, role = Role.Switch, onClick = onToggle)
-            .semantics(mergeDescendants = true) { contentDescription = label; stateDescription = value }
+            .semantics(mergeDescendants = true) { contentDescription = label; stateDescription = value; if (locked) disabled() }
             .drawWithCache {
                 val px = 1.dp.toPx(); val h = 28.dp.toPx(); val top = (size.height - h) / 2; val r = CornerRadius(h / 2)
                 val slot = Brush.verticalGradient(listOf(Color(0xFF080808), Color(0xFF232324)), top, top + h)
@@ -48,7 +48,7 @@ fun ModeSwitch(photo: Boolean, label: String, value: String, enabled: Boolean, o
         val off = Color(0xFFF1EFEA).copy(alpha = .62f)
         // Mêmes 2 dp de marge que le curseur : chaque symbole est au centre exact de sa position.
         Row(Modifier.fillMaxSize().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), Alignment.Center) { GlyphIcon(Glyph.FILM_CAMERA, lerp(skin.buttonInk, off, slide), size = 19.dp) }
+            Box(Modifier.weight(1f), Alignment.Center) { GlyphIcon(Glyph.FILM_CAMERA, lerp(skin.buttonInk, off, slide).let { if (locked) it.copy(alpha = .2f) else it }, size = 19.dp) }
             Box(Modifier.weight(1f), Alignment.Center) { GlyphIcon(Glyph.BODY, lerp(off, skin.buttonInk, slide), size = 19.dp) }
         }
     }

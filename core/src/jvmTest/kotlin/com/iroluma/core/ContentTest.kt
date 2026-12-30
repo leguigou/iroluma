@@ -15,10 +15,10 @@ class ContentTest {
 
     @Test fun shippedContentIsValid() = runTest {
         val c = content()
-        assertEquals(24, c.profiles.size); assertEquals(8, c.themes.size)
+        assertEquals(26, c.profiles.size); assertEquals(8, c.themes.size)
         assertEquals(c.profiles.size, c.profiles.map { it.id }.toSet().size)
         // Offre gratuite annoncée : cinq pellicules, deux boîtiers.
-        assertEquals(5, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })
+        assertEquals(7, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })
         assertEquals(8, c.themes.size); assertEquals(Entitlements.FREE_THEME, AppSettings().themeId); assertEquals(Entitlements.FREE_THEME, c.theme(null).id)
         val langs = setOf("fr", "en", "es", "it", "de", "ja")
         (c.profiles.map { it.description } + c.themes.flatMap { listOf(it.description, it.inspiration) }).forEach { assertEquals(langs, it.values.keys) }
@@ -119,7 +119,9 @@ class ContentTest {
                 val u = FilmUniforms(); u.update(r, FrameDynamics().also { d -> d.update(ms * 1_000_000, r.effects) })
                 "{" + u.entries().joinToString(",") { (k, v) -> "${q(k)}:[${v.joinToString(",")}]" } + "}"
             }
-            "{\"id\":${q(id)},\"mark\":${r.watermark},\"frames\":[$frames]}"
+            val osd = if (r.profile.dated) Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), null, null), 1000f, 1000f * 4 / 3, true, false, false) else emptyList()
+            val writing = osd.joinToString(",") { "{\"d\":${q(it.data)},\"c\":${it.color.toUInt()},\"s\":${it.stroke},\"h\":${it.halo.toUInt()},\"hw\":${it.haloWidth}}" }
+            "{\"id\":${q(id)},\"mark\":${r.watermark},\"osd\":[$writing],\"frames\":[$frames]}"
         }
         File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"logo":[${q(Logo.LETTERS)},${q(Logo.SUN)}],"lut":${LutBaker.SIZE},"looks":[$looks]}""")
     }
