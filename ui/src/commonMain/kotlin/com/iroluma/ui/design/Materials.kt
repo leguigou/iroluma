@@ -18,12 +18,15 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Plaque métallique : texture, reflet oblique, arête claire en haut et sombre en bas. */
@@ -155,11 +158,13 @@ fun PhysicalKey(
     }
 }
 
-/** Molette : couronne crantée et face tournée, de la même famille que le déclencheur et le curseur. Elle tourne d'un cran sous le doigt. */
+/**
+ * Molette : une pièce de métal épaisse, posée sur le cuir et vue légèrement de face. Les crans, fins et espacés, sont taillés
+ * dans la tranche, perpendiculaires à la face ; ils entament à peine le contour. Sous le doigt, elle s'enfonce et tourne d'un cran.
+ */
 @Composable
 fun DialKey(onClick: () -> Unit, label: String, modifier: Modifier = Modifier, size: Dp = 74.dp, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit) {
     val skin = LocalSkin.current
-    val sh = skin.theme.shutter
     val source = remember { MutableInteractionSource() }
     val depth by pressDepth(source)
     Box(
@@ -167,41 +172,55 @@ fun DialKey(onClick: () -> Unit, label: String, modifier: Modifier = Modifier, s
             .semantics(mergeDescendants = true) { contentDescription = label }
             .graphicsLayer { alpha = if (enabled) 1f else .4f }
             .drawWithCache {
-                val c = Offset(this.size.width / 2, this.size.height / 2); val rad = this.size.width / 2 * .95f; val px = 1.dp.toPx()
-                val light = hex(sh.crownLight); val dark = hex(sh.crownDark); val mid = lerp(light, dark, .5f)
-                val crown = Brush.sweepGradient(0f to mid, .10f to dark, .25f to mid, .36f to light, .5f to mid, .62f to light, .75f to light, .84f to mid, .92f to light, 1f to mid, center = c)
-                val shadow = Brush.radialGradient(.72f to Color.Black.copy(alpha = .8f), 1f to Color.Transparent, center = c + Offset(0f, rad * .09f), radius = rad * 1.15f)
-                val lit = Path(); val cut = Path()
-                val n = 52
-                for (i in 0 until n) {
-                    val a = 2 * PI * i / n; val b = a + PI / n * .95
-                    cut.moveTo(c.x + rad * .82f * cos(a).toFloat(), c.y + rad * .82f * sin(a).toFloat()); cut.lineTo(c.x + rad * cos(a).toFloat(), c.y + rad * sin(a).toFloat())
-                    lit.moveTo(c.x + rad * .83f * cos(b).toFloat(), c.y + rad * .83f * sin(b).toFloat()); lit.lineTo(c.x + rad * .985f * cos(b).toFloat(), c.y + rad * .985f * sin(b).toFloat())
+                val px = 1.dp.toPx(); val rad = this.size.width / 2 * .93f; val tall = rad * DIAL_HEIGHT
+                val c = Offset(this.size.width / 2, this.size.height / 2 - tall / 2)
+                val n = 24; val notch = 2 * PI / n
+                // Contour presque rond : un creux étroit et peu profond à chaque cran.
+                val outline = Path()
+                for (k in 0 until n * 12) {
+                    val a = notch * k / 12; val dip = max(0.0, cos(a * n)).pow(7) * .017
+                    val x = c.x + (rad * (1 - dip) * cos(a)).toFloat(); val y = c.y + (rad * (1 - dip) * sin(a)).toFloat()
+                    if (k == 0) outline.moveTo(x, y) else outline.lineTo(x, y)
                 }
-                val step = (2 * PI * rad / n).toFloat()
-                val rim = Brush.verticalGradient(listOf(lerp(skin.buttonTop, Color.White, .6f), skin.buttonRim), c.y - rad * .8f, c.y + rad * .8f)
-                // Métal tourné : reflets en éventail, puis fins sillons concentriques.
+                outline.close()
                 val t = skin.buttonTop; val u = lerp(skin.buttonTop, skin.buttonBottom, .5f); val v = lerp(skin.buttonBottom, Color.Black, .08f)
+                val low = lerp(skin.buttonBottom, Color.Black, .5f); val high = lerp(skin.buttonBottom, Color.Black, .18f)
+                val side = Brush.horizontalGradient(0f to low, .3f to high, .46f to lerp(high, Color.White, .22f), .66f to high, 1f to low, startX = c.x - rad, endX = c.x + rad)
+                val glint = .06f + .18f * t.luminance()
+                val shadow = Brush.radialGradient(.74f to Color.Black.copy(alpha = .75f), 1f to Color.Transparent, center = c + Offset(0f, tall * 1.5f), radius = rad * 1.14f)
                 val face = Brush.sweepGradient(listOf(u, v, u, t, u, v, u, t, u), c)
+                val rim = Brush.verticalGradient(listOf(lerp(t, Color.White, .4f), skin.buttonRim), c.y - rad, c.y + rad)
                 onDrawBehind {
-                    drawCircle(shadow, rad * 1.15f, c + Offset(0f, rad * .09f))
-                    drawCircle(crown, rad, c)
-                    rotate(depth * 360f / n, c) {
-                        drawPath(cut, Color.Black.copy(alpha = .62f), style = Stroke(step * .42f))
-                        drawPath(lit, Color.White.copy(alpha = .38f), style = Stroke(step * .26f))
+                    val h = tall * (1f - .45f * depth); val sunk = tall - h; val turn = depth * 360f / n
+                    drawCircle(shadow, rad * 1.14f, c + Offset(0f, tall * 1.5f))
+                    // La tranche, puis ses crans verticaux.
+                    drawCircle(side, rad * .992f, c + Offset(0f, tall))
+                    drawRect(side, Offset(c.x - rad * .992f, c.y + sunk), Size(rad * 1.984f, h))
+                    for (k in 0..n) {
+                        val a = notch * k + depth * notch; val s = sin(a).toFloat()
+                        if (s <= .06f) continue
+                        val x = c.x + rad * .985f * cos(a).toFloat(); val y = c.y + rad * .985f * s
+                        drawLine(Color.Black.copy(alpha = .38f), Offset(x, y + sunk), Offset(x, y + tall), px * (.4f + .5f * s))
+                        drawLine(Color.White.copy(alpha = glint * s), Offset(x + px * .9f, y + sunk), Offset(x + px * .9f, y + tall), px * .5f)
                     }
-                    drawCircle(dark.copy(alpha = .8f), rad, c, style = Stroke(px * .8f))
-                    drawCircle(Color.Black.copy(alpha = .75f), rad * .82f, c)
-                    val f = rad * (.785f - .015f * depth)
-                    drawCircle(face, f, c)
-                    for (i in 1..6) drawCircle(Color.Black.copy(alpha = .05f), f * i / 7f, c, style = Stroke(px * .7f))
-                    drawCircle(rim, f, c, style = Stroke(px * 1.3f))
-                    if (depth > 0f) drawCircle(Color.Black.copy(alpha = .14f * depth), f, c)
+                    translate(0f, sunk) {
+                        rotate(turn, c) { drawPath(outline, face); drawPath(outline, rim, style = Stroke(px * .8f)) }
+                        // Chanfrein, puis fins sillons du métal tourné.
+                        drawCircle(Color.Black.copy(alpha = .16f), rad * .9f, c, style = Stroke(px * .9f))
+                        drawCircle(Color.White.copy(alpha = .35f), rad * .9f - px, c, style = Stroke(px * .7f))
+                        for (k in 1..6) drawCircle(Color.Black.copy(alpha = .045f), rad * .86f * k / 7f, c, style = Stroke(px * .7f))
+                        if (depth > 0f) drawCircle(Color.Black.copy(alpha = .12f * depth), rad * .96f, c)
+                    }
                 }
             },
-        contentAlignment = Alignment.Center, content = content,
-    )
+    ) {
+        // Le symbole est gravé sur la face : il suit sa hauteur.
+        Box(Modifier.matchParentSize().graphicsLayer { val tall = this.size.width / 2 * .93f * DIAL_HEIGHT; translationY = tall * (.45f * depth - .5f) }, Alignment.Center, content = content)
+    }
 }
+
+/** Épaisseur de la molette, en part de son rayon. */
+private const val DIAL_HEIGHT = .17f
 
 /** Déclencheur : couronne moletée, gorge, bouton laqué. Le carré blanc n'apparaît que pendant l'enregistrement. */
 @Composable

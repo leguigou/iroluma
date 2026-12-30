@@ -10,7 +10,7 @@
 - Recettes gratuites à créer et à partager, sans serveur : fiche, photo développée avec la recette, QR Code, fichier `.iroluma` (avec la LUT). Import par l'appareil photo du téléphone, une image ou un fichier.
 - Plein écran : se choisit dans les paramètres, avec un bouton visible pour retrouver le boîtier (le double appui, déclenché par erreur, est supprimé).
 - Appui long sur une pellicule ou une recette (ou touche « … ») : modifier les valeurs, renommer, partager, supprimer, revenir aux valeurs d'origine. Une recette modifiée s'enregistre ou s'annule d'un geste.
-- Le changement de caméra est une molette crantée.
+- Le changement de caméra est une molette épaisse, à crans fins et espacés taillés dans la tranche, distincte du déclencheur.
 - Date et affichage d'époque : quatre affichages (ciné 1960-70, caméscope 1980-90, MiniDV 2000, numérique 2010), choisis à la main ou selon la pellicule. Date horizontale ou verticale, à la place propre à chaque appareil, sans jamais couvrir la signature ; heure, ordre, position, couleur et année réglables ; REC, compteur et batterie dans le viseur seul ou aussi dans la vidéo.
 - Signature retirable par un QR Code à usage unique (1, 3, 6, 9 mois ou 1 an), créé sur iroluma.deloffre.fr/admin et filmé dans l'application (absent de la version Play).
 - Version installée affichée sous le logo, en bas des paramètres.
