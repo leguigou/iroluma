@@ -86,8 +86,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private var hot = false
     private var stateObserver: Pair<CameraInfo, Observer<CameraState>>? = null
 
-    /** Retour à l'écran : la caméra se rouvre d'elle-même, sauf si le service a changé entre-temps. */
-    private val returning = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START && _state.value.status == EngineStatus.STARTING) watch() }
+    /** Début de la période où des images sont attendues : liaison de la caméra ou retour à l'écran. */
+    private var since = 0L
+    private val returning = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) since = System.nanoTime() }
     private val cameras = app.getSystemService(CameraManager::class.java)
     private var recovery: Job? = null
     private var attempts = 0
@@ -101,7 +102,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         })
         if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java)?.addThermalStatusListener(main) { onThermal(it) }
         scope.launch {
-            while (isActive) { delay(1000); if (camera != null) measure() }
+            while (isActive) { delay(1000); if (camera != null) measure(); withContext(Dispatchers.Main) { supervise() } }
         }
     }
 
@@ -152,16 +153,23 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         _state.update { it.copy(status = EngineStatus.STARTING) }
         try {
             bind(p, owner, view, wanted)
-            if (_state.value.status == EngineStatus.STARTING) watch()
         } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
     }
 
-    /** Une ouverture qui n'aboutit pas ne doit pas laisser un viseur noir. */
-    private fun watch(timeout: Long = OPEN_TIMEOUT_MS) {
-        recovery?.cancel()
-        recovery = scope.launch(Dispatchers.Main) {
-            delay(timeout)
-            if (_state.value.status == EngineStatus.STARTING && owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) recover("ouverture trop longue")
+    /**
+     * Seules les images font foi. L'état publié par CameraX peut rester faux quand le fil principal est chargé
+     * (une ouverture annoncée puis jamais publiée) : s'y fier relancerait une caméra saine, en pleine prise.
+     */
+    private fun supervise() {
+        if (camera == null || view == null || recovery?.isActive == true) return
+        if (owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) return
+        val now = System.nanoTime(); val frame = processor.lastFrameNanos
+        when {
+            now - maxOf(frame, since) > STALL_NS -> if (_state.value.status.let { it != EngineStatus.ERROR && it != EngineStatus.NO_CAMERA }) recover("aucune image reçue")
+            frame > since -> {
+                if (_state.value.status == EngineStatus.STARTING) _state.update { it.copy(status = EngineStatus.RUNNING) }
+                if (now - since > STABLE_NS) attempts = 0
+            }
         }
     }
 
@@ -171,8 +179,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
      */
     @SuppressLint("VisibleForTests")
     private fun recover(reason: String, final: EngineStatus = EngineStatus.ERROR) {
-        recovery?.cancel()
-        if (view == null) return
+        // Une même panne produit plusieurs erreurs d'affilée : une seule reprise à la fois.
+        if (view == null || recovery?.isActive == true) return
         if (attempts >= MAX_ATTEMPTS) { Log.w(TAG, "Abandon : $reason"); _state.update { it.copy(status = final) }; return }
         val wait = 400L shl attempts++
         Log.w(TAG, "Reprise $attempts dans $wait ms : $reason")
@@ -183,7 +191,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             if (recording != null) { stopRecording(); withTimeoutOrNull(4_000) { while (recording != null) delay(50) } }
             unbind()
             val old = provider; provider = null
-            if (old != null) old.shutdownAsync().addListener({ rebind() }, main) else rebind()
+            if (old != null) old.shutdownAsync().addListener({ rebind() }, main) else main.execute { rebind() }
         }
     }
 
@@ -213,7 +221,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
-        camera = cam; video = v
+        camera = cam; video = v; since = System.nanoTime()
         processor.stats.reset()
         // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
         val z = cam.cameraInfo.zoomState.value
@@ -229,9 +237,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             val err = s.error
             when {
                 err != null && err.type == CameraState.ErrorType.CRITICAL -> recover("erreur caméra ${err.code}")
-                // Android peut annoncer une panne puis l'effacer aussitôt : une caméra fermée suffit à lancer la surveillance.
-                s.type != CameraState.Type.OPEN && _state.value.status == EngineStatus.RUNNING -> { _state.update { it.copy(status = EngineStatus.STARTING) }; watch(REOPEN_TIMEOUT_MS) }
-                s.type == CameraState.Type.OPEN -> { recovery?.cancel(); recovery = scope.launch(Dispatchers.Main) { delay(OPEN_TIMEOUT_MS); attempts = 0 }; _state.update { it.copy(status = EngineStatus.RUNNING) } }
+                s.type == CameraState.Type.OPEN -> _state.update { it.copy(status = EngineStatus.RUNNING) }
             }
         }
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
@@ -431,8 +437,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     companion object {
         private const val TAG = "IrolumaCamera"
-        private const val OPEN_TIMEOUT_MS = 12_000L
-        private const val REOPEN_TIMEOUT_MS = 3_000L
+        private const val STALL_NS = 8_000_000_000L
+        private const val STABLE_NS = 12_000_000_000L
         private const val MAX_ATTEMPTS = 5
         const val FOLDER = "Movies/IROLUMA"
     }

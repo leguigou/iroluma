@@ -7,6 +7,12 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # Le lanceur, trop lent sur la CI, affiche sinon une alerte par-dessus l'application.
 adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb shell settings put global hide_error_dialogs 1
+# Au premier démarrage, Android recalcule ses couleurs et recrée les écrans ouverts : attendre qu'il ait fini.
+for _ in $(seq 12); do
+  A=$(adb shell dumpsys activity | grep -m1 mGlobalConfiguration | md5sum); sleep 10
+  B=$(adb shell dumpsys activity | grep -m1 mGlobalConfiguration | md5sum); [ "$A" = "$B" ] && break
+done
+sleep 20
 adb logcat -c
 adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
 

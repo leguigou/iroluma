@@ -41,6 +41,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     @Volatile var recording = false
     @Volatile var tier = QualityTier.BALANCED
     val stats = RenderStats()
+    /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
+    @Volatile var lastFrameNanos = 0L; private set
 
     private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean, val preview: Boolean) {
         val matrix = FloatArray(16)
@@ -65,7 +67,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
             egl?.makeIdle()
             it.updateTexImage()
             val t = it.timestamp
-            if (t != last) { last = t; it.getTransformMatrix(matrix); render(tex, matrix, t) }
+            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t) }
         }, handler)
         request.setTransformationInfoListener(executor) { Orientation.upright(it.rotationDegrees, upright) }
         request.provideSurface(surface, executor) {
