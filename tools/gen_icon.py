@@ -24,12 +24,3 @@ mask = Image.new("L", big.size, 0)
 ImageDraw.Draw(mask).rounded_rectangle((0, 0, 1023, 1023), 230, fill=255)
 big.putalpha(mask)
 big.resize((192, 192), Image.LANCZOS).save(ROOT / "site/assets/icone.png", optimize=True)
-
-# Écran de démarrage (Android 12 et plus) : le déclencheur seul, détouré, sur fond noir. Android n'en montre qu'un cercle de 192 dp sur 288.
-u = art.width / 900; r = 343 * u
-box = tuple(round(v) for v in (450 * u - r, 444 * u - r, 450 * u + r, 444 * u + r))
-disc = art.crop(box).resize((1080, 1080), Image.LANCZOS); hole = Image.new("L", (2160, 2160), 0)
-ImageDraw.Draw(hole).ellipse((4, 4, 2155, 2155), fill=255); disc.putalpha(hole.resize(disc.size, Image.LANCZOS))
-splash = Image.new("RGBA", (864, 864), (0, 0, 0, 0)); disc = disc.resize((504, 504), Image.LANCZOS)
-splash.paste(disc, (180, 180)); (ROOT / "app/src/main/res/drawable-xxhdpi").mkdir(exist_ok=True)
-splash.save(ROOT / "app/src/main/res/drawable-xxhdpi/splash_icon.webp", quality=92, method=6)
