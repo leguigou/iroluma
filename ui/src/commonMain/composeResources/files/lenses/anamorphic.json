@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "anamorphic",
+  "name": "Anamorphic",
+  "description": {
+    "values": {
+      "fr": "Reflets horizontaux, format large",
+      "en": "Horizontal flares, wide format",
+      "es": "Reflejos horizontales, formato ancho",
+      "it": "Riflessi orizzontali, formato largo",
+      "de": "Horizontale Reflexe, Breitbild",
+      "ja": "横に伸びるフレア、ワイド画面"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#15171C",
+    "ring": "#6FA8E8",
+    "coating": "#2F6FD0",
+    "oval": true
+  },
+  "look": {
+    "streak": 0.85,
+    "distortion": 0.07,
+    "edgeBlur": 0.3,
+    "contrast": 0.15,
+    "vignette": 0.15
+  },
+  "format": "R239_1"
+}

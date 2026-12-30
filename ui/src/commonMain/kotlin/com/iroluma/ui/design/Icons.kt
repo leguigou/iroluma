@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.iroluma.core.model.Logo
 
 /** Jeu d'icônes original : grille 24, trait 1,7, extrémités rondes. Un seul style dans toute l'application. */
 enum class Glyph(val stroke: String = "", val fill: String = "") {
@@ -53,26 +54,16 @@ fun GlyphIcon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: D
 
 /** Logotype IROLUMA : le O est le soleil. Tracés vectoriels, même géométrie que branding/ et que l'icône. */
 object LogoPaths {
-    const val WIDTH = 1560f
-    const val HEIGHT = 203f
-    const val LETTERS = "M0 11H41V203H0Z" +
-        "M142 11H238.5A61.5 61.5 0 0 1 257 131L310 203H262L215 134H182V203H142ZM182 48V98H238A25 25 0 0 0 238 48Z" +
-        "M648 11H689V164H789V203H648Z" +
-        "M853 11H894V121A44.5 44.5 0 0 0 983 121V11H1024V121A85.5 85.5 0 0 1 853 121Z" +
-        "M1103 11H1147L1202 98L1258 11H1302V203H1261V85L1203 173L1143 85V203H1103Z" +
-        "M1436 11H1483L1560 203H1517L1502 162H1417L1402 203H1359ZM1459 59L1433 123H1485Z"
-    const val SUN = "M354.5 118A115 115 0 1 1 584.5 118ZM356.1 134H582.9A115 115 0 0 1 576.15 158H362.85A115 115 0 0 1 356.1 134Z" +
-        "M370.1 173H568.9A115 115 0 0 1 543.5 203H395.5A115 115 0 0 1 370.1 173Z"
-    val letters: Path by lazy { PathParser().parsePathString(LETTERS).toPath().apply { fillType = PathFillType.EvenOdd } }
-    val sun: Path by lazy { PathParser().parsePathString(SUN).toPath() }
+    val letters: Path by lazy { PathParser().parsePathString(Logo.LETTERS).toPath().apply { fillType = PathFillType.EvenOdd } }
+    val sun: Path by lazy { PathParser().parsePathString(Logo.SUN).toPath() }
 }
 
 val Vermilion = Color(0xFFC8100E)
 
 @Composable
 fun IrolumaLogo(ink: Color, modifier: Modifier = Modifier, sun: Color = Vermilion, width: Dp = 160.dp) {
-    Canvas(modifier.size(width, width * (LogoPaths.HEIGHT / LogoPaths.WIDTH))) {
-        scale(size.width / LogoPaths.WIDTH, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+    Canvas(modifier.size(width, width * (Logo.HEIGHT / Logo.WIDTH))) {
+        scale(size.width / Logo.WIDTH, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             drawPath(LogoPaths.letters, ink)
             drawPath(LogoPaths.sun, sun)
         }

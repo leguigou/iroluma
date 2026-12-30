@@ -97,8 +97,9 @@ private fun BodyColumn(
                 when (p) {
                     Panel.NONE -> ControlPlate(model, s, e, quiet, end)
                     Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
-                    Panel.FILMS -> Drawer(stringResource(Res.string.films_title), { model.toggle(Panel.FILMS) }) { FilmsPanel(model, s) }
-                    Panel.BODY -> Drawer(stringResource(Res.string.body_title), { model.toggle(Panel.BODY) }) { BodyPanel(model, s, skins) }
+                    Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s) }
+                    Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s) }
+                    Panel.BODY -> KitDrawer(model, Panel.BODY) { BodyPanel(model, s, skins) }
                 }
             }
         }
@@ -109,7 +110,8 @@ private fun BodyColumn(
 private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, end: Dp) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val film = model.content.profile(s.profileId)
-    val a11yFilm = stringResource(Res.string.a11y_film, film.fullName)
+    val lens = model.content.lens(s.lens.id)
+    val a11yFilm = stringResource(Res.string.a11y_film, film.fullName) + ", " + stringResource(Res.string.a11y_lens, lens.name)
     val dim by animateFloatAsState(if (quiet) .38f else 1f, label = "dim")
     Column(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +125,10 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
                 Arrangement.Center, Alignment.CenterVertically,
             ) {
                 GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = 32.dp)
-                BasicText(film.fullName.uppercase(), Modifier.padding(start = 11.dp, end = 5.dp).weight(1f, fill = false), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.padding(start = 11.dp, end = 5.dp).weight(1f, fill = false)) {
+                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(lens.name.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
             }
             Box(Modifier.padding(horizontal = 9.dp).size(3.dp, 32.dp).groove(skin, true))

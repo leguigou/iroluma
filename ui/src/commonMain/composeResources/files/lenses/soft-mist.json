@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "soft-mist",
+  "name": "Soft Mist",
+  "description": {
+    "values": {
+      "fr": "Diffusion des hautes lumières",
+      "en": "Glowing highlights",
+      "es": "Difusión de las altas luces",
+      "it": "Diffusione delle alte luci",
+      "de": "Strahlende Lichter",
+      "ja": "ハイライトのにじみ"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#8E959B",
+    "ring": "#F2F4F5",
+    "coating": "#B9D3DE"
+  },
+  "look": {
+    "mist": 0.9,
+    "bloom": 0.6,
+    "diffusion": 0.2,
+    "softness": 0.08
+  }
+}

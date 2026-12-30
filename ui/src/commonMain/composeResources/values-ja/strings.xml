@@ -85,7 +85,7 @@
     <string name="s_resolution">解像度</string>
     <string name="s_fps">フレームレート</string>
     <string name="s_format">画面比率</string>
-    <string name="s_lens">レンズ</string>
+    <string name="s_lens">端末のカメラ</string>
     <string name="s_stabilization">手ブレ補正</string>
     <string name="s_audio">音声を録音</string>
     <string name="s_grid">グリッド表示</string>
@@ -185,4 +185,12 @@
     <string name="privacy_updates">更新：このバージョンは、新しいバージョンの有無を確認するため、アプリを開いたときに iroluma.deloffre.fr に接続します。識別子は送信しませんが、通常のウェブサイトと同様にサーバーにはIPアドレスが見えます。設定で無効にできます。</string>
     <string name="up_latest">IROLUMAは最新です</string>
     <string name="lang">ja</string>
+    <string name="lenses_title">レンズ</string>
+    <string name="lens_virtual">仮想レンズ</string>
+    <string name="lens_strength">レンズ強度</string>
+    <string name="a11y_lens">レンズ：%1$s</string>
+    <string name="s_watermark">動画にIROLUMAの署名を入れる</string>
+    <string name="s_watermark_off">IROLUMAの署名を消す</string>
+    <string name="p_line_lenses">AnamorphicやSwirlなど、さらに6本の仮想レンズ</string>
+    <string name="p_line_watermark">IROLUMAの署名なしの動画</string>
 </resources>

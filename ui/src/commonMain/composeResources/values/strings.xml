@@ -2,7 +2,7 @@
 <!-- Généré par tools/gen_strings.py : modifier tools/strings.tsv -->
 <resources>
     <string name="q_title">Quick menu</string>
-    <string name="films_title">Films</string>
+    <string name="films_title">Film</string>
     <string name="body_title">Body</string>
     <string name="settings_title">Settings</string>
     <string name="gallery_title">Contact sheet</string>
@@ -85,7 +85,7 @@
     <string name="s_resolution">Resolution</string>
     <string name="s_fps">Frame rate</string>
     <string name="s_format">Frame format</string>
-    <string name="s_lens">Lens</string>
+    <string name="s_lens">Phone camera</string>
     <string name="s_stabilization">Stabilisation</string>
     <string name="s_audio">Record sound</string>
     <string name="s_grid">Composition grid</string>
@@ -185,4 +185,12 @@
     <string name="privacy_updates">Updates: this version checks iroluma.deloffre.fr for a newer version when you open it. No identifier is sent; as with any website, the server sees your IP address. You can turn this off in the settings.</string>
     <string name="up_latest">IROLUMA is up to date</string>
     <string name="lang">en</string>
+    <string name="lenses_title">Lens</string>
+    <string name="lens_virtual">Virtual lens</string>
+    <string name="lens_strength">Lens strength</string>
+    <string name="a11y_lens">Lens: %1$s</string>
+    <string name="s_watermark">IROLUMA signature on videos</string>
+    <string name="s_watermark_off">Remove the IROLUMA signature</string>
+    <string name="p_line_lenses">Six more virtual lenses, including Anamorphic and Swirl</string>
+    <string name="p_line_watermark">Videos without the IROLUMA signature</string>
 </resources>

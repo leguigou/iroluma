@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "toy-lens",
+  "name": "Toy Lens",
+  "description": {
+    "values": {
+      "fr": "Imperfections optiques d'un jouet",
+      "en": "Toy-camera optical flaws",
+      "es": "Imperfecciones ópticas de juguete",
+      "it": "Imperfezioni ottiche da giocattolo",
+      "de": "Optische Fehler einer Spielzeugkamera",
+      "ja": "トイカメラの光学的な欠点"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#D8402E",
+    "ring": "#F4E3B0",
+    "coating": "#58A86A"
+  },
+  "look": {
+    "distortion": 0.3,
+    "fringe": 1,
+    "vignette": 0.85,
+    "edgeBlur": 1,
+    "softness": 0.3
+  }
+}

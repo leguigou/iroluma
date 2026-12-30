@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "swirl",
+  "name": "Swirl",
+  "description": {
+    "values": {
+      "fr": "Flou tournoyant artistique",
+      "en": "Artistic swirling blur",
+      "es": "Desenfoque giratorio artístico",
+      "it": "Sfocatura vorticosa artistica",
+      "de": "Künstlerischer Wirbel",
+      "ja": "渦を巻くぼけ"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#8B6A34",
+    "ring": "#F0DDA8",
+    "coating": "#5E8F62"
+  },
+  "look": {
+    "crop": 1.05,
+    "swirl": 0.9,
+    "edgeBlur": 0.3,
+    "vignette": 0.3
+  }
+}

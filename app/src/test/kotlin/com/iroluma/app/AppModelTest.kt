@@ -2,6 +2,7 @@ package com.iroluma.app
 
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.model.*
 import com.iroluma.ui.*
@@ -90,5 +91,37 @@ class AppModelTest {
 
     @Test fun startupFilmReplacesLastUsed() {
         assertEquals("mono-80", model(DemoPlatform(AppSettings(defaultProfileId = "mono-80", profileId = "jade-400"))).settings.value!!.profileId)
+    }
+
+    @Test fun lensIsIndependentAndGivesTheFormatBack() {
+        val m = model(DemoPlatform()); fun s() = m.settings.value!!
+        m.selectLens(content.lens("swirl")); m.edit { it.withLensIntensity(.4f) }
+        m.selectFilm(content.profile("jade-400")); assertEquals(LensChoice("swirl", .4f), s().lens)
+        m.selectLens(content.lens("anamorphic")); assertEquals(AspectFormat.R239_1, s().capture.format); assertEquals(1f, s().lens.intensity)
+        assertTrue(m.look.value!!.optics.streak > 0f)
+        m.selectLens(content.lens("swirl")); assertEquals(AspectFormat.R3_4, s().capture.format); assertEquals(.4f, s().lens.intensity)
+        // Un format choisi à la main reste en place.
+        m.selectLens(content.lens("anamorphic")); m.capture { it.copy(format = AspectFormat.R1_1) }
+        m.selectLens(content.lens("classic-35")); assertEquals(AspectFormat.R1_1, s().capture.format)
+    }
+
+    @Test fun recipeCarriesItsLens() {
+        val m = model(DemoPlatform()); fun s() = m.settings.value!!
+        m.selectLens(content.lens("soft-mist")); m.edit { it.withLensIntensity(.6f) }; m.saveRecipe { "R$it" }
+        m.selectLens(content.lens("classic-35")); m.selectRecipe(s().recipes.first())
+        assertEquals(LensChoice("soft-mist", .6f), s().lens)
+    }
+
+    @Test fun signatureOnlyLeavesWithPremium() {
+        val free = model(DemoPlatform(AppSettings(watermark = false), premiumOwned = false))
+        assertTrue(free.look.value!!.watermark); free.toggleWatermark(false); assertEquals(Screen.Premium, free.screen.value)
+        val paid = model(DemoPlatform()); assertTrue(paid.look.value!!.watermark)
+        paid.toggleWatermark(false); assertFalse(paid.look.value!!.watermark)
+    }
+
+    @Test fun formatLensIsLockedWhileRecording() {
+        val m = model(DemoPlatform(recording = true))
+        m.selectLens(content.lens("anamorphic")); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("classic-35", m.settings.value!!.lens.id)
+        m.selectLens(content.lens("soft-mist")); assertEquals("soft-mist", m.settings.value!!.lens.id)
     }
 }

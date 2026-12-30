@@ -5,6 +5,8 @@ import android.opengl.GLES11Ext
 import android.opengl.GLES30.*
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import androidx.core.graphics.PathParser
+import com.iroluma.core.model.Logo
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.*
 import java.nio.ByteBuffer
@@ -31,6 +33,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     }
     private val lut = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
     private val stamp = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
+    private val mark = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
+    private var markReady = false
     private var uploaded: PreparedLook? = null
     private var stampText = ""
     private var stampRatio = 1f
@@ -94,7 +98,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val src = target.src!!
             Orientation.sceneTextureMatrix(texMatrix, bufferToScene, scene)
             source.use(scene, upright); bind(0, kind, input, source, "uSrc"); src.bind(); quad()
-            if (e.halation > 0f || e.bloom > 0f || e.diffusion > 0f) glow(target, src)
+            if (e.halation > 0f || e.bloom > 0f || e.diffusion > 0f || look.optics.streak > 0f || look.optics.mist > 0f) glow(target, src)
         }
         uniforms.update(look, d)
         finish.use(identity, bufferToScene)
@@ -104,6 +108,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         bind(3, GL_TEXTURE_2D, grain, finish, "uGrain")
         bind(4, GL_TEXTURE_2D, lut, finish, "uLut")
         bind(5, GL_TEXTURE_2D, stamp, finish, "uStamp")
+        bind(6, GL_TEXTURE_2D, mark, finish, "uMark")
         val u = uniforms
         glUniform1f(finish["uLutSize"], p.size.toFloat())
         glUniform2f(finish["uRes"], sw.toFloat(), sh.toFloat())
@@ -115,10 +120,19 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uAnalogA"], 1, u.analogA, 0); glUniform4fv(finish["uAnalogB"], 1, u.analogB, 0)
         glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
         glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
+        glUniform4fv(finish["uLens"], 1, u.lens, 0); glUniform4fv(finish["uLensB"], 1, u.lensB, 0)
+        var stampY = 0.045f
+        if (look.watermark) {
+            watermark()
+            val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
+            glUniform4f(finish["uMarkRect"], 1f - mw - 0.03f * minOf(sw, sh) / sw, 0.03f * minOf(sw, sh) / sh, mw, mh)
+            // La date garde son coin, juste au-dessus de la signature.
+            stampY = 0.03f * minOf(sw, sh) / sh + mh * 1.1f
+        } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
         if (look.adjustments.dateStamp) {
             stamp()
             val hh = 0.052f * minOf(sw, sh) / sh; val ww = hh * sh * stampRatio / sw
-            glUniform4f(finish["uStampRect"], 1f - ww - 0.045f, 0.045f, ww, hh)
+            glUniform4f(finish["uStampRect"], 1f - ww - 0.045f, stampY, ww, hh)
         } else glUniform4f(finish["uStampRect"], 0f, 0f, 0f, 0f)
         output(framebuffer, width, height); quad()
         finishFrame(GL_TEXTURE_2D)
@@ -159,6 +173,27 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0); bmp.recycle()
     }
 
+    /** Signature dessinée une fois, avec une ombre pour rester lisible sur un ciel clair. */
+    private fun watermark() {
+        if (markReady) return
+        val bmp = Bitmap.createBitmap(MARK_W, MARK_H, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp); val k = (MARK_W - 2f * MARK_PAD) / Logo.WIDTH
+        canvas.translate(MARK_PAD.toFloat(), MARK_PAD.toFloat()); canvas.scale(k, k)
+        val letters = PathParser.createPathFromPathData(Logo.LETTERS)!!.apply { fillType = Path.FillType.EVEN_ODD }
+        val sun = PathParser.createPathFromPathData(Logo.SUN)!!
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0x99000000.toInt(); paint.maskFilter = BlurMaskFilter(26f, BlurMaskFilter.Blur.NORMAL)
+        canvas.drawPath(letters, paint); canvas.drawPath(sun, paint)
+        paint.maskFilter = null
+        paint.color = 0xFFFBF8F1.toInt(); canvas.drawPath(letters, paint)
+        paint.color = 0xFFE02A1C.toInt(); canvas.drawPath(sun, paint)
+        glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, mark)
+        GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0); bmp.recycle()
+        glGenerateMipmap(GL_TEXTURE_2D)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+        markReady = true
+    }
+
     private fun output(fb: Int, w: Int, h: Int) { glBindFramebuffer(GL_FRAMEBUFFER, fb); glViewport(0, 0, w, h) }
     private fun quad() = glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
     private fun bind(unit: Int, kind: Int, tex: Int, p: Program, name: String) { glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(kind, tex); glUniform1i(p[name], unit) }
@@ -166,7 +201,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
     fun release() {
         listOf(source, highlights, blur, finish).forEach { it.delete() }
-        glDeleteTextures(3, intArrayOf(grain, lut, stamp), 0); glDeleteVertexArrays(1, intArrayOf(vao), 0)
+        glDeleteTextures(4, intArrayOf(grain, lut, stamp, mark), 0); glDeleteVertexArrays(1, intArrayOf(vao), 0)
         uploaded = null
     }
 
@@ -206,6 +241,10 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     }
 
     companion object {
+        private const val MARK_W = 640; private const val MARK_H = 120; private const val MARK_PAD = 20
+        /** Largeur de la signature, en part du petit côté de l'image. */
+        private const val MARK_WIDTH = 0.23f
+
         /** Tuile calculée une fois par processus. */
         private val tileBytes: ByteArray by lazy { GrainTexture.generate() }
         private fun tile(): ByteBuffer = ByteBuffer.allocateDirect(tileBytes.size).apply { put(tileBytes); position(0) }

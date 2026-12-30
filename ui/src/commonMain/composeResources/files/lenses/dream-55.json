@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "dream-55",
+  "name": "Dream 55",
+  "description": {
+    "values": {
+      "fr": "Diffusion romantique",
+      "en": "Romantic diffusion",
+      "es": "Difusión romántica",
+      "it": "Diffusione romantica",
+      "de": "Romantische Weichzeichnung",
+      "ja": "ロマンチックな拡散"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#EDE6DA",
+    "ring": "#C98A93",
+    "coating": "#D58FA8"
+  },
+  "look": {
+    "diffusion": 0.6,
+    "bloom": 0.5,
+    "mist": 0.5,
+    "softness": 0.35,
+    "edgeBlur": 0.45,
+    "halation": 0.12
+  }
+}

@@ -30,7 +30,7 @@ fun PremiumScreen(model: AppModel) {
                 listOf("chrome-64", "night-800", "vhs-1995").forEach { CartridgeView(model.content.profile(it), width = 88.dp) }
             }
             Column(Modifier.fillMaxWidth().cell(skin).padding(18.dp), Arrangement.spacedBy(13.dp)) {
-                listOf(Res.string.p_line_films, Res.string.p_line_bodies, Res.string.p_line_4k, Res.string.p_line_tools).forEach {
+                listOf(Res.string.p_line_films, Res.string.p_line_bodies, Res.string.p_line_lenses, Res.string.p_line_watermark, Res.string.p_line_4k, Res.string.p_line_tools).forEach {
                     Row { GlyphIcon(Glyph.CHECK, skin.active, Modifier.padding(end = 12.dp), size = 20.dp); BasicText(stringResource(it), style = fonts.body.copy(color = skin.text)) }
                 }
             }

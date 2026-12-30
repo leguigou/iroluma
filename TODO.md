@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers.
+- Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
 - Moteur Android (CameraX, OpenGL ES 3, Media3), achats Google Play côté application.
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).
@@ -36,6 +36,8 @@
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
+- Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
+- Signature lisible à l'endroit en caméra avant, viseur en miroir compris.
 - Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.
 - Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.

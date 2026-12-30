@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.iroluma.core.camera.EngineState
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.look.LensChoice
+import com.iroluma.core.look.LensLook
+import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.Recipe
 import com.iroluma.ui.*
@@ -47,6 +50,82 @@ fun Drawer(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, co
             Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp)),
             content = content,
         )
+    }
+}
+
+/** Tiroir du matériel : pellicule, objectif et boîtier se choisissent séparément, par onglets gravés. */
+@Composable
+fun KitDrawer(model: AppModel, panel: Panel, content: @Composable ColumnScope.() -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Column(Modifier.metalPlate(skin).padding(horizontal = 4.dp)) {
+        Row(Modifier.fillMaxWidth().height(50.dp).padding(start = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceEvenly) {
+                for ((p, title) in listOf(Panel.FILMS to Res.string.films_title, Panel.LENSES to Res.string.lenses_title, Panel.BODY to Res.string.body_title)) {
+                    val on = p == panel
+                    Column(
+                        Modifier.fillMaxHeight().width(IntrinsicSize.Max).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Tab) { if (!on) model.toggle(p) }
+                            .semantics(mergeDescendants = true) { selected = on }.padding(horizontal = 6.dp),
+                        Arrangement.Center, Alignment.CenterHorizontally,
+                    ) {
+                        BasicText(stringResource(title), style = fonts.engraved.copy(color = skin.engraving.copy(alpha = if (on) 1f else .72f), fontSize = 17.sp), maxLines = 1)
+                        Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(2.5.dp).background(if (on) Vermilion else Color.Transparent))
+                    }
+                }
+            }
+            PhysicalKey({ model.toggle(panel) }, stringResource(Res.string.close), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp)),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun LensesPanel(model: AppModel, s: AppSettings) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val lens = model.content.lens(s.lens.id)
+    val lang = stringResource(Res.string.lang)
+    val neutral = lens.look == LensLook()
+    Column(Modifier.padding(top = 12.dp)) {
+        LensStrip(model, lens.id, model::selectLens, Modifier.weight(1f))
+        BasicText(lens.description[lang], Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 7.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(stringResource(Res.string.lens_strength), Modifier.weight(1f), style = fonts.body.copy(color = if (neutral) skin.textMuted else skin.text), maxLines = 1)
+            CompareKey(model)
+            BasicText(if (neutral) "—" else "${(s.lens.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
+        }
+        val v = (s.lens.intensity * 20).roundToInt()
+        DialRuler(21, v, stringResource(Res.string.lens_strength), "${v * 5} %", { i -> model.tick(); model.edit { it.withLensIntensity(i / 20f) } }, enabled = !neutral)
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+/** Vitrine d'objectifs, partagée par le viseur et le développement. */
+@Composable
+fun LensStrip(model: AppModel, lensId: String, onLens: (LensProfile) -> Unit, modifier: Modifier = Modifier) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val premium by model.premium.collectAsState()
+    val lenses = model.content.lenses
+    val state = rememberLazyListState(lenses.indexOfFirst { it.id == lensId }.coerceAtLeast(1) - 1)
+    LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(lenses, key = { it.id }) { p ->
+            val on = p.id == lensId; val locked = p.premium && !premium.premium
+            val a11y = stringResource(Res.string.a11y_lens, p.name)
+            Column(
+                Modifier.width(98.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { onLens(p) }
+                    .semantics(mergeDescendants = true) { contentDescription = a11y; selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    LensView(p, Modifier.alpha(if (locked) .62f else 1f), size = 86.dp)
+                    if (locked) Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .75f)).padding(3.dp)) { GlyphIcon(Glyph.LOCK, skin.text, size = 15.dp) }
+                }
+                BasicText(p.name, Modifier.padding(top = 5.dp), style = fonts.label.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(2.5.dp).background(if (on) skin.active else Color.Transparent))
+            }
+        }
     }
 }
 
@@ -123,12 +202,12 @@ fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: B
 @Composable
 fun FilmStrip(
     model: AppModel, profileId: String, adjustments: LookAdjustments, recipes: List<Recipe>, favorites: Set<String>,
-    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier,
+    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null,
 ) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val films = remember(favorites) { model.content.profiles.sortedByDescending { it.id in favorites } }
-    val activeRecipe = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments }
+    val activeRecipe = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
     val state = rememberLazyListState(films.indexOfFirst { it.id == profileId }.coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(films, key = { it.id }) { p ->
@@ -168,7 +247,7 @@ fun FilmsPanel(model: AppModel, s: AppSettings) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val profile = model.content.profile(s.profileId)
     Column(Modifier.padding(top = 8.dp)) {
-        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f))
+        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f), s.lens)
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)

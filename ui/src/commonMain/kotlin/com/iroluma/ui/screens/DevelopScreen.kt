@@ -26,7 +26,7 @@ private val developSettings = listOf(
     QuickSetting.DIFFUSION, QuickSetting.CONTRAST, QuickSetting.SATURATION, QuickSetting.SHARPNESS,
 )
 
-private enum class Tool { TRIM_IN, TRIM_OUT, FORMAT }
+private enum class Tool { LENS, TRIM_IN, TRIM_OUT, FORMAT }
 
 /** Chambre noire : même moteur de rendu que le viseur, appliqué à une vidéo existante. */
 @Composable
@@ -42,6 +42,8 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     // Une vidéo déjà développée repart de l'original : on n'empile pas deux pellicules par surprise.
     var profileId by remember { mutableStateOf(if (m.kind == MediaKind.DEVELOPED) Content.ORIGINAL else m.profileId ?: s.profileId) }
     var adjustments by remember { mutableStateOf(if (m.kind == MediaKind.ORIGINAL) m.adjustments ?: LookAdjustments() else LookAdjustments()) }
+    // Un original garde l'objectif de la prise ; une vidéo déjà développée en a déjà traversé un.
+    var lens by remember { mutableStateOf(m.lens?.takeIf { m.kind == MediaKind.ORIGINAL && (purchases.premium || !model.content.lens(it.id).premium) } ?: LensChoice()) }
     // Essais propres à chaque pellicule, à partir de ses réglages de prise de vue.
     val tried = remember { mutableMapOf<String, LookAdjustments>() }
     var format by remember { mutableStateOf<AspectFormat?>(null) }
@@ -50,7 +52,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     var selected by remember { mutableStateOf<Any>(QuickSetting.INTENSITY) }
     var compare by remember { mutableStateOf(false) }
     val profile = model.content.profile(profileId)
-    val look by produceState<ResolvedLook?>(null, profileId, adjustments) { value = LookResolver.resolve(profile, adjustments, adjustments.lutId?.let { model.lut(it) }) }
+    val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark) { value = model.resolve(profileId, adjustments, lens, s.watermark) }
     LaunchedEffect(look, compare) { look?.let { player.setLook(if (compare) null else it) } }
 
     val running = export as? ExportState.Running
@@ -70,12 +72,21 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
                 Box(Modifier.weight(1f)) { Transport(model, player, skin.text) }
                 CompareKey(model) { compare = it }
             }
-            FilmStrip(
+            if (selected == Tool.LENS) LensStrip(model, lens.id, { p ->
+                if (!p.premium || model.requirePremium()) {
+                    model.click()
+                    if (format == model.content.lens(lens.id).format) format = null
+                    p.format?.let { format = it }
+                    lens = LensChoice(p.id, s.lensIntensity[p.id] ?: 1f)
+                }
+            }, Modifier.height(158.dp).padding(top = 14.dp))
+            else FilmStrip(
                 model, profileId, adjustments, s.recipes, s.favoriteProfiles,
                 onFilm = { p -> if (!p.premium || model.requirePremium()) { model.click(); if (p.id != profileId) { tried[profileId] = adjustments; profileId = p.id; adjustments = (tried[p.id] ?: s.adjustmentsOf(p.id)).copy(dateStamp = adjustments.dateStamp, lutId = adjustments.lutId) } } },
-                onRecipe = { r -> if (model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments } }, Modifier.height(158.dp),
+                onRecipe = { r -> if (model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments; r.lens?.let { lens = it; format = model.content.lens(it.id).format ?: format } } }, Modifier.height(158.dp), lens,
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
+                Tab(stringResource(Res.string.lens_virtual), selected == Tool.LENS) { selected = Tool.LENS }
                 Tab(stringResource(Res.string.e_trim_in), selected == Tool.TRIM_IN) { selected = Tool.TRIM_IN }
                 Tab(stringResource(Res.string.e_trim_out), selected == Tool.TRIM_OUT) { selected = Tool.TRIM_OUT }
                 Tab(stringResource(Res.string.q_format), selected == Tool.FORMAT) { selected = Tool.FORMAT }
@@ -83,6 +94,10 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
             }
             when (val t = selected) {
                 is QuickSetting -> lookControl(t, adjustments, profile) { adjustments = it(adjustments) }?.let { Labeled(it.value) { ControlRuler(model, it, t.premium && !purchases.premium, false) } }
+                Tool.LENS -> {
+                    val v = (lens.intensity * 20).roundToInt(); val neutral = model.content.lens(lens.id).look == LensLook()
+                    Labeled(if (neutral) "—" else "${v * 5} %") { DialRuler(21, v, stringResource(Res.string.lens_strength), "${v * 5} %", { model.tick(); lens = lens.copy(intensity = it / 20f) }, enabled = !neutral) }
+                }
                 Tool.FORMAT -> {
                     val names = listOf(stringResource(Res.string.e_format_source)) + AspectFormat.entries.map { it.label }
                     val i = format?.let { it.ordinal + 1 } ?: 0

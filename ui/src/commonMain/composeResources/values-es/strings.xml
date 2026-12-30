@@ -2,7 +2,7 @@
 <!-- Généré par tools/gen_strings.py : modifier tools/strings.tsv -->
 <resources>
     <string name="q_title">Ajustes rápidos</string>
-    <string name="films_title">Películas</string>
+    <string name="films_title">Película</string>
     <string name="body_title">Cuerpo</string>
     <string name="settings_title">Ajustes</string>
     <string name="gallery_title">Hoja de contactos</string>
@@ -85,7 +85,7 @@
     <string name="s_resolution">Resolución</string>
     <string name="s_fps">Fotogramas por segundo</string>
     <string name="s_format">Formato de imagen</string>
-    <string name="s_lens">Objetivo</string>
+    <string name="s_lens">Cámara del teléfono</string>
     <string name="s_stabilization">Estabilización</string>
     <string name="s_audio">Grabar sonido</string>
     <string name="s_grid">Cuadrícula</string>
@@ -185,4 +185,12 @@
     <string name="privacy_updates">Actualizaciones: esta versión consulta iroluma.deloffre.fr para saber si hay una versión más reciente al abrir la aplicación. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.</string>
     <string name="up_latest">IROLUMA está al día</string>
     <string name="lang">es</string>
+    <string name="lenses_title">Objetivo</string>
+    <string name="lens_virtual">Objetivo virtual</string>
+    <string name="lens_strength">Fuerza del objetivo</string>
+    <string name="a11y_lens">Objetivo: %1$s</string>
+    <string name="s_watermark">Firma IROLUMA en los vídeos</string>
+    <string name="s_watermark_off">Quitar la firma IROLUMA</string>
+    <string name="p_line_lenses">Seis objetivos virtuales más, como Anamorphic y Swirl</string>
+    <string name="p_line_watermark">Vídeos sin la firma IROLUMA</string>
 </resources>

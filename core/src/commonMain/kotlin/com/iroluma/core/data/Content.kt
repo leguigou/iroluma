@@ -1,21 +1,27 @@
 package com.iroluma.core.data
 
 import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.look.LensChoice
+import com.iroluma.core.look.LensLook
+import com.iroluma.core.look.LensProfile
 import com.iroluma.core.model.BodyTheme
 import kotlinx.serialization.Serializable
 
 /** Index des contenus embarqués : ajouter un fichier et son nom ici suffit à publier un profil ou un thème. */
 @Serializable
-data class ContentIndex(val schema: Int = 1, val profiles: List<String>, val themes: List<String>)
+data class ContentIndex(val schema: Int = 1, val profiles: List<String>, val themes: List<String>, val lenses: List<String>)
 
 class ContentException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
-class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
+class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val lenses: List<LensProfile>) {
     private val byId = profiles.associateBy { it.id }
     val original: FilmProfile = byId.getValue(ORIGINAL)
 
     fun profile(id: String?): FilmProfile = byId[id] ?: original
     fun theme(id: String?): BodyTheme = themes.firstOrNull { it.id == id } ?: themes.first()
+
+    fun lens(id: String?): LensProfile = lenses.firstOrNull { it.id == id } ?: lenses.first()
+    fun optics(c: LensChoice): LensLook = lens(c.id).look.scaled(c.intensity.coerceIn(0f, 1f))
 
     companion object {
         const val ORIGINAL = "original"
@@ -26,6 +32,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
             return Content(
                 index.profiles.map { parseProfile(read("profiles/$it.json"), it) },
                 index.themes.map { parseTheme(read("themes/$it.json"), it) },
+                index.lenses.map { parseLens(read("lenses/$it.json"), it) },
             )
         }
 
@@ -77,6 +84,22 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
             return t
         }
 
+        fun parseLens(json: String, expectedId: String? = null): LensProfile {
+            val p = try {
+                IrolumaJson.decodeFromString<LensProfile>(json)
+            } catch (e: Exception) {
+                throw ContentException("Objectif illisible (${expectedId ?: "?"})", e)
+            }
+            fun check(ok: Boolean, what: String) { if (!ok) throw ContentException("Objectif ${p.id} : $what") }
+            check(p.schema in 1..SCHEMA, "schéma non pris en charge")
+            check(expectedId == null || p.id == expectedId, "identifiant différent du fichier")
+            val l = p.look
+            check(l.crop in 1f..2f && l.distortion in 0f..0.5f, "géométrie hors limites")
+            check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast).all { it in 0f..1f }, "valeur hors de [0,1]")
+            check(listOf(p.barrel.body, p.barrel.ring, p.barrel.coating).all(::isColor), "couleur invalide")
+            return p
+        }
+
         private val COLOR = Regex("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
         fun isColor(s: String) = COLOR.matches(s)
     }
@@ -92,6 +115,8 @@ object Entitlements {
         val d = com.iroluma.core.look.LookAdjustments()
         return s.copy(
             profileId = if (content.profile(s.profileId).premium) content.profiles.first { !it.premium }.id else s.profileId,
+            watermark = true,
+            lens = if (content.lens(s.lens.id).premium) LensChoice() else s.lens,
             themeId = if (content.theme(s.themeId).premium) FREE_THEME else s.themeId,
             capture = if (s.capture.resolution == com.iroluma.core.model.VideoResolution.UHD4K)
                 s.capture.copy(resolution = com.iroluma.core.model.VideoResolution.FHD1080) else s.capture,

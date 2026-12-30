@@ -123,6 +123,8 @@ data class Recipe(
     val name: String,
     val profileId: String,
     val adjustments: LookAdjustments = LookAdjustments(),
+    /** `null` : recette antérieure aux objectifs, qui laisse l'objectif en place. */
+    val lens: LensChoice? = null,
     val createdAt: Long = 0,
 )
 
@@ -134,13 +136,19 @@ data class ResolvedLook(
     val lutIntensity: Float,
     val effects: FilmLook,
     val userLut: CubeLut?,
+    /** Part de l'objectif propre à la géométrie ; le reste est déjà ajouté à [effects]. */
+    val optics: LensLook = LensLook(),
+    /** Signature IROLUMA en bas à droite. */
+    val watermark: Boolean = false,
 ) {
     val isNeutral: Boolean
-        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && !adjustments.dateStamp
+        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !adjustments.dateStamp && !watermark
 }
 
 object LookResolver {
-    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null): ResolvedLook {
+    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null, lens: LensLook = LensLook(), watermark: Boolean = false): ResolvedLook {
+        // Deux voiles se cumulent sans jamais dépasser 1.
+        fun Float.plus01(b: Float) = if (b == 0f) this else 1f - (1f - coerceIn(0f, 1f)) * (1f - b.coerceIn(0f, 1f))
         val k = a.intensity.coerceIn(0f, 1f)
         val imp = a.imperfections.coerceIn(0f, 2f) * k
         val l = profile.look
@@ -152,12 +160,12 @@ object LookResolver {
             lutIntensity = k,
             effects = l.copy(
                 grain = l.grain.copy(amount = (a.grain ?: (l.grain.amount * k)).coerceIn(0f, 1f)),
-                halation = a.halation ?: (l.halation * k),
-                bloom = l.bloom * k,
-                diffusion = a.diffusion ?: (l.diffusion * k),
-                vignette = a.vignette ?: (l.vignette * k),
-                aberration = l.aberration * k,
-                sharpness = (l.sharpness * k + a.sharpness).coerceIn(-1f, 1f),
+                halation = (a.halation ?: (l.halation * k)).plus01(lens.halation),
+                bloom = (l.bloom * k).plus01(lens.bloom),
+                diffusion = (a.diffusion ?: (l.diffusion * k)).plus01(lens.diffusion),
+                vignette = (a.vignette ?: (l.vignette * k)).plus01(lens.vignette),
+                aberration = (l.aberration * k).plus01(lens.fringe),
+                sharpness = (l.sharpness * k + a.sharpness - lens.softness).coerceIn(-1f, 1f),
                 dust = l.dust * imp,
                 sparkle = l.sparkle * imp,
                 scratches = l.scratches * imp,
@@ -167,6 +175,8 @@ object LookResolver {
                 analog = l.analog.copy(amount = (l.analog.amount * k).coerceIn(0f, 1f)),
             ),
             userLut = userLut,
+            optics = lens,
+            watermark = watermark,
         )
     }
 }

@@ -77,6 +77,8 @@ uniform sampler2D uSrc;
 uniform sampler2D uNear;   // halo serré
 uniform sampler2D uFar;    // halo large
 uniform sampler2D uGrain;
+uniform sampler2D uMark;   // filigrane, alpha prémultiplié
+uniform vec4 uMarkRect;    // comme uStampRect
 uniform sampler2D uStamp;  // date, alpha prémultiplié
 uniform highp sampler2D uLut; // tranches de bleu côte à côte, voir CubeLut.atlas
 uniform float uLutSize;
@@ -96,6 +98,8 @@ uniform vec4 uHair[2];
 uniform vec4 uWear;        // saletés, éclats, densité inégale, tirage de l'image
 uniform vec4 uAnalogA;     // quantité, lignes, bavure chroma, décalage chroma
 uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibles
+uniform vec4 uLens;        // recadrage, barillet, flou des bords, flou tournant
+uniform vec4 uLensB;       // traînées, contraste, auréoles
 uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -128,6 +132,33 @@ vec2 seeds(vec2 p, float cells, float density, float small, float large, float s
   v *= mat2(0.8 + 0.5 * a, 0.35 - 0.7 * c, 0.0, 0.8 + 0.5 * b);
   float r = mix(small, large, c * c * c);
   return vec2(1.0 - smoothstep(r * (1.0 - soft), r * (1.0 + soft), length(v)), fract(a * 7.0 + c));
+}
+
+// Objectif : barillet normalisé au coin, pour que la lecture ne sorte jamais du cadre.
+vec2 lens(vec2 uv, float ratio) {
+  vec2 d = uv - 0.5, i = d * vec2(ratio, 1.0);
+  float r2 = dot(i, i) / (0.25 * (ratio * ratio + 1.0));
+  return 0.5 + d * (1.0 + uLens.y * r2) / ((1.0 + uLens.y) * uLens.x);
+}
+
+// Bords doux et flou tournant : seize lectures, décalées au hasard d'un pixel à l'autre pour ne pas dessiner de fantômes.
+vec3 edges(vec2 uv, float ratio) {
+  vec2 i = (uv - 0.5) * vec2(ratio, 1.0);
+  float r = length(i) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
+  float turn = uLens.w * 0.13 * smoothstep(0.30, 1.15, r);
+  float soft = uLens.z * 0.013 * min(ratio, 1.0) * smoothstep(0.35, 1.2, r);
+  float h = hash(vScene * uRes * 0.37);
+  vec3 sum = vec3(0.0); float total = 0.0;
+  for (int k = 0; k < 16; k++) {
+    float t = (float(k) + h) / 16.0 * 2.0 - 1.0;
+    float a = turn * t, g = float(k) * 2.39996 + h * 6.2831853;
+    vec2 p = vec2(cos(a) * i.x - sin(a) * i.y, sin(a) * i.x + cos(a) * i.y) + vec2(cos(g), sin(g)) * soft * sqrt((float(k) + 0.5) / 16.0);
+    vec3 c = src(clamp(p / vec2(ratio, 1.0) + 0.5, 0.0, 1.0));
+    // Les points clairs pèsent plus lourd : ils s'étalent en taches, comme à travers une vraie lentille.
+    float w = 0.25 + dot(c, LUMA) * dot(c, LUMA);
+    sum += c * w; total += w;
+  }
+  return sum / total;
 }
 
 vec3 toYuv(vec3 c) {
@@ -183,6 +214,7 @@ void main() {
   vec2 d = uv - 0.5;
   float r2 = dot(d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)), d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)));
   vec2 px = uUnit / uRes;
+  if (uLens.x != 1.0 || uLens.y != 0.0) uv = lens(uv, ratio);
 
   // --- Optique
   vec3 col = src(uv);
@@ -199,6 +231,14 @@ void main() {
     col = uOptics.z > 0.0 ? clamp(col + (col - n) * uOptics.z * 1.6, 0.0, 1.0) : mix(col, n, -uOptics.z * 0.85);
   }
 
+  if (uLens.z > 0.0 || uLens.w > 0.0) {
+    vec2 i = (uv - 0.5) * vec2(ratio, 1.0);
+    float r = length(i) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
+    // Le signal vidéo est déjà flou : l'objectif n'y compte que pour moitié.
+    float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uAnalogA.x);
+    if (k > 0.0) col = mix(col, edges(uv, ratio), k);
+  }
+
   // --- Lumière dans l'émulsion, en linéaire approché (gamma 2)
   vec3 lin = col * col;
   vec4 near = texture(uNear, uv);
@@ -211,12 +251,32 @@ void main() {
   }
   vec3 bloom = near.rgb * near.rgb * 0.4 + far.rgb * far.rgb * 0.6;
   lin = 1.0 - (1.0 - min(lin, 1.0)) * (1.0 - min(bloom * uGlow.y * 0.55, 0.9));
+  if (uLensB.x > 0.0) {
+    // Lentille cylindrique : chaque source vive s'étire en ligne bleutée.
+    vec3 s = vec3(0.0);
+    float h = hash(vScene * uRes * 0.71);
+    for (int k = 0; k < 9; k++) {
+      float t = (float(k) + h) / 9.0;
+      float x = t * t * 0.45, w = (1.0 - t) * (1.0 - t);
+      vec2 p = uv + vec2(x, 0.0), q = uv - vec2(x, 0.0);
+      // Le halo large est retranché : une lampe fait une traînée, un ciel entier n'en fait pas.
+      s += (max(texture(uNear, p).rgb - texture(uFar, p).rgb * 1.2 - 0.02, 0.0) + max(texture(uNear, q).rgb - texture(uFar, q).rgb * 1.2 - 0.02, 0.0)) * w;
+    }
+    float f = dot(s, vec3(0.333)) * (1.0 - 0.85 * smoothstep(0.10, 0.35, dot(far.rgb, vec3(0.333))));
+    lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-f * vec3(0.10, 0.26, 0.80) * uLensB.x * 1.5);
+  }
+  if (uLensB.z > 0.0) {
+    vec3 m = near.rgb * (1.0 - near.rgb) * 0.7 + far.rgb * sqrt(far.rgb) * (1.0 - far.rgb) * 2.6;
+    lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-m * uLensB.z * 0.8);
+  }
   // Diffusion : voile laiteux proportionnel à la lumière environnante.
   float veil = far.a * far.a;
   lin = mix(lin, lin * 0.92 + veil * 0.2 + bloom * 0.3, uGlow.z * 0.7);
   lin *= uGlow.w;
   lin *= 1.0 - uOptics.x * smoothstep(0.08, 0.62, r2) * 0.85;
   col = sqrt(clamp(lin, 0.0, 1.0));
+
+  if (uLensB.y > 0.0) col = mix(col, col * col * (3.0 - 2.0 * col), uLensB.y);
 
   // --- Développement
   col = develop(col);
@@ -303,6 +363,13 @@ void main() {
     if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) {
       vec4 t = texture(uStamp, vec2(s.x, 1.0 - s.y));
       col = col * (1.0 - t.a) + t.rgb;
+    }
+  }
+  if (uMarkRect.z > 0.0) {
+    vec2 s = (vScene - uMarkRect.xy) / uMarkRect.zw;
+    if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) {
+      vec4 t = texture(uMark, vec2(s.x, 1.0 - s.y)) * 0.88;
+      col = clamp(col, 0.0, 1.0) * (1.0 - t.a) + t.rgb;
     }
   }
   // Tramage d'un demi-pas de quantification contre les aplats en escalier.

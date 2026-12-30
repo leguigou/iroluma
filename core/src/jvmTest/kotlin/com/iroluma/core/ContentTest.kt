@@ -37,6 +37,22 @@ class ContentTest {
         }
     }
 
+    @Test fun lensesAreValidAndStayInFrame() = runTest {
+        val c = content()
+        assertEquals(9, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
+        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(9, c.lenses.map { it.look }.toSet().size)
+        c.lenses.forEach { assertEquals(setOf("fr", "en", "es", "it", "de", "ja"), it.description.values.keys) }
+        // Force nulle : l'image de la pellicule, inchangée. Force pleine : aucun effet ne sort de ses bornes.
+        val film = c.profile("epoca-1930")
+        c.lenses.forEach { l ->
+            assertEquals(LookResolver.resolve(film, LookAdjustments()).effects, LookResolver.resolve(film, LookAdjustments(), lens = c.optics(LensChoice(l.id, 0f))).effects)
+            val e = LookResolver.resolve(film, LookAdjustments(vignette = 1f, diffusion = 1f), lens = l.look).effects
+            assertTrue(listOf(e.vignette, e.diffusion, e.bloom, e.halation, e.aberration).all { it in 0f..1f }, l.id)
+        }
+        val json = File(root, "files/lenses/swirl.json").readText()
+        assertFailsWith<ContentException> { Content.parseLens(json.replace(Regex("\"swirl\": [0-9.]+"), "\"swirl\": 4")) }
+    }
+
     @Test fun filmsAreVisiblyDifferent() = runTest {
         val swatches = listOf(floatArrayOf(.8f, .6f, .5f), floatArrayOf(.3f, .5f, .2f), floatArrayOf(.4f, .6f, .85f), floatArrayOf(.12f, .12f, .13f), floatArrayOf(.93f, .92f, .9f))
         val out = content().profiles.associate { p ->
@@ -93,15 +109,18 @@ class ContentTest {
         val dir = File(System.getProperty("iroluma.shaderLabOut") ?: return@runTest).apply { mkdirs() }
         fun q(s: String) = kotlinx.serialization.json.JsonPrimitive(s).toString()
         File(dir, "grain.bin").writeBytes(GrainTexture.generate())
-        val looks = content().profiles.joinToString(",") { p ->
-            val r = LookResolver.resolve(p, LookAdjustments()); val lut = LutBaker.bake(r)
-            File(dir, "${p.id}.lut").writeBytes(lut.atlas().let { t -> ByteArray(t.size * 4) { (t[it / 4] ushr (it % 4 * 8)).toByte() } })
+        val c = content(); val base = c.profile("soleil-200")
+        val all = c.profiles.map { it.id to LookResolver.resolve(it, LookAdjustments()) } +
+            c.lenses.map { "lens-" + it.id to LookResolver.resolve(base, LookAdjustments(), lens = it.look, watermark = true) }
+        val looks = all.joinToString(",") { (id, r) ->
+            val lut = LutBaker.bake(r)
+            File(dir, "$id.lut").writeBytes(lut.atlas().let { t -> ByteArray(t.size * 4) { (t[it / 4] ushr (it % 4 * 8)).toByte() } })
             val frames = (listOf(1_300L, 2_050L, 3_300L, 6_700L, 11_900L) + (0 until 72).map { 3_010L + it * 1000 / 18 }).joinToString(",") { ms ->
                 val u = FilmUniforms(); u.update(r, FrameDynamics().also { d -> d.update(ms * 1_000_000, r.effects) })
                 "{" + u.entries().joinToString(",") { (k, v) -> "${q(k)}:[${v.joinToString(",")}]" } + "}"
             }
-            "{\"id\":${q(p.id)},\"frames\":[$frames]}"
+            "{\"id\":${q(id)},\"mark\":${r.watermark},\"frames\":[$frames]}"
         }
-        File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"lut":${LutBaker.SIZE},"looks":[$looks]}""")
+        File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"logo":[${q(Logo.LETTERS)},${q(Logo.SUN)}],"lut":${LutBaker.SIZE},"looks":[$looks]}""")
     }
 }

@@ -67,7 +67,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     val films = model.content.profiles.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
                     Switch(model, stringResource(Res.string.s_date_stamp), s.adjustments.dateStamp) { v -> model.adjust { it.copy(dateStamp = v) } }
+                    if (purchases.premium) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
+                    else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
+                    Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
                     Link(stringResource(Res.string.s_import_lut), "", locked = !purchases.premium) { model.importLut() }
                     Link(stringResource(Res.string.s_reset_film), "") { model.click(); model.adjust { LookAdjustments(dateStamp = it.dateStamp, lutId = it.lutId) } }
                 }

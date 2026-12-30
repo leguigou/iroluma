@@ -219,8 +219,30 @@ T = [
   ("#C9C4BD","#99938B","#6C665F",False,"#1C1A18",.32), ("#D8D3CC","#5B564F",48),
   ("#1C1B1A","#2B2A28","#4B4844","#F3F1EE","#B8B4AE","#E8E0D2"), accent="#D9500E", shadow=.4),
 ]
+def lens(id, name, texts, barrel, look, premium=True, fmt=None):
+    return dict(schema=1, id=id, name=name, description=tr(*texts), premium=premium, barrel=dict(zip(("body", "ring", "coating", "oval"), barrel)), look=look, **(dict(format=fmt) if fmt else {}))
+L = [
+ lens("classic-35","Classic 35",("Rendu naturel de reportage, sans effet ajouté","Natural documentary look, nothing added","Aspecto natural de reportaje, sin efectos","Resa naturale da reportage, senza effetti","Natürlicher Reportagelook, ohne Effekt","自然なルポルタージュ描写、効果なし"),("#1B1B1D","#D9D6D0","#4E7FB8"),{},premium=False),
+ lens("portrait-50","Portrait 50",("Douceur et cadrage plus serré","Gentle softness, tighter framing","Suavidad y encuadre más cerrado","Morbidezza e inquadratura più stretta","Sanfte Weichheit, engerer Ausschnitt","柔らかさと引き寄せた構図"),("#232021","#E0B36A","#A9743C"),
+  dict(crop=1.25,edgeBlur=.55,softness=.12,diffusion=.12,vignette=.2),premium=False),
+ lens("vintage-28","Vintage 28",("Légère distorsion ancienne","Slight old-lens distortion","Ligera distorsión antigua","Leggera distorsione d'epoca","Leichte Verzeichnung alter Optik","古いレンズのわずかな歪み"),("#B9B5AC","#2A2622","#7A6BB0"),
+  dict(distortion=.16,edgeBlur=.35,fringe=.45,vignette=.4,softness=.12),premium=False),
+ lens("dream-55","Dream 55",("Diffusion romantique","Romantic diffusion","Difusión romántica","Diffusione romantica","Romantische Weichzeichnung","ロマンチックな拡散"),("#EDE6DA","#C98A93","#D58FA8"),
+  dict(diffusion=.6,bloom=.5,mist=.5,softness=.35,edgeBlur=.45,halation=.12)),
+ lens("cinema-40","Cinema 40",("Contraste cinématographique","Cinematic contrast","Contraste cinematográfico","Contrasto cinematografico","Filmischer Kontrast","映画的なコントラスト"),("#111113","#E8740C","#3C8A8C"),
+  dict(contrast=.6,vignette=.3,halation=.18,bloom=.12,mist=.12)),
+ lens("anamorphic","Anamorphic",("Reflets horizontaux, format large","Horizontal flares, wide format","Reflejos horizontales, formato ancho","Riflessi orizzontali, formato largo","Horizontale Reflexe, Breitbild","横に伸びるフレア、ワイド画面"),("#15171C","#6FA8E8","#2F6FD0",True),
+  dict(streak=.85,distortion=.07,edgeBlur=.3,contrast=.15,vignette=.15),fmt="R239_1"),
+ lens("toy-lens","Toy Lens",("Imperfections optiques d'un jouet","Toy-camera optical flaws","Imperfecciones ópticas de juguete","Imperfezioni ottiche da giocattolo","Optische Fehler einer Spielzeugkamera","トイカメラの光学的な欠点"),("#D8402E","#F4E3B0","#58A86A"),
+  dict(distortion=.3,fringe=1,vignette=.85,edgeBlur=1,softness=.3)),
+ lens("soft-mist","Soft Mist",("Diffusion des hautes lumières","Glowing highlights","Difusión de las altas luces","Diffusione delle alte luci","Strahlende Lichter","ハイライトのにじみ"),("#8E959B","#F2F4F5","#B9D3DE"),
+  dict(mist=.9,bloom=.6,diffusion=.2,softness=.08)),
+ lens("swirl","Swirl",("Flou tournoyant artistique","Artistic swirling blur","Desenfoque giratorio artístico","Sfocatura vorticosa artistica","Künstlerischer Wirbel","渦を巻くぼけ"),("#8B6A34","#F0DDA8","#5E8F62"),
+  dict(crop=1.05,swirl=.9,edgeBlur=.3,vignette=.3)),
+]
 def w(p, d):
     with open(os.path.join(R, p), "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=2); f.write("\n")
 for x in P: w(f"profiles/{x['id']}.json", x)
 for x in T: w(f"themes/{x['id']}.json", x)
-w("index.json", dict(schema=1, profiles=[x["id"] for x in P], themes=[x["id"] for x in T]))
+for x in L: w(f"lenses/{x['id']}.json", x)
+w("index.json", dict(schema=1, lenses=[x["id"] for x in L], profiles=[x["id"] for x in P], themes=[x["id"] for x in T]))

@@ -2,7 +2,7 @@
 <!-- Généré par tools/gen_strings.py : modifier tools/strings.tsv -->
 <resources>
     <string name="q_title">Schnellmenü</string>
-    <string name="films_title">Filme</string>
+    <string name="films_title">Film</string>
     <string name="body_title">Gehäuse</string>
     <string name="settings_title">Einstellungen</string>
     <string name="gallery_title">Kontaktbogen</string>
@@ -85,7 +85,7 @@
     <string name="s_resolution">Auflösung</string>
     <string name="s_fps">Bildrate</string>
     <string name="s_format">Bildformat</string>
-    <string name="s_lens">Objektiv</string>
+    <string name="s_lens">Telefonkamera</string>
     <string name="s_stabilization">Stabilisierung</string>
     <string name="s_audio">Ton aufnehmen</string>
     <string name="s_grid">Gitterlinien</string>
@@ -185,4 +185,12 @@
     <string name="privacy_updates">Updates: Diese Version fragt beim Öffnen bei iroluma.deloffre.fr nach einer neueren Version. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server Ihre IP-Adresse. In den Einstellungen abschaltbar.</string>
     <string name="up_latest">IROLUMA ist aktuell</string>
     <string name="lang">de</string>
+    <string name="lenses_title">Objektiv</string>
+    <string name="lens_virtual">Virtuelles Objektiv</string>
+    <string name="lens_strength">Objektivstärke</string>
+    <string name="a11y_lens">Objektiv: %1$s</string>
+    <string name="s_watermark">IROLUMA-Signatur auf Videos</string>
+    <string name="s_watermark_off">IROLUMA-Signatur entfernen</string>
+    <string name="p_line_lenses">Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl</string>
+    <string name="p_line_watermark">Videos ohne IROLUMA-Signatur</string>
 </resources>

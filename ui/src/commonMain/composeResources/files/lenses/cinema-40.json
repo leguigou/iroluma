@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "cinema-40",
+  "name": "Cinema 40",
+  "description": {
+    "values": {
+      "fr": "Contraste cinématographique",
+      "en": "Cinematic contrast",
+      "es": "Contraste cinematográfico",
+      "it": "Contrasto cinematografico",
+      "de": "Filmischer Kontrast",
+      "ja": "映画的なコントラスト"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#111113",
+    "ring": "#E8740C",
+    "coating": "#3C8A8C"
+  },
+  "look": {
+    "contrast": 0.6,
+    "vignette": 0.3,
+    "halation": 0.18,
+    "bloom": 0.12,
+    "mist": 0.12
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "portrait-50",
+  "name": "Portrait 50",
+  "description": {
+    "values": {
+      "fr": "Douceur et cadrage plus serré",
+      "en": "Gentle softness, tighter framing",
+      "es": "Suavidad y encuadre más cerrado",
+      "it": "Morbidezza e inquadratura più stretta",
+      "de": "Sanfte Weichheit, engerer Ausschnitt",
+      "ja": "柔らかさと引き寄せた構図"
+    }
+  },
+  "premium": false,
+  "barrel": {
+    "body": "#232021",
+    "ring": "#E0B36A",
+    "coating": "#A9743C"
+  },
+  "look": {
+    "crop": 1.25,
+    "edgeBlur": 0.55,
+    "softness": 0.12,
+    "diffusion": 0.12,
+    "vignette": 0.2
+  }
+}

@@ -37,4 +37,36 @@ class RendererTest {
             target.release(); renderer.release()
         } finally { egl.release() }
     }
+
+    /** Chaque effet d'objectif passe sur le pilote réel, et la signature ne touche que son coin. */
+    @Test fun lensesRenderAndSignatureStaysInItsCorner() {
+        val egl = Egl()
+        try {
+            val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
+            val w = 480; val h = 640
+            val px = ByteBuffer.allocateDirect(w * h * 4); repeat(w * h) { repeat(3) { px.put(90) }; px.put(-1) }; px.position(0)
+            val src = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px)
+            val out = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
+            val fbo = IntArray(1); glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, out, 0)
+            val slot = LookSlot(); val renderer = FilmRenderer(external = false, slot); val target = renderer.Target()
+            fun render(lens: LensLook, mark: Boolean): ByteArray {
+                slot.setNow(LookResolver.resolve(profile, LookAdjustments(), lens = lens, watermark = mark))
+                renderer.draw(target, src, framebuffer = fbo[0], width = w, height = h, timeNs = 1_000_000_000L, bypass = false)
+                assertEquals(GL_NO_ERROR, glGetError(), "erreur GL")
+                val b = ByteBuffer.allocateDirect(w * h * 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, b); return ByteArray(w * h * 4).also(b::get)
+            }
+            val all = LensLook(crop = 1.2f, distortion = .3f, edgeBlur = 1f, swirl = 1f, streak = 1f, mist = 1f, contrast = .3f)
+            render(all, false)
+            val marked = render(LensLook(), true)
+            var bright = 0; var red = 0
+            for (y in 0 until h) for (x in 0 until w) {
+                val i = (y * w + x) * 4; val r = marked[i].toInt() and 255; val g = marked[i + 1].toInt() and 255
+                val corner = x > w * .7f && y < h * .1f
+                if (!corner) assertTrue(abs(r - 90) < 5, "pixel $x,$y modifié : $r")
+                if (corner && g > 180) bright++; if (corner && r > 160 && g < 90) red++
+            }
+            assertTrue(bright > 200, "lettres absentes ($bright)"); assertTrue(red > 60, "soleil absent ($red)")
+            target.release(); renderer.release()
+        } finally { egl.release() }
+    }
 }

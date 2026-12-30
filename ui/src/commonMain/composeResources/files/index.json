@@ -1,5 +1,16 @@
 {
   "schema": 1,
+  "lenses": [
+    "classic-35",
+    "portrait-50",
+    "vintage-28",
+    "dream-55",
+    "cinema-40",
+    "anamorphic",
+    "toy-lens",
+    "soft-mist",
+    "swirl"
+  ],
   "profiles": [
     "soleil-200",
     "jade-400",

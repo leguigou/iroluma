@@ -7,7 +7,7 @@ import com.iroluma.core.model.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class Panel { NONE, QUICK, FILMS, BODY }
+enum class Panel { NONE, QUICK, FILMS, LENSES, BODY }
 
 sealed interface Screen {
     data object Camera : Screen
@@ -61,7 +61,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
             }
             settings.filterNotNull().collectLatest { s ->
-                val r = LookResolver.resolve(content.profile(s.profileId), s.adjustments, s.adjustments.lutId?.let { lut(it) })
+                val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark)
                 _look.value = r
                 camera.setLook(r)
             }
@@ -114,7 +114,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun adjust(t: (LookAdjustments) -> LookAdjustments) = edit { it.adjusted(t) }
     fun capture(t: (CaptureConfig) -> CaptureConfig) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
-        edit { it.copy(capture = t(it.capture)) }
+        edit { it.withCapture(t) }
     }
     fun setManual(t: (ManualControls) -> ManualControls) { _manual.update(t); camera.setManual(_manual.value) }
     fun resetAll() {
@@ -139,13 +139,26 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         selectFilm(usable[(i + direction + usable.size) % usable.size])
     }
     fun toggleFavorite(id: String) = edit { it.copy(favoriteProfiles = if (id in it.favoriteProfiles) it.favoriteProfiles - id else it.favoriteProfiles + id) }
-    fun selectRecipe(r: Recipe) { if (requirePremium()) { click(); edit { it.withRecipe(r) } } }
+    fun selectRecipe(r: Recipe) {
+        if (!requirePremium()) return
+        val lens = r.lens?.let { content.lens(it.id) }
+        if (lens != null && formatLocked(lens)) return say(Notice.LOCKED)
+        click(); edit { it.withRecipe(r, lens) }
+    }
+    fun selectLens(p: LensProfile) {
+        if (p.premium && !requirePremium()) return
+        if (formatLocked(p)) return say(Notice.LOCKED)
+        click(); edit { it.withLens(p) }
+    }
+    /** Un objectif qui change le format ne peut pas être monté ni démonté pendant une prise. */
+    private fun formatLocked(p: LensProfile) = engine.value.recording.isBusy && (p.format != null || settings.value?.formatBeforeLens != null)
+    fun toggleWatermark(on: Boolean) { if (on || requirePremium()) edit { it.copy(watermark = on) } }
     fun saveRecipe(name: (Int) -> String) {
         if (!requirePremium()) return
         val now = platform.nowMs()
         edit { s ->
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
-            s.copy(recipes = s.recipes + Recipe("r$now", name(n), s.profileId, s.adjustments, now))
+            s.copy(recipes = s.recipes + Recipe("r$now", name(n), s.profileId, s.adjustments, s.lens, now))
         }
         say(Notice.RECIPE_SAVED)
     }
@@ -163,6 +176,10 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             } catch (e: IllegalArgumentException) { say(Notice.LUT_ERROR) }
         }
     }
+
+    /** Rendu complet d'une combinaison pellicule, réglages et objectif. */
+    suspend fun resolve(profileId: String, a: LookAdjustments, lens: LensChoice, watermark: Boolean) =
+        LookResolver.resolve(content.profile(profileId), a, a.lutId?.let { lut(it) }, content.optics(lens), watermark)
 
     suspend fun lut(id: String): CubeLut? {
         lutCache?.let { if (it.first == id) return it.second }
@@ -208,7 +225,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val m = e.media
                 val now = platform.nowMs()
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
-                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments)
+                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens)
                 platform.media.add(entry)
                 say(Notice.SAVED)
                 if (s.saveMode == SaveMode.BOTH && !e.applyEffects) _look.value?.let {

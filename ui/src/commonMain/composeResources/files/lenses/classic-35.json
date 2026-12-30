@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "classic-35",
+  "name": "Classic 35",
+  "description": {
+    "values": {
+      "fr": "Rendu naturel de reportage, sans effet ajouté",
+      "en": "Natural documentary look, nothing added",
+      "es": "Aspecto natural de reportaje, sin efectos",
+      "it": "Resa naturale da reportage, senza effetti",
+      "de": "Natürlicher Reportagelook, ohne Effekt",
+      "ja": "自然なルポルタージュ描写、効果なし"
+    }
+  },
+  "premium": false,
+  "barrel": {
+    "body": "#1B1B1D",
+    "ring": "#D9D6D0",
+    "coating": "#4E7FB8"
+  },
+  "look": {}
+}

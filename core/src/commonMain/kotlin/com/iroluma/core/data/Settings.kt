@@ -1,7 +1,10 @@
 package com.iroluma.core.data
 
+import com.iroluma.core.look.LensChoice
+import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.Recipe
+import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.core.model.ExportCodec
 import com.iroluma.core.model.ExportQuality
@@ -39,10 +42,18 @@ data class AppSettings(
     val adjustments: LookAdjustments = LookAdjustments(),
     /** Réglages gardés pour chacune des autres pellicules. */
     val filmAdjustments: Map<String, LookAdjustments> = emptyMap(),
+    /** Objectif monté, indépendant de la pellicule et du boîtier. */
+    val lens: LensChoice = LensChoice(),
+    /** Force gardée pour chaque objectif déjà réglé. */
+    val lensIntensity: Map<String, Float> = emptyMap(),
+    /** Format en place avant un objectif qui impose le sien. */
+    val formatBeforeLens: AspectFormat? = null,
     val favoriteProfiles: Set<String> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
     val luts: List<LutRef> = emptyList(),
     val themeId: String = "heritage",
+    /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
+    val watermark: Boolean = true,
     val grid: Boolean = false,
     val level: Boolean = false,
     val haptics: Boolean = true,
@@ -67,7 +78,21 @@ data class AppSettings(
         else filmAdjustments + (profileId to adjustments)
 
     fun withFilm(id: String) = copy(profileId = id, adjustments = adjustmentsOf(id), filmAdjustments = kept())
-    fun withRecipe(r: Recipe) = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept())
+    fun withRecipe(r: Recipe, p: LensProfile?): AppSettings {
+        val s = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept())
+        return if (r.lens == null || p == null) s else s.withLens(p).copy(lens = r.lens)
+    }
+
+    /** Monte un objectif avec la force qu'on lui avait donnée, et le format qui va avec. */
+    fun withLens(p: LensProfile): AppSettings {
+        val base = formatBeforeLens?.let { copy(capture = capture.copy(format = it), formatBeforeLens = null) } ?: this
+        val mounted = base.copy(lens = LensChoice(p.id, lensIntensity[p.id] ?: 1f))
+        val wide = p.format ?: return mounted
+        return if (base.capture.format == wide) mounted else mounted.copy(capture = base.capture.copy(format = wide), formatBeforeLens = base.capture.format)
+    }
+    fun withLensIntensity(v: Float) = copy(lens = lens.copy(intensity = v), lensIntensity = lensIntensity + (lens.id to v))
+    /** Format choisi à la main : il ne sera plus rendu automatiquement. */
+    fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 }
 
 @Serializable
@@ -88,6 +113,7 @@ data class MediaEntry(
     val kind: MediaKind,
     val profileId: String? = null,
     val adjustments: LookAdjustments? = null,
+    val lens: LensChoice? = null,
     val favorite: Boolean = false,
     /** Original dont est issu ce développement. */
     val sourceId: String? = null,

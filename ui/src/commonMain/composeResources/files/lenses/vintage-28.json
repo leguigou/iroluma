@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "vintage-28",
+  "name": "Vintage 28",
+  "description": {
+    "values": {
+      "fr": "Légère distorsion ancienne",
+      "en": "Slight old-lens distortion",
+      "es": "Ligera distorsión antigua",
+      "it": "Leggera distorsione d'epoca",
+      "de": "Leichte Verzeichnung alter Optik",
+      "ja": "古いレンズのわずかな歪み"
+    }
+  },
+  "premium": false,
+  "barrel": {
+    "body": "#B9B5AC",
+    "ring": "#2A2622",
+    "coating": "#7A6BB0"
+  },
+  "look": {
+    "distortion": 0.16,
+    "edgeBlur": 0.35,
+    "fringe": 0.45,
+    "vignette": 0.4,
+    "softness": 0.12
+  }
+}

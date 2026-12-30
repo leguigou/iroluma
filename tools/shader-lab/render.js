@@ -35,6 +35,12 @@ const out = path.join(__dirname, 'out');
     const src = tex(1, 1, null); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const grain = tex(256, 256, bytes(d.grain), gl.REPEAT), stamp = tex(1, 1, null);
+    const mc = document.createElement('canvas'); mc.width = 640; mc.height = 120; const m2 = mc.getContext('2d'); // même dessin que FilmRenderer.watermark
+    m2.translate(20, 20); m2.scale(600 / 1560, 600 / 1560); m2.shadowColor = 'rgba(0,0,0,.6)'; m2.shadowBlur = 20;
+    m2.fillStyle = '#FBF8F1'; m2.fill(new Path2D(d.logo[0]), 'evenodd'); m2.fillStyle = '#E02A1C'; m2.fill(new Path2D(d.logo[1]));
+    const mark = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mark); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, mc); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const k of ['WRAP_S', 'WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE);
     const I = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
     const run = (p, target, texs, u) => { gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null); gl.viewport(0, 0, target ? target.w : W, target ? target.h : H);
       const loc = n => gl.getUniformLocation(p, n); gl.uniformMatrix4fv(loc('uTex'), false, I); gl.uniform4f(loc('uOrient'), 1, 0, 0, 1);
@@ -52,8 +58,9 @@ const out = path.join(__dirname, 'out');
       run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });
       run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
-      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut]],
-        { ...l.u, uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: [0, 0, 0, 0] });
+      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut], ['uMark', mark]],
+        { ...l.u, uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: [0, 0, 0, 0],
+          uMarkRect: l.mark ? [1 - .26 * N / W, .03 * N / H, .23 * N / W, .23 * N * 120 / 640 / H] : [0, 0, 0, 0] });
       const e = gl.getError(); if (e) throw new Error('GL ' + e);
       const x = (i % cols) * W, y = (i / cols | 0) * (H + 26); c.drawImage(cv, x, y + 26); c.fillText(l.id, x + 6, y + 19);
     });

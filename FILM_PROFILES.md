@@ -13,6 +13,13 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 ## Effets (0 à 1 sauf mention)
 `grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust` (saletés, taches, poils, densité inégale), `sparkle` (éclats d'argent), `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
 
+## Objectifs virtuels
+Neuf JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
+Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
+
+## Signature
+`FilmRenderer.watermark` dessine le logo une fois, en bas à droite, après tous les effets. Visible dans le viseur comme dans le fichier ; seule la version premium peut la retirer (`Entitlements`). Un original enregistré sans effets n'en a pas : elle s'ajoute au développement.
+
 ## Juger un profil sans téléphone
 ```
 ./gradlew -Piroluma.coreOnly=true :core:jvmTest --tests '*exportShaderLab*' -PshaderLabOut=$PWD/tools/shader-lab/out

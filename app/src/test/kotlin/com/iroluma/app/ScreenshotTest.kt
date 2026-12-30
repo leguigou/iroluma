@@ -4,6 +4,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.*
+import com.iroluma.core.look.LensChoice
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.ui.*
@@ -51,6 +52,9 @@ class ScreenshotTest {
     @Test fun titanium() = shot("28-titanium", fr.copy(themeId = "titanium"))
     @Test fun lightBodySettings() = shot("29-sakura-parametres", fr.copy(themeId = "sakura"), screen = Screen.Settings)
     @Test fun lightBodyPremium() = shot("30-sakura-premium", fr.copy(themeId = "sakura"), screen = Screen.Premium, premium = false)
+    @Test fun lenses() = shot("31-objectifs", fr.copy(lens = LensChoice("anamorphic", .8f)), Panel.LENSES)
+    @Test fun lensesFree() = shot("32-objectifs-gratuit", AppSettings(language = "de", themeId = "classic-silver"), Panel.LENSES, premium = false)
+    @Test fun developLens() = shot("33-developper-pellicule", fr, screen = Screen.Develop("m2"))
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
     @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)
