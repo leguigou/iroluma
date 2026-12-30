@@ -260,7 +260,9 @@ class CaptureTest {
     private suspend fun AppModel.sheet(name: String, shots: Int, ratio: Float) {
         val before = library.value.map { it.id }.toSet()
         repeat(shots) { i ->
-            shutter()
+            // Un appui pendant une relance de la caméra est ignoré : le viseur doit être vivant.
+            engine.first { it.status == EngineStatus.RUNNING && it.recording == RecordingState.Idle }
+            shutter(); assertTrue(engine.value.recording != RecordingState.Idle, "$name : pose ${i + 1} ignorée, ${engine.value}")
             if (i < shots - 1) { engine.first { it.poses.size == i + 1 && it.recording == RecordingState.Idle }; assertEquals(before, library.value.map { it.id }.toSet(), "pose rangée seule") }
         }
         val e = library.first { l -> l.any { it.id !in before } }.first { it.id !in before }

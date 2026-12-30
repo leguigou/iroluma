@@ -204,7 +204,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         if (owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) return
         val now = System.nanoTime(); val frame = processor.lastFrameNanos
         when {
-            now - maxOf(frame, since) > STALL_NS -> if (_state.value.status.let { it != EngineStatus.ERROR && it != EngineStatus.NO_CAMERA }) recover("aucune image reçue")
+            now - maxOf(frame, since) > STALL_NS -> if (_state.value.status.let { it != EngineStatus.ERROR && it != EngineStatus.NO_CAMERA }) recover("aucune image reçue", stalled = true)
             frame > since -> {
                 if (_state.value.status == EngineStatus.STARTING) _state.update { it.copy(status = EngineStatus.RUNNING) }
                 giveBack()
@@ -218,7 +218,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
      * de caméras vide jusqu'à la fin du processus : seule une nouvelle instance la relit.
      */
     @SuppressLint("VisibleForTests")
-    private fun recover(reason: String, final: EngineStatus = EngineStatus.ERROR) {
+    private fun recover(reason: String, final: EngineStatus = EngineStatus.ERROR, stalled: Boolean = false) {
         // Une même panne produit plusieurs erreurs d'affilée : une seule reprise à la fois.
         if (view == null || recovery?.isActive == true) return
         if (attempts >= MAX_ATTEMPTS) { Log.w(TAG, "Abandon : $reason"); _state.update { it.copy(status = final) }; return }
@@ -228,7 +228,15 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         Log.w(TAG, "Reprise $attempts dans $wait ms : $reason")
         _state.update { it.copy(status = EngineStatus.STARTING) }
         recovery = scope.launch(Dispatchers.Main) {
-            delay(wait)
+            if (stalled) {
+                // Un simple à-coup : si les images reviennent, ne rien relancer. Une prise tout juste commencée y serait perdue.
+                val seen = processor.lastFrameNanos
+                if (withTimeoutOrNull(wait + RETURN_MS) { while (processor.lastFrameNanos == seen) delay(50); true } == true) {
+                    Log.i(TAG, "Images revenues, reprise annulée"); attempts = (attempts - 1).coerceAtLeast(0)
+                    _state.update { if (it.status == EngineStatus.STARTING) it.copy(status = EngineStatus.RUNNING) else it }
+                    return@launch
+                }
+            } else delay(wait)
             // Clore d'abord la prise en cours, pour garder ce qui a été filmé.
             if (recording != null) { stopRecording(); withTimeoutOrNull(4_000) { while (recording != null) delay(50) } }
             unbind()
@@ -649,6 +657,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     companion object {
         private const val TAG = "IrolumaCamera"
+        /** Délai laissé aux images pour revenir avant de relancer la caméra. */
+        private const val RETURN_MS = 1_200L
         private const val STALL_NS = 8_000_000_000L
         private const val STABLE_NS = 12_000_000_000L
         private const val MAX_ATTEMPTS = 5
