@@ -13,7 +13,6 @@
 ## Reste à faire
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
-- Réglages GitHub `APK_HUB_URL` et `APK_HUB_TOKEN` : sans eux, la CI ne dépose rien sur le site.
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
@@ -23,11 +22,16 @@
 - Aucune mesure de fluidité ni de chauffe : PERFORMANCE.md ne contient pas de chiffres d'appareil.
 - Boutique injoignable tant que les produits n'existent pas ; Premium est déverrouillé dans l'APK de debug.
 
+- Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
+
 ## Vérifié
 - Tests de `core`, tests du modèle, 23 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
+- Sur émulateur : effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
+- Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.
 - 1080p et 4K, cadences, tenue sur 10 minutes, chauffe, son synchronisé.
 - Zoom, mise au point, ISO/vitesse/balance manuels, torche.

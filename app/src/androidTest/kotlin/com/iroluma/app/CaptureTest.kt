@@ -39,11 +39,17 @@ class CaptureTest {
         runBlocking { withTimeout(150_000) { val m = app.model.await(); withContext(Dispatchers.Main) { block(m) } } }
     }
 
-    private suspend fun AppModel.ready(profile: String, format: AspectFormat): EngineState {
-        platform.settings.update { AppSettings(profileId = profile, capture = CaptureConfig(format = format, resolution = VideoResolution.HD720), saveMode = SaveMode.EFFECTS) }
-        engine.first { it.status == EngineStatus.RUNNING && it.active.format == format && it.output != null }
-        delay(2500)
+    private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS): EngineState {
+        platform.settings.update { AppSettings(profileId = profile, capture = CaptureConfig(format = format, resolution = VideoResolution.HD720), saveMode = save) }
+        engine.first { it.status == EngineStatus.RUNNING && it.active.format == format && it.active.rawVideo == (save == SaveMode.BOTH) && it.output != null }
+        lit()
         return engine.value
+    }
+
+    /** L'émulateur met parfois plus d'une seconde par image : attendre une vraie image, et échouer si elle ne vient jamais. */
+    private suspend fun lit() {
+        repeat(80) { delay(500); findPreview(app.platform)?.bitmap?.let { if (mean(it).sum() > 20) { delay(1500); return } } }
+        fail("viseur noir après 40 s")
     }
 
     private suspend fun AppModel.film(seconds: Int): MediaEntry {
@@ -109,9 +115,7 @@ class CaptureTest {
     }
 
     @Test fun keepsOriginalThenDevelopsIt() = run { m ->
-        m.ready("mono-80", AspectFormat.R3_4)
-        m.platform.settings.update { it.copy(saveMode = SaveMode.BOTH) }
-        m.engine.first { it.active.rawVideo && it.status == EngineStatus.RUNNING }; delay(2500)
+        m.ready("mono-80", AspectFormat.R3_4, SaveMode.BOTH)
         // Le viseur garde le noir et blanc pendant que le fichier reste en couleur.
         val v = mean(assertNotNull(findPreview(app.platform)?.bitmap)); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
         val original = m.film(3); val raw = check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
