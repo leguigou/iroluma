@@ -406,6 +406,7 @@ fun NoticeBar(model: AppModel, modifier: Modifier) {
 
 private val Notice.text get() = when (this) {
     Notice.SAVED -> Res.string.saved
+    Notice.UP_TO_DATE -> Res.string.up_latest
     Notice.NO_SPACE -> Res.string.err_space
     Notice.INTERRUPTED -> Res.string.err_interrupted
     Notice.TOO_SHORT -> Res.string.err_short

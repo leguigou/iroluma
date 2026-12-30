@@ -183,4 +183,5 @@
     <string name="s_check_updates">Segnala gli aggiornamenti</string>
     <string name="s_check_now">Cerca aggiornamenti</string>
     <string name="privacy_updates">Aggiornamenti: questa versione consulta iroluma.deloffre.fr per sapere se esiste una versione più recente all'apertura dell'app. Nessun identificativo viene inviato; come per ogni sito, il server vede il tuo indirizzo IP. Puoi disattivarlo nelle impostazioni.</string>
+    <string name="up_latest">IROLUMA è aggiornata</string>
 </resources>

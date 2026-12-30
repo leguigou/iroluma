@@ -21,7 +21,7 @@ sealed interface Screen {
 }
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -82,10 +82,14 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
     }
 
-    /** Appelé à chaque retour à l'écran ; le gestionnaire espace lui-même les vérifications. */
+    /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
         if (!platform.updates.supported) return
-        scope.launch { if (settings.filterNotNull().first().checkUpdates && !engine.value.recording.isBusy) platform.updates.check(manual = false) }
+        scope.launch {
+            if (!settings.filterNotNull().first().checkUpdates || engine.value.recording.isBusy) return@launch
+            platform.updates.check()
+            if (platform.updates.state.first { it != UpdateState.Checking } == UpdateState.UpToDate) say(Notice.UP_TO_DATE)
+        }
     }
 
     // --- Navigation

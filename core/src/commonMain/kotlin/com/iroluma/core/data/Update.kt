@@ -32,7 +32,6 @@ data class UpdateInfo(
 sealed interface UpdateState {
     data object None : UpdateState
     data object Checking : UpdateState
-    /** Réponse à une recherche demandée à la main. */
     data object UpToDate : UpdateState
     data object Unreachable : UpdateState
     data class Available(val info: UpdateInfo) : UpdateState
@@ -46,7 +45,7 @@ interface UpdateManager {
     /** Faux dans la version Google Play, qui s'actualise par la boutique. */
     val supported: Boolean
     val state: StateFlow<UpdateState>
-    fun check(manual: Boolean)
+    fun check()
     fun download()
     fun install()
     fun later()
@@ -55,7 +54,7 @@ interface UpdateManager {
 object NoUpdates : UpdateManager {
     override val supported = false
     override val state: StateFlow<UpdateState> = MutableStateFlow(UpdateState.None)
-    override fun check(manual: Boolean) = Unit
+    override fun check() = Unit
     override fun download() = Unit
     override fun install() = Unit
     override fun later() = Unit

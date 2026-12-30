@@ -82,7 +82,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override val supported = true
         override val state = MutableStateFlow(update)
         var checks = 0
-        override fun check(manual: Boolean) { checks++ }
+        override fun check() { checks++ }
         override fun download() = Unit
         override fun install() = Unit
         override fun later() { state.value = UpdateState.None }

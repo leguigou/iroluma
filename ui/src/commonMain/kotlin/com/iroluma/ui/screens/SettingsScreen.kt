@@ -111,7 +111,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                         }) {
                             model.click()
                             // Une version déjà trouvée s'ouvre dans le viseur, sur sa carte.
-                            if (up is UpdateState.Available || up is UpdateState.Ready || up is UpdateState.Failed || up is UpdateState.Downloading) model.toCamera() else model.platform.updates.check(manual = true)
+                            if (up is UpdateState.Available || up is UpdateState.Ready || up is UpdateState.Failed || up is UpdateState.Downloading) model.toCamera() else model.platform.updates.check()
                         }
                     }
                     if (model.platform.purchases.canToggle) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }

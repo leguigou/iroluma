@@ -4,6 +4,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -27,7 +28,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); app.platform.onResume(); lifecycleScope.launch { app.model.await().checkForUpdates() } }
+    override fun onResume() { super.onResume(); app.platform.onResume() }
+
+    /** Ouvrir l'application lance la recherche ; revenir d'un sélecteur ou d'une autorisation n'est pas une ouverture. */
+    private var leftAt = -AWAY_MS
+    override fun onStart() {
+        super.onStart()
+        if (SystemClock.elapsedRealtime() - leftAt >= AWAY_MS) lifecycleScope.launch { app.model.await().checkForUpdates() }
+    }
+    override fun onStop() { leftAt = SystemClock.elapsedRealtime(); super.onStop() }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); app.platform.onRotation(this) }
     override fun onDestroy() { app.platform.detach(this); super.onDestroy() }
+
+    private companion object { const val AWAY_MS = 60_000L }
 }

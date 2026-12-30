@@ -183,4 +183,5 @@
     <string name="s_check_updates">Notify me of updates</string>
     <string name="s_check_now">Check for updates</string>
     <string name="privacy_updates">Updates: this version checks iroluma.deloffre.fr for a newer version when you open it. No identifier is sent; as with any website, the server sees your IP address. You can turn this off in the settings.</string>
+    <string name="up_latest">IROLUMA is up to date</string>
 </resources>
