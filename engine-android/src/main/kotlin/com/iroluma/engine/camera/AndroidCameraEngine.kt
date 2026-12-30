@@ -28,6 +28,7 @@ import androidx.camera.video.*
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.iroluma.core.camera.*
@@ -85,6 +86,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private var hot = false
     private var stateObserver: Pair<CameraInfo, Observer<CameraState>>? = null
 
+    /** Retour à l'écran : la caméra se rouvre d'elle-même, sauf si le service a changé entre-temps. */
+    private val returning = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START && _state.value.status == EngineStatus.STARTING) watch() }
     private val cameras = app.getSystemService(CameraManager::class.java)
     private var recovery: Job? = null
     private var attempts = 0
@@ -105,12 +108,15 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     // --- Rattachement à l'écran
 
     fun attach(owner: LifecycleOwner, view: PreviewView, rotation: Int) {
+        this.owner?.lifecycle?.removeObserver(returning)
         this.owner = owner; this.view = view; this.rotation = rotation
+        owner.lifecycle.addObserver(returning)
         rebind()
     }
 
     fun detach(view: PreviewView) {
         if (this.view !== view) return
+        owner?.lifecycle?.removeObserver(returning)
         this.view = null; owner = null
         recovery?.cancel(); attempts = 0
         unbind()
@@ -151,10 +157,10 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     }
 
     /** Une ouverture qui n'aboutit pas ne doit pas laisser un viseur noir. */
-    private fun watch() {
+    private fun watch(timeout: Long = OPEN_TIMEOUT_MS) {
         recovery?.cancel()
         recovery = scope.launch(Dispatchers.Main) {
-            delay(OPEN_TIMEOUT_MS)
+            delay(timeout)
             if (_state.value.status == EngineStatus.STARTING && owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) recover("ouverture trop longue")
         }
     }
@@ -223,7 +229,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             val err = s.error
             when {
                 err != null && err.type == CameraState.ErrorType.CRITICAL -> recover("erreur caméra ${err.code}")
-                err != null && s.type != CameraState.Type.OPEN && _state.value.status == EngineStatus.RUNNING -> { _state.update { it.copy(status = EngineStatus.STARTING) }; watch() }
+                // Android peut annoncer une panne puis l'effacer aussitôt : une caméra fermée suffit à lancer la surveillance.
+                s.type != CameraState.Type.OPEN && _state.value.status == EngineStatus.RUNNING -> { _state.update { it.copy(status = EngineStatus.STARTING) }; watch(REOPEN_TIMEOUT_MS) }
                 s.type == CameraState.Type.OPEN -> { recovery?.cancel(); recovery = scope.launch(Dispatchers.Main) { delay(OPEN_TIMEOUT_MS); attempts = 0 }; _state.update { it.copy(status = EngineStatus.RUNNING) } }
             }
         }
@@ -425,6 +432,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     companion object {
         private const val TAG = "IrolumaCamera"
         private const val OPEN_TIMEOUT_MS = 12_000L
+        private const val REOPEN_TIMEOUT_MS = 3_000L
         private const val MAX_ATTEMPTS = 5
         const val FOLDER = "Movies/IROLUMA"
     }

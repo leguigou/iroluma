@@ -14,17 +14,21 @@ adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner
 PKG=com.iroluma.camera.debug
 active() { adb shell dumpsys media.camera | sed -n '/Active Camera Clients/,/Allowed user/p' | grep -q "$PKG"; }
 wait_active() { for _ in $(seq 30); do active && return 0; sleep 2; done; return 1; }
-RECOVERY=échec
+RECOVERY=échec; PASSED=0
 adb root >/dev/null; adb wait-for-device; sleep 2
 adb shell pm grant $PKG android.permission.CAMERA; adb shell pm grant $PKG android.permission.RECORD_AUDIO
 adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
-if wait_active; then
-  sleep 5; OLD=$(adb shell pidof cameraserver); adb shell kill -9 $OLD; sleep 8
+# Plusieurs coupures : l'annonce de la panne est une course, un seul succès ne prouve rien.
+for N in 1 2 3; do
+  wait_active || break
+  sleep 6; OLD=$(adb shell pidof cameraserver); adb shell kill -9 $OLD; sleep 6
   NEW=$(adb shell pidof cameraserver)
-  if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then RECOVERY=ok; fi
-  sleep 8; adb exec-out screencap -p > capture-out/reprise.png
-fi
-echo "REPRISE APRÈS PANNE CAMÉRA : $RECOVERY" | tee capture-out/reprise.txt
+  if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then PASSED=$N; else break; fi
+done
+[ $PASSED = 3 ] && RECOVERY=ok
+sleep 8; adb exec-out screencap -p > capture-out/reprise.png
+RECOVERY_DETAIL="$PASSED sur 3"
+echo "REPRISE APRÈS PANNE CAMÉRA : $RECOVERY ($RECOVERY_DETAIL)" | tee capture-out/reprise.txt
 adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
 adb pull /sdcard/Movies/IROLUMA capture-out/movies || true
