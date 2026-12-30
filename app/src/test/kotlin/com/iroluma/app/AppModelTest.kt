@@ -187,4 +187,29 @@ class AppModelTest {
         assertEquals("heritage", theme(3, "classic-silver")); assertEquals("forest", theme(3, "forest"))
         assertEquals("classic-silver", theme(AppSettings.VERSION, "classic-silver"))
     }
+
+    @Test fun recipeCanBeEditedThenSavedOrReverted() {
+        val r = Recipe("a", "Recette 1", "epoca-1980", LookAdjustments(grain = .3f), LensChoice("classic-35"))
+        // Installation antérieure : la recette en place est reconnue à ses valeurs.
+        val m = model(DemoPlatform(AppSettings(version = 4, recipes = listOf(r), profileId = r.profileId, adjustments = r.adjustments)))
+        fun s() = m.settings.value!!
+        assertEquals("a", s().recipeId); assertFalse(s().recipeModified)
+        m.adjust { it.copy(grain = .6f) }; assertTrue(s().recipeModified); assertEquals(.3f, s().recipes.single().adjustments.grain)
+        m.revertRecipe(); assertFalse(s().recipeModified); assertEquals(.3f, s().adjustments.grain)
+        m.adjust { it.copy(grain = .7f) }; m.selectLens(content.lens("vintage-28")); m.updateRecipe()
+        assertFalse(s().recipeModified); assertEquals(.7f, s().recipes.single().adjustments.grain); assertEquals("vintage-28", s().recipes.single().lens!!.id)
+        assertEquals("Recette 1", s().recipes.single().name)
+        // La pellicule d'origine n'hérite pas des essais faits dans la recette.
+        m.selectFilm(content.profile("epoca-1980")); assertNull(s().adjustments.grain); assertNull(s().recipeId)
+    }
+
+    @Test fun optionsMenuOpensValuesOfTheRightItem() {
+        val r = Recipe("a", "R", "epoca-1980", LookAdjustments(grain = .3f))
+        val m = model(DemoPlatform(AppSettings(recipes = listOf(r)))); fun s() = m.settings.value!!
+        m.toCamera(Panel.FILMS); m.showMenu(FilmMenu(r.profileId, "a")); m.back(); assertNull(m.menu.value); assertEquals(Panel.FILMS, m.panel.value)
+        m.editLook(FilmMenu(r.profileId, "a")); assertEquals(Panel.LOOK, m.panel.value); assertEquals("a", s().recipeId)
+        m.editLook(FilmMenu("epoca-1980")); assertNull(s().recipeId); m.adjust { it.copy(grain = .9f) }; m.resetFilm("epoca-1980"); assertNull(s().adjustments.grain)
+        m.selectRecipe(r); m.deleteRecipe("a"); assertNull(s().recipeId); assertFalse(s().recipeModified)
+        val free = model(DemoPlatform(premiumOwned = false)); free.editLook(FilmMenu("night-800")); assertEquals(Screen.Premium, free.screen.value); assertEquals(Panel.NONE, free.panel.value)
+    }
 }

@@ -86,9 +86,11 @@ private fun BodyColumn(
 ) {
     val skin = LocalSkin.current; val motion = LocalMotion.current
     val height by animateDpAsState(
-        if (panel == Panel.NONE) PLATE else minOf(DRAWER, maxDrawer),
+        if (panel == Panel.NONE) PLATE else minOf(if (s.recipeModified && panel != Panel.BODY) DRAWER + RECIPE_BAR else DRAWER, maxDrawer),
         if (motion) spring(dampingRatio = .86f, stiffness = 420f) else snap(), label = "drawer",
     )
+    // En paysage, le tiroir ne peut pas grandir : la barre de recette prend alors la place de la réglette.
+    val tight = maxDrawer < DRAWER
     val end = if (endInset) WindowInsets.displayCutout.union(WindowInsets.navigationBars).asPaddingValues().calculateEndPadding(LayoutDirection.Ltr) else 0.dp
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(leatherHeight).leather(skin, 21.dp).padding(end = end)) {
@@ -102,8 +104,9 @@ private fun BodyColumn(
                 when (p) {
                     Panel.NONE -> ControlPlate(model, s, e, quiet, end)
                     Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
-                    Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s) }
-                    Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s) }
+                    Panel.LOOK -> Drawer(s.recipe?.name ?: model.content.profile(s.profileId).fullName, { model.toggle(Panel.LOOK) }) { QuickPanel(model, s, e, lookSettings) }
+                    Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s, tight) }
+                    Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s, tight) }
                     Panel.BODY -> KitDrawer(model, Panel.BODY) { BodyPanel(model, s, skins) }
                 }
             }
@@ -171,7 +174,7 @@ private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
 private fun SwitchKey(model: AppModel, e: EngineState) {
     val skin = LocalSkin.current
     val both = e.capabilities.lenses.map { it.facing }.distinct().size > 1
-    PhysicalKey(model::switchCamera, stringResource(Res.string.a11y_switch), size = 66.dp, round = true, enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 38.dp) }
+    DialKey(model::switchCamera, stringResource(Res.string.a11y_switch), enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 33.dp) }
 }
 
 /** Miniature de la dernière prise, dans un cadre métallique. */

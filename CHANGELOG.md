@@ -9,6 +9,8 @@
 - Signature IROLUMA en bas à droite des vidéos, retirable en Premium.
 - Recettes gratuites à créer et à partager, sans serveur : fiche, photo développée avec la recette, QR Code, fichier `.iroluma` (avec la LUT). Import par l'appareil photo du téléphone, une image ou un fichier.
 - Plein écran : se choisit dans les paramètres, avec un bouton visible pour retrouver le boîtier (le double appui, déclenché par erreur, est supprimé).
+- Appui long sur une pellicule ou une recette (ou touche « … ») : modifier les valeurs, renommer, partager, supprimer, revenir aux valeurs d'origine. Une recette modifiée s'enregistre ou s'annule d'un geste.
+- Le changement de caméra est une molette crantée.
 - Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.
 - Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.
 - Planche contact, lecture, développement différé.

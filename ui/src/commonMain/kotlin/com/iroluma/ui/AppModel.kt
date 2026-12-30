@@ -7,7 +7,10 @@ import com.iroluma.core.model.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class Panel { NONE, QUICK, FILMS, LENSES, BODY }
+enum class Panel { NONE, QUICK, FILMS, LENSES, BODY, LOOK }
+
+/** Options d'une pellicule, ou d'une recette si [recipeId] est donné. */
+data class FilmMenu(val filmId: String, val recipeId: String? = null)
 
 sealed interface Screen {
     data object Camera : Screen
@@ -97,12 +100,17 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
 
     // --- Navigation
-    fun open(s: Screen) { _panel.value = Panel.NONE; _stack.update { it + s } }
+    private val _menu = MutableStateFlow<FilmMenu?>(null)
+    val menu: StateFlow<FilmMenu?> = _menu
+    fun showMenu(m: FilmMenu?) { click(); _menu.value = m }
+
+    fun open(s: Screen) { _menu.value = null; _panel.value = Panel.NONE; _stack.update { it + s } }
     fun back() {
-        if (_panel.value != Panel.NONE) _panel.value = Panel.NONE else _stack.update { if (it.size > 1) it.dropLast(1) else it }
+        if (_menu.value != null) _menu.value = null
+        else if (_panel.value != Panel.NONE) _panel.value = Panel.NONE else _stack.update { if (it.size > 1) it.dropLast(1) else it }
     }
-    fun toCamera(panel: Panel = Panel.NONE) { _stack.value = listOf(Screen.Camera); _panel.value = panel }
-    fun toggle(p: Panel) { click(); _panel.update { if (it == p) Panel.NONE else p } }
+    fun toCamera(panel: Panel = Panel.NONE) { _menu.value = null; _stack.value = listOf(Screen.Camera); _panel.value = panel }
+    fun toggle(p: Panel) { click(); _menu.value = null; _panel.update { if (it == p) Panel.NONE else p } }
 
     // --- Retours
     fun tick() { if (settings.value?.haptics == true) platform.haptics.tick() }
@@ -132,10 +140,25 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
 
     // --- Pellicules
-    fun selectFilm(p: FilmProfile) {
-        if (p.premium && !requirePremium()) return
+    fun selectFilm(p: FilmProfile): Boolean {
+        if (p.premium && !requirePremium()) return false
         click()
         edit { it.withFilm(p.id) }
+        return true
+    }
+    /** Charge la pellicule ou la recette si besoin, puis ouvre ses valeurs. */
+    fun editLook(m: FilmMenu) {
+        val s = settings.value ?: return
+        val r = s.recipes.firstOrNull { it.id == m.recipeId }
+        val ready = when {
+            r != null -> s.recipeId == r.id || selectRecipe(r)
+            else -> (s.recipe == null && s.profileId == m.filmId) || selectFilm(content.profile(m.filmId))
+        }
+        if (ready) { _menu.value = null; _panel.value = Panel.LOOK }
+    }
+    /** Rend à une pellicule ses valeurs d'origine, sans toucher à la recette éventuellement chargée. */
+    fun resetFilm(id: String) = edit { s ->
+        if (s.recipe == null && s.profileId == id) s.adjusted { LookAdjustments(dateStamp = it.dateStamp, lutId = it.lutId) } else s.copy(filmAdjustments = s.filmAdjustments - id)
     }
     fun stepFilm(direction: Int) {
         val usable = content.profiles.filter { !it.premium || premium.value.premium }
@@ -143,11 +166,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         selectFilm(usable[(i + direction + usable.size) % usable.size])
     }
     fun toggleFavorite(id: String) = edit { it.copy(favoriteProfiles = if (id in it.favoriteProfiles) it.favoriteProfiles - id else it.favoriteProfiles + id) }
-    fun selectRecipe(r: Recipe) {
-        if (Entitlements.needsPremium(r, content) && !requirePremium()) return
+    fun selectRecipe(r: Recipe): Boolean {
+        if (Entitlements.needsPremium(r, content) && !requirePremium()) return false
         val lens = r.lens?.let { content.lens(it.id) }
-        if (lens != null && formatLocked(lens)) return say(Notice.LOCKED)
+        if (lens != null && formatLocked(lens)) { say(Notice.LOCKED); return false }
         click(); edit { it.withRecipe(r, lens) }
+        return true
     }
     fun selectLens(p: LensProfile) {
         if (p.premium && !requirePremium()) return
@@ -165,11 +189,21 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             val on = Entitlements.enforce(s, content, premium.value.premium)
             // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
-            s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now))
+            s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now), recipeId = "r$now")
         }
         // La fiche s'ouvre aussitôt : c'est là qu'on nomme et qu'on partage. Jamais par-dessus une prise en cours.
         if (engine.value.recording.isBusy) say(Notice.RECIPE_SAVED) else open(Screen.RecipeCard("r$now"))
     }
+    /** Remplace les valeurs de la recette chargée par celles du viseur. */
+    fun updateRecipe() {
+        click()
+        edit { s ->
+            val on = Entitlements.enforce(s, content, premium.value.premium)
+            s.copy(recipes = s.recipes.map { if (it.id == s.recipeId) it.copy(adjustments = on.adjustments, lens = on.lens) else it })
+        }
+        say(Notice.RECIPE_SAVED)
+    }
+    fun revertRecipe() { settings.value?.recipe?.let(::selectRecipe) }
     fun renameRecipe(id: String, name: String) = edit { s -> s.copy(recipes = s.recipes.map { if (it.id == id) it.copy(name = name) else it }) }
 
     // --- Recettes reçues
@@ -200,7 +234,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 platform.settings.update { it.copy(luts = it.luts + LutRef(id, l.name)) }
                 kept = recipe.copy(adjustments = recipe.adjustments.copy(lutId = id))
             }
-            platform.settings.update { s -> s.recipes.firstOrNull { it.copy(id = kept.id, createdAt = kept.createdAt) == kept }?.let { s } ?: s.copy(recipes = s.recipes + kept) }
+            platform.settings.update { s ->
+                s.recipes.firstOrNull { it.copy(id = kept.id, createdAt = kept.createdAt) == kept }?.let { kept = it; s } ?: s.copy(recipes = s.recipes + kept)
+            }
             _received.value = null
             toCamera(); selectRecipe(kept)
         }
@@ -209,7 +245,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         val lut = r.adjustments.lutId?.let { id -> platform.readLut(id)?.let { LutText(settings.value?.luts?.firstOrNull { it.id == id }?.name ?: "LUT", it) } }
         return RecipeFile.write(r, lut)
     }
-    fun deleteRecipe(id: String) = edit { s -> s.copy(recipes = s.recipes.filter { it.id != id }) }
+    fun deleteRecipe(id: String) = edit { s -> s.copy(recipes = s.recipes.filter { it.id != id }, recipeId = s.recipeId.takeIf { it != id }) }
 
     fun importLut() {
         if (!requirePremium()) return

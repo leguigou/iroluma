@@ -196,6 +196,13 @@
     <string name="s_watermark_off">Retirer la signature IROLUMA</string>
     <string name="p_line_lenses">Six objectifs virtuels de plus, dont Anamorphic et Swirl</string>
     <string name="p_line_watermark">Vidéos sans la signature IROLUMA</string>
+    <string name="options">Options</string>
+    <string name="look_edit">Modifier les valeurs</string>
+    <string name="film_reset">Valeurs d'origine</string>
+    <string name="recipe_rename_share">Renommer, partager</string>
+    <string name="recipe_delete_sure">Toucher encore pour supprimer</string>
+    <string name="recipe_changed">%1$s · modifiée</string>
+    <string name="recipe_revert">Annuler</string>
     <string name="recipe_word">Recette</string>
     <string name="recipe_open">Partager la recette</string>
     <string name="recipe_import">Importer une recette</string>

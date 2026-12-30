@@ -50,6 +50,8 @@ data class AppSettings(
     val formatBeforeLens: AspectFormat? = null,
     val favoriteProfiles: Set<String> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
+    /** Recette chargée : on peut la modifier, puis l'enregistrer ou revenir en arrière. */
+    val recipeId: String? = null,
     val luts: List<LutRef> = emptyList(),
     val themeId: String = "heritage",
     /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
@@ -73,11 +75,18 @@ data class AppSettings(
         if (version < 3) s = s.copy(fullscreen = false)
         // Classic était le boîtier d'origine : ceux qui l'ont gardé passent une fois à Heritage. Les autres choix restent.
         if (version < 4 && themeId == "classic-silver") s = s.copy(themeId = "heritage")
+        // La recette chargée se devinait à ses valeurs ; elle est désormais désignée.
+        if (version < 5) s = s.copy(recipeId = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }?.id)
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
-    /** Modifie la pellicule chargée et range aussitôt le résultat avec elle. */
-    fun adjusted(t: (LookAdjustments) -> LookAdjustments) = t(adjustments).let { copy(adjustments = it, filmAdjustments = filmAdjustments + (profileId to it)) }
+    val recipe: Recipe? get() = recipes.firstOrNull { it.id == recipeId }
+    /** Le rendu en place ne correspond plus à la recette enregistrée. */
+    val recipeModified: Boolean get() = recipe?.let { it.adjustments != adjustments || (it.lens ?: lens) != lens } == true
+
+    /** Modifie le rendu en place. Une pellicule garde aussitôt ses réglages ; une recette attend d'être enregistrée. */
+    fun adjusted(t: (LookAdjustments) -> LookAdjustments) =
+        t(adjustments).let { copy(adjustments = it, filmAdjustments = if (recipe != null) filmAdjustments else filmAdjustments + (profileId to it)) }
 
     /** Réglages propres à une pellicule. La date et la LUT importée sont des choix généraux, communs à toutes. */
     fun adjustmentsOf(id: String): LookAdjustments =
@@ -85,12 +94,12 @@ data class AppSettings(
 
     /** Reprend les réglages d'une version antérieure, sauf s'ils viennent d'une recette. */
     private fun kept() =
-        if (profileId in filmAdjustments || recipes.any { it.profileId == profileId && it.adjustments == adjustments }) filmAdjustments
+        if (recipe != null || profileId in filmAdjustments || recipes.any { it.profileId == profileId && it.adjustments == adjustments }) filmAdjustments
         else filmAdjustments + (profileId to adjustments)
 
-    fun withFilm(id: String) = copy(profileId = id, adjustments = adjustmentsOf(id), filmAdjustments = kept())
+    fun withFilm(id: String) = copy(profileId = id, adjustments = adjustmentsOf(id), filmAdjustments = kept(), recipeId = null)
     fun withRecipe(r: Recipe, p: LensProfile?): AppSettings {
-        val s = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept())
+        val s = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept(), recipeId = r.id)
         return if (r.lens == null || p == null) s else s.withLens(p).copy(lens = r.lens)
     }
 
@@ -105,7 +114,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 4 }
+    companion object { const val VERSION = 5 }
 }
 
 @Serializable

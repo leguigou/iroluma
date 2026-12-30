@@ -113,16 +113,16 @@ fun pressDepth(source: MutableInteractionSource): State<Float> {
     return animateFloatAsState(if (pressed) 1f else 0f, if (pressed) snap() else spring(dampingRatio = 0.55f, stiffness = 700f), label = "press")
 }
 
-/** Touche physique du boîtier : carrée (Q, fermeture) ou ronde (bascule). Zone tactile d'au moins 48 dp. */
+/** Touche physique du boîtier (Q, fermeture). Zone tactile d'au moins 48 dp. */
 @Composable
 fun PhysicalKey(
     onClick: () -> Unit, label: String, modifier: Modifier = Modifier,
-    size: Dp = 46.dp, round: Boolean = false, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit,
+    size: Dp = 46.dp, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit,
 ) {
     val skin = LocalSkin.current
     val source = remember { MutableInteractionSource() }
     val depth by pressDepth(source)
-    val shape = if (round) CircleShape else RoundedCornerShape(size * skin.theme.button.corner)
+    val shape = RoundedCornerShape(size * skin.theme.button.corner)
     Box(
         modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(source, null, enabled, role = Role.Button, onClick = onClick)
@@ -133,7 +133,6 @@ fun PhysicalKey(
             Modifier.size(size).drawWithCache {
                 val px = 1.dp.toPx()
                 val outline = shape.createOutline(this.size, layoutDirection, this)
-                val brushedTop = Brush.linearGradient(listOf(skin.buttonTop, lerp(skin.buttonTop, skin.buttonBottom, .5f), skin.buttonTop, skin.buttonBottom), Offset.Zero, Offset(this.size.width, this.size.height))
                 val plain = Brush.verticalGradient(listOf(skin.buttonTop, skin.buttonBottom))
                 val rim = Brush.verticalGradient(listOf(lerp(skin.buttonTop, Color.White, .6f), skin.buttonRim))
                 val drop = Brush.radialGradient(listOf(Color.Black.copy(alpha = skin.shadow * .95f), Color.Transparent), Offset(this.size.width / 2, this.size.height * .58f), this.size.width * .66f)
@@ -144,7 +143,7 @@ fun PhysicalKey(
                     val inset = px * (1.2f + d * .8f)
                     drawContext.transform.inset(inset, inset, inset, inset)
                     val inner = shape.createOutline(this.size, layoutDirection, this)
-                    drawOutline(inner, if (skin.theme.button.brushed && round) brushedTop else plain)
+                    drawOutline(inner, plain)
                     if (skin.theme.button.brushed) drawOutline(inner, skin.metal, alpha = .35f)
                     drawOutline(inner, rim, style = Stroke(px * 1.2f))
                     if (d > 0f) drawOutline(inner, Color.Black.copy(alpha = .16f * d))
@@ -154,6 +153,54 @@ fun PhysicalKey(
             contentAlignment = Alignment.Center, content = content,
         )
     }
+}
+
+/** Molette : couronne crantée et face tournée, de la même famille que le déclencheur et le curseur. Elle tourne d'un cran sous le doigt. */
+@Composable
+fun DialKey(onClick: () -> Unit, label: String, modifier: Modifier = Modifier, size: Dp = 74.dp, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit) {
+    val skin = LocalSkin.current
+    val sh = skin.theme.shutter
+    val source = remember { MutableInteractionSource() }
+    val depth by pressDepth(source)
+    Box(
+        modifier.size(size).clickable(source, null, enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .graphicsLayer { alpha = if (enabled) 1f else .4f }
+            .drawWithCache {
+                val c = Offset(this.size.width / 2, this.size.height / 2); val rad = this.size.width / 2 * .95f; val px = 1.dp.toPx()
+                val light = hex(sh.crownLight); val dark = hex(sh.crownDark); val mid = lerp(light, dark, .5f)
+                val crown = Brush.sweepGradient(0f to mid, .10f to dark, .25f to mid, .36f to light, .5f to mid, .62f to light, .75f to light, .84f to mid, .92f to light, 1f to mid, center = c)
+                val shadow = Brush.radialGradient(.72f to Color.Black.copy(alpha = .8f), 1f to Color.Transparent, center = c + Offset(0f, rad * .09f), radius = rad * 1.15f)
+                val lit = Path(); val cut = Path()
+                val n = 52
+                for (i in 0 until n) {
+                    val a = 2 * PI * i / n; val b = a + PI / n * .95
+                    cut.moveTo(c.x + rad * .82f * cos(a).toFloat(), c.y + rad * .82f * sin(a).toFloat()); cut.lineTo(c.x + rad * cos(a).toFloat(), c.y + rad * sin(a).toFloat())
+                    lit.moveTo(c.x + rad * .83f * cos(b).toFloat(), c.y + rad * .83f * sin(b).toFloat()); lit.lineTo(c.x + rad * .985f * cos(b).toFloat(), c.y + rad * .985f * sin(b).toFloat())
+                }
+                val step = (2 * PI * rad / n).toFloat()
+                val rim = Brush.verticalGradient(listOf(lerp(skin.buttonTop, Color.White, .6f), skin.buttonRim), c.y - rad * .8f, c.y + rad * .8f)
+                // Métal tourné : reflets en éventail, puis fins sillons concentriques.
+                val t = skin.buttonTop; val u = lerp(skin.buttonTop, skin.buttonBottom, .5f); val v = lerp(skin.buttonBottom, Color.Black, .08f)
+                val face = Brush.sweepGradient(listOf(u, v, u, t, u, v, u, t, u), c)
+                onDrawBehind {
+                    drawCircle(shadow, rad * 1.15f, c + Offset(0f, rad * .09f))
+                    drawCircle(crown, rad, c)
+                    rotate(depth * 360f / n, c) {
+                        drawPath(cut, Color.Black.copy(alpha = .62f), style = Stroke(step * .42f))
+                        drawPath(lit, Color.White.copy(alpha = .38f), style = Stroke(step * .26f))
+                    }
+                    drawCircle(dark.copy(alpha = .8f), rad, c, style = Stroke(px * .8f))
+                    drawCircle(Color.Black.copy(alpha = .75f), rad * .82f, c)
+                    val f = rad * (.785f - .015f * depth)
+                    drawCircle(face, f, c)
+                    for (i in 1..6) drawCircle(Color.Black.copy(alpha = .05f), f * i / 7f, c, style = Stroke(px * .7f))
+                    drawCircle(rim, f, c, style = Stroke(px * 1.3f))
+                    if (depth > 0f) drawCircle(Color.Black.copy(alpha = .14f * depth), f, c)
+                }
+            },
+        contentAlignment = Alignment.Center, content = content,
+    )
 }
 
 /** Déclencheur : couronne moletée, gorge, bouton laqué. Le carré blanc n'apparaît que pendant l'enregistrement. */

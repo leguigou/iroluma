@@ -194,6 +194,13 @@ s_watermark	IROLUMA signature on videos	Signature IROLUMA sur les vidéos	Firma 
 s_watermark_off	Remove the IROLUMA signature	Retirer la signature IROLUMA	Quitar la firma IROLUMA	Rimuovi la firma IROLUMA	IROLUMA-Signatur entfernen	IROLUMAの署名を消す
 p_line_lenses	Six more virtual lenses, including Anamorphic and Swirl	Six objectifs virtuels de plus, dont Anamorphic et Swirl	Seis objetivos virtuales más, como Anamorphic y Swirl	Sei obiettivi virtuali in più, come Anamorphic e Swirl	Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl	AnamorphicやSwirlなど、さらに6本の仮想レンズ
 p_line_watermark	Videos without the IROLUMA signature	Vidéos sans la signature IROLUMA	Vídeos sin la firma IROLUMA	Video senza la firma IROLUMA	Videos ohne IROLUMA-Signatur	IROLUMAの署名なしの動画
+options	Options	Options	Opciones	Opzioni	Optionen	オプション
+look_edit	Adjust values	Modifier les valeurs	Modificar los valores	Modifica i valori	Werte ändern	値を調整
+film_reset	Original values	Valeurs d'origine	Valores originales	Valori originali	Originalwerte	元の値に戻す
+recipe_rename_share	Rename, share	Renommer, partager	Renombrar, compartir	Rinomina, condividi	Umbenennen, teilen	名前変更・共有
+recipe_delete_sure	Tap again to delete	Toucher encore pour supprimer	Tocar de nuevo para eliminar	Tocca ancora per eliminare	Zum Löschen erneut tippen	もう一度タップで削除
+recipe_changed	%1$s · modified	%1$s · modifiée	%1$s · modificada	%1$s · modificata	%1$s · geändert	%1$s・変更あり
+recipe_revert	Undo	Annuler	Deshacer	Annulla	Verwerfen	元に戻す
 recipe_word	Recipe	Recette	Receta	Ricetta	Rezept	レシピ
 recipe_open	Share recipe	Partager la recette	Compartir receta	Condividi ricetta	Rezept teilen	レシピを共有
 recipe_import	Import recipe	Importer une recette	Importar receta	Importa ricetta	Rezept importieren	レシピを読み込む

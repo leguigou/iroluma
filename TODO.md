@@ -55,3 +55,4 @@
 ## Prochaines actions
 1. Installer l'APK sur le Galaxy A54 et dérouler TESTING.md.
 2. Ajuster les pellicules d'après les vidéos obtenues.
+- En paysage, les noms sous les cartouches ne tiennent pas dans le tiroir : deux recettes de même pellicule s'y distinguent mal.

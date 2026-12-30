@@ -66,7 +66,7 @@ class ScreenshotTest {
     @Test fun developLens() = shot("33-developper-pellicule", fr, screen = Screen.Develop("m2"))
     private val tokyo = Recipe("t", "Tokyo Rain", "night-800", LookAdjustments(grain = .32f, halation = .45f, temperature = 3800, saturation = .88f, contrast = .08f, vignette = .24f), LensChoice("soft-mist"))
     @Test fun recipe() = shot("34-recette", fr.copy(recipes = listOf(tokyo)), screen = Screen.RecipeCard("t"))
-    @Test fun recipeInStrip() = shot("35-recettes-tiroir", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!), Panel.FILMS)
+    @Test fun recipeInStrip() = shot("35-recettes-tiroir", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"), Panel.FILMS)
     @Test fun recipeImport() = shot("36-recette-import", fr.copy(themeId = "forest"), screen = Screen.RecipeImport)
     @Test fun recipeReceived() = shot("37-recette-recue", AppSettings(language = "ja"), premium = false) { it.receive(RecipeCode.link(tokyo)) }
 
@@ -97,6 +97,13 @@ class ScreenshotTest {
             }
         }
     }
+    private val edited get() = fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments.copy(grain = .5f), lens = tokyo.lens!!, recipeId = "t")
+    @Test fun recipeOptions() = shot("40-options-recette", edited, Panel.FILMS) { it.showMenu(FilmMenu("night-800", "t")) }
+    @Test fun filmOptions() = shot("41-options-pellicule", fr, Panel.FILMS) { it.showMenu(FilmMenu("soleil-200")) }
+    @Test fun recipeValues() = shot("42-valeurs-recette", edited, Panel.LOOK)
+    @Test fun recipeEditedStrip() = shot("43-recette-modifiee", edited, Panel.FILMS)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeEdited() = shot("44-paysage-modifiee", edited, Panel.FILMS)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeOptions() = shot("45-paysage-options", edited, Panel.FILMS) { it.showMenu(FilmMenu("night-800", "t")) }
     @Test fun fullscreen34() = shot("39-plein-ecran-34", fr.copy(profileId = "epoca-1950", themeId = "graphite", fullscreen = true))
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)

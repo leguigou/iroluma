@@ -196,6 +196,13 @@
     <string name="s_watermark_off">IROLUMAの署名を消す</string>
     <string name="p_line_lenses">AnamorphicやSwirlなど、さらに6本の仮想レンズ</string>
     <string name="p_line_watermark">IROLUMAの署名なしの動画</string>
+    <string name="options">オプション</string>
+    <string name="look_edit">値を調整</string>
+    <string name="film_reset">元の値に戻す</string>
+    <string name="recipe_rename_share">名前変更・共有</string>
+    <string name="recipe_delete_sure">もう一度タップで削除</string>
+    <string name="recipe_changed">%1$s・変更あり</string>
+    <string name="recipe_revert">元に戻す</string>
     <string name="recipe_word">レシピ</string>
     <string name="recipe_open">レシピを共有</string>
     <string name="recipe_import">レシピを読み込む</string>

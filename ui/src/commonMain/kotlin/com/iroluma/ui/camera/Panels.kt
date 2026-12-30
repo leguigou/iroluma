@@ -20,11 +20,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.camera.EngineState
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.Entitlements
+import com.iroluma.core.data.QuickSetting
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensLook
@@ -44,7 +46,7 @@ fun Drawer(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, co
     Column(modifier.metalPlate(skin).padding(horizontal = 4.dp)) {
         Box(Modifier.fillMaxWidth().height(50.dp)) {
             Screw(Modifier.align(Alignment.CenterStart).padding(start = 0.dp).offset(x = 12.dp))
-            BasicText(title, Modifier.align(Alignment.Center).semantics { heading() }, style = fonts.title.copy(color = skin.engraving, fontSize = 21.sp), maxLines = 1)
+            BasicText(title, Modifier.align(Alignment.Center).padding(horizontal = 54.dp).semantics { heading() }, style = fonts.title.copy(color = skin.engraving, fontSize = 21.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             PhysicalKey(onClose, stringResource(Res.string.close), Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
         }
         Column(
@@ -83,7 +85,7 @@ fun KitDrawer(model: AppModel, panel: Panel, content: @Composable ColumnScope.()
 }
 
 @Composable
-fun LensesPanel(model: AppModel, s: AppSettings) {
+fun LensesPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val lens = model.content.lens(s.lens.id)
     val lang = stringResource(Res.string.lang)
@@ -98,8 +100,9 @@ fun LensesPanel(model: AppModel, s: AppSettings) {
             BasicText(if (neutral) "—" else "${(s.lens.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
         }
         val v = (s.lens.intensity * 20).roundToInt()
-        DialRuler(21, v, stringResource(Res.string.lens_strength), "${v * 5} %", { i -> model.tick(); model.edit { it.withLensIntensity(i / 20f) } }, enabled = !neutral)
+        if (!tight || !s.recipeModified) DialRuler(21, v, stringResource(Res.string.lens_strength), "${v * 5} %", { i -> model.tick(); model.edit { it.withLensIntensity(i / 20f) } }, enabled = !neutral)
         Spacer(Modifier.height(4.dp))
+        RecipeBar(model, s)
     }
 }
 
@@ -131,12 +134,12 @@ fun LensStrip(model: AppModel, lensId: String, onLens: (LensProfile) -> Unit, mo
 }
 
 @Composable
-fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState) {
+fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState, settings: List<QuickSetting> = s.quickSettings) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val manual by model.manual.collectAsState()
     val premium by model.premium.collectAsState()
     var selected by rememberSaveableEnum(QuickPanelMemory.last) { QuickPanelMemory.last = it }
-    val controls = s.quickSettings.map { quickControl(it, model, s, e, manual) }
+    val controls = settings.map { quickControl(it, model, s, e, manual) }
     val current = controls.firstOrNull { it.setting == selected } ?: controls.firstOrNull() ?: return
     Column {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -153,10 +156,11 @@ fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState) {
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(skin.cellEdge))
         ControlRuler(model, current, current.setting.premium && !premium.premium, e.recording.isBusy)
+        RecipeBar(model, s)
     }
 }
 
-private object QuickPanelMemory { var last = com.iroluma.core.data.QuickSetting.GRAIN }
+private object QuickPanelMemory { var last = QuickSetting.GRAIN }
 
 @Composable
 private fun <T> rememberSaveableEnum(initial: T, onChange: (T) -> Unit): MutableState<T> {
@@ -203,40 +207,43 @@ fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: B
 @Composable
 fun FilmStrip(
     model: AppModel, profileId: String, adjustments: LookAdjustments, recipes: List<Recipe>, favorites: Set<String>,
-    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null, shareable: Boolean = false,
+    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null,
+    recipeId: String? = null, onOptions: ((FilmMenu) -> Unit)? = null, cartridge: Dp = 80.dp,
 ) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val films = remember(favorites) { model.content.profiles.sortedByDescending { it.id in favorites } }
-    val activeRecipe = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
+    // Dans le viseur, la recette chargée le reste pendant qu'on la modifie.
+    val activeRecipe = if (onOptions != null) recipes.firstOrNull { it.id == recipeId } else recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
     val state = rememberLazyListState((recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(recipes, key = { "recipe-" + it.id }) { r ->
-            FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium && Entitlements.needsPremium(r, model.content), false, { model.click(); model.open(Screen.RecipeCard(r.id)) }.takeIf { shareable }, { onRecipe(r) })
+            FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium && Entitlements.needsPremium(r, model.content), false, onOptions?.let { o -> { o(FilmMenu(r.profileId, r.id)) } }, cartridge, { onRecipe(r) })
         }
         items(films, key = { it.id }) { p ->
-            FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, null, { onFilm(p) })
+            FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, onOptions?.let { o -> { o(FilmMenu(p.id)) } }, cartridge, { onFilm(p) })
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onShare: (() -> Unit)?, onClick: () -> Unit) {
+private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onOptions: (() -> Unit)?, cartridge: Dp, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    val a11y = stringResource(Res.string.a11y_film, name)
+    val a11y = stringResource(Res.string.a11y_film, name); val options = stringResource(Res.string.options)
     Column(
-        Modifier.width(98.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton, onClick = onClick)
+        Modifier.width(98.dp).combinedClickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton, onLongClickLabel = options, onLongClick = onOptions, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = a11y; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            CartridgeView(p, Modifier.alpha(if (locked) .62f else 1f), width = 80.dp)
+            CartridgeView(p, Modifier.alpha(if (locked) .62f else 1f), width = cartridge)
             if (locked) Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .75f)).padding(3.dp)) { GlyphIcon(Glyph.LOCK, skin.text, size = 15.dp) }
             if (favorite) GlyphIcon(Glyph.STAR_ON, skin.active, Modifier.align(Alignment.TopStart), size = 17.dp)
-            if (onShare != null) {
-                val share = stringResource(Res.string.recipe_open)
-                Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp).size(44.dp).clickable(onClick = onShare).semantics { contentDescription = share }, Alignment.Center) {
-                    Box(Modifier.size(28.dp).background(Color.Black.copy(alpha = .78f), RoundedCornerShape(7.dp)), Alignment.Center) { GlyphIcon(Glyph.SHARE, skin.text, size = 17.dp) }
+            // L'appui long marche partout ; la touche visible le fait découvrir.
+            if (onOptions != null && selected) {
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp).size(44.dp).clickable(onClick = onOptions).semantics { contentDescription = options }, Alignment.Center) {
+                    Box(Modifier.size(28.dp).background(Color.Black.copy(alpha = .78f), RoundedCornerShape(7.dp)), Alignment.Center) { GlyphIcon(Glyph.MORE, skin.text, size = 18.dp) }
                 }
             }
         }
@@ -246,11 +253,13 @@ private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Bo
 }
 
 @Composable
-fun FilmsPanel(model: AppModel, s: AppSettings) {
+fun FilmsPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val profile = model.content.profile(s.profileId)
+    val menu by model.menu.collectAsState()
+    menu?.let { return FilmOptions(model, s, it) }
     Column(Modifier.padding(top = 8.dp)) {
-        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f), s.lens, shareable = true)
+        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f), s.lens, s.recipeId, model::showMenu, if (tight) 42.dp else 80.dp)
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
@@ -262,8 +271,85 @@ fun FilmsPanel(model: AppModel, s: AppSettings) {
             BasicText("${(s.adjustments.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
         }
         val v = (s.adjustments.intensity * 20).roundToInt()
-        DialRuler(21, v, stringResource(Res.string.q_intensity), "${v * 5} %", { i -> model.tick(); model.adjust { it.copy(intensity = i / 20f) } }, enabled = profile.id != "original")
+        if (!tight || !s.recipeModified) DialRuler(21, v, stringResource(Res.string.q_intensity), "${v * 5} %", { i -> model.tick(); model.adjust { it.copy(intensity = i / 20f) } }, enabled = profile.id != "original")
         Spacer(Modifier.height(4.dp))
+        RecipeBar(model, s)
+    }
+}
+
+val RECIPE_BAR = 50.dp
+/** Réglages de rendu seuls : ce qu'une recette contient. */
+val lookSettings = listOf(
+    QuickSetting.INTENSITY, QuickSetting.GRAIN, QuickSetting.HALATION, QuickSetting.CONTRAST, QuickSetting.SATURATION, QuickSetting.TEMPERATURE,
+    QuickSetting.VIGNETTE, QuickSetting.DIFFUSION, QuickSetting.SHARPNESS, QuickSetting.IMPERFECTIONS,
+)
+
+/** Apparaît dès que le rendu s'écarte de la recette chargée. */
+@Composable
+fun RecipeBar(model: AppModel, s: AppSettings) {
+    val r = s.recipe ?: return
+    if (!s.recipeModified) return
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Box(Modifier.fillMaxWidth().height(1.dp).background(skin.cellEdge))
+    Row(Modifier.fillMaxWidth().height(RECIPE_BAR - 1.dp).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        BasicText(stringResource(Res.string.recipe_changed, r.name), Modifier.weight(1f), style = fonts.label.copy(color = skin.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        BarKey(stringResource(Res.string.recipe_revert), false) { model.revertRecipe() }
+        BarKey(stringResource(Res.string.share_save), true) { model.updateRecipe() }
+    }
+}
+
+@Composable
+private fun BarKey(text: String, strong: Boolean, onClick: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Box(Modifier.height(48.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick), Alignment.Center) {
+        Box(Modifier.height(36.dp).cell(skin, strong).padding(horizontal = 13.dp), Alignment.Center) {
+            BasicText(text, style = fonts.label.copy(color = if (strong) skin.active else skin.text), maxLines = 1)
+        }
+    }
+}
+
+/** Options ouvertes par un appui long sur une cartouche. */
+@Composable
+private fun FilmOptions(model: AppModel, s: AppSettings, m: FilmMenu) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val recipe = s.recipes.firstOrNull { it.id == m.recipeId }
+    // Recette supprimée entre-temps : rien à proposer.
+    if (m.recipeId != null && recipe == null) { LaunchedEffect(m) { model.back() }; return }
+    val film = model.content.profile(m.filmId)
+    var sure by remember(m) { mutableStateOf(false) }
+    val names = rememberRecipeNames()
+    Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.width(92.dp).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
+            CartridgeView(film, width = 72.dp)
+            BasicText(recipe?.name ?: film.fullName, Modifier.padding(top = 5.dp), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            DarkKey(Glyph.BACK, stringResource(Res.string.back)) { model.showMenu(null) }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp, Alignment.CenterVertically)) {
+            if (film.id != "original" || recipe != null) OptionRow(Glyph.GEAR, stringResource(Res.string.look_edit)) { model.click(); model.editLook(m) }
+            if (recipe != null) {
+                OptionRow(Glyph.SHARE, stringResource(Res.string.recipe_rename_share)) { model.click(); model.open(Screen.RecipeCard(recipe.id)) }
+                OptionRow(Glyph.TRASH, stringResource(if (sure) Res.string.recipe_delete_sure else Res.string.recipe_delete), sure) {
+                    if (sure) { model.showMenu(null); model.deleteRecipe(recipe.id) } else { model.click(); sure = true }
+                }
+            } else {
+                val fav = film.id in s.favoriteProfiles
+                OptionRow(if (fav) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite), fav) { model.tick(); model.toggleFavorite(film.id) }
+                if (s.recipe == null && s.profileId == film.id) OptionRow(Glyph.SAVE, stringResource(Res.string.save_recipe)) { model.showMenu(null); model.saveRecipe(names) }
+                OptionRow(Glyph.SWITCH, stringResource(Res.string.film_reset)) { model.resetFilm(film.id); model.showMenu(null) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionRow(glyph: Glyph, text: String, active: Boolean = false, onClick: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).cell(skin, active).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        GlyphIcon(glyph, if (active) skin.active else skin.textMuted, size = 21.dp)
+        BasicText(text, style = fonts.body.copy(color = if (active) skin.active else skin.text, fontSize = 15.sp, lineHeight = 17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
