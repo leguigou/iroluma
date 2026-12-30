@@ -15,7 +15,7 @@ Un seul service (une image, un conteneur) qui sert deux choses :
      GET  /apk/latest.apk  → dernier APK (PUBLIC)
      POST /apk/upload    → dépôt (corps = fichier brut), en-tête X-Admin-Token
 
-3. Le retrait de la signature à distance
+3. Premium ouvert à distance, pour une durée
      GET  /adminluma/    → page protégée : créer un QR Code à usage unique
      POST /apk/redeem    → l'application échange le contenu du QR Code (PUBLIC)
 
@@ -171,7 +171,7 @@ def load_apks():
     return items
 
 
-# ------------------------------------------------- retrait de la signature
+# ------------------------------------------------- Premium par QR Code
 
 def load_unlocks():
     try:
@@ -496,8 +496,8 @@ def render_admin(unlocks, message="", error="", fresh=None):
 <p><strong>Il ne sera plus affiché : enregistrez l'image maintenant.</strong></p>
 <a class="key red" href="{image}" download="iroluma-{months}-mois.png">Enregistrer l'image</a></div>"""
     options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span class="plate">{"1 an" if m == 12 else f"{m} mois"}</span></label>' for m in UNLOCK_MONTHS)
-    return admin_page(f"""<h1>Retirer la signature</h1>
-<p class="sub">Créez un QR Code à usage unique, puis visez-le avec IROLUMA.</p>
+    return admin_page(f"""<h1>Offrir Premium</h1>
+<p class="sub">Créez un QR Code à usage unique, puis visez-le avec IROLUMA : tout Premium s'ouvre pour la durée choisie.</p>
 {code}<form method="post" action="{ADMIN_PATH}/create">
   <fieldset class="months"><legend>Durée</legend>{options}</fieldset>
   <input class="text" name="name" placeholder="Pense-bête (facultatif)" aria-label="Pense-bête" maxlength="40" autocomplete="off">

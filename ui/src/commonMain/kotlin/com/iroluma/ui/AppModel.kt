@@ -45,11 +45,18 @@ enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED
 class AppModel(val platform: AppPlatform, val content: Content, private val scope: CoroutineScope) {
     val camera = platform.camera
     val engine: StateFlow<EngineState> = camera.state
-    val premium: StateFlow<PurchaseState> = platform.purchases.state
+    /** Droits en vigueur : un achat, ou un QR Code jusqu'à sa date de fin. Un code qui expire pendant une prise vaut jusqu'à la fin de cette prise. */
+    val premium: StateFlow<PurchaseState> = platform.run {
+        fun rights(p: PurchaseState, until: Long?) = if (until == null || p.premium) p else p.copy(premium = true, until = until)
+        val now = rights(purchases.state.value, unlock.until.value)
+        combine(purchases.state, unlock.until, engine.map { it.recording.isBusy }.distinctUntilChanged()) { p, u, busy -> Triple(p, u, busy) }
+            .scan(now) { last, (p, u, busy) -> rights(p, u ?: last.until.takeIf { busy }) }
+            .stateIn(scope, SharingStarted.Eagerly, now)
+    }
 
     private val stored = platform.settings.settings
     /** Préférences enregistrées, ramenées aux droits actuels. */
-    val settings: StateFlow<AppSettings?> = combine(stored, premium, platform.unlock.until) { s, p, u -> Entitlements.enforce(s, content, p.premium, u != null) }
+    val settings: StateFlow<AppSettings?> = combine(stored, premium) { s, p -> Entitlements.enforce(s, content, p.premium) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val library: StateFlow<List<MediaEntry>> = platform.media.library
         .map { l -> l.entries.sortedByDescending { it.createdAt } }
@@ -246,13 +253,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     /** Un objectif qui change le format ne peut pas être monté ni démonté pendant une prise. */
     private fun formatLocked(p: LensProfile) = engine.value.recording.isBusy && (p.format != null || settings.value?.formatBeforeLens != null)
-    fun toggleWatermark(on: Boolean) { if (on || platform.unlock.until.value != null || requirePremium()) edit { it.copy(watermark = on) } }
+    fun toggleWatermark(on: Boolean) { if (on || requirePremium()) edit { it.copy(watermark = on) } }
     /** Ouvert à tous : une recette partagée fait connaître l'application. */
     fun saveRecipe(name: (Int) -> String) {
         val now = platform.nowMs()
         edit { s ->
             // On enregistre le rendu visible, pas des réglages Premium restés en mémoire.
-            val on = Entitlements.enforce(s, content, premium.value.premium, platform.unlock.until.value != null)
+            val on = Entitlements.enforce(s, content, premium.value.premium)
             // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
             s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now), recipeId = "r$now")
@@ -264,7 +271,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun updateRecipe() {
         click()
         edit { s ->
-            val on = Entitlements.enforce(s, content, premium.value.premium, platform.unlock.until.value != null)
+            val on = Entitlements.enforce(s, content, premium.value.premium)
             s.copy(recipes = s.recipes.map { if (it.id == s.recipeId) it.copy(adjustments = on.adjustments, lens = on.lens) else it })
         }
         say(Notice.RECIPE_SAVED)

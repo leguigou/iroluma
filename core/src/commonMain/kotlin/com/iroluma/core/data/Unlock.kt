@@ -19,7 +19,7 @@ object UnlockCode {
 
 enum class UnlockResult { OK, USED, UNKNOWN, UNREACHABLE }
 
-/** Retrait temporaire de la signature par un QR Code à usage unique, validé une fois par le site. Ensuite, tout se passe hors ligne. */
+/** Premium ouvert pour une durée par un QR Code à usage unique, validé une fois par le site. Ensuite, tout se passe hors ligne. */
 interface UnlockManager {
     val supported: Boolean
     /** Fin de l'autorisation en cours (ms), ou `null`. */

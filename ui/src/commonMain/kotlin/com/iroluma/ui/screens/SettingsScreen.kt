@@ -41,7 +41,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
     val e by model.engine.collectAsState()
     val purchases by model.premium.collectAsState()
     val developer by model.developer.collectAsState()
-    val until by model.platform.unlock.until.collectAsState()
+    val owned by model.platform.purchases.state.collectAsState()
     val caps = e.capabilities
     val c = s.capture
     var confirmReset by remember { mutableStateOf(false) }
@@ -57,7 +57,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
             ) {
                 Group(null) {
                     Link(stringResource(Res.string.p_title), planName(purchases), accent = true) { model.open(Screen.Premium) }
-                    if (!purchases.premium) until?.let { Value(stringResource(Res.string.un_until), model.platform.formatDate(it)) }
+                    purchases.until?.let { Value(stringResource(Res.string.p_until), model.platform.formatDate(it)) }
                 }
 
                 Group(stringResource(Res.string.s_camera)) {
@@ -90,9 +90,9 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 Group(stringResource(Res.string.s_film)) {
                     val films = model.content.profiles.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
-                    if (purchases.premium || until != null) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
+                    if (purchases.premium) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
                     else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
-                    Link(stringResource(Res.string.scan_title), "", keywords = listOf(stringResource(Res.string.s_watermark_off), stringResource(Res.string.recipe_import))) { model.click(); model.scan(true) }
+                    Link(stringResource(Res.string.scan_title), "", keywords = listOf(stringResource(Res.string.p_title), stringResource(Res.string.s_watermark_off), stringResource(Res.string.recipe_import))) { model.click(); model.scan(true) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
                     Link(stringResource(Res.string.recipe_import), "") { model.click(); model.open(Screen.RecipeImport) }
@@ -144,7 +144,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                             if (up is UpdateState.Available || up is UpdateState.Ready || up is UpdateState.Failed || up is UpdateState.Downloading) model.toCamera() else model.platform.updates.check()
                         }
                     }
-                    if (model.platform.purchases.canToggle && (purchases.premium || developer)) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
+                    if (model.platform.purchases.canToggle && (owned.premium || developer)) Switch(model, stringResource(Res.string.s_dev_premium), owned.premium) { model.platform.purchases.toggleForDevelopment() }
                     if (model.platform.isDebug) { val d by model.diagnostics.collectAsState(); Switch(model, stringResource(Res.string.s_dev_diag), d) { model.diagnostics.value = it } }
                 }
                 if (query.isBlank()) Column(Modifier.padding(vertical = 18.dp).pointerInput(Unit) { detectTapGestures { model.tapVersion() } }, Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {

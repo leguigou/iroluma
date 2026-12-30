@@ -117,13 +117,13 @@ object Entitlements {
             a.diffusion != null || a.contrast != 0f || a.saturation != 1f || a.sharpness != 0f || a.temperature != null
     }
 
-    /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. [freeOfMark] : signature retirée à distance. */
-    fun enforce(s: AppSettings, content: Content, premium: Boolean, freeOfMark: Boolean = false): AppSettings {
+    /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
+    fun enforce(s: AppSettings, content: Content, premium: Boolean): AppSettings {
         if (premium) return s
         val d = com.iroluma.core.look.LookAdjustments()
         return s.copy(
             profileId = if (content.profile(s.profileId).premium) content.profiles.first { !it.premium }.id else s.profileId,
-            watermark = !freeOfMark || s.watermark,
+            watermark = true,
             lens = if (content.lens(s.lens.id).premium) LensChoice() else s.lens,
             themeId = if (content.theme(s.themeId).premium) FREE_THEME else s.themeId,
             capture = if (s.capture.resolution == com.iroluma.core.model.VideoResolution.UHD4K)

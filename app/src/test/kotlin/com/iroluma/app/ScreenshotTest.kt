@@ -193,8 +193,8 @@ class ScreenshotTest {
     @Test fun premiumYearly() = shot("112-premium-annuel", fr, screen = Screen.Premium, act = plan(OfferPeriod.YEARLY, true))
     @Test fun premiumCancelled() = shot("113-premium-resilie", fr.copy(language = "de"), screen = Screen.Premium, act = plan(OfferPeriod.MONTHLY, false))
     @Test fun premiumInSettings() = shot("114-premium-parametres", fr, screen = Screen.Settings, act = plan(OfferPeriod.LIFETIME, true))
-    @Test fun signatureOnly() = shot("115-signature-seule", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
-    @Test fun signatureOnlyPremium() = shot("116-signature-premium", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
+    @Test fun premiumByCode() = shot("115-premium-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
+    @Test fun premiumByCodePage() = shot("116-premium-code-page", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
     private fun search(name: String, q: String, s: AppSettings = fr) = shot(name, s, screen = Screen.Settings) { it.settingsQuery = q }
@@ -222,7 +222,7 @@ class ScreenshotTest {
     @Test fun zoom() = shot("72-zoom", fr.copy(themeId = "forest")) { it.camera.setZoom(1.4f) }
     @Test fun scan() = shot("68-filmer-qr", fr) { it.scan(true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.scan(true) }
-    @Test fun unlocked() = shot("70-signature-retiree", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "signature" }
+    @Test fun unlocked() = shot("70-premium-par-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "premium" }
     @Test fun searchNothing() = search("64-recherche-vide", "zzz", fr.copy(themeId = "sakura"))
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))

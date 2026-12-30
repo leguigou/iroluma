@@ -387,18 +387,22 @@ class AppModelTest {
     }
 
     private val unlockLink = UnlockCode.LINK + "A".repeat(27)
-    @Test fun filmedCodeRemovesOnlyTheSignature() = kotlinx.coroutines.runBlocking {
+    @Test fun filmedCodeOpensAllOfPremium() = kotlinx.coroutines.runBlocking {
         val p = DemoPlatform(AppSettings(themeId = "sakura"), premiumOwned = false); val m = model(p)
-        m.toggleWatermark(false); assertTrue(m.settings.value!!.watermark)
+        m.toggleWatermark(false); assertTrue(m.settings.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId); m.back()
         m.scan(true); assertTrue(p.camera.searching); assertEquals(Screen.Camera, m.screen.value)
         p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertTrue(m.scanning.value); assertEquals(Notice.RECIPE_UNREADABLE, m.notice.value?.second)
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertFalse(m.scanning.value); assertFalse(p.camera.searching)
         assertEquals(Notice.UNLOCKED, m.notice.value?.second)
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertNull(m.found.value, "code déjà utilisé proposé à nouveau")
-        assertFalse(m.look.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId)
+        assertFalse(m.look.value!!.watermark); assertEquals("sakura", m.settings.value!!.themeId)
+        assertTrue(m.premium.value.premium); assertEquals(p.unlockedUntil.value, m.premium.value.until); assertTrue(m.selectFilm(content.profile("vhs-1995")))
         m.toggleWatermark(true); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
-        // Fin de la période : la signature revient.
-        p.unlockedUntil.value = null; assertTrue(m.look.value!!.watermark)
+        // L'échéance ne change rien pendant une prise ; tout se referme avec elle.
+        m.shutter(); p.unlockedUntil.value = null
+        assertTrue(m.premium.value.premium); assertEquals("vhs-1995", m.settings.value!!.profileId); assertFalse(m.look.value!!.watermark)
+        m.finish(); assertFalse(m.premium.value.premium); assertNull(m.premium.value.until)
+        assertTrue(m.look.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId); assertNotEquals("vhs-1995", m.settings.value!!.profileId)
     }
 
     @Test fun refusedCodeKeepsTheSignature() {

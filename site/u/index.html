@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>Retirer la signature — IROLUMA</title>
+  <title>IROLUMA Premium</title>
   <meta name="theme-color" content="#0b0d12">
   <link rel="icon" href="/assets/icone.png" type="image/png">
   <link rel="stylesheet" href="/style.css">
@@ -13,7 +13,7 @@
 <body>
   <main>
     <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
-    <p class="lead" id="aide" data-t="aide">Ce QR Code retire la signature IROLUMA de vos vidéos. Il ne fonctionne qu'une fois : ouvrez-le dans l'application, ou filmez-le depuis Paramètres, « Filmer un QR Code ».</p>
+    <p class="lead" id="aide" data-t="aide">Ce QR Code ouvre tout IROLUMA Premium pour une durée limitée. Il ne fonctionne qu'une fois : ouvrez-le dans l'application, ou filmez-le depuis Paramètres, « Filmer un QR Code ».</p>
     <div class="actions">
       <a class="btn primary" id="ouvrir" hidden data-t="ouvrir">Ouvrir dans IROLUMA</a>
       <a class="btn" id="apk" href="/apk/latest.apk" download data-t="apk">Télécharger l'APK Android</a>
@@ -25,14 +25,14 @@
     (function () {
       var $ = function (id) { return document.getElementById(id); };
       var t = Langue.choisir({
-        fr: { titre: 'Retirer la signature', aide: 'Ce QR Code retire la signature IROLUMA de vos vidéos. Il ne fonctionne qu\'une fois : ouvrez-le dans l\'application, ou visez-le avec son viseur.', ouvrir: 'Ouvrir dans IROLUMA', apk: "Télécharger l'APK Android" },
-        en: { titre: 'Remove the signature', aide: 'This QR Code removes the IROLUMA signature from your videos. It works only once: open it in the app, or point its viewfinder at it.', ouvrir: 'Open in IROLUMA', apk: 'Download the Android APK' },
-        es: { titre: 'Quitar la firma', aide: 'Este código QR quita la firma IROLUMA de tus vídeos. Solo funciona una vez: ábrelo en la aplicación o apúntalo con su visor.', ouvrir: 'Abrir en IROLUMA', apk: 'Descargar el APK de Android' },
-        it: { titre: 'Rimuovere la firma', aide: 'Questo codice QR rimuove la firma IROLUMA dai tuoi video. Funziona una sola volta: aprilo nell\'app o inquadralo con il mirino.', ouvrir: 'Apri in IROLUMA', apk: 'Scarica l\'APK Android' },
-        de: { titre: 'Signatur entfernen', aide: 'Dieser QR-Code entfernt die IROLUMA-Signatur aus deinen Videos. Er funktioniert nur einmal: Öffne ihn in der App oder richte ihren Sucher darauf.', ouvrir: 'In IROLUMA öffnen', apk: 'Android-APK herunterladen' },
-        ja: { titre: 'サインを消す', aide: 'このQRコードは動画のIROLUMAサインを消します。使えるのは一度だけです。アプリで開くか、ファインダーを向けてください。', ouvrir: 'IROLUMAで開く', apk: 'Android用APKをダウンロード' }
+        fr: { titre: 'Premium', aide: 'Ce QR Code ouvre tout IROLUMA Premium pour une durée limitée. Il ne fonctionne qu\'une fois : ouvrez-le dans l\'application, ou visez-le avec son viseur.', ouvrir: 'Ouvrir dans IROLUMA', apk: "Télécharger l'APK Android" },
+        en: { titre: 'Premium', aide: 'This QR Code opens all of IROLUMA Premium for a limited time. It works only once: open it in the app, or point its viewfinder at it.', ouvrir: 'Open in IROLUMA', apk: 'Download the Android APK' },
+        es: { titre: 'Premium', aide: 'Este código QR abre todo IROLUMA Premium por un tiempo limitado. Solo funciona una vez: ábrelo en la aplicación o apúntalo con su visor.', ouvrir: 'Abrir en IROLUMA', apk: 'Descargar el APK de Android' },
+        it: { titre: 'Premium', aide: 'Questo codice QR apre tutto IROLUMA Premium per un periodo limitato. Funziona una sola volta: aprilo nell\'app o inquadralo con il mirino.', ouvrir: 'Apri in IROLUMA', apk: 'Scarica l\'APK Android' },
+        de: { titre: 'Premium', aide: 'Dieser QR-Code öffnet das gesamte IROLUMA Premium für begrenzte Zeit. Er funktioniert nur einmal: Öffne ihn in der App oder richte ihren Sucher darauf.', ouvrir: 'In IROLUMA öffnen', apk: 'Android-APK herunterladen' },
+        ja: { titre: 'Premium', aide: 'このQRコードでIROLUMAプレミアムの全機能が期間限定で使えます。使えるのは一度だけです。アプリで開くか、ファインダーを向けてください。', ouvrir: 'IROLUMAで開く', apk: 'Android用APKをダウンロード' }
       });
-      document.title = t.titre + ' — IROLUMA';
+      document.title = 'IROLUMA ' + t.titre;
       function lire() {
         var code = location.hash.slice(1), ok = /^[A-Za-z0-9_-]{27}$/.test(code);
         $('ouvrir').hidden = !ok;

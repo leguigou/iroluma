@@ -2,7 +2,7 @@
 
 ## Fait
 - Socle, pipeline GPU, LUT, `.cube`, 28 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
-- Retrait de la signature par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
+- Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
@@ -40,7 +40,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.
 - Quart de tour du téléphone : le viseur se reconstruit, à vérifier en conditions réelles (durée du noir, rotation automatique coupée).
 - Lecture d'un QR Code dans le viseur : vérifiée sur images de synthèse, jamais encore sur un vrai téléphone.
-- Réinstaller l'application fait perdre le retrait de la signature : il faut un nouveau QR Code.
+- Réinstaller l'application fait perdre le Premium ouvert par QR Code : il faut un nouveau QR Code.
 - L'APK du site verrouille Premium, mais un interrupteur de test caché y reste (sept touches sur la version) et le dépôt est public : à retirer avant une diffusion large.
 - Aucune mesure de fluidité ni de chauffe : PERFORMANCE.md ne contient pas de chiffres d'appareil.
 - Boutique injoignable tant que les produits n'existent pas : dans l'APK du site, personne ne peut acheter Premium.

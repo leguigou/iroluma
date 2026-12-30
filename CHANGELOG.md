@@ -4,7 +4,8 @@
 - L'affichage d'époque (REC, compteur, batterie ou réserve de film) est dans les vidéos d'office, selon la pellicule. Jamais sur les photos.
 - Instant Camera : glisser horizontalement dans le bord blanc change de pellicule, comme sur l'image.
 - QR Code dans le viseur principal : seconde voie de lecture, comme sur « Filmer un QR Code », et un code déjà lu est de nouveau proposé quand on le vise plus tard.
-- Paramètres : la ligne Premium reste visible et dit si Premium est actif, avec sa formule ; un retrait de signature par QR Code y affiche sa date de fin.
+- Un QR Code du site ouvre tout Premium jusqu'à sa date de fin, et plus seulement le retrait de la signature. Les codes déjà utilisés en bénéficient.
+- Paramètres : la ligne Premium reste visible et dit si Premium est actif, avec sa formule ou la date de fin du QR Code.
 - Réglages rapides : toucher un réglage que l'objectif ne permet pas affiche « Non disponible sur cet objectif » dans le viseur ; il garde son cadenas même avec Premium.
 - Affichage ciné : le cadre orange s'ouvre autour de la signature au lieu de la toucher.
 - L'écran reste allumé tant que l'application est ouverte.

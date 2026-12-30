@@ -237,6 +237,8 @@ data class PurchaseState(
     val plan: OfferPeriod? = null,
     /** Faux quand l'abonnement est résilié et court jusqu'à la fin de la période payée. Google Play n'en donne pas la date à l'application. */
     val renews: Boolean = true,
+    /** Premium ouvert par un QR Code : date de fin (ms). `null` quand il vient d'un achat. */
+    val until: Long? = null,
 )
 
 interface HapticFeedbackManager {

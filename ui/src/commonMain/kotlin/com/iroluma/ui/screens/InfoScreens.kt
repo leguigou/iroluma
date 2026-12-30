@@ -25,7 +25,6 @@ internal val OfferPeriod.title get() = when (this) { OfferPeriod.MONTHLY -> Res.
 fun PremiumScreen(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val p by model.premium.collectAsState()
-    val until by model.platform.unlock.until.collectAsState()
     LaunchedEffect(Unit) { model.platform.purchases.refresh() }
     Page(model, stringResource(Res.string.p_title)) {
         Scroll {
@@ -37,13 +36,10 @@ fun PremiumScreen(model: AppModel) {
                     Row { GlyphIcon(Glyph.CHECK, skin.active, Modifier.padding(end = 12.dp), size = 20.dp); BasicText(stringResource(it), style = fonts.body.copy(color = skin.text)) }
                 }
             }
-            if (!p.premium) until?.let {
-                BasicText(stringResource(Res.string.un_until) + " " + model.platform.formatDate(it), style = fonts.body.copy(color = skin.active))
-                BasicText(stringResource(Res.string.p_signature_only), style = fonts.body.copy(color = skin.text))
-            }
             when {
                 p.premium -> {
                     BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
+                    p.until?.let { BasicText(stringResource(Res.string.p_until) + " " + model.platform.formatDate(it), style = fonts.body.copy(color = skin.text)) }
                     // Google Play ne communique pas l'échéance à une application sans serveur : on renvoie vers elle plutôt que de la deviner.
                     p.plan?.let { plan ->
                         val end = stringResource(if (plan == OfferPeriod.LIFETIME) Res.string.p_forever else if (p.renews) Res.string.p_renews else Res.string.p_ends)

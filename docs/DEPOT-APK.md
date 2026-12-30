@@ -12,7 +12,7 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/index.json` | la même liste en JSON |
 | `https://iroluma.deloffre.fr/apk/latest.apk` | dernier APK, pour l'installation directe |
 | `https://iroluma.deloffre.fr/apk/latest.json` | version du dernier APK (versionName, versionCode, sha256) |
-| `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui retire la signature |
+| `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui ouvre Premium |
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/health` | état du service |
@@ -54,18 +54,18 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - `APK_PUBLIC=1` : le dépôt est ouvert à tous, sans code d'accès.
 - La page `/apk/` et le dépôt d'images sont aussi décrits dans `server/app.py`.
 
-## Retirer la signature par QR Code
+## Ouvrir Premium par QR Code
 
 1. Sur `/adminluma/`, se connecter, choisir la durée (1, 3, 6, 9 mois ou 1 an), ajouter un pense-bête si utile, « Créer le QR Code ».
 2. Enregistrer l'image tout de suite : elle ne sera plus affichée.
-3. Dans l'application : viser le QR Code avec le viseur, puis « Ouvrir ». La signature disparaît et la date de fin s'affiche dans les paramètres.
+3. Dans l'application : viser le QR Code avec le viseur, puis « Ouvrir ». Tout Premium s'ouvre (dès la v50), la signature disparaît et la date de fin s'affiche en haut des paramètres.
 
 - Un code sert à un seul téléphone. La durée démarre quand il est filmé ; un second code s'ajoute au temps restant.
 - Un code pas encore utilisé s'annule depuis la liste. Un code utilisé ne se reprend pas : le téléphone ne rappelle plus le site.
 - Le QR Code ne contient qu'un secret tiré au hasard : ni durée, ni nom. `/data/unlocks.json` ne garde que son empreinte SHA-256, la durée, le pense-bête et les dates.
 - Internet est nécessaire au moment de filmer, plus ensuite. Si la réponse se perd, le même téléphone peut refilmer son code. Le numéro qui le permet est tiré au hasard à la première utilisation ; il ne vient pas du téléphone.
 - Mot de passe : variable `UNLOCK_CODE` du service (en choisir un long) ; absente, c'est `ADMIN_TOKEN`. Dix essais par quart d'heure et par adresse, session de 12 h.
-- Réinstaller l'application fait perdre l'autorisation. Seule la signature est concernée, pas le reste du Premium.
+- Réinstaller l'application fait perdre l'autorisation : il faut un nouveau QR Code.
 - Ce n'est pas un verrou inviolable : une application modifiée peut s'en passer.
 - Absent de la version Google Play.
 - Tests : `python3 -B -m unittest server/test_app.py`.
