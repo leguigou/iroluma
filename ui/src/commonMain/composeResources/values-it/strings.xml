@@ -305,4 +305,18 @@
     <string name="found_recipe">Ricetta trovata</string>
     <string name="found_unlock">Codice per rimuovere la firma</string>
     <string name="found_open">Apri</string>
+    <string name="cache_title">Cache</string>
+    <string name="cache_size">Dimensione della cache</string>
+    <string name="cache_updates">Aggiornamenti scaricati</string>
+    <string name="cache_exports">Sviluppi non completati</string>
+    <string name="cache_shared">Copie create per la condivisione</string>
+    <string name="cache_other">Altri file temporanei</string>
+    <string name="cache_disk">Memoria del telefono</string>
+    <string name="cache_total">Capacità totale</string>
+    <string name="cache_safe">Foto, video, ricette e impostazioni non sono nella cache: qui non vengono mai eliminati.</string>
+    <string name="cache_confirm">Eliminare i file temporanei?</string>
+    <string name="cache_done">Cache svuotata</string>
+    <string name="cache_partly">Cache svuotata, tranne i file in uso</string>
+    <string name="size_mb">%1$s,%2$s MB</string>
+    <string name="size_gb">%1$s,%2$s GB</string>
 </resources>

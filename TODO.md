@@ -66,6 +66,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Débit vidéo relevé : chauffe, poids des fichiers et grain.
 - Android 8 et 9 : le dossier est choisi par le système, pas l'album IROLUMA.
 - Mode photo : qualité réelle, temps entre deux photos, passage film/photo, caméra avant, photo de nuit.
+- Zoom sous 1× : présence du repère sur le Galaxy A54, durée du passage d'un objectif à l'autre, écart de couleur entre les deux.
 - Zoom, mise au point, ISO/vitesse/balance manuels, torche.
 - Appel entrant, verrouillage, stockage plein pendant une prise.
 - Sons et vibrations.

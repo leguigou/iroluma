@@ -65,10 +65,12 @@ fun Confirm(text: String, action: String, onDismiss: () -> Unit, onConfirm: () -
     }
 }
 
+/** Unités et virgule dans la langue de l'application : « 103,4 Mo ». */
+@Composable
 fun formatBytes(b: Long): String {
-    val mb = b / 1_000_000.0
-    fun one(v: Double): String { val t = (v * 10).toLong(); return "${t / 10}.${t % 10}" }
-    return if (mb >= 1000) one(mb / 1000) + " GB" else one(mb) + " MB"
+    val mb = b / 1_000_000.0; val big = mb >= 1000
+    val t = ((if (big) mb / 1000 else mb) * 10).toLong()
+    return stringResource(if (big) Res.string.size_gb else Res.string.size_mb, "${t / 10}", "${t % 10}")
 }
 
 fun formatDuration(ms: Long): String { val s = (ms + 500) / 1000; return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }

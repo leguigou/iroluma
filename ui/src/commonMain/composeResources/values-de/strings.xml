@@ -305,4 +305,18 @@
     <string name="found_recipe">Rezept gefunden</string>
     <string name="found_unlock">Code zum Entfernen der Signatur</string>
     <string name="found_open">Öffnen</string>
+    <string name="cache_title">Cache</string>
+    <string name="cache_size">Größe des Caches</string>
+    <string name="cache_updates">Heruntergeladene Updates</string>
+    <string name="cache_exports">Unfertige Entwicklungen</string>
+    <string name="cache_shared">Kopien zum Teilen</string>
+    <string name="cache_other">Andere temporäre Dateien</string>
+    <string name="cache_disk">Telefonspeicher</string>
+    <string name="cache_total">Gesamtkapazität</string>
+    <string name="cache_safe">Deine Fotos, Videos, Rezepte und Einstellungen liegen nicht im Cache: Sie werden hier nie gelöscht.</string>
+    <string name="cache_confirm">Temporäre Dateien löschen?</string>
+    <string name="cache_done">Cache geleert</string>
+    <string name="cache_partly">Cache geleert, außer Dateien in Benutzung</string>
+    <string name="size_mb">%1$s,%2$s MB</string>
+    <string name="size_gb">%1$s,%2$s GB</string>
 </resources>

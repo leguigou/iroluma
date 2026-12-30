@@ -111,7 +111,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Choice(model, stringResource(Res.string.s_codec), listOf("H.264", "H.265"), s.exportCodec.ordinal) { i -> model.edit { it.copy(exportCodec = ExportCodec.entries[i]) } }
                     Choice(model, stringResource(Res.string.s_export_quality), listOf(stringResource(Res.string.exp_compact), stringResource(Res.string.exp_standard), stringResource(Res.string.exp_master)), s.exportQuality.ordinal) { i -> model.edit { it.copy(exportQuality = ExportQuality.entries[i]) } }
                     Value(stringResource(Res.string.s_free_space), formatBytes(remember { model.platform.freeSpaceBytes() }))
-                    Link(stringResource(Res.string.s_clear_cache), "") { model.click(); model.platform.clearCache() }
+                    Link(stringResource(Res.string.s_clear_cache), "") { model.click(); model.open(Screen.Cache) }
                     Note(stringResource(Res.string.s_folder))
                 }
 

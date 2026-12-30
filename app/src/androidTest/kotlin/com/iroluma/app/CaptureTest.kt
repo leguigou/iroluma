@@ -180,6 +180,31 @@ class CaptureTest {
         }
     }
 
+    /** Ultra grand-angle vu comme une caméra à part : le zoom passe de l'une à l'autre, jamais pendant que ça filme. */
+    @Test fun zoomingOutChangesLens() = run { m ->
+        val engine = m.camera as com.iroluma.engine.camera.AndroidCameraEngine; engine.pretendWide = true
+        try {
+            m.ready("original", AspectFormat.R3_4); m.camera.setZoom(1f)
+            m.capture { it.copy(mirrorSelfie = !it.mirrorSelfie) }; m.engine.first { it.capabilities.zoomMin == .5f && it.status == EngineStatus.RUNNING }; m.lit()
+            val before = m.library.value.map { it.id }.toSet()
+            m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+            assertEquals(1f, m.engine.value.capabilities.zoomMin, "pas de changement d'objectif pendant la prise")
+            m.camera.setZoom(.5f); assertEquals(1f, m.engine.value.zoom)
+            m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
+            assertEquals(.5f, m.engine.value.capabilities.zoomMin)
+            m.camera.setZoom(.5f); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); assertEquals(.5f, m.engine.value.zoom, .01f); screenshot("ecran-ultra-grand-angle")
+            m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+            val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
+            check(e, .75f, "video-deux-objectifs")
+            read(e) { r ->
+                val length = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+                val a = assertNotNull(r.getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST)); val b = assertNotNull(r.getFrameAtTime((length - 700) * 1000, MediaMetadataRetriever.OPTION_CLOSEST))
+                assertTrue(mean(a).zip(mean(b)).sumOf { (x, y) -> abs(x - y).toDouble() } > 12, "même vue aux deux zooms")
+            }
+            m.camera.setZoom(1f); m.engine.first { it.status == EngineStatus.RUNNING && it.zoom == 1f }; m.lit()
+        } finally { engine.pretendWide = false; m.camera.setZoom(1f); m.capture { it.copy(mirrorSelfie = !it.mirrorSelfie) } }
+    }
+
     /** Quitter l'application pendant une prise garde ce qui a été filmé. */
     @Test fun leavingTheAppKeepsTheTake() {
         ActivityScenario.launch(MainActivity::class.java).use { sc ->

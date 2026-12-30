@@ -157,10 +157,16 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override fun nowMs() = System.currentTimeMillis()
     override fun formatDate(ms: Long): String = DateUtils.formatDateTime(activity ?: app, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
     @Suppress("DEPRECATION") override fun freeSpaceBytes() = StatFs(Environment.getExternalStorageDirectory().path).availableBytes
-    override fun clearCache() {
+    private val cache = CacheFiles(app.cacheDir)
+    @Suppress("DEPRECATION")
+    override suspend fun storage() = withContext(Dispatchers.IO) { StatFs(Environment.getExternalStorageDirectory().path).let { StorageInfo(it.availableBytes, it.totalBytes, cache.sizes()) } }
+    override suspend fun clearCache(): Long {
         thumbnails.evictAll()
-        // Un développement en cours écrit dans le cache : on le laisse finir.
-        if (exporter.state.value !is ExportState.Running) app.cacheDir.listFiles { f -> f.name.startsWith("develop-") }?.forEach { it.delete() }
+        val keep = buildSet {
+            if (exporter.state.value is ExportState.Running) add(CacheKind.EXPORTS)
+            if (!updates.forget()) add(CacheKind.UPDATES)
+        }
+        return withContext(Dispatchers.IO) { cache.clear(keep) }
     }
     private var orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     override fun holdDisplay(viewfinder: Boolean, recording: Boolean) {

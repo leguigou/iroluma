@@ -478,6 +478,8 @@ private val Notice.text get() = when (this) {
     Notice.RECIPE_UNREADABLE -> Res.string.recipe_unreadable
     Notice.RECIPE_NEWER -> Res.string.recipe_newer
     Notice.IMAGE_SAVED -> Res.string.image_saved
+    Notice.CACHE_CLEARED -> Res.string.cache_done
+    Notice.CACHE_IN_USE -> Res.string.cache_partly
     Notice.BODIES_FULL -> Res.string.body_full
     Notice.RECIPE_SAVED -> Res.string.recipe_saved
     Notice.LOCKED -> Res.string.locked_recording

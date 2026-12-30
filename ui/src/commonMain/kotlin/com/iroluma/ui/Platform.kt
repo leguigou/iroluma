@@ -17,6 +17,10 @@ data class PermissionState(val camera: Permission = Permission.UNKNOWN, val micr
 data class PickedVideo(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int, val createdAt: Long)
 
 /** Tout ce que l'interface attend du système hôte. Une implémentation par plateforme, une pour les tests visuels. */
+/** Fichiers temporaires de l'application, par nature. */
+enum class CacheKind { UPDATES, EXPORTS, SHARED, OTHER }
+data class StorageInfo(val free: Long, val total: Long, val cache: Map<CacheKind, Long>) { val used: Long get() = cache.values.sum() }
+
 interface AppPlatform {
     val camera: CameraEngine
     val settings: SettingsRepository
@@ -42,7 +46,9 @@ interface AppPlatform {
     fun nowMs(): Long
     fun formatDate(ms: Long): String
     fun freeSpaceBytes(): Long
-    fun clearCache()
+    suspend fun storage(): StorageInfo
+    /** Efface les fichiers temporaires, sauf ceux qui servent en ce moment. Rend le nombre d'octets libérés. */
+    suspend fun clearCache(): Long
 
     fun player(uri: String, develop: Boolean = false): PlayerController
     suspend fun thumbnail(uri: String): ImageBitmap?

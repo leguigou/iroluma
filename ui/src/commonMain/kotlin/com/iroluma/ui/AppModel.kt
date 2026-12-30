@@ -25,6 +25,7 @@ sealed interface Screen {
     data class Body(val id: String?) : Screen
     data object BodyAdd : Screen
     data object Display : Screen
+    data object Cache : Screen
     data object Premium : Screen
     data object Privacy : Screen
     data object Licenses : Screen
@@ -34,7 +35,7 @@ enum class FoundKind { BODY, RECIPE, UNLOCK }
 data class Found(val text: String, val kind: FoundKind, val name: String)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -157,6 +158,18 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (settings.value?.haptics == true) platform.haptics.click()
         if (settings.value?.sounds == true) platform.sounds.click()
     }
+    private val _storage = MutableStateFlow<StorageInfo?>(null)
+    /** Mesuré à l'ouverture de l'écran, puis après chaque nettoyage. */
+    val storage: StateFlow<StorageInfo?> = _storage
+    fun readStorage() { scope.launch { _storage.value = platform.storage() } }
+    fun clearCache() {
+        scope.launch {
+            platform.clearCache()
+            val left = platform.storage(); _storage.value = left
+            say(if (left.used > 0) Notice.CACHE_IN_USE else Notice.CACHE_CLEARED)
+        }
+    }
+
     fun say(n: Notice) { _notice.update { ((it?.first ?: 0) + 1) to n } }
     fun dismissNotice(token: Int) { _notice.update { if (it?.first == token) null else it } }
 

@@ -305,4 +305,18 @@
     <string name="found_recipe">レシピが見つかりました</string>
     <string name="found_unlock">サイン解除コード</string>
     <string name="found_open">開く</string>
+    <string name="cache_title">キャッシュ</string>
+    <string name="cache_size">キャッシュのサイズ</string>
+    <string name="cache_updates">ダウンロードした更新</string>
+    <string name="cache_exports">未完了の現像</string>
+    <string name="cache_shared">共有用のコピー</string>
+    <string name="cache_other">その他の一時ファイル</string>
+    <string name="cache_disk">端末のストレージ</string>
+    <string name="cache_total">総容量</string>
+    <string name="cache_safe">写真、動画、レシピ、設定はキャッシュに含まれず、ここで削除されることはありません。</string>
+    <string name="cache_confirm">一時ファイルを削除しますか？</string>
+    <string name="cache_done">キャッシュを消去しました</string>
+    <string name="cache_partly">使用中のファイルを除いてキャッシュを消去しました</string>
+    <string name="size_mb">%1$s.%2$s MB</string>
+    <string name="size_gb">%1$s.%2$s GB</string>
 </resources>

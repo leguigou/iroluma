@@ -126,6 +126,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     fun attach(owner: LifecycleOwner, view: PreviewView, rotation: Int, landscape: Boolean) {
         this.owner?.lifecycle?.removeObserver(returning)
+        refused = false
         this.owner = owner; this.view = view; this.rotation = rotation; this.landscape = landscape
         owner.lifecycle.addObserver(returning)
         rebind()
@@ -158,9 +159,12 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     /** Change de caméra pendant une pause. La même sortie vidéo est rattachée à l'autre caméra : un seul fichier. */
     private fun swap(wanted: CaptureConfig) {
         val p = provider ?: return; val owner = owner ?: return; val view = view ?: return; val v = video ?: return; val before = boundTo ?: return
+        val held = if (wide) aux!!.factor else 1f; val ev = _state.value.ev
         _state.update { it.copy(status = EngineStatus.STARTING) }
         try { bind(p, owner, view, wanted, v) } catch (e: Exception) {
             Log.w(TAG, "Caméra refusée pendant la prise", e)
+            if (held == 1f) refused = true
+            keep = held to ev
             // La prise en cours passe avant : on reste sur la caméra d'origine.
             try { bind(p, owner, view, before, v) } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
         }
@@ -213,6 +217,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         // Une même panne produit plusieurs erreurs d'affilée : une seule reprise à la fois.
         if (view == null || recovery?.isActive == true) return
         if (attempts >= MAX_ATTEMPTS) { Log.w(TAG, "Abandon : $reason"); _state.update { it.copy(status = final) }; return }
+        // L'ultra grand-angle ne répond pas : la caméra principale, elle, doit rester utilisable.
+        if (wide && attempts > 0) { refused = true; keep = 1f to _state.value.ev }
         val wait = 400L shl attempts++
         Log.w(TAG, "Reprise $attempts dans $wait ms : $reason")
         _state.update { it.copy(status = EngineStatus.STARTING) }
@@ -232,11 +238,18 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
         if (infos.isEmpty()) { recover("aucune caméra listée", EngineStatus.NO_CAMERA); return }
-        val (lens, info) = infos.firstOrNull { it.first.id == wanted.lensId }
+        val (base, baseInfo) = infos.firstOrNull { it.first.id == wanted.lensId }
             ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
+        val before = _state.value
+        // Même caméra : tourner le téléphone ne doit pas faire perdre le cadrage.
+        keep = if (bound == base.id) (keep ?: (before.zoom to before.ev)) else if (bound == null) last else null
+        aux = if (refused) null else if (pretendWide) infos.firstOrNull { it.first.facing != base.facing }?.let { WideLens(it.first.id, .5f) }
+            else WideLens.of(infos.map { it.first }, base, baseInfo.zoomState.value?.minZoomRatio ?: 1f)
+        wide = aux != null && WideLens.wanted(keep?.first ?: 1f, wide && bound == base.id)
+        val (lens, info) = if (wide) infos.first { it.first.id == aux!!.id } else base to baseInfo
         val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
         val caps = CapabilityReader.read(info, infos.map { it.first })
-        val c = caps.clamp(wanted).copy(facing = lens.facing, format = shape)
+        val c = caps.clamp(wanted).copy(facing = base.facing, format = shape)
 
         val fourThirds = c.format.prefersFourThirdsSensor
         val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
@@ -257,23 +270,23 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
-        val before = _state.value
         boundTo = wanted
         camera = cam; video = v.takeIf { photo == null }; still = photo; since = System.nanoTime()
         processor.stats.reset()
         // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
         val z = cam.cameraInfo.zoomState.value
+        hardware = (z?.minZoomRatio ?: caps.zoomMin)..(z?.maxZoomRatio ?: caps.zoomMax)
+        full = if (wide) baseInfo.zoomState.value?.maxZoomRatio ?: 1f else hardware.endInclusive
+        val range = zoomRange()
         _state.update {
             it.copy(
-                active = c, capabilities = caps.copy(zoomMin = z?.minZoomRatio ?: caps.zoomMin, zoomMax = z?.maxZoomRatio ?: caps.zoomMax),
-                zoom = z?.zoomRatio ?: 1f, ev = 0f, focusLocked = false, output = null,
+                active = c, capabilities = caps.copy(zoomMin = range.start, zoomMax = range.endInclusive),
+                zoom = (z?.zoomRatio ?: 1f) * scale, ev = 0f, focusLocked = false, output = null,
                 still = photo?.resolutionInfo?.let { i -> Framing.rotated(i.cropRect.width(), i.cropRect.height(), i.rotationDegrees) },
             )
         }
         aeLock = false
-        // Même caméra : tourner le téléphone ne doit pas faire perdre le cadrage.
-        keep = if (bound == lens.id) (keep ?: (before.zoom to before.ev)) else if (bound == null) last else null
-        bound = lens.id
+        bound = base.id
         keep?.let { (zoom, ev) -> _state.update { it.copy(zoom = zoom.coerceIn(it.capabilities.zoomMin, it.capabilities.zoomMax), ev = ev) } }
         applyManual()
         val obs = Observer<CameraState> { s ->
@@ -300,6 +313,24 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setResolutionStrategy(ResolutionStrategy(android.util.Size(4080, 3060), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
         .build()
 
+    /** Ultra grand-angle vendu comme une caméra à part, et s'il est en service. [bound] reste la caméra principale. */
+    private var aux: WideLens? = null
+    private var wide = false
+    private var refused = false
+    private var hardware = 1f..1f
+    private var full = 1f
+    /** Rapport entre le zoom affiché et celui de la caméra ouverte. */
+    private val scale get() = if (wide) aux!!.factor else 1f
+    /** Une prise qui tourne ne change pas de caméra : le zoom reste dans les bornes de celle qui filme. */
+    private val fixed get() = shooting || recording != null && !pausing
+    private fun zoomRange(): ClosedFloatingPointRange<Float> {
+        val a = aux
+        return if (a == null) hardware else if (fixed) hardware.start * scale..hardware.endInclusive * scale else a.factor..full
+    }
+    private fun updateRange() { val r = zoomRange(); _state.update { it.copy(capabilities = it.capabilities.copy(zoomMin = r.start, zoomMax = r.endInclusive)) } }
+    /** Essais seulement : l'émulateur n'a pas d'ultra grand-angle, la caméra opposée en tient lieu. */
+    @androidx.annotation.VisibleForTesting var pretendWide = false
+
     private var bound: String? = null
     private var boundTo: CaptureConfig? = null
     private var last: Pair<Float, Float>? = null
@@ -325,7 +356,15 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         keep = keep?.copy(first = ratio)
         val cam = camera ?: return; val caps = _state.value.capabilities
         val z = ratio.coerceIn(caps.zoomMin, caps.zoomMax)
-        cam.cameraControl.setZoomRatio(z); _state.update { it.copy(zoom = z) }
+        _state.update { it.copy(zoom = z) }
+        // Pendant une réouverture, la valeur gardée sera rendue une fois la caméra prête.
+        if (aux != null && !fixed && keep == null && WideLens.wanted(z, wide) != wide) {
+            keep = z to _state.value.ev
+            val c = config
+            if (recording != null && c != null) swap(c) else rebind()
+            return
+        }
+        cam.cameraControl.setZoomRatio((z / scale).coerceIn(hardware.start, hardware.endInclusive))
     }
 
     override fun setExposure(ev: Float) {
@@ -431,6 +470,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                     is VideoRecordEvent.Finalize -> finalized(e, request)
                 }
             }
+            updateRange()
         } catch (e: Exception) {
             Log.e(TAG, "Enregistrement", e); recording = null; processor.recording = false
             _state.update { it.copy(recording = RecordingState.Idle) }; _events.tryEmit(EngineEvent.Failed(RecordError.UNKNOWN))
@@ -449,6 +489,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         if (on == pausing || _state.value.recording == RecordingState.Finalizing) return
         pausing = on; processor.paused = on
         if (on) r.pause() else r.resume()
+        updateRange()
         _state.update { s -> (s.recording as? RecordingState.Active)?.let { s.copy(recording = it.copy(paused = on)) } ?: s }
     }
 
@@ -488,6 +529,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     /** Une rotation ou un réglage demandé pendant la prise s'applique maintenant. */
     private fun catchUp() {
+        updateRange()
         val s = _state.value
         val wanted = config
         if (wanted != null && (wanted.facing != boundTo?.facing || wanted.lensId != boundTo?.lensId)) rebind()

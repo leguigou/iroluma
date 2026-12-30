@@ -51,6 +51,7 @@ fun IrolumaApp(model: AppModel) {
                             Screen.BodyAdd -> BodyAddScreen(model)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
                             Screen.Display -> DisplayScreen(model, s)
+                            Screen.Cache -> CacheScreen(model)
                             Screen.Premium -> PremiumScreen(model)
                             Screen.Privacy -> PrivacyScreen(model)
                             Screen.Licenses -> LicensesScreen(model)

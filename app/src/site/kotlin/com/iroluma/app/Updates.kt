@@ -105,6 +105,11 @@ class SiteUpdateManager(
         _state.value = UpdateState.None
     }
 
+    override fun forget(): Boolean {
+        when (val s = _state.value) { is UpdateState.Downloading -> return false; is UpdateState.Ready -> _state.value = UpdateState.Available(s.info); else -> Unit }
+        return true
+    }
+
     companion object {
         private const val TAG = "IrolumaUpdate"
         private const val BASE = "https://iroluma.deloffre.fr/apk/"

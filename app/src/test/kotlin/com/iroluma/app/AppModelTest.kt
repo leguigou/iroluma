@@ -32,6 +32,22 @@ class AppModelTest {
         m.back(); m.shutter(); p.camera.events.emit(EngineEvent.CodeRead(other)); assertNull(m.found.value, "jamais pendant une prise")
     }
 
+    @Test fun clearingTheCacheSaysSo() = runBlocking {
+        val p = DemoPlatform(); val m = model(p)
+        m.readStorage(); assertEquals(103_400_000L, m.storage.value?.used)
+        m.clearCache(); assertEquals(0L, m.storage.value?.used); assertEquals(Notice.CACHE_CLEARED, m.notice.value?.second)
+    }
+
+    @Test fun onlyTemporaryFilesInUseAreKept() {
+        val dir = java.nio.file.Files.createTempDirectory("cache").toFile(); val now = System.currentTimeMillis()
+        fun file(name: String, n: Int, age: Long = 3_600_000) = java.io.File(dir, name).apply { parentFile.mkdirs(); writeBytes(ByteArray(n)); setLastModified(now - age) }
+        file("updates/iroluma.apk", 100); file("develop-1.mp4", 20); file("share/a.png", 3); file("photo1.jpg", 4); file("photo2.jpg", 5, 0)
+        val c = CacheFiles(dir)
+        assertEquals(mapOf(CacheKind.UPDATES to 100L, CacheKind.EXPORTS to 20L, CacheKind.SHARED to 3L, CacheKind.OTHER to 9L), c.sizes())
+        assertEquals(107L, c.clear(setOf(CacheKind.EXPORTS), now)); assertEquals(listOf("develop-1.mp4", "photo2.jpg"), dir.list()!!.sorted())
+        dir.deleteRecursively()
+    }
+
     @Test fun cameraChangesDuringAPauseOnly() = runBlocking {
         val p = DemoPlatform(); val m = model(p); fun facing() = m.settings.value!!.capture.facing
         m.shutter(); m.switchCamera(); assertEquals(LensFacing.BACK, facing()); assertEquals(Notice.LOCKED, m.notice.value?.second)

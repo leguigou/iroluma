@@ -124,7 +124,9 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override fun formatDate(ms: Long) = "12 oct. 2025"
     var free = 42_000_000_000L
     override fun freeSpaceBytes() = free
-    override fun clearCache() = Unit
+    var cache = mapOf(CacheKind.UPDATES to 16_200_000L, CacheKind.EXPORTS to 84_500_000L, CacheKind.SHARED to 2_300_000L, CacheKind.OTHER to 400_000L)
+    override suspend fun storage() = StorageInfo(41_300_000_000, 114_000_000_000, cache)
+    override suspend fun clearCache(): Long { val n = cache.values.sum(); cache = emptyMap(); return n }
     override fun player(uri: String, develop: Boolean) = object : PlayerController {
         override val state = MutableStateFlow(PlayerState(4_000, 12_000, false, 1080, 1440))
         override fun play() = Unit

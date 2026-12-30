@@ -49,6 +49,8 @@ interface UpdateManager {
     fun download()
     fun install()
     fun later()
+    /** Le fichier téléchargé va être effacé : la version reste proposée. Faux si un téléchargement est en cours. */
+    fun forget(): Boolean = true
 }
 
 object NoUpdates : UpdateManager {
