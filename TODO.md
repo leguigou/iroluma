@@ -8,7 +8,7 @@
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
 ## En cours
-- Vérification de la prise de vue sur émulateur (`CaptureTest`), voir le dernier passage de la CI.
+- Essais sur téléphone.
 
 ## Reste à faire
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
@@ -27,7 +27,7 @@
 ## Vérifié
 - Tests de `core`, tests du modèle, 23 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
-- Sur émulateur : effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Sur émulateur (6 tests sur 6, build 8) : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
