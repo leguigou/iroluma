@@ -92,6 +92,8 @@
     <string name="s_grid">Grille de composition</string>
     <string name="s_level">Niveau électronique</string>
     <string name="s_mirror">Caméra selfie en miroir</string>
+    <string name="s_fullscreen">Masquer le boîtier (plein écran)</string>
+    <string name="show_body">Afficher le boîtier</string>
     <string name="s_minimal">Affichage minimal en enregistrement</string>
     <string name="s_quality">Qualité des effets</string>
     <string name="quality_eco">Économique</string>

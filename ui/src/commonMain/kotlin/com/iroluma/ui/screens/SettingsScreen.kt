@@ -59,6 +59,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Switch(model, stringResource(Res.string.s_grid), s.grid) { v -> model.edit { it.copy(grid = v) } }
                     Switch(model, stringResource(Res.string.s_level), s.level) { v -> model.edit { it.copy(level = v) } }
                     Switch(model, stringResource(Res.string.s_mirror), c.mirrorSelfie) { v -> model.capture { it.copy(mirrorSelfie = v) } }
+                    Switch(model, stringResource(Res.string.s_fullscreen), s.fullscreen) { v -> model.edit { it.copy(fullscreen = v) } }
                     Switch(model, stringResource(Res.string.s_minimal), s.minimalWhileRecording) { v -> model.edit { it.copy(minimalWhileRecording = v) } }
                     Choice(model, stringResource(Res.string.s_quality), listOf(stringResource(Res.string.quality_eco), stringResource(Res.string.quality_balanced), stringResource(Res.string.quality_high)), s.quality.ordinal) { i -> model.edit { it.copy(quality = QualityTier.entries[i]) } }
                 }

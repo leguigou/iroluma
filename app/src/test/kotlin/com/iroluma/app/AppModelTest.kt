@@ -174,4 +174,11 @@ class AppModelTest {
         assertEquals(Screen.RecipeCard(r.id), m.screen.value); assertEquals(.4f, r.adjustments.grain); assertNull(r.adjustments.halation); assertEquals("classic-35", r.lens!!.id)
         m.selectRecipe(r); assertTrue(m.screen.value != Screen.Premium)
     }
+
+    @Test fun hiddenBodyComesBackOnceAfterUpdate() {
+        assertFalse(model(DemoPlatform(AppSettings(version = 2, fullscreen = true))).settings.value!!.fullscreen)
+        // Ensuite, c'est un réglage choisi : il est respecté.
+        assertTrue(model(DemoPlatform(AppSettings(fullscreen = true))).settings.value!!.fullscreen)
+        assertEquals(listOf(QuickSetting.GRAIN), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
+    }
 }

@@ -92,6 +92,8 @@
     <string name="s_grid">Griglia di composizione</string>
     <string name="s_level">Livella elettronica</string>
     <string name="s_mirror">Specchia video selfie</string>
+    <string name="s_fullscreen">Nascondi il corpo (schermo intero)</string>
+    <string name="show_body">Mostra il corpo</string>
     <string name="s_minimal">Schermo minimo in registrazione</string>
     <string name="s_quality">Qualità degli effetti</string>
     <string name="quality_eco">Economica</string>

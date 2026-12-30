@@ -7,6 +7,7 @@
 - Neuf objectifs virtuels, choisis séparément de la pellicule et du boîtier, avec leur force : Classic 35, Portrait 50, Vintage 28, Dream 55, Cinema 40, Anamorphic, Toy Lens, Soft Mist, Swirl.
 - Signature IROLUMA en bas à droite des vidéos, retirable en Premium.
 - Recettes gratuites à créer et à partager, sans serveur : fiche, photo développée avec la recette, QR Code, fichier `.iroluma` (avec la LUT). Import par l'appareil photo du téléphone, une image ou un fichier.
+- Plein écran : se choisit dans les paramètres, avec un bouton visible pour retrouver le boîtier (le double appui, déclenché par erreur, est supprimé).
 - Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.
 - Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.
 - Planche contact, lecture, développement différé.

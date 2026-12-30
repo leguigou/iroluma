@@ -20,3 +20,4 @@
 18. **Recettes dans le lien du QR Code, après le `#`** : les valeurs restent lisibles, une ancienne version ignore les clés inconnues, et le navigateur n'envoie jamais cette partie au serveur. Le site reçoit seulement une visite de `/r/`. Une LUT ne tient pas dans un QR Code : elle voyage dans le fichier `.iroluma`.
 19. **Recette reçue = données non fiables** : valeurs bornées, identifiants filtrés, rien d'appliqué sans un geste. Créer et partager une recette est gratuit (choix produit, pour favoriser le partage) ; en utiliser une demande Premium seulement si elle contient des éléments Premium.
 20. **ZXing core** pour écrire et relire les QR Codes : Java pur, hors ligne, licence Apache 2.0.
+21. **Pas de geste caché pour masquer le boîtier** : le double appui a fait disparaître l'interface d'un utilisateur, sans retour visible. Le plein écran est un réglage, et son bouton de sortie reste affiché hors enregistrement.

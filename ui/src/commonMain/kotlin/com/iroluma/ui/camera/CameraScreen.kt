@@ -68,6 +68,11 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
             }
             if (s.fullscreen) FloatingControls(model, e, Modifier.align(Alignment.CenterEnd).padding(end = 24.dp), vertical = true)
         }
+        // Le boîtier masqué emporte les paramètres avec lui : son retour doit toujours être sous les yeux.
+        if (s.fullscreen && !e.recording.isBusy) PhysicalKey(
+            { model.click(); model.edit { it.copy(fullscreen = false) } }, stringResource(Res.string.show_body),
+            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 46.dp, end = 16.dp), size = 46.dp,
+        ) { GlyphIcon(Glyph.BODY, LocalSkin.current.buttonInk, size = 27.dp) }
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
         UpdateCard(model, !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
@@ -264,7 +269,6 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                 detectTapGestures(
                     onTap = { o -> focus = Offset(o.x / size.width, o.y / size.height); touched++; model.tick(); model.camera.focusAt(focus.x, focus.y, false) },
                     onLongPress = { o -> focus = Offset(o.x / size.width, o.y / size.height); touched++; model.click(); model.camera.focusAt(focus.x, focus.y, true) },
-                    onDoubleTap = { model.click(); model.edit { it.copy(fullscreen = !it.fullscreen) } },
                 )
             }
             .pointerInput(Unit) {

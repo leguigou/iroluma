@@ -92,6 +92,8 @@
     <string name="s_grid">グリッド表示</string>
     <string name="s_level">電子水準器</string>
     <string name="s_mirror">自撮り動画を左右反転</string>
+    <string name="s_fullscreen">ボディを隠す(全画面)</string>
+    <string name="show_body">ボディを表示</string>
     <string name="s_minimal">録画中は表示を最小限にする</string>
     <string name="s_quality">効果の品質</string>
     <string name="quality_eco">省電力</string>

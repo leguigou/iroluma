@@ -92,6 +92,8 @@
     <string name="s_grid">Gitterlinien</string>
     <string name="s_level">Elektronische Wasserwaage</string>
     <string name="s_mirror">Selfie-Videos spiegeln</string>
+    <string name="s_fullscreen">Gehäuse ausblenden (Vollbild)</string>
+    <string name="show_body">Gehäuse anzeigen</string>
     <string name="s_minimal">Reduzierte Anzeige bei Aufnahme</string>
     <string name="s_quality">Effektqualität</string>
     <string name="quality_eco">Sparsam</string>

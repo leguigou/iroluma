@@ -90,6 +90,8 @@ s_audio	Record sound	Enregistrer le son	Grabar sonido	Registra audio	Ton aufnehm
 s_grid	Composition grid	Grille de composition	Cuadrícula	Griglia di composizione	Gitterlinien	グリッド表示
 s_level	Electronic level	Niveau électronique	Nivel electrónico	Livella elettronica	Elektronische Wasserwaage	電子水準器
 s_mirror	Mirror selfie videos	Caméra selfie en miroir	Reflejar vídeos selfie	Specchia video selfie	Selfie-Videos spiegeln	自撮り動画を左右反転
+s_fullscreen	Hide the camera body (full screen)	Masquer le boîtier (plein écran)	Ocultar el cuerpo (pantalla completa)	Nascondi il corpo (schermo intero)	Gehäuse ausblenden (Vollbild)	ボディを隠す(全画面)
+show_body	Show the camera body	Afficher le boîtier	Mostrar el cuerpo	Mostra il corpo	Gehäuse anzeigen	ボディを表示
 s_minimal	Minimal display while recording	Affichage minimal en enregistrement	Pantalla mínima al grabar	Schermo minimo in registrazione	Reduzierte Anzeige bei Aufnahme	録画中は表示を最小限にする
 s_quality	Effects quality	Qualité des effets	Calidad de los efectos	Qualità degli effetti	Effektqualität	効果の品質
 quality_eco	Economy	Économique	Económica	Economica	Sparsam	省電力

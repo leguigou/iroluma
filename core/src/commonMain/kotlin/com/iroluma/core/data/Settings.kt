@@ -66,7 +66,13 @@ data class AppSettings(
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
 ) {
     /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Q. */
-    fun migrated() = if (version >= VERSION) this else copy(version = VERSION, quickSettings = quickSettings + (listOf(QuickSetting.TEMPERATURE) - quickSettings.toSet()))
+    fun migrated(): AppSettings {
+        var s = this
+        if (version < 2) s = s.copy(quickSettings = quickSettings + (listOf(QuickSetting.TEMPERATURE) - quickSettings.toSet()))
+        // Avant la version 3, un double appui involontaire masquait le boîtier, sans retour visible.
+        if (version < 3) s = s.copy(fullscreen = false)
+        return if (version >= VERSION) this else s.copy(version = VERSION)
+    }
 
     /** Modifie la pellicule chargée et range aussitôt le résultat avec elle. */
     fun adjusted(t: (LookAdjustments) -> LookAdjustments) = t(adjustments).let { copy(adjustments = it, filmAdjustments = filmAdjustments + (profileId to it)) }
@@ -97,7 +103,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 2 }
+    companion object { const val VERSION = 3 }
 }
 
 @Serializable

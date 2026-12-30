@@ -97,6 +97,7 @@ class ScreenshotTest {
             }
         }
     }
+    @Test fun fullscreen34() = shot("39-plein-ecran-34", fr.copy(profileId = "epoca-1950", themeId = "graphite", fullscreen = true))
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
     @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)
