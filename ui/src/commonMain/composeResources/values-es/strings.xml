@@ -162,7 +162,7 @@
     <string name="p_line_films">Todas las películas, incluidas las diez décadas</string>
     <string name="p_line_bodies">Seis cuerpos más, de Graphite a Titanium</string>
     <string name="p_line_4k">Grabación 4K si el teléfono lo permite</string>
-    <string name="p_line_tools">Recetas, importación de LUT, ajustes avanzados</string>
+    <string name="p_line_tools">Importación de LUT y ajustes avanzados</string>
     <string name="p_monthly">Mensual</string>
     <string name="p_yearly">Anual</string>
     <string name="p_lifetime">Compra única</string>

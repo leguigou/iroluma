@@ -162,7 +162,7 @@
     <string name="p_line_films">10の時代を含むすべてのフィルム</string>
     <string name="p_line_bodies">GraphiteからTitaniumまで、さらに6つのボディ</string>
     <string name="p_line_4k">対応端末での4K録画</string>
-    <string name="p_line_tools">レシピ、LUT読み込み、詳細設定</string>
+    <string name="p_line_tools">LUT読み込みと詳細設定</string>
     <string name="p_monthly">月額</string>
     <string name="p_yearly">年額</string>
     <string name="p_lifetime">買い切り</string>

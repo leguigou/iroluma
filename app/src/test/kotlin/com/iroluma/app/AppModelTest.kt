@@ -165,4 +165,13 @@ class AppModelTest {
         val m = model(DemoPlatform(AppSettings(version = 1, quickSettings = listOf(QuickSetting.GRAIN))))
         assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE), m.settings.value!!.quickSettings)
     }
+
+    @Test fun creatingARecipeIsFree() {
+        // Réglages Premium restés en mémoire après un abonnement : la recette décrit ce que montre le viseur.
+        val m = model(DemoPlatform(AppSettings(adjustments = LookAdjustments(grain = .4f, halation = .9f), lens = LensChoice("swirl")), premiumOwned = false))
+        m.saveRecipe { "R$it" }
+        val r = m.settings.value!!.recipes.single()
+        assertEquals(Screen.RecipeCard(r.id), m.screen.value); assertEquals(.4f, r.adjustments.grain); assertNull(r.adjustments.halation); assertEquals("classic-35", r.lens!!.id)
+        m.selectRecipe(r); assertTrue(m.screen.value != Screen.Premium)
+    }
 }

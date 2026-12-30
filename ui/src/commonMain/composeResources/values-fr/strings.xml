@@ -162,7 +162,7 @@
     <string name="p_line_films">Toutes les pellicules, dont les dix décennies</string>
     <string name="p_line_bodies">Six boîtiers de plus, de Graphite à Titanium</string>
     <string name="p_line_4k">Enregistrement 4K si le téléphone le permet</string>
-    <string name="p_line_tools">Recettes, import de LUT, réglages avancés</string>
+    <string name="p_line_tools">Import de LUT et réglages avancés</string>
     <string name="p_monthly">Mensuel</string>
     <string name="p_yearly">Annuel</string>
     <string name="p_lifetime">Achat définitif</string>

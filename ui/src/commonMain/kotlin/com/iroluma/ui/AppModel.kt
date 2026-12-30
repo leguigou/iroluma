@@ -157,13 +157,15 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** Un objectif qui change le format ne peut pas être monté ni démonté pendant une prise. */
     private fun formatLocked(p: LensProfile) = engine.value.recording.isBusy && (p.format != null || settings.value?.formatBeforeLens != null)
     fun toggleWatermark(on: Boolean) { if (on || requirePremium()) edit { it.copy(watermark = on) } }
+    /** Ouvert à tous : une recette partagée fait connaître l'application. */
     fun saveRecipe(name: (Int) -> String) {
-        if (!requirePremium()) return
         val now = platform.nowMs()
         edit { s ->
+            // On enregistre le rendu visible, pas des réglages Premium restés en mémoire.
+            val on = Entitlements.enforce(s, content, premium.value.premium)
             // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
-            s.copy(recipes = s.recipes + Recipe("r$now", name(n), s.profileId, s.adjustments, s.lens, now))
+            s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now))
         }
         // La fiche s'ouvre aussitôt : c'est là qu'on nomme et qu'on partage. Jamais par-dessus une prise en cours.
         if (engine.value.recording.isBusy) say(Notice.RECIPE_SAVED) else open(Screen.RecipeCard("r$now"))
