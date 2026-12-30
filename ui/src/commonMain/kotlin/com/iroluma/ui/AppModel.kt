@@ -32,7 +32,7 @@ sealed interface Screen {
 }
 
 enum class FoundKind { BODY, RECIPE, UNLOCK }
-data class Found(val text: String, val kind: FoundKind, val name: String)
+data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
 enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE }
@@ -332,7 +332,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun onCode(text: String) {
         val f = when {
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
-            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name) } ?: return
+            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return
         }
         if (_scanning.value) { scan(false); click(); receive(text); return }
         // Vu en passant dans le viseur : on propose, sans rien ouvrir ni utiliser le code.
@@ -341,6 +341,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         _found.value = f
         fading?.cancel(); fading = scope.launch { delay(FOUND_MS); _found.value = null }
     }
+    /** Une recette qui emploie des éléments Premium ne s'installe pas sans eux. */
+    fun locked(r: SharedRecipe) = !premium.value.premium && (r.lut != null || Entitlements.needsPremium(Recipe("", r.name, r.filmId, r.adjustments, r.lens), content))
     private val _found = MutableStateFlow<Found?>(null)
     /** QR Code IROLUMA présent dans le viseur, à ouvrir d'un geste. */
     val found: StateFlow<Found?> = _found
@@ -354,7 +356,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun keepReceived() {
         val r = _received.value ?: return
         val recipe = Recipe("r${platform.nowMs()}", r.name, r.filmId, r.adjustments, r.lens)
-        if ((Entitlements.needsPremium(recipe, content) || r.lut != null) && !requirePremium()) return
+        if (locked(r) && !requirePremium()) return
         scope.launch {
             var kept = recipe
             r.lut?.let { l ->

@@ -317,3 +317,4 @@ cache_done	Cache cleared	Cache vidé	Caché vaciada	Cache svuotata	Cache geleert
 cache_partly	Cache cleared, except for files in use	Cache vidé, sauf les fichiers en cours d'utilisation	Caché vaciada, salvo los archivos en uso	Cache svuotata, tranne i file in uso	Cache geleert, außer Dateien in Benutzung	使用中のファイルを除いてキャッシュを消去しました
 size_mb	%1$s.%2$s MB	%1$s,%2$s Mo	%1$s,%2$s MB	%1$s,%2$s MB	%1$s,%2$s MB	%1$s.%2$s MB
 size_gb	%1$s.%2$s GB	%1$s,%2$s Go	%1$s,%2$s GB	%1$s,%2$s GB	%1$s,%2$s GB	%1$s.%2$s GB
+recipe_see_premium	See IROLUMA Premium	Voir IROLUMA Premium	Ver IROLUMA Premium	Scopri IROLUMA Premium	IROLUMA Premium ansehen	IROLUMA Premiumを見る

@@ -42,14 +42,18 @@ class Unlocks(unittest.TestCase):
         return r.status, body, r.headers
 
     def login(self):
-        status, _, headers = self.call("POST", "/admin/login", {"code": "jeton-de-test"})
+        status, _, headers = self.call("POST", "/adminluma/login", {"code": "jeton-de-test"})
         self.assertEqual(303, status)
-        for flag in ("HttpOnly", "Secure", "SameSite=Strict", "Path=/admin"):
+        for flag in ("HttpOnly", "Secure", "SameSite=Strict", "Path=/adminluma;"):
             self.assertIn(flag, headers["Set-Cookie"])
         return headers["Set-Cookie"].split(";")[0]
 
+    def test_old_address_is_gone(self):
+        self.assertEqual(404, self.call("GET", "/admin/")[0])
+        self.assertEqual(404, self.call("POST", "/admin/login", {"code": "jeton-de-test"})[0])
+
     def create(self, months=3, name=""):
-        status, body, _ = self.call("POST", "/admin/create", {"months": months, "name": name}, self.login())
+        status, body, _ = self.call("POST", "/adminluma/create", {"months": months, "name": name}, self.login())
         self.assertEqual(200, status)
         self.assertIn("data:image/png;base64,", body)
         return body
@@ -93,13 +97,13 @@ class Unlocks(unittest.TestCase):
         self.assertIn("&lt;b&gt;Test", body)
         self.assertNotIn("<b>Test", body)
         cookie = self.login()
-        again = self.call("GET", "/admin/", cookie=cookie)[1]
+        again = self.call("GET", "/adminluma/", cookie=cookie)[1]
         self.assertNotIn("data:image", again)
         key = re.search(r'name="id" value="([0-9a-f]{64})"', again).group(1)
-        self.assertEqual(200, self.call("POST", "/admin/cancel", {"id": key}, cookie)[0])
+        self.assertEqual(200, self.call("POST", "/adminluma/cancel", {"id": key}, cookie)[0])
         token = app.create_unlock(1, "")
         self.redeem(token)
-        self.assertEqual(409, self.call("POST", "/admin/cancel", {"id": app.digest_of(token)}, cookie)[0])
+        self.assertEqual(409, self.call("POST", "/adminluma/cancel", {"id": app.digest_of(token)}, cookie)[0])
 
     def test_secret_is_never_stored(self):
         token = app.create_unlock(1, "")
@@ -113,7 +117,7 @@ class Unlocks(unittest.TestCase):
         self.assertEqual(400, self.call("POST", "/apk/redeem", {"code": "x"})[0])
         cookie = self.login()
         for months in ("0", "2", "120", "abc"):
-            self.assertEqual(400, self.call("POST", "/admin/create", {"months": months}, cookie)[0])
+            self.assertEqual(400, self.call("POST", "/adminluma/create", {"months": months}, cookie)[0])
 
     def test_months_end_on_real_days(self):
         d = lambda *a: app.datetime(*a, tzinfo=app.timezone.utc)
@@ -124,20 +128,20 @@ class Unlocks(unittest.TestCase):
     def test_nothing_without_login(self):
         visitor = app.Handler.make_cookie(None)
         for cookie in (None, "iroluma_admin=9999999999.faux", f"iroluma_admin={visitor}", "iroluma_admin=\u00b2.x".encode().decode("latin-1")):
-            self.assertEqual(403, self.call("POST", "/admin/create", {"months": 1}, cookie)[0])
-            self.assertNotIn("/admin/create", self.call("GET", "/admin/", cookie=cookie)[1])
+            self.assertEqual(403, self.call("POST", "/adminluma/create", {"months": 1}, cookie)[0])
+            self.assertNotIn("/adminluma/create", self.call("GET", "/adminluma/", cookie=cookie)[1])
         self.assertFalse(os.path.exists(app.UNLOCKS_FILE))
 
     def test_wrong_password_is_limited(self):
         for _ in range(app.LOGIN_MAX_TRIES):
-            self.assertEqual(403, self.call("POST", "/admin/login", {"code": "non"})[0])
-        self.assertEqual(429, self.call("POST", "/admin/login", {"code": "jeton-de-test"})[0])
+            self.assertEqual(403, self.call("POST", "/adminluma/login", {"code": "non"})[0])
+        self.assertEqual(429, self.call("POST", "/adminluma/login", {"code": "jeton-de-test"})[0])
 
     def test_closed_without_password(self):
         saved, app.UNLOCK_CODE = app.UNLOCK_CODE, ""
         try:
-            self.assertEqual(503, self.call("POST", "/admin/login", {"code": ""})[0])
-            self.assertEqual(403, self.call("POST", "/admin/create", {"months": 1})[0])
+            self.assertEqual(503, self.call("POST", "/adminluma/login", {"code": ""})[0])
+            self.assertEqual(403, self.call("POST", "/adminluma/create", {"months": 1})[0])
         finally:
             app.UNLOCK_CODE = saved
 
@@ -146,8 +150,8 @@ class Unlocks(unittest.TestCase):
         with open(app.UNLOCKS_FILE, "w") as f:
             f.write("{abime")
         self.assertEqual(503, self.redeem("A" * 27)[0])
-        self.assertEqual(503, self.call("POST", "/admin/create", {"months": 1}, cookie)[0])
-        self.assertEqual(503, self.call("GET", "/admin/", cookie=cookie)[0])
+        self.assertEqual(503, self.call("POST", "/adminluma/create", {"months": 1}, cookie)[0])
+        self.assertEqual(503, self.call("GET", "/adminluma/", cookie=cookie)[0])
         with open(app.UNLOCKS_FILE) as f:
             self.assertEqual("{abime", f.read())
 

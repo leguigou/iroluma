@@ -12,7 +12,7 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/index.json` | la même liste en JSON |
 | `https://iroluma.deloffre.fr/apk/latest.apk` | dernier APK, pour l'installation directe |
 | `https://iroluma.deloffre.fr/apk/latest.json` | version du dernier APK (versionName, versionCode, sha256) |
-| `https://iroluma.deloffre.fr/admin/` | page protégée : créer un QR Code qui retire la signature |
+| `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui retire la signature |
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/health` | état du service |
@@ -56,9 +56,9 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 ## Retirer la signature par QR Code
 
-1. Sur `/admin/`, se connecter, choisir la durée (1, 3, 6, 9 mois ou 1 an), ajouter un pense-bête si utile, « Créer le QR Code ».
+1. Sur `/adminluma/`, se connecter, choisir la durée (1, 3, 6, 9 mois ou 1 an), ajouter un pense-bête si utile, « Créer le QR Code ».
 2. Enregistrer l'image tout de suite : elle ne sera plus affichée.
-3. Dans l'application : Paramètres → « Filmer un QR Code ». La signature disparaît et la date de fin s'affiche dans les paramètres.
+3. Dans l'application : viser le QR Code avec le viseur, puis « Ouvrir ». La signature disparaît et la date de fin s'affiche dans les paramètres.
 
 - Un code sert à un seul téléphone. La durée démarre quand il est filmé ; un second code s'ajoute au temps restant.
 - Un code pas encore utilisé s'annule depuis la liste. Un code utilisé ne se reprend pas : le téléphone ne rappelle plus le site.

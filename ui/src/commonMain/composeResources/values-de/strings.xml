@@ -319,4 +319,5 @@
     <string name="cache_partly">Cache geleert, außer Dateien in Benutzung</string>
     <string name="size_mb">%1$s,%2$s MB</string>
     <string name="size_gb">%1$s,%2$s GB</string>
+    <string name="recipe_see_premium">IROLUMA Premium ansehen</string>
 </resources>

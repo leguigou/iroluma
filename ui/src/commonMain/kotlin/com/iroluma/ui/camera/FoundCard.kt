@@ -39,6 +39,7 @@ fun FoundCard(model: AppModel, found: Found?, modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                         BasicText(stringResource(when (f.kind) { FoundKind.BODY -> Res.string.found_body; FoundKind.RECIPE -> Res.string.found_recipe; FoundKind.UNLOCK -> Res.string.found_unlock }), style = fonts.label.copy(color = skin.textMuted))
                         if (f.name.isNotEmpty()) BasicText(f.name, style = fonts.title.copy(color = skin.text, fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (f.premium) BasicText(stringResource(Res.string.premium_only), Modifier.padding(top = 2.dp), style = fonts.label.copy(color = skin.active))
                     }
                     val close = stringResource(Res.string.close)
                     Box(Modifier.size(48.dp).clickable(role = Role.Button) { model.dismissFound() }.semantics { contentDescription = close }, Alignment.Center) { GlyphIcon(Glyph.CLOSE, skin.textMuted, size = 22.dp) }

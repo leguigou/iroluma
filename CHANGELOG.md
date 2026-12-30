@@ -2,6 +2,8 @@
 
 ## 0.1.0 — non publiée
 - Le viseur reconnaît seul les QR Codes IROLUMA (boîtier, recette, retrait de la signature), hors enregistrement, et propose de les ouvrir.
+- Recette Premium reçue sans Premium : message clair et bouton vers IROLUMA Premium.
+- Site : administration à l'adresse `/adminluma`, dans l'habillage de l'appareil.
 - « Vider le cache » ouvre un écran : taille et contenu du cache, espace du téléphone, suppression confirmée.
 - Zoom sous 1× (environ 0,5×) même quand le téléphone présente l'ultra grand-angle comme une caméra à part.
 - Pendant une prise, « Terminé » prend la place de la miniature. En pause, la molette change de caméra : la vidéo continue dans le même fichier.

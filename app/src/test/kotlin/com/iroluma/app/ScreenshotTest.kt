@@ -149,6 +149,7 @@ class ScreenshotTest {
     @Test fun customBodyList() = shot("82-boitier-liste", worn, Panel.BODY)
     @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.receive(azur.link) }
     @Test fun customBodyShared() = shot("84-boitier-partage", worn, screen = Screen.Body(azur.id))
+    @Test fun premiumCodeInViewfinder() = shot("88-recette-premium", fr, premium = false) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(RecipeCode.link(tokyo))) } }
     @Test fun cache() = shot("87-cache", fr) { it.open(Screen.Cache) }
     @Test fun codeInViewfinder() = shot("86-code-dans-le-viseur", fr) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(azur.link)) } }
     @Test fun customBodyAdd() = shot("85-boitier-ajout", fr, screen = Screen.BodyAdd)

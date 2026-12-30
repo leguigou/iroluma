@@ -160,7 +160,8 @@ fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Ski
             Image(image, sheet.name + ". " + sheet.film.fullName + ", " + sheet.lensLabel + ". " + sheet.rows.joinToString { it.first + " " + it.second }, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
             val note = when { locked -> Res.string.recipe_needs_premium; now.usesLut && now.lut == null -> Res.string.recipe_lut_missing; else -> null }
             if (note != null) BasicText(stringResource(note), Modifier.fillMaxWidth(), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
-            MetalButton(stringResource(Res.string.recipe_use), Modifier.fillMaxWidth()) { model.click(); model.keepReceived() }
+            if (locked) MetalButton(stringResource(Res.string.recipe_see_premium), Modifier.fillMaxWidth()) { model.click(); model.open(Screen.Premium) }
+            else MetalButton(stringResource(Res.string.recipe_use), Modifier.fillMaxWidth()) { model.click(); model.keepReceived() }
         }
     }
 }

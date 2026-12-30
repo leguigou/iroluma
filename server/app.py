@@ -16,7 +16,7 @@ Un seul service (une image, un conteneur) qui sert deux choses :
      POST /apk/upload    → dépôt (corps = fichier brut), en-tête X-Admin-Token
 
 3. Le retrait de la signature à distance
-     GET  /admin/        → page protégée : créer un QR Code à usage unique
+     GET  /adminluma/    → page protégée : créer un QR Code à usage unique
      POST /apk/redeem    → l'application échange le contenu du QR Code (PUBLIC)
 
 Le dépôt est protégé par un code saisi une fois (cookie signé HMAC, 30 jours).
@@ -80,6 +80,7 @@ LOGIN_TRIES = {}
 # des deux, la page reste fermée (fail-closed).
 UNLOCK_CODE = os.environ.get("UNLOCK_CODE", "") or ADMIN_TOKEN
 UNLOCKS_FILE = os.path.join(DATA_DIR, "unlocks.json")
+ADMIN_PATH = "/adminluma"
 ADMIN_COOKIE = "iroluma_admin"
 ADMIN_HOURS = 12
 ADMIN_TRIES = {}
@@ -420,15 +421,57 @@ def render_index(items):
 <div class="foot"><a href="/">← {html.escape(APP_NAME)}</a>{exit_link}</div>""")
 
 
+ADMIN_STYLE = """
+@font-face{font-family:Barlow;src:url(/assets/barlow.ttf);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;display:flex;align-items:center;justify-content:center;color:#f3e9d8;
+     font:500 17px/1.5 Barlow,system-ui,sans-serif;background:linear-gradient(rgba(38,16,6,.1),rgba(20,8,3,.45)),#a64a14 url(/assets/boitier/leather.webp) 0 0/420px;background-blend-mode:normal,hard-light}
+main{width:100%;max-width:560px;border-radius:20px;overflow:hidden;border:1px solid #17100b;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 26px 60px rgba(0,0,0,.6)}
+.plate{position:relative;color:#201c18;background:linear-gradient(rgba(255,255,255,.3),rgba(0,0,0,.12)),#cfcdca url(/assets/boitier/metal_brushed.webp) 0 0/600px;background-blend-mode:normal,hard-light;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.45)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+header img{height:46px;border-radius:8px;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.7)}
+.screw{width:18px;height:18px;border-radius:50%;background:linear-gradient(35deg,transparent 44%,#2c2825 44% 56%,transparent 56%),radial-gradient(circle at 35% 30%,#f7f5f1,#8d8a85);box-shadow:0 1px 1px #fff,inset 0 0 0 1px rgba(0,0,0,.4)}
+.inside{padding:26px 24px 22px;background:#1c140f;box-shadow:inset 0 6px 14px rgba(0,0,0,.6)}
+h1{margin:0 0 4px;font-size:27px;font-weight:600;line-height:1.2}
+.sub{margin:0 0 20px;color:#cbb9a0}
+.text{width:100%;min-height:52px;padding:12px 16px;border-radius:9px;border:1px solid #5b4636;background:#0e0a07;color:#fff6e6;font:inherit;box-shadow:inset 0 2px 6px #000}
+.text::placeholder{color:#a08d77}
+.text:focus,.key:focus-visible,a:focus-visible,.month input:focus-visible+span{outline:3px solid #f2992e;outline-offset:2px}
+.key{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 22px;border-radius:10px;border:1px solid #17100b;cursor:pointer;font:600 17px Barlow,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.key:active,.month input:checked+span{transform:translateY(1px)}
+.red{width:100%;margin-top:14px;color:#fff;background:linear-gradient(#d3261c,#a50f0a);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #5c0805,0 6px 12px rgba(0,0,0,.5)}
+.red:hover{background:linear-gradient(#e0342a,#b3140e)}
+.msg{margin:16px 0 0;min-height:1.5em;color:#ffb3a3} .msg.ok{color:#bfe0a8}
+.months{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 14px} .months legend{padding:0;margin:0 0 8px;color:#cbb9a0}
+.month{flex:1 1 84px;position:relative} .month input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.month span{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:9px;border:1px solid #17100b;font-weight:600}
+.month input:checked+span{color:#fff;background:linear-gradient(#a50f0a,#d3261c);box-shadow:inset 0 3px 7px rgba(0,0,0,.55)}
+.print{margin:0 0 26px;padding:16px 16px 18px;border-radius:4px;background:#f6efe0;color:#2a211a;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.6)}
+.print img{display:block;width:100%;max-width:320px;margin:0 auto 12px;image-rendering:pixelated} .print p{margin:0 0 6px}
+h2{margin:26px 0 4px;font-size:19px;font-weight:600}
+ul{list-style:none;margin:0;padding:0} li{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #45342a} li:first-child{border-top:0}
+li div{flex:1;min-width:0;overflow-wrap:anywhere} li b{font-weight:600;font-size:18px} small{display:block;font-size:15px;color:#cbb9a0}
+.foot{display:flex;justify-content:space-between;padding:8px 18px} .foot a{color:#201c18;min-height:44px;display:flex;align-items:center;font-weight:600}
+"""
+
+
+def admin_page(body, out=""):
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Administration — {html.escape(APP_NAME)}</title><style>{ADMIN_STYLE}</style></head>
+<body><main><header class="plate"><span class="screw"></span><img src="/assets/logo.svg" alt="{html.escape(APP_NAME)}"><span class="screw"></span></header>
+<div class="inside">{body}</div>
+<div class="plate foot"><a href="/">Retour au site</a>{out}</div></main></body></html>"""
+
+
 def render_admin_login(error=""):
-    return page(f"""{brand()}
-<h1>Signature IROLUMA</h1>
-<p class="sub">Entre le mot de passe d'administration.</p>
-<form method="post" action="/admin/login">
-  <input name="code" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autofocus autocomplete="current-password">
-  <button class="pill full" type="submit">Entrer</button>
+    return admin_page(f"""<h1>Administration</h1>
+<p class="sub">Entrez le mot de passe pour créer des QR Codes.</p>
+<form method="post" action="{ADMIN_PATH}/login">
+  <input class="text" name="code" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autofocus autocomplete="current-password">
+  <button class="key red" type="submit">Entrer</button>
 </form>
-<p class="err" role="alert">{html.escape(error)}</p>""", title=f"Administration — {APP_NAME}")
+<p class="msg" role="alert">{html.escape(error)}</p>""")
 
 
 def render_admin(unlocks, message="", error="", fresh=None):
@@ -437,43 +480,32 @@ def render_admin(unlocks, message="", error="", fresh=None):
         until = it.get("until")
         if until:
             end = fr_when(iso(datetime.fromtimestamp(until, timezone.utc)))
-            state = ("terminé le " if until <= time.time() else "utilisé, actif jusqu'au ") + end
+            state = ("Terminé le " if until <= time.time() else "Utilisé, actif jusqu'au ") + end
         else:
-            state = f"pas encore utilisé, créé le {fr_when(it.get('at', ''))}"
-        cancel = "" if until else f"""<form method="post" action="/admin/cancel"><input type="hidden" name="id" value="{html.escape(key)}">
-        <button class="pill" type="submit" style="background:#2a3143">Annuler</button></form>"""
-        rows.append(f"""<li class="item">
-      <div style="flex:1;min-width:0">
-        <div class="ver">{it.get("months", 0)} mois</div>
-        <div class="file">{html.escape(it.get("name") or "sans nom")}</div>
-        <div class="meta">{html.escape(state)}</div>
-      </div>{cancel}
-    </li>""")
-    body = f'<ul class="list">{"".join(rows)}</ul>' if rows else '<p class="empty">Aucun QR Code pour le moment.</p>'
+            state = f"Pas encore utilisé, créé le {fr_when(it.get('at', ''))}"
+        cancel = "" if until else f"""<form method="post" action="{ADMIN_PATH}/cancel"><input type="hidden" name="id" value="{html.escape(key)}">
+<button class="key plate" type="submit">Annuler</button></form>"""
+        rows.append(f"""<li><div><b>{it.get("months", 0)} mois</b> · {html.escape(it.get("name") or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
+    body = f'<ul>{"".join(rows)}</ul>' if rows else '<p class="sub">Aucun QR Code pour le moment.</p>'
     code = ""
     if fresh:
         token, months = fresh
         image = "data:image/png;base64," + b64encode(qr_png(f"{BASE_URL or 'https://iroluma.deloffre.fr'}/u/#{token}")).decode()
-        code = f"""<img src="{image}" alt="QR Code valable {months} mois, à usage unique" style="display:block;width:100%;max-width:320px;margin:0 auto 14px;border-radius:12px;image-rendering:pixelated">
-<p class="sub" style="text-align:center">{months} mois à partir du moment où il est filmé. Un seul téléphone.<br><strong>Il ne sera plus affiché :</strong> enregistre l'image maintenant.</p>
-<a class="pill full" href="{image}" download="iroluma-{months}-mois.png" style="margin:0 0 26px">Enregistrer l'image</a>"""
-    options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span>{"1 an" if m == 12 else f"{m} mois"}</span></label>' for m in UNLOCK_MONTHS)
-    return page(f"""<style>
-.months{{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 12px}} .month{{flex:1 1 92px;position:relative}}
-.month input{{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}}
-.month span{{display:block;text-align:center;padding:12px 4px;border-radius:14px;border:1px solid #2a3143;background:#0e1219;white-space:nowrap}}
-.month input:checked+span{{border-color:#8fa5ff;background:#26304f;color:#fff}} .month input:focus-visible+span{{outline:3px solid #8fa5ff;outline-offset:2px}}
-</style>{brand()}
-<h1>Retirer la signature</h1>
-<p class="sub">Crée un QR Code à usage unique, à filmer dans l'application : Paramètres, « Filmer un QR Code ».</p>
-{code}<form method="post" action="/admin/create">
-  <fieldset class="months"><legend class="sub" style="margin:0 0 8px;padding:0">Durée</legend>{options}</fieldset>
-  <input name="name" placeholder="Pense-bête (facultatif)" aria-label="Pense-bête" maxlength="40" autocomplete="off">
-  <button class="pill full" type="submit">Créer le QR Code</button>
+        code = f"""<div class="print"><img src="{image}" alt="QR Code valable {months} mois, à usage unique">
+<p>{months} mois à partir du moment où il est filmé, sur un seul téléphone.</p>
+<p><strong>Il ne sera plus affiché : enregistrez l'image maintenant.</strong></p>
+<a class="key red" href="{image}" download="iroluma-{months}-mois.png">Enregistrer l'image</a></div>"""
+    options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span class="plate">{"1 an" if m == 12 else f"{m} mois"}</span></label>' for m in UNLOCK_MONTHS)
+    return admin_page(f"""<h1>Retirer la signature</h1>
+<p class="sub">Créez un QR Code à usage unique, puis visez-le avec IROLUMA.</p>
+{code}<form method="post" action="{ADMIN_PATH}/create">
+  <fieldset class="months"><legend>Durée</legend>{options}</fieldset>
+  <input class="text" name="name" placeholder="Pense-bête (facultatif)" aria-label="Pense-bête" maxlength="40" autocomplete="off">
+  <button class="key red" type="submit">Créer le QR Code</button>
 </form>
-<p class="err" role="alert"{'' if error else ' style="color:#7fd6a2"'}>{html.escape(error or message)}</p>
-{body}
-<div class="foot"><a href="/">← {html.escape(APP_NAME)}</a><a href="/admin/logout">Se déconnecter</a></div>""", title=f"Administration — {APP_NAME}")
+<p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
+<h2>QR Codes créés</h2>
+{body}""", f'<a href="{ADMIN_PATH}/logout">Se déconnecter</a>')
 
 
 def safe_name(raw):
@@ -590,7 +622,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply_admin(self, code, text, headers=None):
         self.reply_html(code, text, {
             "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'self'; frame-ancestors 'none'",
             **(headers or {}),
         })
 
@@ -620,7 +652,7 @@ class Handler(BaseHTTPRequestHandler):
             blocked = record[0] > LOGIN_MAX_TRIES
         if blocked:
             self.log_message("administration bloquee (trop d'essais)")
-            self.reply_admin(429, render_admin_login(f"Trop d'essais. Réessaie dans {LOGIN_WINDOW_S // 60} minutes."))
+            self.reply_admin(429, render_admin_login(f"Trop d'essais. Réessayez dans {LOGIN_WINDOW_S // 60} minutes."))
             return
         if not hmac.compare_digest(given.encode(), UNLOCK_CODE.encode()):
             self.log_message("administration refusee")
@@ -630,8 +662,8 @@ class Handler(BaseHTTPRequestHandler):
             ADMIN_TRIES.pop(ip, None)
         expires = str(int(time.time()) + ADMIN_HOURS * 3600)
         self.reply_admin(303, "", {
-            "Location": "/admin/",
-            "Set-Cookie": f"{ADMIN_COOKIE}={expires}.{self.admin_signature(expires)}; Path=/admin; "
+            "Location": f"{ADMIN_PATH}/",
+            "Set-Cookie": f"{ADMIN_COOKIE}={expires}.{self.admin_signature(expires)}; Path={ADMIN_PATH}; "
                           f"Max-Age={ADMIN_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict",
         })
 
@@ -641,7 +673,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "create":
                 months = form.get("months", "")
                 if months not in map(str, UNLOCK_MONTHS):
-                    self.reply_admin(400, render_admin(load_unlocks(), error="Choisis une durée."))
+                    self.reply_admin(400, render_admin(load_unlocks(), error="Choisissez une durée."))
                     return
                 token = create_unlock(int(months), form.get("name", ""))
                 self.log_message("qr code cree (%s mois)", months)
@@ -783,18 +815,18 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
 
-        if raw_path == "/admin":
-            self.reply_admin(308, "", {"Location": "/admin/"})
+        if raw_path == ADMIN_PATH:
+            self.reply_admin(308, "", {"Location": f"{ADMIN_PATH}/"})
             return
 
-        if path == "/admin/logout":
+        if path == f"{ADMIN_PATH}/logout":
             self.reply_admin(303, "", {
-                "Location": "/admin/",
-                "Set-Cookie": f"{ADMIN_COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict",
+                "Location": f"{ADMIN_PATH}/",
+                "Set-Cookie": f"{ADMIN_COOKIE}=; Path={ADMIN_PATH}; Max-Age=0; HttpOnly; Secure; SameSite=Strict",
             })
             return
 
-        if path == "/admin":
+        if path == ADMIN_PATH:
             if self.admin_authorized():
                 try:
                     self.reply_admin(200, render_admin(load_unlocks()))
@@ -896,7 +928,7 @@ class Handler(BaseHTTPRequestHandler):
             self.login()
             return
 
-        if path == "/admin/login":
+        if path == f"{ADMIN_PATH}/login":
             self.admin_login()
             return
 
@@ -904,10 +936,10 @@ class Handler(BaseHTTPRequestHandler):
             self.redeem_code()
             return
 
-        if path in ("/admin/create", "/admin/cancel"):
+        if path in (f"{ADMIN_PATH}/create", f"{ADMIN_PATH}/cancel"):
             if not self.admin_authorized():
                 self.close_connection = True
-                self.reply_admin(403, render_admin_login("Session expirée, reconnecte-toi."))
+                self.reply_admin(403, render_admin_login("Session expirée, reconnectez-vous."))
                 return
             self.admin_action(path.rsplit("/", 1)[1])
             return
