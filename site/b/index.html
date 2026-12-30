@@ -26,21 +26,25 @@
     <p class="lead" data-t="aide"></p>
     <noscript><p class="lead">Activez JavaScript pour voir le boîtier. / Enable JavaScript to see the body.</p></noscript>
   </main>
+  <script src="/assets/langue.js"></script>
   <script src="/atelier/boitier.js"></script>
   <script src="/atelier/appareil.js"></script>
   <script>
     // Le boîtier est lu ici, dans le navigateur : ce qui suit le # n'est jamais envoyé au serveur.
     (function () {
       var T = {
-        fr: { ouvrir: 'Ouvrir dans IROLUMA', modifier: 'Modifier dans l\'atelier', telecharger: "Télécharger l'APK Android", vide: 'Ce lien ne contient pas de boîtier lisible.', aide: 'Pas encore IROLUMA ? Installez l\'application, puis filmez à nouveau le QR Code.' },
-        en: { ouvrir: 'Open in IROLUMA', modifier: 'Edit in the workshop', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable body.', aide: 'No IROLUMA yet? Install the app, then film the QR Code again.' }
+        fr: { ouvrir: 'Ouvrir dans IROLUMA', modifier: 'Modifier dans l\'atelier', telecharger: "Télécharger l'APK Android", vide: 'Ce lien ne contient pas de boîtier lisible.', aide: 'Pas encore IROLUMA ? Installez l\'application, puis visez à nouveau le QR Code.' },
+        en: { ouvrir: 'Open in IROLUMA', modifier: 'Edit in the workshop', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable body.', aide: 'No IROLUMA yet? Install the app, then point it at the QR Code again.' },
+        es: { ouvrir: 'Abrir en IROLUMA', modifier: 'Editar en el taller', telecharger: 'Descargar el APK de Android', vide: 'Este enlace no contiene ningún cuerpo legible.', aide: '¿Aún no tienes IROLUMA? Instala la aplicación y vuelve a apuntar al código QR.' },
+        it: { ouvrir: 'Apri in IROLUMA', modifier: 'Modifica nel laboratorio', telecharger: 'Scarica l\'APK Android', vide: 'Questo link non contiene un corpo leggibile.', aide: 'Non hai ancora IROLUMA? Installa l\'app, poi inquadra di nuovo il codice QR.' },
+        de: { ouvrir: 'In IROLUMA öffnen', modifier: 'In der Werkstatt bearbeiten', telecharger: 'Android-APK herunterladen', vide: 'Dieser Link enthält kein lesbares Gehäuse.', aide: 'Noch kein IROLUMA? Installiere die App und richte sie dann erneut auf den QR-Code.' },
+        ja: { ouvrir: 'IROLUMAで開く', modifier: 'アトリエで編集', telecharger: 'Android用APKをダウンロード', vide: 'このリンクには読み取れるボディがありません。', aide: 'IROLUMAをお持ちでない場合は、アプリを入れてからもう一度QRコードに向けてください。' }
       };
-      var lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en', $ = function (id) { return document.getElementById(id); };
-      document.documentElement.lang = lang; if (lang === 'en') document.title = 'IROLUMA body';
-      document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = T[lang][e.dataset.t]; });
+      var $ = function (id) { return document.getElementById(id); };
+      Langue.choisir(T);
       function lire() {
         var b = Boitier.decode(location.hash.slice(1));
-        $('vide').hidden = !!b; $('ouvrir').hidden = !b; $('nom').textContent = b ? b.n : ''; $('modifier').href = '/atelier/' + (b ? '#' + Boitier.encode(b) : ''); $('vue').hidden = true;
+        $('vide').hidden = !!b; $('ouvrir').hidden = !b; $('nom').textContent = b ? b.n : ''; $('modifier').href = '/atelier/' + Langue.suite() + (b ? '#' + Boitier.encode(b) : ''); $('vue').hidden = true;
         if (!b) return;
         $('ouvrir').href = Appareil.open(b);
         Appareil.ready.then(function () { Appareil.draw($('vue'), b); $('vue').setAttribute('aria-label', b.n); $('vue').hidden = false; });

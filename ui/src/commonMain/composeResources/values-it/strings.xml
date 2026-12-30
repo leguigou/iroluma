@@ -301,4 +301,8 @@
     <string name="body_full">Massimo 20 corpi: eliminane prima uno</string>
     <string name="body_help">Scegli la pelle, il metallo e il pulsante nel laboratorio, sul sito iroluma.deloffre.fr. Poi inquadra il codice QR ottenuto, o quello di un amico.</string>
     <string name="body_workshop">Apri il laboratorio</string>
+    <string name="found_body">Corpo trovato</string>
+    <string name="found_recipe">Ricetta trovata</string>
+    <string name="found_unlock">Codice per rimuovere la firma</string>
+    <string name="found_open">Apri</string>
 </resources>

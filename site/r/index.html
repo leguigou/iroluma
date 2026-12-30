@@ -37,16 +37,19 @@
     <p class="lead" data-t="aide"></p>
     <noscript><p class="lead">Activez JavaScript pour lire la recette. / Enable JavaScript to read the recipe.</p></noscript>
   </main>
+  <script src="/assets/langue.js"></script>
   <script>
     // La recette est lue ici, dans le navigateur : ce qui suit le # n'est jamais envoyé au serveur.
     (function () {
       var T = {
         fr: { ouvrir: 'Ouvrir dans IROLUMA', telecharger: "Télécharger l'APK Android", vide: 'Ce lien ne contient pas de recette lisible.', lut: "L'auteur utilise aussi une LUT importée : demandez-lui le fichier .iroluma pour le rendu exact.", aide: 'Pas encore IROLUMA ? Installez l\'application, puis scannez à nouveau le QR Code.', v: { g: 'Grain', h: 'Halation', d: 'Diffusion', vg: 'Vignettage', ct: 'Contraste', st: 'Saturation', sh: 'Netteté', k: 'Teinte', i: 'Intensité', im: 'Imperfections' } },
-        en: { ouvrir: 'Open in IROLUMA', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable recipe.', lut: 'The author also uses an imported LUT: ask for the .iroluma file to get the exact look.', aide: 'No IROLUMA yet? Install the app, then scan the QR code again.', v: { g: 'Grain', h: 'Halation', d: 'Diffusion', vg: 'Vignette', ct: 'Contrast', st: 'Saturation', sh: 'Sharpness', k: 'Tone', i: 'Film strength', im: 'Flaws' } }
+        en: { ouvrir: 'Open in IROLUMA', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable recipe.', lut: 'The author also uses an imported LUT: ask for the .iroluma file to get the exact look.', aide: 'No IROLUMA yet? Install the app, then scan the QR code again.', v: { g: 'Grain', h: 'Halation', d: 'Diffusion', vg: 'Vignette', ct: 'Contrast', st: 'Saturation', sh: 'Sharpness', k: 'Tone', i: 'Film strength', im: 'Flaws' } },
+        es: { ouvrir: 'Abrir en IROLUMA', telecharger: 'Descargar el APK de Android', vide: 'Este enlace no contiene ninguna receta legible.', lut: 'El autor usa también una LUT importada: pídele el archivo .iroluma para el resultado exacto.', aide: '¿Aún no tienes IROLUMA? Instala la aplicación y vuelve a escanear el código QR.', v: { g: 'Grano', h: 'Halación', d: 'Difusión', vg: 'Viñeteado', ct: 'Contraste', st: 'Saturación', sh: 'Nitidez', k: 'Tono', i: 'Intensidad', im: 'Imperfecciones' } },
+        it: { ouvrir: 'Apri in IROLUMA', telecharger: 'Scarica l\'APK Android', vide: 'Questo link non contiene una ricetta leggibile.', lut: 'L\'autore usa anche una LUT importata: chiedi il file .iroluma per la resa esatta.', aide: 'Non hai ancora IROLUMA? Installa l\'app, poi inquadra di nuovo il codice QR.', v: { g: 'Grana', h: 'Alone', d: 'Diffusione', vg: 'Vignettatura', ct: 'Contrasto', st: 'Saturazione', sh: 'Nitidezza', k: 'Tonalità', i: 'Intensità', im: 'Imperfezioni' } },
+        de: { ouvrir: 'In IROLUMA öffnen', telecharger: 'Android-APK herunterladen', vide: 'Dieser Link enthält kein lesbares Rezept.', lut: 'Der Autor nutzt auch eine importierte LUT: Bitte um die .iroluma-Datei für den exakten Look.', aide: 'Noch kein IROLUMA? Installiere die App und scanne den QR-Code erneut.', v: { g: 'Korn', h: 'Lichthof', d: 'Diffusion', vg: 'Vignette', ct: 'Kontrast', st: 'Sättigung', sh: 'Schärfe', k: 'Farbton', i: 'Intensität', im: 'Fehler' } },
+        ja: { ouvrir: 'IROLUMAで開く', telecharger: 'Android用APKをダウンロード', vide: 'このリンクには読み取れるレシピがありません。', lut: '作者は読み込んだLUTも使っています。正確な仕上がりには .iroluma ファイルをもらってください。', aide: 'IROLUMAをお持ちでない場合は、アプリを入れてからもう一度QRコードを読み取ってください。', v: { g: '粒子', h: 'ハレーション', d: '拡散', vg: '周辺減光', ct: 'コントラスト', st: '彩度', sh: 'シャープネス', k: '色調', i: '強さ', im: '傷み' } }
       };
-      var lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en', t = T[lang];
-      document.documentElement.lang = lang;
-      document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t[e.dataset.t]; });
+      var t = Langue.choisir(T);
       var $ = function (id) { return document.getElementById(id); };
       function titre(id) { return id.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
       function lire() {

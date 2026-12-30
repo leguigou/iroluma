@@ -30,6 +30,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
+- Changement de caméra en pause, veille des QR Codes dans le viseur et son coût : à vérifier sur un vrai téléphone. Traductions du site (es, it, de, ja) non relues par des locuteurs.
 - Photos : beaucoup de réseaux sociaux et de messageries effacent les informations EXIF, donc la recette. Une LUT importée n'y est que nommée.
 - Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.
 - Quart de tour du téléphone : le viseur se reconstruit, à vérifier en conditions réelles (durée du noir, rotation automatique coupée).

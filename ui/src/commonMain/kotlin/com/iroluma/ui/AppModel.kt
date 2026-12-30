@@ -30,6 +30,9 @@ sealed interface Screen {
     data object Licenses : Screen
 }
 
+enum class FoundKind { BODY, RECIPE, UNLOCK }
+data class Found(val text: String, val kind: FoundKind, val name: String)
+
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
 enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL }
 
@@ -269,12 +272,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** Installe le boîtier reçu et l'enfile. Un même boîtier filmé deux fois n'est rangé qu'une fois. */
     fun keepBody() {
         val b = _body.value ?: return; val s = settings.value ?: return
-        if (b.code !in s.bodies && s.bodies.size >= BodyCode.MAX) return say(Notice.BODIES_FULL)
-        edit { it.copy(bodies = if (b.code in it.bodies) it.bodies else it.bodies + b.code, themeId = b.id) }
+        val owned = s.customBodies.any { it.id == b.id }
+        if (!owned && s.bodies.size >= BodyCode.MAX) return say(Notice.BODIES_FULL)
+        edit { it.copy(bodies = if (owned) it.bodies else it.bodies + b.code, themeId = b.id) }
         toCamera()
     }
     fun deleteBody(b: CustomBody) {
-        edit { it.copy(bodies = it.bodies - b.code, themeId = if (it.themeId == b.id) Entitlements.FREE_THEME else it.themeId) }
+        edit { it.copy(bodies = it.bodies.filterNot { c -> BodyCode.decode(c)?.id == b.id }, themeId = if (it.themeId == b.id) Entitlements.FREE_THEME else it.themeId) }
         toCamera(Panel.BODY)
     }
     fun bodyName(s: AppSettings) = s.customBodies.firstOrNull { it.id == s.themeId }?.name ?: content.theme(s.themeId).name
@@ -313,9 +317,24 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     /** Les codes étrangers à IROLUMA sont ignorés : la recherche continue. */
     private fun onCode(text: String) {
-        if (!_scanning.value || (UnlockCode.parse(text) == null || !platform.unlock.supported) && RecipeCode.parse(text) == null && BodyCode.parse(text) == null) return
-        scan(false); click(); receive(text)
+        val f = when {
+            UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
+            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name) } ?: return
+        }
+        if (_scanning.value) { scan(false); click(); receive(text); return }
+        // Vu en passant dans le viseur : on propose, sans rien ouvrir ni utiliser le code.
+        if (screen.value != Screen.Camera || engine.value.recording.isBusy || text == dismissed) return
+        if (_found.value?.text != text && settings.value?.haptics == true) platform.haptics.click()
+        _found.value = f
+        fading?.cancel(); fading = scope.launch { delay(FOUND_MS); _found.value = null }
     }
+    private val _found = MutableStateFlow<Found?>(null)
+    /** QR Code IROLUMA présent dans le viseur, à ouvrir d'un geste. */
+    val found: StateFlow<Found?> = _found
+    private var fading: Job? = null
+    private var dismissed: String? = null
+    fun openFound() { val f = _found.value ?: return; dismissFound(); dismissed = null; click(); receive(f.text) }
+    fun dismissFound() { dismissed = _found.value?.text; fading?.cancel(); _found.value = null }
     fun importRecipe(image: Boolean) { scope.launch { platform.pickRecipe(image)?.let(::receive) } }
 
     /** Range la recette reçue, puis la charge si les droits le permettent. */
@@ -427,9 +446,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         // Le son est réservé à l'arrêt : au démarrage il s'entendrait dans la prise.
         if (settings.value?.sounds == true && (engine.value.recording is RecordingState.Active || engine.value.active.mode == CaptureMode.PHOTO)) platform.sounds.shutter()
     }
+    /** Aussi pendant une pause : la vidéo continue avec l'autre caméra, dans le même fichier. */
     fun switchCamera() {
+        val r = engine.value.recording
+        if (r.isBusy && (r as? RecordingState.Active)?.paused != true) return say(Notice.LOCKED)
         click(); setManual { ManualControls() }
-        capture { it.copy(facing = if (it.facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK, lensId = null) }
+        edit { s -> s.withCapture { it.copy(facing = if (it.facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK, lensId = null) } }
     }
 
     private suspend fun onEvent(e: EngineEvent) {
@@ -477,5 +499,5 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { if (platform.media.delete(id)) _stack.update { st -> st.filterNot { it is Screen.Player && it.id == id } } else say(Notice.DELETE_FAILED) }
     }
 
-    companion object { const val HOLD_MS = 400L; const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
+    companion object { const val HOLD_MS = 400L; const val FOUND_MS = 6000L; const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
 }

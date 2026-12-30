@@ -4,6 +4,7 @@ import com.iroluma.core.look.RecipeCode
 import com.iroluma.core.model.BodyTheme
 import com.iroluma.core.model.LocalizedText
 import com.iroluma.core.model.LogoVariant
+import kotlin.io.encoding.Base64
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -14,7 +15,7 @@ data class CustomBody(val code: String, val name: String, val theme: BodyTheme) 
 }
 
 /**
- * Boîtier écrit dans un lien : `https://iroluma.deloffre.fr/b/#v=1&n=Azur&m=cfcdca&c=204a70…`
+ * Boîtier écrit dans un lien : `https://iroluma.deloffre.fr/b/#2z83KuUoS….Azur`
  * On n'y choisit que les matières visibles. Gravures, contours et tiroirs en sont déduits, avec un contraste garanti :
  * aucun code ne peut donner un boîtier illisible. `site/atelier/boitier.js` fait le même calcul pour l'aperçu du site ;
  * `BodyCodeTest` vérifie que les deux s'accordent.
@@ -40,19 +41,38 @@ object BodyCode {
         return decode(body)
     }
 
+    /**
+     * Deux écritures : `2` + 21 octets en base 64 + `.` + nom, courte pour un QR Code facile à viser,
+     * et la première, `v=1&n=…&m=…`, toujours lue.
+     */
     fun decode(body: String): CustomBody? {
         if (body.length > 600) return null
+        if (body.startsWith("2")) return short(body)
         val m = body.split('&').mapNotNull { p -> p.indexOf('=').takeIf { it > 0 }?.let { p.substring(0, it) to p.substring(it + 1) } }.toMap()
         if ((m["v"]?.toIntOrNull() ?: 0) < 1) return null
         fun color(k: String) = m[k]?.lowercase()?.takeIf(HEX::matches)
-        fun num(k: String, r: IntRange, d: Int) = m[k]?.toIntOrNull()?.coerceIn(r) ?: d
+        fun num(k: String, d: Int) = m[k]?.toIntOrNull() ?: d
         val metal = color("m") ?: return null; val leather = color("c") ?: return null
-        val name = RecipeCode.cleanName(RecipeCode.unescape(m["n"].orEmpty())).ifEmpty { "IROLUMA" }
-        val stitch = color("s"); val lacquer = color("l") ?: "c80a0e"; val accent = color("a") ?: "e8740c"; val key = color("b") ?: metal
-        val finish = num("t", 0..2, 0); val grain = num("g", LEATHERS.indices, 0); val corner = num("k", 5..50, 17); val knurls = num("h", 40..160, 110)
-        val look = "m=$metal&t=$finish&c=$leather&g=$grain" + (stitch?.let { "&s=$it" } ?: "") + "&l=$lacquer&a=$accent&b=$key&k=$corner&h=$knurls"
-        val code = "v=1&n=" + RecipeCode.escape(name) + "&" + look
-        return CustomBody(code, name, theme("my-" + hash(code), name, metal, finish, leather, grain, stitch, lacquer, accent, key, corner, knurls))
+        return body(m["n"].orEmpty(), metal, num("t", 0), leather, num("g", 0), color("s"), color("l") ?: "c80a0e", color("a") ?: "e8740c", color("b") ?: metal, num("k", 17), num("h", 110))
+    }
+
+    private fun short(body: String): CustomBody? {
+        val x = try { Base64.UrlSafe.decode(body.substring(1).substringBefore('.')) } catch (e: IllegalArgumentException) { return null }
+        if (x.size != 21) return null
+        fun byte(i: Int) = x[i].toInt() and 255
+        fun color(i: Int) = (i * 3 until i * 3 + 3).joinToString("") { byte(it).toString(16).padStart(2, '0') }
+        val f = byte(18)
+        return body(body.substringAfter('.', ""), color(0), f and 3, color(1), f shr 2 and 7, if (f and 32 != 0) color(5) else null, color(2), color(3), color(4), byte(19), byte(20))
+    }
+
+    private fun body(n: String, metal: String, t: Int, leather: String, g: Int, stitch: String?, lacquer: String, accent: String, key: String, k: Int, h: Int): CustomBody {
+        val name = RecipeCode.cleanName(RecipeCode.unescape(n)).ifEmpty { "IROLUMA" }
+        val finish = t.coerceIn(0, 2); val grain = g.coerceIn(LEATHERS.indices); val corner = k.coerceIn(5, 50); val knurls = h.coerceIn(40, 160)
+        // L'identifiant suit la première écriture : un boîtier installé avant la courte reste le même.
+        val id = "my-" + hash("v=1&n=" + RecipeCode.escape(name) + "&m=$metal&t=$finish&c=$leather&g=$grain" + (stitch?.let { "&s=$it" } ?: "") + "&l=$lacquer&a=$accent&b=$key&k=$corner&h=$knurls")
+        val bytes = (metal + leather + lacquer + accent + key + (stitch ?: "000000")).chunked(2) { it.toString().toInt(16).toByte() } + listOf(finish or (grain shl 2) or (if (stitch != null) 32 else 0), corner, knurls).map { it.toByte() }
+        val code = "2" + Base64.UrlSafe.encode(bytes.toByteArray()) + "." + RecipeCode.escape(name)
+        return CustomBody(code, name, theme(id, name, metal, finish, leather, grain, stitch, lacquer, accent, key, corner, knurls))
     }
 
     private fun theme(id: String, name: String, metal: String, finish: Int, leather: String, grain: Int, stitch: String?, lacquer: String, accent: String, key: String, corner: Int, knurls: Int): BodyTheme {

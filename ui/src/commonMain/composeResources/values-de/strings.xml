@@ -301,4 +301,8 @@
     <string name="body_full">Höchstens 20 Gehäuse: zuerst eines löschen</string>
     <string name="body_help">Wähle Leder, Metall und Auslöser in der Werkstatt auf iroluma.deloffre.fr. Filme danach den QR-Code oder den eines Freundes.</string>
     <string name="body_workshop">Werkstatt öffnen</string>
+    <string name="found_body">Gehäuse gefunden</string>
+    <string name="found_recipe">Rezept gefunden</string>
+    <string name="found_unlock">Code zum Entfernen der Signatur</string>
+    <string name="found_open">Öffnen</string>
 </resources>

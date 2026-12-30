@@ -126,7 +126,8 @@ class RendererTest {
             val tex = com.iroluma.engine.gl.FilmRenderer.texture(android.opengl.GLES30.GL_TEXTURE_2D, android.opengl.GLES30.GL_CLAMP_TO_EDGE)
             android.opengl.GLUtils.texImage2D(android.opengl.GLES30.GL_TEXTURE_2D, 0, b, 0)
             val m = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
-            scanner.offer(r, tex, m, b.width, b.height, 1_000_000_000L)
+            // Le premier passage demande l'image, le second la relit.
+            repeat(2) { scanner.offer(r, tex, m, b.width, b.height, 1_000_000_000L + it, true) }
             assertEquals(text, found.poll(20, java.util.concurrent.TimeUnit.SECONDS))
             scanner.release(); r.release()
         } finally { egl.release() }

@@ -45,19 +45,16 @@
       </div>
     </div>
   </main>
+  <script src="/assets/langue.js"></script>
+  <script src="textes.js"></script>
   <script src="/assets/qrcode.js"></script>
   <script src="boitier.js"></script>
   <script src="appareil.js"></script>
   <script>
     // Tout se passe dans le navigateur : le boîtier est écrit dans le lien, après le #, que le serveur ne reçoit jamais.
     (function () {
-      var T = {
-        fr: { titre: 'Atelier de boîtiers', intro: 'Choisissez les matières, puis filmez le QR Code avec IROLUMA : votre boîtier s\'installe.', panne: 'L\'aperçu n\'a pas pu se charger. Rechargez la page, ou essayez avec un navigateur plus récent.', modele: 'Point de départ', nom: 'Nom', cuir: 'Cuir', metal: 'Métal', declencheur: 'Déclencheur', touches: 'Touches et repère', crans: 'Crans de la couronne : larges à fins', coins: 'Forme des touches : carrées à rondes', hasard: 'Tirer au hasard', installer: 'Installer ce boîtier', mode: 'Dans IROLUMA : tiroir du boîtier, « Créer ou ajouter un boîtier », puis « Filmer un QR Code ». Il faut la version 37 ou plus récente.', ouvrir: 'Ouvrir dans IROLUMA', image: 'Enregistrer l\'image', lien: 'Copier le lien', vie: 'Rien n\'est envoyé ni enregistré sur le site : le boîtier tient entièrement dans le QR Code et dans le lien. Les gravures deviennent claires ou sombres d\'elles-mêmes, pour rester lisibles.', copie: 'Lien copié.', acopier: 'Copiez ce lien :', libre: 'Autre couleur', aucune: 'Sans', grain: 'Grain', couture: 'Couture', fini: 'Finition', couleur: 'Couleur', repere: 'Repère de la molette', grains: ['Classique', 'Fin', 'Grenu', 'Quadrillé', 'Métal'], finis: ['Brossé', 'Mat', 'Chromé'], vue: 'Aperçu du boîtier ', qr: 'QR Code du boîtier ', carte: ['Filmez ce QR Code', 'avec IROLUMA', 'pour installer ce boîtier'], mien: 'Mon boîtier' },
-        en: { titre: 'Body workshop', intro: 'Choose the materials, then film the QR Code with IROLUMA: your body is installed.', panne: 'The preview could not load. Reload the page, or try a more recent browser.', modele: 'Starting point', nom: 'Name', cuir: 'Leather', metal: 'Metal', declencheur: 'Shutter button', touches: 'Keys and pointer', crans: 'Ring notches: wide to fine', coins: 'Key shape: square to round', hasard: 'Surprise me', installer: 'Install this body', mode: 'In IROLUMA: body drawer, “Create or add a body”, then “Film a QR Code”. Version 37 or later is required.', ouvrir: 'Open in IROLUMA', image: 'Save the picture', lien: 'Copy the link', vie: 'Nothing is sent to or stored on this site: the whole body fits in the QR Code and the link. Engravings turn light or dark by themselves, to stay readable.', copie: 'Link copied.', acopier: 'Copy this link:', libre: 'Other colour', aucune: 'None', grain: 'Grain', couture: 'Stitching', fini: 'Finish', couleur: 'Colour', repere: 'Dial pointer', grains: ['Classic', 'Fine', 'Pebbled', 'Crosshatch', 'Metal'], finis: ['Brushed', 'Matte', 'Chrome'], vue: 'Preview of the body ', qr: 'QR Code of the body ', carte: ['Film this QR Code', 'with IROLUMA', 'to install this body'], mien: 'My body' }
-      };
-      var lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en', t = T[lang], $ = function (id) { return document.getElementById(id); };
-      document.documentElement.lang = lang; document.title = t.titre + ' — IROLUMA';
-      document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t[e.dataset.t]; });
+      var t = Langue.choisir(TEXTES), $ = function (id) { return document.getElementById(id); };
+      document.title = t.titre + ' — IROLUMA';
       function m(n, v) { var p = v.split(' '); return { n: n, m: p[0], t: +p[1], c: p[2], g: +p[3], s: p[4] === '-' ? null : p[4], l: p[5], a: p[6], b: p[7], k: +p[8], h: +p[9] }; }
       var MODELES = [m('Heritage', 'cfcdca 0 b94a12 0 - c80a0e e8740c cfcdca 17 110'), m('Classic', 'c9c8c7 0 1d1d1e 0 - c80a0e e8740c c9c8c7 17 96'), m('Graphite', '2f2f31 1 19191a 1 - c80a0e f08a1c 2f2f31 10 60'), m('Sakura', 'f1eadd 1 cf9a9c 1 - c80a0e c8102e f1eadd 26 140'), m('Forest', 'c6a55c 0 17402c 2 c9a45a c80a0e b3260e c6a55c 17 72'), m('Midnight', 'c3c9d1 2 152342 0 - c80a0e d8480c c3c9d1 17 120'), m('Burgundy', 'e3d3b4 1 5a1220 3 e3cfa4 c80a0e b4122a e3d3b4 20 128'), m('Titanium', 'b4afa8 1 857f78 4 - c80a0e d9500e b4afa8 32 48')];
       var TEINTES = {
@@ -93,8 +90,8 @@
       var prevu = 0;
       function rendre() { if (!prevu) prevu = requestAnimationFrame(function () {
         prevu = 0; var p = propre(); maj.forEach(function (f) { f(); }); dire('');
-        Appareil.draw($('vue'), p); $('vue').setAttribute('aria-label', t.vue + p.n);
-        Appareil.qr($('qr').getContext('2d'), p, 0, 0, 600); $('qr').setAttribute('aria-label', t.qr + p.n);
+        Appareil.draw($('vue'), p); $('vue').setAttribute('aria-label', t.vue + ' ' + p.n);
+        Appareil.qr($('qr').getContext('2d'), p, 0, 0, 600); $('qr').setAttribute('aria-label', t.qr + ' ' + p.n);
         $('ouvrir').href = Appareil.open(p); history.replaceState(null, '', '#' + Boitier.encode(p));
       }); }
       $('lien').onclick = function () { var l = Appareil.link(propre()); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { dire(t.copie); }, function () { dire(t.acopier + ' ' + l); }); };

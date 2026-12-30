@@ -301,4 +301,8 @@
     <string name="body_full">20 boîtiers au plus : supprimez-en un d'abord</string>
     <string name="body_help">Choisissez le cuir, le métal et le déclencheur dans l'atelier, sur le site iroluma.deloffre.fr. Filmez ensuite le QR Code obtenu, ou celui d'un ami.</string>
     <string name="body_workshop">Ouvrir l'atelier</string>
+    <string name="found_body">Boîtier trouvé</string>
+    <string name="found_recipe">Recette trouvée</string>
+    <string name="found_unlock">Code de retrait de la signature</string>
+    <string name="found_open">Ouvrir</string>
 </resources>

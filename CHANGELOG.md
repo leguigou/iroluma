@@ -1,6 +1,9 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Le viseur reconnaît seul les QR Codes IROLUMA (boîtier, recette, retrait de la signature), hors enregistrement, et propose de les ouvrir.
+- Pendant une prise, « Terminé » prend la place de la miniature. En pause, la molette change de caméra : la vidéo continue dans le même fichier.
+- QR Code des boîtiers raccourci, donc lisible de plus loin. Pages du site en six langues.
 - Atelier de boîtiers sur iroluma.deloffre.fr/atelier : cuir, métal, déclencheur, touches, aperçu en direct. Le QR Code obtenu, filmé dans l'application, installe le boîtier. Un boîtier installé se partage de la même façon.
 - Photos développées : les informations du fichier (EXIF) indiquent IROLUMA, la date, la pellicule, l'objectif, tous les réglages, le format et le lien de la recette. Rouvrir une telle photo dans l'application redonne la recette.
 - Symboles du curseur film/photo recentrés.

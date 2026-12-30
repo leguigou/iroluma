@@ -301,4 +301,8 @@
     <string name="body_full">20 bodies at most: delete one first</string>
     <string name="body_help">Choose the leather, metal and shutter button in the workshop, on the iroluma.deloffre.fr website. Then film the QR Code it gives you, or one shared by a friend.</string>
     <string name="body_workshop">Open the workshop</string>
+    <string name="found_body">Body found</string>
+    <string name="found_recipe">Recipe found</string>
+    <string name="found_unlock">Signature removal code</string>
+    <string name="found_open">Open</string>
 </resources>

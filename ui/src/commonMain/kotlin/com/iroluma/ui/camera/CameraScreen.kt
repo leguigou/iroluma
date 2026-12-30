@@ -83,7 +83,9 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         val scanning by model.scanning.collectAsState()
         if (scanning) ScanView(model)
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
-        UpdateCard(model, !scanning && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        val found by model.found.collectAsState()
+        FoundCard(model, found?.takeIf { !scanning && !e.recording.isBusy && panel == Panel.NONE }, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        UpdateCard(model, !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
 }
 
@@ -184,20 +186,20 @@ private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
     )
 }
 
-/** À droite du déclencheur : changer de caméra, ou terminer la vidéo pendant une prise. */
+/** À droite du déclencheur : changer de caméra, y compris pendant une pause. */
 @Composable
 private fun SwitchKey(model: AppModel, e: EngineState) {
     val skin = LocalSkin.current
-    if (e.recording is RecordingState.Active) return DoneKey(model)
     val both = e.capabilities.lenses.map { it.facing }.distinct().size > 1
-    DialKey(model::switchCamera, stringResource(Res.string.a11y_switch), enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 33.dp) }
+    DialKey(model::switchCamera, stringResource(Res.string.a11y_switch), enabled = both && (!e.recording.isBusy || (e.recording as? RecordingState.Active)?.paused == true)) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 33.dp) }
 }
 
+/** Termine la vidéo : prend la place et la taille de la miniature pendant une prise. */
 @Composable
 private fun DoneKey(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Column(
-        Modifier.size(74.dp).metalPlate(skin, 12.dp).clickable(role = Role.Button, onClick = model::finish).semantics(mergeDescendants = true) {},
+        Modifier.size(68.dp).shadow(6.dp, RoundedCornerShape(10.dp)).metalPlate(skin, 10.dp).clickable(role = Role.Button, onClick = model::finish).semantics(mergeDescendants = true) {},
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         GlyphIcon(Glyph.CHECK, skin.engraving, size = 27.dp)
@@ -210,7 +212,7 @@ private fun DoneKey(model: AppModel) {
 private fun LeftHand(model: AppModel, e: EngineState) {
     val photo = e.active.mode == CaptureMode.PHOTO
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        LastFrame(model, e)
+        if (e.recording is RecordingState.Active) DoneKey(model) else LastFrame(model, e)
         ModeSwitch(photo, stringResource(Res.string.a11y_mode), stringResource(if (photo) Res.string.mode_photo else Res.string.mode_video), !e.recording.isBusy,
             { model.setMode(if (photo) CaptureMode.VIDEO else CaptureMode.PHOTO) }, Modifier.padding(top = 2.dp))
     }

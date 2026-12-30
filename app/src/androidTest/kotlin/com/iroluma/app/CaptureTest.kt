@@ -160,6 +160,42 @@ class CaptureTest {
         assertTrue(file in total - 1500..total + 2500, "fichier de $file ms pour $total ms filmées"); check(e, .75f, "video-pause"); Unit
     }
 
+    /** Changer de caméra pendant une pause : un seul fichier, les deux vues dedans, droites et de même taille. */
+    @Test fun cameraSwitchedDuringAPauseStaysInOneFile() = run { m ->
+        m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
+        fun take() = m.engine.value.recording as RecordingState.Active
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+        m.shutter(); delay(3000); val held = take().elapsedMs
+        m.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING }
+        assertTrue(take().paused); m.lit(); screenshot("ecran-pause-avant")
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+        val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
+        assertEquals(before.size + 1, m.library.value.size, "un seul fichier")
+        check(e, .75f, "video-deux-cameras")
+        read(e) { r ->
+            val length = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+            val a = assertNotNull(r.getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST)); val b = assertNotNull(r.getFrameAtTime((length - 700) * 1000, MediaMetadataRetriever.OPTION_CLOSEST))
+            save(a, "camera-arriere"); save(b, "camera-avant"); assertEquals(a.width to a.height, b.width to b.height)
+            assertTrue(mean(a).zip(mean(b)).sumOf { (x, y) -> abs(x - y).toDouble() } > 12, "même vue avant et après : ${mean(a).toList()} ${mean(b).toList()}")
+        }
+    }
+
+    /** Quitter l'application pendant une prise garde ce qui a été filmé. */
+    @Test fun leavingTheAppKeepsTheTake() {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            runBlocking { withTimeout(150_000) {
+                val m = app.model.await()
+                val before = withContext(Dispatchers.Main) {
+                    m.ready("soleil-200", AspectFormat.R3_4); val b = m.library.value.map { it.id }.toSet()
+                    m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }; b
+                }
+                sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+                val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+                assertEquals(RecordingState.Idle, m.engine.value.recording); check(e, .75f, "video-interrompue")
+            } }
+        }
+    }
+
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
     @Test fun takesDevelopedPhoto() = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)

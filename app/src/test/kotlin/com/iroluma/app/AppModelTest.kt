@@ -21,6 +21,25 @@ class AppModelTest {
         m.finish(); assertEquals(RecordingState.Idle, m.engine.value.recording)
     }
 
+    /** Sans passer par « Filmer un QR Code » : le viseur propose, l'utilisateur décide. */
+    @Test fun codeSeenByTheViewfinderIsOffered() = runBlocking {
+        val p = DemoPlatform(); val m = model(p); val code = BodyCode.LINK + "v=1&n=Azur&m=cfcdca&c=204a70"
+        p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertNull(m.found.value)
+        p.camera.events.emit(EngineEvent.CodeRead(code)); assertEquals("Azur", m.found.value?.name); assertEquals(Screen.Camera, m.screen.value)
+        m.dismissFound(); p.camera.events.emit(EngineEvent.CodeRead(code)); assertNull(m.found.value, "refusé, il ne revient pas aussitôt")
+        val other = "https://iroluma.deloffre.fr/r/#v=1&n=Zoe&f=jade-400"
+        p.camera.events.emit(EngineEvent.CodeRead(other)); m.openFound(); assertEquals(Screen.RecipeReceived, m.screen.value); assertNull(m.found.value)
+        m.back(); m.shutter(); p.camera.events.emit(EngineEvent.CodeRead(other)); assertNull(m.found.value, "jamais pendant une prise")
+    }
+
+    @Test fun cameraChangesDuringAPauseOnly() = runBlocking {
+        val p = DemoPlatform(); val m = model(p); fun facing() = m.settings.value!!.capture.facing
+        m.shutter(); m.switchCamera(); assertEquals(LensFacing.BACK, facing()); assertEquals(Notice.LOCKED, m.notice.value?.second)
+        m.shutter(); assertTrue((m.engine.value.recording as RecordingState.Active).paused)
+        m.switchCamera(); assertEquals(LensFacing.FRONT, facing()); assertTrue(m.engine.value.recording is RecordingState.Active)
+        m.finish(); assertEquals(RecordingState.Idle, m.engine.value.recording)
+    }
+
     @Test fun filmedBodyIsInstalledOnceThenDeleted() = runBlocking {
         val p = DemoPlatform(premiumOwned = false); val m = model(p); val code = BodyCode.LINK + "v=1&n=Azur&m=cfcdca&c=204a70"
         repeat(2) {

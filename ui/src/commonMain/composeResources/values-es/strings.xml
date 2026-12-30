@@ -301,4 +301,8 @@
     <string name="body_full">20 cuerpos como máximo: elimina uno antes</string>
     <string name="body_help">Elige el cuero, el metal y el disparador en el taller, en el sitio iroluma.deloffre.fr. Después filma el código QR obtenido, o el de un amigo.</string>
     <string name="body_workshop">Abrir el taller</string>
+    <string name="found_body">Cuerpo encontrado</string>
+    <string name="found_recipe">Receta encontrada</string>
+    <string name="found_unlock">Código para quitar la firma</string>
+    <string name="found_open">Abrir</string>
 </resources>

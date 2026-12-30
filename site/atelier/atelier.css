@@ -25,7 +25,7 @@ legend { padding: 0 .4rem; color: #cdb8a4; font-size: .8rem; font-weight: 600; l
 .libre input { width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
 input[type=text] { width: 100%; min-height: 46px; padding: .5rem .8rem; border: 1px solid #5c3d2a; border-radius: 9px; background: #0f0906; color: #f9f0e4; font: inherit; font-size: 1.1rem; }
 input[type=range] { flex: 1 1 10rem; min-height: 44px; accent-color: #e8740c; }
-.remise { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.25rem; border-radius: 14px; background: #f2e7d1; color: #2b1a10; }
+.remise { display: grid; grid-template-columns: minmax(0, 19rem) 1fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.25rem; border-radius: 14px; background: #f2e7d1; color: #2b1a10; }
 .remise canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; }
 .remise h2 { margin: 0 0 .4rem; color: #b10e0c; font-size: 1.35rem; }
 .remise p { margin: 0 0 1rem; }
@@ -39,6 +39,6 @@ input[type=range] { flex: 1 1 10rem; min-height: 44px; accent-color: #e8740c; }
   .apercu.colle { height: 15.5rem; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
   .apercu.colle canvas { width: 18rem; flex: none; margin: 0; }
   .remise { grid-template-columns: 1fr; justify-items: center; }
-  .remise canvas { max-width: 18rem; }
+  .remise canvas { max-width: 19rem; }
 }
 [hidden] { display: none !important; }

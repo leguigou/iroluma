@@ -47,6 +47,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     @Volatile var tier = QualityTier.BALANCED
     /** Cherche un QR Code dans le flux brut. Ignoré pendant une prise. */
     @Volatile var onCode: ((String) -> Unit)? = null
+    /** Recherche demandée : plus rapide que la veille du viseur. */
+    @Volatile var searching = false
     private var scanner: CodeScanner? = null
     val stats = RenderStats()
     /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
@@ -118,10 +120,10 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     }
 
     private fun scan(tex: Int, matrix: FloatArray, w: Int, h: Int, timeNs: Long) {
-        val wanted = onCode != null && !recording
+        val wanted = onCode != null && !recording && (searching || tier != QualityTier.ECO)
         if (!wanted) { scanner?.let { egl?.makeIdle(); it.release(); scanner = null }; return }
         val r = renderer ?: return
-        try { (scanner ?: CodeScanner { onCode?.invoke(it) }.also { scanner = it }).offer(r, tex, matrix, w, h, timeNs) }
+        try { (scanner ?: CodeScanner { onCode?.invoke(it) }.also { scanner = it }).offer(r, tex, matrix, w, h, timeNs, searching) }
         catch (e: IllegalStateException) { Log.e(TAG, "Lecture du QR Code", e) }
     }
 

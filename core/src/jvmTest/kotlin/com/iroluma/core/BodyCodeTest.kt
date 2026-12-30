@@ -35,6 +35,13 @@ class BodyCodeTest {
         check("texte", t.panel.text, t.panel.cell, 7.0); check("texte atténué", t.panel.textMuted, t.panel.cell, 4.5); check("actif", t.panel.active, t.panel.cell, 4.5)
     }
 
+    @Test fun bothWritingsAreTheSameBody() {
+        val old = BodyCode.decode("v=1&n=L%27%C3%A9t%C3%A9&m=c3c9d1&t=2&c=152342&g=3&s=e3cfa4&l=e07a1f&a=d8480c&b=c3c9d1&k=17&h=120")!!
+        assertTrue(old.code.startsWith("2")); val new = BodyCode.parse(old.link)!!
+        assertEquals(old, new); assertEquals(old.id, new.id); assertTrue(old.link.length < 80, old.link)
+        listOf("2", "2.", "2AAAA.x", "2" + "*".repeat(28) + ".x", old.code.dropLast(20)).forEach { assertNull(BodyCode.decode(it), it) }
+    }
+
     @Test fun foreignOrDamagedCodesAreHarmless() {
         val ok = "v=1&n=Azur&m=cfcdca&c=204a70"
         listOf("https://iroluma.deloffre.fr/b/#$ok", "https://iroluma.deloffre.fr/atelier/#$ok", "iroluma://body?$ok").forEach { assertEquals("Azur", BodyCode.parse(it)?.name, it) }

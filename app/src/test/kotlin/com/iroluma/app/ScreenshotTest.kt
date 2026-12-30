@@ -4,6 +4,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.*
+import com.iroluma.core.camera.EngineEvent
 import com.iroluma.core.look.*
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -148,6 +149,7 @@ class ScreenshotTest {
     @Test fun customBodyList() = shot("82-boitier-liste", worn, Panel.BODY)
     @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.receive(azur.link) }
     @Test fun customBodyShared() = shot("84-boitier-partage", worn, screen = Screen.Body(azur.id))
+    @Test fun codeInViewfinder() = shot("86-code-dans-le-viseur", fr) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(azur.link)) } }
     @Test fun customBodyAdd() = shot("85-boitier-ajout", fr, screen = Screen.BodyAdd)
     @Test fun paused() = shot("79-pause", fr, recording = true) { it.camera.pauseRecording() }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun recordingWide() = shot("80-enregistrement-large", fr.copy(themeId = "midnight"), recording = true)

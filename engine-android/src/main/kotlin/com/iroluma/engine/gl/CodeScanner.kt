@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Cherche un QR Code dans le flux de la caméra, sans rouvrir de session. C'est la seule lecture GPU → CPU du moteur :
- * au plus trois images réduites par seconde, uniquement pendant la recherche, jamais pendant une prise.
+ * une image réduite par seconde dans le viseur au repos, trois pendant une recherche demandée, jamais pendant une prise.
  * [offer] et [release] s'appellent sur le fil GL.
  */
 class CodeScanner(private val onCode: (String) -> Unit) {
@@ -20,20 +20,39 @@ class CodeScanner(private val onCode: (String) -> Unit) {
     private var pixels: ByteBuffer? = null
     private var light = ByteArray(0)
     private var last = 0L
+    private val pbo = IntArray(1)
+    private var pending = false
     private val busy = AtomicBoolean(false)
     private val worker: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "iroluma-qr").apply { priority = Thread.MIN_PRIORITY } }
 
-    /** @param width taille de l'image source, dont la forme est conservée */
-    fun offer(r: FilmRenderer, input: Int, matrix: FloatArray, width: Int, height: Int, timeNs: Long) {
-        if (timeNs - last in 0 until INTERVAL_NS || !busy.compareAndSet(false, true)) return
+    /**
+     * @param width taille de l'image source, dont la forme est conservée
+     * @param eager recherche demandée par l'utilisateur
+     */
+    fun offer(r: FilmRenderer, input: Int, matrix: FloatArray, width: Int, height: Int, timeNs: Long, eager: Boolean) {
+        // L'image demandée au passage précédent est prête : la relire maintenant ne fait pas attendre le GPU.
+        if (pending) return collect()
+        if (timeNs - last in 0 until (if (eager) EAGER_NS else IDLE_NS) || !busy.compareAndSet(false, true)) return
         last = timeNs
         val k = minOf(1f, SIDE / maxOf(width, height)); val w = (width * k).toInt(); val h = (height * k).toInt()
         val b = buffer?.takeIf { it.w == w && it.h == h } ?: run { buffer?.delete(); FilmRenderer.Buffer(w, h).also { buffer = it; pixels = ByteBuffer.allocateDirect(w * h * 4); light = ByteArray(w * h) } }
-        val px = pixels!!; val out = light
         r.draw(target ?: r.Target().also { target = it }, input, matrix, framebuffer = b.id, width = w, height = h, timeNs = timeNs, bypass = true)
         glBindFramebuffer(GL_FRAMEBUFFER, b.id)
-        px.position(0); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px)
-        glBindFramebuffer(GL_FRAMEBUFFER, 0)
+        if (pbo[0] == 0) glGenBuffers(1, pbo, 0)
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0]); glBufferData(GL_PIXEL_PACK_BUFFER, w * h * 4, null, GL_STREAM_READ)
+        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, 0)
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); glBindFramebuffer(GL_FRAMEBUFFER, 0)
+        pending = true
+    }
+
+    private fun collect() {
+        pending = false
+        val b = buffer!!; val w = b.w; val h = b.h; val px = pixels!!; val out = light
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0])
+        val data = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, w * h * 4, GL_MAP_READ_BIT) as? ByteBuffer
+        px.clear(); data?.let(px::put)
+        glUnmapBuffer(GL_PIXEL_PACK_BUFFER); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0)
+        if (data == null) { busy.set(false); return }
         worker.execute {
             try {
                 // Le vert suffit pour du noir sur blanc. Le GPU rend la ligne du bas en premier.
@@ -46,11 +65,13 @@ class CodeScanner(private val onCode: (String) -> Unit) {
     fun release() {
         // Laisse finir la lecture en cours : elle utilise encore les tampons.
         worker.shutdown()
+        if (pbo[0] != 0) { glDeleteBuffers(1, pbo, 0); pbo[0] = 0 }
         buffer?.delete(); buffer = null; target?.release(); target = null
     }
 
     companion object {
-        private const val INTERVAL_NS = 330_000_000L
+        private const val EAGER_NS = 330_000_000L
+        private const val IDLE_NS = 1_000_000_000L
         private const val SIDE = 1080f
         private val hints = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.CHARACTER_SET to "UTF-8")
 

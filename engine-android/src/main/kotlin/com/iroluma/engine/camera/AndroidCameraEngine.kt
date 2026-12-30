@@ -99,12 +99,17 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     /** Début de la période où des images sont attendues : liaison de la caméra ou retour à l'écran. */
     private var since = 0L
-    private val returning = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) since = System.nanoTime() }
+    private val returning = LifecycleEventObserver { _, e ->
+        if (e == Lifecycle.Event.ON_START) since = System.nanoTime()
+        // Une prise qui survit au changement de caméra survivrait aussi au départ de l'écran : la clore, pour ne rien perdre.
+        if (e == Lifecycle.Event.ON_STOP) interrupt()
+    }
     private val cameras = app.getSystemService(CameraManager::class.java)
     private var recovery: Job? = null
     private var attempts = 0
 
     init {
+        processor.onCode = { _events.tryEmit(EngineEvent.CodeRead(it)) }
         // Caméra rendue par une autre application ou service caméra relancé : on repart sans attendre un geste.
         cameras?.registerAvailabilityCallback(main, object : CameraManager.AvailabilityCallback() {
             override fun onCameraAvailable(cameraId: String) {
@@ -131,6 +136,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         owner?.lifecycle?.removeObserver(returning)
         this.view = null; owner = null
         recovery?.cancel(); attempts = 0
+        interrupt()
         unbind()
         _state.update { it.copy(status = EngineStatus.IDLE) }
     }
@@ -146,6 +152,18 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         this.config = config
         attempts = 0
         if (recording == null && !shooting) rebind()
+        else if (pausing && boundTo.let { it != null && (it.facing != config.facing || it.lensId != config.lensId) }) swap(config)
+    }
+
+    /** Change de caméra pendant une pause. La même sortie vidéo est rattachée à l'autre caméra : un seul fichier. */
+    private fun swap(wanted: CaptureConfig) {
+        val p = provider ?: return; val owner = owner ?: return; val view = view ?: return; val v = video ?: return; val before = boundTo ?: return
+        _state.update { it.copy(status = EngineStatus.STARTING) }
+        try { bind(p, owner, view, wanted, v) } catch (e: Exception) {
+            Log.w(TAG, "Caméra refusée pendant la prise", e)
+            // La prise en cours passe avant : on reste sur la caméra d'origine.
+            try { bind(p, owner, view, before, v) } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
+        }
     }
 
     private fun unbind() {
@@ -208,7 +226,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
     }
 
-    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig) {
+    /** @param running sortie d'une prise suspendue, à garder telle quelle avec son sens et son format. */
+    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig, running: VideoCapture<Recorder>? = null) {
+        val rotation = running?.targetRotation ?: rotation; val shape = if (running != null) _state.value.active.format else wanted.format.oriented(landscape)
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
         if (infos.isEmpty()) { recover("aucune caméra listée", EngineStatus.NO_CAMERA); return }
@@ -216,7 +236,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
         val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
         val caps = CapabilityReader.read(info, infos.map { it.first })
-        val c = caps.clamp(wanted).copy(facing = lens.facing, format = wanted.format.oriented(landscape))
+        val c = caps.clamp(wanted).copy(facing = lens.facing, format = shape)
 
         val fourThirds = c.format.prefersFourThirdsSensor
         val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
@@ -224,7 +244,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setQualitySelector(QualitySelector.from(c.resolution.quality, FallbackStrategy.lowerQualityOrHigherThan(c.resolution.quality)))
             .setTargetVideoEncodingBitRate(bitrate(c))
             .setAspectRatio(if (fourThirds) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9).build()
-        val v = VideoCapture.Builder(recorder).setTargetRotation(rotation)
+        val v = running ?: VideoCapture.Builder(recorder).setTargetRotation(rotation)
             .setMirrorMode(if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF)
             .apply { CapabilityReader.fpsRange(info, c.fps)?.let(::setTargetFrameRate) }
             .apply { if (c.stabilization) setVideoStabilizationEnabled(true) }.build()
@@ -238,6 +258,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
         val before = _state.value
+        boundTo = wanted
         camera = cam; video = v.takeIf { photo == null }; still = photo; since = System.nanoTime()
         processor.stats.reset()
         // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
@@ -280,6 +301,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         .build()
 
     private var bound: String? = null
+    private var boundTo: CaptureConfig? = null
     private var last: Pair<Float, Float>? = null
     override fun restore(zoom: Float, ev: Float) { last = zoom to ev }
     private fun giveBack() {
@@ -295,7 +317,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun setLook(look: ResolvedLook) { rendered = look; this.look.set(look) }
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
-    override fun setScanning(on: Boolean) { processor.onCode = if (on) { text -> _events.tryEmit(EngineEvent.CodeRead(text)) } else null }
+    override fun setScanning(on: Boolean) { processor.searching = on }
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
 
     override fun setZoom(ratio: Float) {
@@ -380,6 +402,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     // --- Enregistrement
 
+    @OptIn(ExperimentalPersistentRecording::class)
     @SuppressLint("MissingPermission")
     override fun startRecording(request: RecordingRequest) {
         val v = video ?: return
@@ -391,12 +414,12 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
         val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
-        processor.recording = true; processor.paused = false; pausing = false
+        processor.recording = true; processor.paused = false; pausing = false; interrupted = false
         processor.stats.reset()
         _state.update { it.copy(recording = RecordingState.Starting) }
         var lost = false
         try {
-            recording = v.output.prepareRecording(app, options).apply { if (audio) withAudioEnabled() }.start(main) { e ->
+            recording = v.output.prepareRecording(app, options).asPersistentRecording().apply { if (audio) withAudioEnabled() }.start(main) { e ->
                 when (e) {
                     is VideoRecordEvent.Start -> _state.update { it.copy(recording = RecordingState.Active(0, audio, pausing)) }
                     is VideoRecordEvent.Status -> {
@@ -415,6 +438,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     }
 
     private var pausing = false
+    private var interrupted = false
+    private fun interrupt() { if (recording == null || _state.value.recording == RecordingState.Finalizing) return; interrupted = true; stopRecording() }
     override fun pauseRecording() = pause(true)
     override fun resumeRecording() = pause(false)
 
@@ -457,7 +482,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 VideoRecordEvent.Finalize.ERROR_ENCODING_FAILED -> RecordError.ENCODER
                 else -> RecordError.UNKNOWN
             }))
-        }
+        } else if (interrupted) _events.tryEmit(EngineEvent.Failed(RecordError.INTERRUPTED))
         catchUp()
     }
 
@@ -465,7 +490,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private fun catchUp() {
         val s = _state.value
         val wanted = config
-        if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.format.oriented(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
+        if (wanted != null && (wanted.facing != boundTo?.facing || wanted.lensId != boundTo?.lensId)) rebind()
+        else if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.format.oriented(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
         else view?.display?.rotation?.let { if (it != (video?.targetRotation ?: still?.targetRotation)) { rotation = it; rebind() } }
     }
 

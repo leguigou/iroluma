@@ -40,11 +40,23 @@
   }
   function escape(s) { return encodeURIComponent(s).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); }
   function encode(b) {
-    return 'v=1&n=' + escape(clean(b.n) || 'IROLUMA') + '&m=' + b.m + '&t=' + b.t + '&c=' + b.c + '&g=' + b.g + (b.s ? '&s=' + b.s : '') +
-      '&l=' + b.l + '&a=' + b.a + '&b=' + b.b + '&k=' + b.k + '&h=' + b.h;
+    var x = [b.m, b.c, b.l, b.a, b.b, b.s || '000000'].reduce(function (l, h) { return l.concat(rgb(h)); }, []).concat(b.t | b.g << 2 | (b.s ? 32 : 0), b.k, b.h);
+    return '2' + btoa(String.fromCharCode.apply(null, x)).replace(/\+/g, '-').replace(/\//g, '_') + '.' + escape(clean(b.n) || 'IROLUMA');
   }
+  /** Écriture courte : 21 octets en base 64, puis le nom. Le QR Code reste assez gros pour être visé de loin. */
+  function short(text) {
+    var i = text.indexOf('.'), x, n = '';
+    try { x = atob(text.slice(1, i < 0 ? undefined : i).replace(/-/g, '+').replace(/_/g, '/')); if (i > 0) n = decodeURIComponent(text.slice(i + 1)); } catch (e) { if (!x) return null; }
+    if (x.length !== 21) return null;
+    function at(k) { return x.charCodeAt(k); }
+    function color(k) { return [0, 1, 2].map(function (o) { return ('0' + at(k * 3 + o).toString(16)).slice(-2); }).join(''); }
+    var f = at(18);
+    return { n: clean(n) || 'IROLUMA', m: color(0), t: Math.min(2, f & 3), c: color(1), g: Math.min(4, f >> 2 & 7), s: f & 32 ? color(5) : null, l: color(2), a: color(3), b: color(4), k: Math.min(50, Math.max(5, at(19))), h: Math.min(160, Math.max(40, at(20))) };
+  }
+  /** Lit aussi la première écriture, v=1&n=…&m=… */
   function decode(text) {
     if (text.length > 600) return null;
+    if (text[0] === '2') return short(text);
     var p; try { p = new URLSearchParams(text); } catch (e) { return null; }
     function color(k, d) { var v = (p.get(k) || '').toLowerCase(); return /^[0-9a-f]{6}$/.test(v) ? v : d; }
     function num(k, a, b, d) { var v = p.get(k); return /^-?\d{1,9}$/.test(v || '') ? Math.min(b, Math.max(a, +v)) : d; }
