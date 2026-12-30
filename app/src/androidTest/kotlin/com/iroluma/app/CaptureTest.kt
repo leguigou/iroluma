@@ -215,7 +215,11 @@ class CaptureTest {
         m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
         m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
+        val facing = m.engine.value.active.facing
         m.switchCamera(); delay(4000); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); screenshot("ecran-refus")
+        // La même prise, toujours suspendue : pas une caméra relancée après avoir clos le fichier.
+        assertTrue((m.engine.value.recording as? RecordingState.Active)?.paused == true, "la prise n'a pas survécu au refus : ${m.engine.value.recording}")
+        assertEquals(facing, m.engine.value.active.facing); assertEquals(before, m.library.value.map { it.id }.toSet(), "fichier clos par le refus")
         assertEquals(m.engine.value.active.facing, m.settings.value!!.capture.facing, "réglage et caméra en désaccord")
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
         check(m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }, .75f, "video-refus")

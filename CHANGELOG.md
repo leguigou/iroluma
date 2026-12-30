@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Changement de caméra refusé pendant une pause : la prise continue avec la caméra d'origine, sans plantage.
 - Instant Camera : nouveau bruit, déclic franc puis moteur bien audible.
 - Un bref arrêt des images ne relance plus la caméra si elles reviennent : une prise tout juste commencée n'est plus perdue.
 - QR Code filmé de près sur un écran : lu malgré la trame de l'écran et le bruit de l'image. Un code étranger à IROLUMA est signalé.

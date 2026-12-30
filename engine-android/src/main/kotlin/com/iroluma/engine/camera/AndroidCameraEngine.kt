@@ -165,13 +165,19 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private fun swap(wanted: CaptureConfig) {
         val p = provider ?: return; val owner = owner ?: return; val view = view ?: return; val v = video ?: return; val before = boundTo ?: return
         val held = if (wide) aux!!.factor else 1f; val ev = _state.value.ev
+        // Relevée avant tout essai : une caméra refusée laisse la sienne dans la sortie vidéo.
+        val size = v.resolutionInfo?.resolution
         _state.update { it.copy(status = EngineStatus.STARTING) }
-        try { bind(p, owner, view, wanted, v) } catch (e: Exception) {
+        try { bind(p, owner, view, wanted, v, size) } catch (e: Exception) {
             Log.w(TAG, "Caméra refusée pendant la prise", e)
             // La prise en cours passe avant : on reste sur la caméra d'origine, jusqu'à la fin.
             stuck = true; keep = held to ev; wide = held != 1f
             _events.tryEmit(EngineEvent.SwitchRefused)
-            try { bind(p, owner, view, before, v) } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
+            try { bind(p, owner, view, before, v, size) } catch (e: Exception) {
+                Log.e(TAG, "Session", e)
+                // Détacher d'abord : clore une prise pendant que CameraX prépare sa nouvelle surface ferait planter l'application.
+                unbind(); recover("session refusée")
+            }
         }
     }
 
@@ -245,9 +251,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
     }
 
-    /** @param running sortie d'une prise suspendue, à garder telle quelle avec son sens et son format. */
-    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig, running: VideoCapture<Recorder>? = null) {
-        val size = running?.resolutionInfo?.resolution
+    /**
+     * @param running sortie d'une prise suspendue, à garder telle quelle avec son sens et son format
+     * @param size taille d'image de cette prise
+     */
+    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig, running: VideoCapture<Recorder>? = null, size: android.util.Size? = null) {
         val rotation = running?.targetRotation ?: rotation; val shape = if (running != null) _state.value.active.format else wanted.format.oriented(landscape)
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
@@ -284,7 +292,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         // Une prise garde sa taille. Si l'autre caméra en impose une différente, CameraX plante à la reprise : mieux vaut refuser maintenant.
-        if (size != null) running.resolutionInfo?.resolution.let { check(it == size) { "l'autre caméra filme en $it, la prise en $size" } }
+        if (size != null) running?.resolutionInfo?.resolution.let { check(it == size) { "l'autre caméra filme en $it, la prise en $size" } }
         preview.surfaceProvider = view.surfaceProvider
         boundTo = wanted
         camera = cam; video = v.takeIf { photo == null }; still = photo; since = System.nanoTime()
