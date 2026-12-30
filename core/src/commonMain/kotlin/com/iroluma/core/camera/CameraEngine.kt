@@ -119,6 +119,8 @@ sealed interface EngineEvent {
     data class CodeRead(val text: String) : EngineEvent
     data object AudioLost : EngineEvent
     data object ThermalWarning : EngineEvent
+    /** L'autre caméra ne peut pas continuer la prise suspendue : elle reste sur la première. */
+    data object SwitchRefused : EngineEvent
 }
 
 data class CapturedMedia(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int, val photo: Boolean = false)

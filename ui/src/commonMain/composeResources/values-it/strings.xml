@@ -326,4 +326,5 @@
     <string name="sto_originals">di cui originali</string>
     <string name="sto_others">Altre app e sistema</string>
     <string name="sto_cache">Cache</string>
+    <string name="switch_refused">Questo video non può continuare con l'altro obiettivo. Terminalo prima.</string>
 </resources>

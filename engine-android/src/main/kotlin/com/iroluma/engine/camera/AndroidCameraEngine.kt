@@ -153,7 +153,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         this.config = config
         attempts = 0
         if (recording == null && !shooting) rebind()
-        else if (pausing && boundTo.let { it != null && (it.facing != config.facing || it.lensId != config.lensId) }) swap(config)
+        else if (pausing && boundTo.let { it != null && (it.facing != config.facing || it.lensId != config.lensId) }) { if (stuck) _events.tryEmit(EngineEvent.SwitchRefused) else swap(config) }
     }
 
     /** Change de caméra pendant une pause. La même sortie vidéo est rattachée à l'autre caméra : un seul fichier. */
@@ -163,9 +163,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         _state.update { it.copy(status = EngineStatus.STARTING) }
         try { bind(p, owner, view, wanted, v) } catch (e: Exception) {
             Log.w(TAG, "Caméra refusée pendant la prise", e)
-            if (held == 1f) refused = true
-            keep = held to ev
-            // La prise en cours passe avant : on reste sur la caméra d'origine.
+            // La prise en cours passe avant : on reste sur la caméra d'origine, jusqu'à la fin.
+            stuck = true; keep = held to ev; wide = held != 1f
+            _events.tryEmit(EngineEvent.SwitchRefused)
             try { bind(p, owner, view, before, v) } catch (e: Exception) { Log.e(TAG, "Session", e); recover("session refusée") }
         }
     }
@@ -234,6 +234,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     /** @param running sortie d'une prise suspendue, à garder telle quelle avec son sens et son format. */
     private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig, running: VideoCapture<Recorder>? = null) {
+        val size = running?.resolutionInfo?.resolution
         val rotation = running?.targetRotation ?: rotation; val shape = if (running != null) _state.value.active.format else wanted.format.oriented(landscape)
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
@@ -269,6 +270,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(photo ?: v).addEffect(if (c.rawVideo || photo != null) previewOnly else developed)
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
+        // Une prise garde sa taille. Si l'autre caméra en impose une différente, CameraX plante à la reprise : mieux vaut refuser maintenant.
+        if (size != null) running.resolutionInfo?.resolution.let { check(it == size) { "l'autre caméra filme en $it, la prise en $size" } }
         preview.surfaceProvider = view.surfaceProvider
         boundTo = wanted
         camera = cam; video = v.takeIf { photo == null }; still = photo; since = System.nanoTime()
@@ -322,7 +325,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     /** Rapport entre le zoom affiché et celui de la caméra ouverte. */
     private val scale get() = if (wide) aux!!.factor else 1f
     /** Une prise qui tourne ne change pas de caméra : le zoom reste dans les bornes de celle qui filme. */
-    private val fixed get() = shooting || recording != null && !pausing
+    private val fixed get() = shooting || recording != null && (!pausing || stuck)
+    /** L'autre caméra n'a pas pu continuer cette prise : ne plus essayer avant la fin. */
+    private var stuck = false
     private fun zoomRange(): ClosedFloatingPointRange<Float> {
         val a = aux
         return if (a == null) hardware else if (fixed) hardware.start * scale..hardware.endInclusive * scale else a.factor..full
@@ -453,7 +458,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
         val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
-        processor.recording = true; processor.paused = false; pausing = false; interrupted = false
+        processor.recording = true; processor.paused = false; pausing = false; interrupted = false; stuck = false
         processor.stats.reset()
         _state.update { it.copy(recording = RecordingState.Starting) }
         var lost = false
@@ -500,7 +505,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     }
 
     private fun finalized(e: VideoRecordEvent.Finalize, request: RecordingRequest) {
-        recording?.close(); recording = null
+        recording?.close(); recording = null; stuck = false
         val out = _state.value.output ?: PixelSize(0, 0)
         val uri = e.outputResults.outputUri
         // Ces erreurs interrompent la prise mais laissent un fichier lisible.

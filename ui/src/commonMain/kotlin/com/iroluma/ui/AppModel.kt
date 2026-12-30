@@ -35,7 +35,7 @@ enum class FoundKind { BODY, RECIPE, UNLOCK }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -496,6 +496,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             })
             EngineEvent.AudioLost -> say(Notice.AUDIO_LOST)
             EngineEvent.ThermalWarning -> say(Notice.HEAT)
+            EngineEvent.SwitchRefused -> {
+                val f = engine.value.active.facing
+                edit { s -> if (s.capture.facing == f) s else s.withCapture { it.copy(facing = f, lensId = null) } }
+                say(Notice.SWITCH_REFUSED)
+            }
             is EngineEvent.FocusResult -> Unit
         }
     }

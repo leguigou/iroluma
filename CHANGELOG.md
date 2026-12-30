@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Correction : reprendre une vidéo après avoir changé de caméra ou d'objectif en pause pouvait fermer l'application.
 - Le viseur reconnaît seul les QR Codes IROLUMA (boîtier, recette, retrait de la signature), hors enregistrement, et propose de les ouvrir.
 - Recette Premium reçue sans Premium : message clair et bouton vers IROLUMA Premium.
 - Site : administration à l'adresse `/adminluma`, dans l'habillage de l'appareil.

@@ -162,7 +162,7 @@ class CaptureTest {
 
     /** Changer de caméra pendant une pause : un seul fichier, les deux vues dedans, droites et de même taille. */
     @Test fun cameraSwitchedDuringAPauseStaysInOneFile() = run { m ->
-        m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
+        m.ready("original", AspectFormat.R9_16); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
         m.shutter(); delay(3000); val held = take().elapsedMs
@@ -171,7 +171,7 @@ class CaptureTest {
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
         assertEquals(before.size + 1, m.library.value.size, "un seul fichier")
-        check(e, .75f, "video-deux-cameras")
+        check(e, .5625f, "video-deux-cameras")
         read(e) { r ->
             val length = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
             val a = assertNotNull(r.getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST)); val b = assertNotNull(r.getFrameAtTime((length - 700) * 1000, MediaMetadataRetriever.OPTION_CLOSEST))
@@ -184,7 +184,7 @@ class CaptureTest {
     @Test fun zoomingOutChangesLens() = run { m ->
         val engine = m.camera as com.iroluma.engine.camera.AndroidCameraEngine; engine.pretendWide = true
         try {
-            m.ready("original", AspectFormat.R3_4); m.camera.setZoom(1f)
+            m.ready("original", AspectFormat.R9_16); m.camera.setZoom(1f)
             m.capture { it.copy(mirrorSelfie = !it.mirrorSelfie) }; m.engine.first { it.capabilities.zoomMin == .5f && it.status == EngineStatus.RUNNING }; m.lit()
             val before = m.library.value.map { it.id }.toSet()
             m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
@@ -195,7 +195,7 @@ class CaptureTest {
             m.camera.setZoom(.5f); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); assertEquals(.5f, m.engine.value.zoom, .01f); screenshot("ecran-ultra-grand-angle")
             m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
             val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
-            check(e, .75f, "video-deux-objectifs")
+            check(e, .5625f, "video-deux-objectifs")
             read(e) { r ->
                 val length = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
                 val a = assertNotNull(r.getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST)); val b = assertNotNull(r.getFrameAtTime((length - 700) * 1000, MediaMetadataRetriever.OPTION_CLOSEST))
@@ -203,6 +203,17 @@ class CaptureTest {
             }
             m.camera.setZoom(1f); m.engine.first { it.status == EngineStatus.RUNNING && it.zoom == 1f }; m.lit()
         } finally { engine.pretendWide = false; m.camera.setZoom(1f); m.capture { it.copy(mirrorSelfie = !it.mirrorSelfie) } }
+    }
+
+    /** En 4:3, les deux caméras de l'émulateur n'ont pas la même taille : le refus garde la prise, qui reprend et se termine. */
+    @Test fun mismatchedCameraKeepsTheTake() = run { m ->
+        m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+        m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
+        m.switchCamera(); delay(4000); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); screenshot("ecran-refus")
+        assertEquals(m.engine.value.active.facing, m.settings.value!!.capture.facing, "réglage et caméra en désaccord")
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+        check(m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }, .75f, "video-refus")
     }
 
     /** Quitter l'application pendant une prise garde ce qui a été filmé. */

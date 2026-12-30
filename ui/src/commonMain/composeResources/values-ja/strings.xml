@@ -326,4 +326,5 @@
     <string name="sto_originals">うちオリジナル</string>
     <string name="sto_others">他のアプリとシステム</string>
     <string name="sto_cache">キャッシュ</string>
+    <string name="switch_refused">この動画は別のレンズでは続けられません。先に終了してください。</string>
 </resources>

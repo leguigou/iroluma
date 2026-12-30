@@ -112,6 +112,13 @@ class AppModelTest {
         assertEquals(AspectFormat.R3_4, m.settings.value!!.capture.format); assertEquals(Notice.LOCKED, m.notice.value?.second)
     }
 
+    @Test fun refusedSwitchFollowsTheRealCamera() = runBlocking {
+        val p = DemoPlatform(AppSettings(capture = CaptureConfig(facing = LensFacing.FRONT))); val m = model(p)
+        p.camera.state.value = p.camera.state.value.let { it.copy(active = it.active.copy(facing = LensFacing.BACK)) }
+        p.camera.events.emit(EngineEvent.SwitchRefused)
+        assertEquals(LensFacing.BACK, m.settings.value!!.capture.facing); assertEquals(Notice.SWITCH_REFUSED, m.notice.value?.second)
+    }
+
     @Test fun deniedMicrophoneRecordsSilently() {
         val p = DemoPlatform().apply { permissions.value = PermissionState(Permission.GRANTED, Permission.BLOCKED) }; val m = model(p)
         m.shutter()

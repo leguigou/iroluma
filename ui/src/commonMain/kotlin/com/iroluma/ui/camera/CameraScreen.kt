@@ -473,6 +473,7 @@ private val Notice.text get() = when (this) {
     Notice.LUT_ERROR -> Res.string.err_lut
     Notice.IMPORT_ERROR -> Res.string.err_import
     Notice.HEAT -> Res.string.warn_heat
+    Notice.SWITCH_REFUSED -> Res.string.switch_refused
     Notice.AUDIO_LOST -> Res.string.warn_audio
     Notice.MIC_DENIED -> Res.string.mic_denied
     Notice.RECIPE_UNREADABLE -> Res.string.recipe_unreadable

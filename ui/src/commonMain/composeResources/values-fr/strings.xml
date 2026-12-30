@@ -326,4 +326,5 @@
     <string name="sto_originals">dont originaux</string>
     <string name="sto_others">Autres applications et système</string>
     <string name="sto_cache">Cache</string>
+    <string name="switch_refused">Cette vidéo ne peut pas continuer avec l'autre objectif. Terminez-la d'abord.</string>
 </resources>
