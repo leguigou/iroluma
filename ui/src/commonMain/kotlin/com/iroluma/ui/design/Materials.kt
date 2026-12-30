@@ -5,7 +5,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -225,18 +229,32 @@ private const val DIAL_HEIGHT = .17f
 
 /** Déclencheur : couronne moletée, gorge, bouton laqué. Le carré blanc n'apparaît que pendant l'enregistrement. */
 @Composable
-fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 122.dp, photo: Boolean = false) {
+fun ShutterButton(recording: Boolean, paused: Boolean, busy: Boolean, label: String, onClick: () -> Unit, onPress: () -> Unit, onRelease: (Long) -> Unit, modifier: Modifier = Modifier, size: Dp = 122.dp, photo: Boolean = false) {
     val skin = LocalSkin.current
     val sh = skin.theme.shutter
     val source = remember { MutableInteractionSource() }
     val depth by pressDepth(source)
-    val stop by animateFloatAsState(if (recording) 1f else 0f, spring(stiffness = 500f), label = "stop")
+    val dot by animateFloatAsState(if (recording && !paused) 1f else 0f, spring(stiffness = 500f), label = "dot")
+    val bars by animateFloatAsState(if (paused) 1f else 0f, spring(stiffness = 500f), label = "bars")
+    val press by rememberUpdatedState(onPress); val release by rememberUpdatedState(onRelease); val locked by rememberUpdatedState(busy)
     // Rouge pour filmer ; en photo, la touche est en acier poli, comme sur un boîtier.
     val steel by animateFloatAsState(if (photo) 1f else 0f, tween(180), label = "steel")
     Box(
         modifier.size(size)
-            .clickable(source, null, enabled = !busy, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
+            // Le geste distingue l'appui long ; les lecteurs d'écran passent par une action simple.
+            .semantics { contentDescription = label; role = Role.Button; if (busy) disabled(); onClick { if (!busy) onClick(); !busy } }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(); down.consume()
+                    if (locked) return@awaitEachGesture
+                    val at = PressInteraction.Press(down.position); source.tryEmit(at)
+                    var end = down.uptimeMillis
+                    press()
+                    // Un doigt qui glisse hors de la touche filme encore : seul son lever compte.
+                    try { do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() }; end = e.changes.first().uptimeMillis } while (e.changes.any { it.pressed }) }
+                    finally { source.tryEmit(PressInteraction.Release(at)); release(end - down.uptimeMillis) }
+                }
+            }
             .drawWithCache {
                 val c = Offset(this.size.width / 2, this.size.height / 2)
                 val rad = this.size.width / 2 * .955f
@@ -276,10 +294,16 @@ fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () 
                     drawArc(Brush.horizontalGradient(listOf(Color.Transparent, hi.copy(alpha = .55f), Color.Transparent), bc.x - b * .7f, bc.x + b * .7f), 35f, 110f, false,
                         bc - Offset(b * .93f, b * .93f), Size(b * 1.86f, b * 1.86f), style = Stroke(px * 1.4f, cap = StrokeCap.Round))
                     drawCircle(Color.Black.copy(alpha = .5f), b, bc, style = Stroke(px))
-                    if (stop > 0f) {
-                        val s = rad * .46f * (.6f + .4f * stop)
-                        drawRoundRect(Color.Black.copy(alpha = .35f * stop), bc - Offset(s / 2, s / 2 - px * 1.5f), Size(s, s), CornerRadius(s * .16f))
-                        drawRoundRect(Color(0xFFFFF6EC).copy(alpha = stop), bc - Offset(s / 2, s / 2), Size(s, s), CornerRadius(s * .16f))
+                    // Voyant allumé pendant la prise, deux barres quand elle est suspendue.
+                    if (dot > 0f) {
+                        val s = rad * .17f * (.6f + .4f * dot)
+                        drawCircle(Brush.radialGradient(listOf(Color(0xFFFF5A3C).copy(alpha = .75f * dot), Color.Transparent), bc, s * 3.2f), s * 3.2f, bc)
+                        drawCircle(Color(0xFFFFF6EC).copy(alpha = dot), s * 1.45f, bc); drawCircle(Color(0xFFFF2A1C).copy(alpha = dot), s * 1.12f, bc)
+                    }
+                    if (bars > 0f) for (side in listOf(-1f, 1f)) {
+                        val h = rad * .5f * (.6f + .4f * bars); val w = h * .3f; val o = bc + Offset(side * h * .3f - w / 2, -h / 2)
+                        drawRoundRect(Color.Black.copy(alpha = .35f * bars), o + Offset(0f, px * 1.5f), Size(w, h), CornerRadius(w * .22f))
+                        drawRoundRect(Color(0xFFFFF6EC).copy(alpha = bars), o, Size(w, h), CornerRadius(w * .22f))
                     }
                 }
             },

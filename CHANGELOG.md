@@ -2,6 +2,10 @@
 
 ## 0.1.0 — non publiée
 - Moteur argentique OpenGL ES 3 partagé par le viseur, l'enregistrement et l'export.
+- Prise suspendue et reprise dans le même fichier : appui long, on filme tant que le doigt reste posé ; appui bref, la prise continue seule jusqu'au suivant. Touche « Terminé » pour clore la vidéo.
+- Derniers réglages retrouvés à l'ouverture : zoom, exposition et réglages manuels s'ajoutent à la pellicule, l'objectif, le format et le mode.
+- Album unique `DCIM/IROLUMA` pour les images développées, originaux dans `DCIM/Camera`. Les photos gardent leur original par défaut.
+- Débit vidéo relevé pour que la compression n'efface pas le grain ; développement interrompu repris au démarrage suivant.
 - Mode photo : un curseur film/photo sous la miniature, une vraie prise en pleine définition (12 millions de points au plus), développée avec la pellicule, l'objectif, la date et la signature du viseur. Bague de zoom translucide.
 - 24 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
 - Huit boîtiers : Heritage (par défaut), Classic, Graphite, Sakura, Forest, Midnight, Burgundy, Titanium.

@@ -51,7 +51,6 @@
     <string name="delete">Eliminar</string>
     <string name="back">Atrás</string>
     <string name="a11y_record">Iniciar grabación</string>
-    <string name="a11y_stop">Detener grabación</string>
     <string name="a11y_switch">Cambiar de cámara</string>
     <string name="a11y_gallery">Abrir hoja de contactos</string>
     <string name="a11y_zoom">Zoom</string>
@@ -113,7 +112,7 @@
     <string name="s_animations">Animaciones de paneles</string>
     <string name="s_quick_order">Atajos del menú Q</string>
     <string name="s_quick_help">Toca para mostrar u ocultar. Los seis primeros quedan a la vista.</string>
-    <string name="s_save_mode">Qué guardar</string>
+    <string name="s_save_mode">Vídeos guardados</string>
     <string name="save_effects">Revelado</string>
     <string name="save_original">Original</string>
     <string name="save_both">Ambos</string>
@@ -125,7 +124,7 @@
     <string name="exp_master">Máster</string>
     <string name="s_free_space">Espacio libre</string>
     <string name="s_clear_cache">Vaciar caché</string>
-    <string name="s_folder">Los vídeos se guardan en Movies/IROLUMA</string>
+    <string name="s_folder">Los vídeos y fotos revelados van al álbum IROLUMA y los originales al álbum Cámara del teléfono.</string>
     <string name="s_language">Idioma</string>
     <string name="s_system">Sistema</string>
     <string name="s_privacy">Privacidad</string>
@@ -287,4 +286,8 @@
     <string name="mode_video">Película</string>
     <string name="a11y_mode">Película o foto</string>
     <string name="a11y_photo">Hacer una foto</string>
+    <string name="s_save_photo">Fotos guardadas</string>
+    <string name="done">Listo</string>
+    <string name="a11y_pause">Pausar la grabación</string>
+    <string name="a11y_resume">Reanudar la grabación</string>
 </resources>

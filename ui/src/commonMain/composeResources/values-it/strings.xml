@@ -51,7 +51,6 @@
     <string name="delete">Elimina</string>
     <string name="back">Indietro</string>
     <string name="a11y_record">Avvia registrazione</string>
-    <string name="a11y_stop">Ferma registrazione</string>
     <string name="a11y_switch">Cambia fotocamera</string>
     <string name="a11y_gallery">Apri i provini</string>
     <string name="a11y_zoom">Zoom</string>
@@ -113,7 +112,7 @@
     <string name="s_animations">Animazioni dei pannelli</string>
     <string name="s_quick_order">Scorciatoie del menu Q</string>
     <string name="s_quick_help">Tocca per mostrare o nascondere. I primi sei restano visibili.</string>
-    <string name="s_save_mode">Cosa salvare</string>
+    <string name="s_save_mode">Video salvati</string>
     <string name="save_effects">Sviluppato</string>
     <string name="save_original">Originale</string>
     <string name="save_both">Entrambi</string>
@@ -125,7 +124,7 @@
     <string name="exp_master">Master</string>
     <string name="s_free_space">Spazio disponibile</string>
     <string name="s_clear_cache">Svuota cache</string>
-    <string name="s_folder">I video sono salvati in Movies/IROLUMA</string>
+    <string name="s_folder">Video e foto sviluppati vanno nell'album IROLUMA, gli originali nell'album Fotocamera del telefono.</string>
     <string name="s_language">Lingua</string>
     <string name="s_system">Sistema</string>
     <string name="s_privacy">Privacy</string>
@@ -287,4 +286,8 @@
     <string name="mode_video">Film</string>
     <string name="a11y_mode">Film o foto</string>
     <string name="a11y_photo">Scatta una foto</string>
+    <string name="s_save_photo">Foto salvate</string>
+    <string name="done">Fine</string>
+    <string name="a11y_pause">Metti in pausa</string>
+    <string name="a11y_resume">Riprendi la registrazione</string>
 </resources>

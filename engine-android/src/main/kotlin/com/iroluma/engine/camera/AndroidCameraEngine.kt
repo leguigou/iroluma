@@ -222,6 +222,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
         val recorder = Recorder.Builder().setExecutor(io)
             .setQualitySelector(QualitySelector.from(c.resolution.quality, FallbackStrategy.lowerQualityOrHigherThan(c.resolution.quality)))
+            .setTargetVideoEncodingBitRate(bitrate(c))
             .setAspectRatio(if (fourThirds) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9).build()
         val v = VideoCapture.Builder(recorder).setTargetRotation(rotation)
             .setMirrorMode(if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF)
@@ -250,7 +251,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
         aeLock = false
         // Même caméra : tourner le téléphone ne doit pas faire perdre le cadrage.
-        keep = if (bound == lens.id) (keep ?: (before.zoom to before.ev)) else null
+        keep = if (bound == lens.id) (keep ?: (before.zoom to before.ev)) else if (bound == null) last else null
         bound = lens.id
         keep?.let { (zoom, ev) -> _state.update { it.copy(zoom = zoom.coerceIn(it.capabilities.zoomMin, it.capabilities.zoomMax), ev = ev) } }
         applyManual()
@@ -264,6 +265,12 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
     }
 
+    /** Le grain fin est ce que la compression efface en premier : le débit usuel d'un téléphone ne suffit pas. Le matériel borne la demande. */
+    private fun bitrate(c: CaptureConfig): Int {
+        val side = c.resolution.shortSide.toLong(); val long = if (c.format.prefersFourThirdsSensor) side * 4 / 3 else side * 16 / 9
+        return (side * long * c.fps * .4f).toLong().coerceIn(8_000_000, 72_000_000).toInt()
+    }
+
     /** Au plus douze millions de points : au-delà, le développement demanderait trop de mémoire. */
     private fun photoCapture(fourThirds: Boolean) = ImageCapture.Builder().setTargetRotation(rotation)
         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).setJpegQuality(100).setFlashMode(ImageCapture.FLASH_MODE_OFF)
@@ -273,6 +280,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         .build()
 
     private var bound: String? = null
+    private var last: Pair<Float, Float>? = null
+    override fun restore(zoom: Float, ev: Float) { last = zoom to ev }
     private fun giveBack() {
         val (zoom, ev) = keep ?: return
         keep = null
@@ -378,21 +387,21 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, name); put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, FOLDER)
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, if (request.applyEffects) FOLDER else CAMERA_ROLL)
         }
         val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
-        processor.recording = true
+        processor.recording = true; processor.paused = false; pausing = false
         processor.stats.reset()
         _state.update { it.copy(recording = RecordingState.Starting) }
         var lost = false
         try {
             recording = v.output.prepareRecording(app, options).apply { if (audio) withAudioEnabled() }.start(main) { e ->
                 when (e) {
-                    is VideoRecordEvent.Start -> _state.update { it.copy(recording = RecordingState.Active(0, audio)) }
+                    is VideoRecordEvent.Start -> _state.update { it.copy(recording = RecordingState.Active(0, audio, pausing)) }
                     is VideoRecordEvent.Status -> {
                         val ms = e.recordingStats.recordedDurationNanos / 1_000_000
-                        _state.update { if (it.recording is RecordingState.Active) it.copy(recording = RecordingState.Active(ms, audio)) else it }
+                        _state.update { if (it.recording is RecordingState.Active) it.copy(recording = RecordingState.Active(ms, audio, pausing)) else it }
                         val bad = e.recordingStats.audioStats.audioState.let { it == AudioStats.AUDIO_STATE_ENCODER_ERROR || it == AudioStats.AUDIO_STATE_SOURCE_ERROR }
                         if (audio && bad && !lost) { lost = true; _events.tryEmit(EngineEvent.AudioLost) }
                     }
@@ -403,6 +412,19 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             Log.e(TAG, "Enregistrement", e); recording = null; processor.recording = false
             _state.update { it.copy(recording = RecordingState.Idle) }; _events.tryEmit(EngineEvent.Failed(RecordError.UNKNOWN))
         }
+    }
+
+    private var pausing = false
+    override fun pauseRecording() = pause(true)
+    override fun resumeRecording() = pause(false)
+
+    /** Valable aussi pendant le démarrage : CameraX retient la demande et commence suspendu. */
+    private fun pause(on: Boolean) {
+        val r = recording ?: return
+        if (on == pausing || _state.value.recording == RecordingState.Finalizing) return
+        pausing = on; processor.paused = on
+        if (on) r.pause() else r.resume()
+        _state.update { s -> (s.recording as? RecordingState.Active)?.let { s.copy(recording = it.copy(paused = on)) } ?: s }
     }
 
     override fun stopRecording() {
@@ -463,8 +485,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 try {
                     val time = image.imageInfo.timestamp
                     val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
-                    if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, if (request.developed) "_ORIGINAL" else ""), false)
-                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, ""), true)
+                    if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true), false)
+                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false), true)
                 } catch (e: Throwable) {
                     // La mémoire peut manquer sur un petit téléphone : la prise échoue, l'application continue.
                     if (e !is Exception && e !is OutOfMemoryError) throw e
@@ -521,6 +543,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         private const val STALL_NS = 8_000_000_000L
         private const val STABLE_NS = 12_000_000_000L
         private const val MAX_ATTEMPTS = 5
-        const val FOLDER = "Movies/IROLUMA"
+        /** Un seul album pour les vidéos et les photos développées. */
+        const val FOLDER = "DCIM/IROLUMA"
+        /** Les originaux rejoignent les autres prises du téléphone. */
+        const val CAMERA_ROLL = "DCIM/Camera"
     }
 }

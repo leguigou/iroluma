@@ -59,6 +59,10 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     var photos = mutableListOf<PhotoRequest>()
     override fun takePhoto(request: PhotoRequest) { photos += request }
+    private fun paused(on: Boolean) = state.update { s -> s.copy(recording = (s.recording as RecordingState.Active).copy(paused = on)) }
+    override fun pauseRecording() = paused(true)
+    override fun resumeRecording() = paused(false)
+    override fun restore(zoom: Float, ev: Float) { state.update { it.copy(zoom = zoom, ev = ev) } }
     override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
 }
 

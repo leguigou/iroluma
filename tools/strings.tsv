@@ -49,7 +49,6 @@ cancel	Cancel	Annuler	Cancelar	Annulla	Abbrechen	キャンセル
 delete	Delete	Supprimer	Eliminar	Elimina	Löschen	削除
 back	Back	Retour	Atrás	Indietro	Zurück	戻る
 a11y_record	Start recording	Démarrer l'enregistrement	Iniciar grabación	Avvia registrazione	Aufnahme starten	録画を開始
-a11y_stop	Stop recording	Arrêter l'enregistrement	Detener grabación	Ferma registrazione	Aufnahme stoppen	録画を停止
 a11y_switch	Switch camera	Changer de caméra	Cambiar de cámara	Cambia fotocamera	Kamera wechseln	カメラを切り替え
 a11y_gallery	Open contact sheet	Ouvrir la planche contact	Abrir hoja de contactos	Apri i provini	Kontaktbogen öffnen	コンタクトシートを開く
 a11y_zoom	Zoom	Zoom	Zoom	Zoom	Zoom	ズーム
@@ -111,7 +110,7 @@ s_sounds	Mechanical sounds	Sons mécaniques	Sonidos mecánicos	Suoni meccanici	M
 s_animations	Panel animations	Animation des panneaux	Animaciones de paneles	Animazioni dei pannelli	Panel-Animationen	パネルのアニメーション
 s_quick_order	Q menu shortcuts	Raccourcis du menu Q	Atajos del menú Q	Scorciatoie del menu Q	Kurzbefehle im Q-Menü	Qメニューの項目
 s_quick_help	Tap to show or hide. The first six stay in view.	Touchez pour afficher ou masquer. Les six premiers restent visibles.	Toca para mostrar u ocultar. Los seis primeros quedan a la vista.	Tocca per mostrare o nascondere. I primi sei restano visibili.	Tippen zum Ein- oder Ausblenden. Die ersten sechs bleiben sichtbar.	タップで表示・非表示。最初の6項目が常に見えます。
-s_save_mode	What to save	Fichiers enregistrés	Qué guardar	Cosa salvare	Was gespeichert wird	保存する内容
+s_save_mode	Videos to keep	Vidéos enregistrées	Vídeos guardados	Video salvati	Gespeicherte Videos	保存する動画
 save_effects	Developed	Développée	Revelado	Sviluppato	Entwickelt	現像済み
 save_original	Original	Originale	Original	Originale	Original	オリジナル
 save_both	Both	Les deux	Ambos	Entrambi	Beides	両方
@@ -123,7 +122,7 @@ exp_standard	Standard	Standard	Estándar	Standard	Standard	標準
 exp_master	Master	Master	Máster	Master	Master	マスター
 s_free_space	Free space	Espace disponible	Espacio libre	Spazio disponibile	Freier Speicher	空き容量
 s_clear_cache	Clear cache	Vider le cache	Vaciar caché	Svuota cache	Cache leeren	キャッシュを消去
-s_folder	Videos are saved in Movies/IROLUMA	Les vidéos sont enregistrées dans Movies/IROLUMA	Los vídeos se guardan en Movies/IROLUMA	I video sono salvati in Movies/IROLUMA	Videos liegen in Movies/IROLUMA	動画は Movies/IROLUMA に保存されます
+s_folder	Developed videos and photos go to the IROLUMA album, originals to the phone's Camera album.	Les vidéos et photos développées vont dans l'album IROLUMA, les originaux dans l'album Appareil photo du téléphone.	Los vídeos y fotos revelados van al álbum IROLUMA y los originales al álbum Cámara del teléfono.	Video e foto sviluppati vanno nell'album IROLUMA, gli originali nell'album Fotocamera del telefono.	Entwickelte Videos und Fotos liegen im Album IROLUMA, Originale im Kamera-Album des Telefons.	現像した動画と写真は「IROLUMA」アルバムに、オリジナルは端末の「カメラ」アルバムに保存されます。
 s_language	Language	Langue	Idioma	Lingua	Sprache	言語
 s_system	System	Système	Sistema	Sistema	System	システム
 s_privacy	Privacy	Confidentialité	Privacidad	Privacy	Datenschutz	プライバシー
@@ -285,3 +284,7 @@ mode_photo	Photo	Photo	Foto	Foto	Foto	写真
 mode_video	Film	Film	Película	Film	Film	動画
 a11y_mode	Film or photo	Film ou photo	Película o foto	Film o foto	Film oder Foto	動画と写真の切り替え
 a11y_photo	Take a photo	Prendre une photo	Hacer una foto	Scatta una foto	Foto aufnehmen	写真を撮る
+s_save_photo	Photos to keep	Photos enregistrées	Fotos guardadas	Foto salvate	Gespeicherte Fotos	保存する写真
+done	Done	Terminé	Listo	Fine	Fertig	完了
+a11y_pause	Pause recording	Mettre en pause	Pausar la grabación	Metti in pausa	Aufnahme pausieren	録画を一時停止
+a11y_resume	Resume recording	Reprendre l'enregistrement	Reanudar la grabación	Riprendi la registrazione	Aufnahme fortsetzen	録画を再開

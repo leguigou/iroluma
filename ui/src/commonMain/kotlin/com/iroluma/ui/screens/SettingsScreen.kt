@@ -106,6 +106,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
 
                 Group(stringResource(Res.string.s_storage)) {
                     Choice(model, stringResource(Res.string.s_save_mode), listOf(stringResource(Res.string.save_effects), stringResource(Res.string.save_original), stringResource(Res.string.save_both)), s.saveMode.ordinal) { i -> model.edit { it.copy(saveMode = SaveMode.entries[i]) } }
+                    Choice(model, stringResource(Res.string.s_save_photo), listOf(stringResource(Res.string.save_effects), stringResource(Res.string.save_original), stringResource(Res.string.save_both)), s.photoSaveMode.ordinal) { i -> model.edit { it.copy(photoSaveMode = SaveMode.entries[i]) } }
                     if (s.saveMode == SaveMode.BOTH) Note(stringResource(Res.string.save_both_help))
                     Choice(model, stringResource(Res.string.s_codec), listOf("H.264", "H.265"), s.exportCodec.ordinal) { i -> model.edit { it.copy(exportCodec = ExportCodec.entries[i]) } }
                     Choice(model, stringResource(Res.string.s_export_quality), listOf(stringResource(Res.string.exp_compact), stringResource(Res.string.exp_standard), stringResource(Res.string.exp_master)), s.exportQuality.ordinal) { i -> model.edit { it.copy(exportQuality = ExportQuality.entries[i]) } }

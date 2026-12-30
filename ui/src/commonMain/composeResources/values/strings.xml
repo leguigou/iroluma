@@ -51,7 +51,6 @@
     <string name="delete">Delete</string>
     <string name="back">Back</string>
     <string name="a11y_record">Start recording</string>
-    <string name="a11y_stop">Stop recording</string>
     <string name="a11y_switch">Switch camera</string>
     <string name="a11y_gallery">Open contact sheet</string>
     <string name="a11y_zoom">Zoom</string>
@@ -113,7 +112,7 @@
     <string name="s_animations">Panel animations</string>
     <string name="s_quick_order">Q menu shortcuts</string>
     <string name="s_quick_help">Tap to show or hide. The first six stay in view.</string>
-    <string name="s_save_mode">What to save</string>
+    <string name="s_save_mode">Videos to keep</string>
     <string name="save_effects">Developed</string>
     <string name="save_original">Original</string>
     <string name="save_both">Both</string>
@@ -125,7 +124,7 @@
     <string name="exp_master">Master</string>
     <string name="s_free_space">Free space</string>
     <string name="s_clear_cache">Clear cache</string>
-    <string name="s_folder">Videos are saved in Movies/IROLUMA</string>
+    <string name="s_folder">Developed videos and photos go to the IROLUMA album, originals to the phone's Camera album.</string>
     <string name="s_language">Language</string>
     <string name="s_system">System</string>
     <string name="s_privacy">Privacy</string>
@@ -287,4 +286,8 @@
     <string name="mode_video">Film</string>
     <string name="a11y_mode">Film or photo</string>
     <string name="a11y_photo">Take a photo</string>
+    <string name="s_save_photo">Photos to keep</string>
+    <string name="done">Done</string>
+    <string name="a11y_pause">Pause recording</string>
+    <string name="a11y_resume">Resume recording</string>
 </resources>

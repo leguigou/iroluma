@@ -35,6 +35,11 @@ interface CameraEngine {
     fun setScanning(on: Boolean)
     fun startRecording(request: RecordingRequest)
     fun stopRecording()
+    /** Suspend la prise : le même fichier continue à la reprise, sans trou dans l'image ni le son. */
+    fun pauseRecording()
+    fun resumeRecording()
+    /** Zoom et exposition de la dernière séance, rendus à la première ouverture de la caméra. */
+    fun restore(zoom: Float, ev: Float)
     /** Une photo en pleine définition, développée comme le viseur. L'état passe par [RecordingState.Finalizing]. */
     fun takePhoto(request: PhotoRequest)
 }
@@ -53,7 +58,7 @@ enum class EngineStatus { IDLE, STARTING, RUNNING, NO_CAMERA, ERROR }
 sealed interface RecordingState {
     data object Idle : RecordingState
     data object Starting : RecordingState
-    data class Active(val elapsedMs: Long, val hasAudio: Boolean) : RecordingState
+    data class Active(val elapsedMs: Long, val hasAudio: Boolean, val paused: Boolean = false) : RecordingState
     data object Finalizing : RecordingState
 
     val isBusy: Boolean get() = this != Idle

@@ -40,6 +40,9 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     @Volatile var bypassPreview = false
     /** Pendant une prise, « comparer » ne doit jamais toucher au fichier. */
     @Volatile var recording = false
+    /** Prise suspendue : le compteur incrusté s'arrête avec elle. */
+    @Volatile var paused = false
+    private var lastTime = 0L
     var battery: () -> Int? = { null }
     @Volatile var tier = QualityTier.BALANCED
     /** Cherche un QR Code dans le flux brut. Ignoré pendant une prise. */
@@ -94,7 +97,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val r = renderer ?: return; val gl = egl ?: return
         val begin = System.nanoTime()
         r.tier = tier
-        if (!recording) r.recordingSinceNs = Long.MIN_VALUE else if (r.recordingSinceNs == Long.MIN_VALUE) r.recordingSinceNs = timeNs
+        if (!recording) r.recordingSinceNs = Long.MIN_VALUE else if (r.recordingSinceNs == Long.MIN_VALUE) r.recordingSinceNs = timeNs else if (paused) r.recordingSinceNs += timeNs - lastTime
+        lastTime = timeNs
         for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
         var broken: SurfaceOutput? = null
         for ((o, out) in outputs) {

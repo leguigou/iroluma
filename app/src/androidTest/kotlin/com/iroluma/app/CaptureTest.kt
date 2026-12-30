@@ -59,7 +59,7 @@ class CaptureTest {
         val before = library.value.map { it.id }.toSet()
         shutter()
         engine.first { it.recording is RecordingState.Active && (it.recording as RecordingState.Active).elapsedMs > seconds * 1000 }
-        shutter()
+        finish()
         return library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
     }
 
@@ -138,6 +138,23 @@ class CaptureTest {
         check(m.film(2), 16 / 9f, "video-super8-large"); Unit
     }
 
+    private fun folder(u: Uri) = app.contentResolver.query(u, arrayOf("relative_path"), null, null, null)!!.use { it.moveToFirst(); it.getString(0) }
+
+    /** Suspendue, la prise ne s'allonge pas ; reprise, elle continue dans le même fichier. */
+    @Test fun pausedTimeIsNotInTheFile() = run { m ->
+        m.ready("soleil-200", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
+        fun take() = m.engine.value.recording as RecordingState.Active
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2000 } == true }
+        m.shutter(); assertTrue(take().paused); delay(1500); val held = take().elapsedMs
+        screenshot("ecran-pause"); delay(5000); assertTrue(take().paused && take().elapsedMs - held < 300, "le compteur avance en pause")
+        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 2000 } == true }
+        val total = take().elapsedMs; m.finish()
+        val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+        assertEquals("DCIM/IROLUMA/", folder(Uri.parse(e.uri)))
+        val file = read(e) { it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
+        assertTrue(file in total - 1500..total + 2500, "fichier de $file ms pour $total ms filmées"); check(e, .75f, "video-pause"); Unit
+    }
+
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
     @Test fun takesDevelopedPhoto() = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)
@@ -146,8 +163,13 @@ class CaptureTest {
         m.lit(); screenshot("ecran-photo")
         val seen = assertNotNull(findPreview(app.platform)?.bitmap); val before = m.library.value.map { it.id }.toSet()
         m.shutter()
-        val shots = m.library.first { l -> l.count { it.id !in before } == 2 }.filter { it.id !in before }
-        fun open(kind: MediaKind) = shots.first { it.kind == kind && it.photo }.let { e ->
+        val shot = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+        assertTrue(shot.photo); assertEquals("DCIM/IROLUMA/", folder(Uri.parse(shot.uri)))
+        // L'original est rangé avec les autres prises du téléphone.
+        val images = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val original = app.contentResolver.query(images, arrayOf("_id"), "_display_name LIKE 'IROLUMA_%_ORIGINAL.jpg'", null, "_id DESC")!!.use { assertTrue(it.moveToFirst(), "original absent"); android.content.ContentUris.withAppendedId(images, it.getLong(0)) }
+        assertEquals("DCIM/Camera/", folder(original))
+        fun open(kind: MediaKind) = (if (kind == MediaKind.ORIGINAL) shot.copy(uri = original.toString()) else shot).let { e ->
             val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
             assertEquals(e.width to e.height, b.width to b.height); assertEquals(.75f, b.width.toFloat() / b.height, .02f, "${b.width}×${b.height}")
             save(Bitmap.createScaledBitmap(b, 720, 960, true), "photo-" + kind.name.lowercase()); b

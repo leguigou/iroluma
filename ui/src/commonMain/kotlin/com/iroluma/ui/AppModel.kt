@@ -68,19 +68,26 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val start = s.defaultProfileId
                 if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
             }
-            settings.filterNotNull().collectLatest { s ->
+            settings.filterNotNull().distinctUntilChangedBy { listOf(it.profileId, it.adjustments, it.lens, it.watermark, it.overlay) }.collectLatest { s ->
                 val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay)
                 _look.value = r
                 camera.setLook(r)
             }
         }
-        scope.launch { settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) } }
+        scope.launch {
+            // Les derniers réglages d'abord, la caméra ensuite : elle s'ouvre telle qu'on l'a laissée.
+            settings.filterNotNull().first().lastShot.let { l -> _manual.value = l.manual; camera.setManual(l.manual); camera.restore(l.zoom, l.ev) }
+            launch { remember() }
+            settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) }
+        }
+        scope.launch { resumeDevelopments() }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
         scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
         scope.launch {
             platform.exporter.results.collect {
+                settle(it)
                 when (it) {
                     is ExportState.Done -> { platform.media.add(it.entry); say(Notice.SAVED) }
                     is ExportState.Failed -> say(Notice.EXPORT_FAILED)
@@ -88,6 +95,28 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 }
             }
         }
+    }
+
+    /** Zoom, exposition et réglages manuels, une fois le geste terminé. */
+    private suspend fun remember() {
+        combine(engine.filter { it.status == EngineStatus.RUNNING }, _manual) { e, m -> LastShot(e.zoom, e.ev, m) }.distinctUntilChanged().collectLatest { l ->
+            delay(800)
+            if (settings.value?.lastShot != l) platform.settings.update { it.copy(lastShot = l) }
+        }
+    }
+
+    /** Une application fermée trop tôt laisse un original sans sa version développée. Un seul nouvel essai, pour ne pas échouer à chaque démarrage. */
+    private suspend fun resumeDevelopments() {
+        val s = settings.filterNotNull().first()
+        for (e in platform.media.library.first().entries.filter { it.pending }) {
+            platform.media.update(e.id) { it.copy(pending = false) }
+            val look = resolve(e.profileId ?: continue, e.adjustments ?: LookAdjustments(), e.lens ?: LensChoice(), s.watermark, s.overlay, e.createdAt - e.durationMs)
+            platform.exporter.start(ExportRequest(e, look, codec = s.exportCodec, quality = s.exportQuality))
+        }
+    }
+    private suspend fun settle(r: ExportState) {
+        val id = when (r) { is ExportState.Done -> r.entry.sourceId; is ExportState.Failed -> r.sourceId; else -> null } ?: return
+        platform.media.update(id) { it.copy(pending = false) }
     }
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
@@ -319,8 +348,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (_scanning.value) return scan(false)
         val s = settings.value ?: return
         val e = engine.value
-        when (e.recording) {
-            is RecordingState.Active -> { shutterFeedback(); camera.stopRecording() }
+        when (val r = e.recording) {
+            is RecordingState.Active -> if (r.paused) { haptic(); camera.resumeRecording() } else pause()
             RecordingState.Idle -> {
                 if (e.status != EngineStatus.RUNNING) return
                 if (platform.freeSpaceBytes() < MIN_FREE_BYTES) return say(Notice.NO_SPACE)
@@ -328,7 +357,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                     // Le viseur passe encore d'un mode à l'autre.
                     if (e.active.mode != CaptureMode.PHOTO) return
                     shutterFeedback(); _panel.value = Panel.NONE
-                    return camera.takePhoto(PhotoRequest(developed = s.saveMode != SaveMode.ORIGINAL, original = s.saveMode != SaveMode.EFFECTS))
+                    return camera.takePhoto(PhotoRequest(developed = s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS))
                 }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
@@ -340,6 +369,25 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             else -> Unit
         }
     }
+    private fun haptic() { if (settings.value?.haptics == true) platform.haptics.shutter() }
+    private fun pause() { haptic(); camera.pauseRecording() }
+
+    private var held = false
+    /** Le doigt se pose : la prise démarre ou reprend tout de suite. */
+    fun press() {
+        val r = engine.value.recording
+        held = r == RecordingState.Idle || (r as? RecordingState.Active)?.paused == true
+        if (held) shutter()
+    }
+    /** Le doigt se lève. Un appui long filme tant qu'il dure ; un appui bref lance la prise mains libres, le suivant la suspend. */
+    fun release(heldMs: Long) {
+        val r = engine.value.recording
+        if (r != RecordingState.Starting && (r as? RecordingState.Active)?.paused != false) return
+        if (!held || heldMs >= HOLD_MS) pause()
+    }
+    /** Clôt la vidéo, en cours ou suspendue. */
+    fun finish() { if (engine.value.recording is RecordingState.Active) { shutterFeedback(); camera.stopRecording() } }
+
     fun captureConfig(s: AppSettings) = s.capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
 
     fun setMode(mode: CaptureMode) { click(); capture { it.copy(mode = mode) } }
@@ -360,9 +408,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             is EngineEvent.Saved -> {
                 val s = settings.value ?: return
                 val m = e.media
+                // L'original d'une photo rejoint la galerie du téléphone ; la planche ne montre que la photo développée.
+                if (m.photo && !e.applyEffects && s.photoSaveMode == SaveMode.BOTH) return
                 val now = platform.nowMs()
-                val entry = MediaEntry((if (m.photo && !e.applyEffects) "o" else "m") + now, m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
-                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo)
+                val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
+                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo, pending = s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo)
                 platform.media.add(entry)
                 say(Notice.SAVED)
                 if (s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo) _look.value?.let {
@@ -397,5 +447,5 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { if (platform.media.delete(id)) _stack.update { st -> st.filterNot { it is Screen.Player && it.id == id } } else say(Notice.DELETE_FAILED) }
     }
 
-    companion object { const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
+    companion object { const val HOLD_MS = 400L; const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
 }

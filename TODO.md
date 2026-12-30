@@ -35,12 +35,12 @@
 - CameraX 1.5.1 peut garder une liste de caméras vide après un redémarrage du service caméra : contourné par `recover()`. À revoir en changeant de version.
 - Reprise caméra : une image reçue fait foi, pas l'état publié par CameraX. Relance après 8 s sans image, ou tout de suite sur erreur grave.
 - Développement : Media3 abandonnait après 10 s sans image produite (vu sur émulateur, build 15) ; délai porté à 60 s.
-- Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). La file est perdue si l'application est fermée ; les originaux restent.
+- Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). Si l'application est fermée avant la fin, le développement repart une fois au démarrage suivant.
 
 ## Vérifié
 - Tests de `core`, tests du modèle, 73 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
-- Sur émulateur (12 tests sur 12 et 3 reprises caméra sur 3, build 33, dont la lecture d’un QR Code sur le GPU) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Sur émulateur (13 tests sur 13 et 3 reprises caméra sur 3, build 35, dont la lecture d’un QR Code sur le GPU) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
@@ -52,6 +52,9 @@
 - Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.
 - 1080p et 4K, cadences, tenue sur 10 minutes, chauffe, son synchronisé.
+- Pause et reprise : son sans claquement ni décalage, geste d'appui long, prise suspendue quand l'application passe en arrière-plan.
+- Débit vidéo relevé : chauffe, poids des fichiers et grain.
+- Android 8 et 9 : le dossier est choisi par le système, pas l'album IROLUMA.
 - Mode photo : qualité réelle, temps entre deux photos, passage film/photo, caméra avant, photo de nuit.
 - Zoom, mise au point, ISO/vitesse/balance manuels, torche.
 - Appel entrant, verrouillage, stockage plein pendant une prise.

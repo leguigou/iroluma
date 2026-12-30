@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import android.util.Log
 import com.iroluma.core.camera.CapturedMedia
 import com.iroluma.core.look.ResolvedLook
+import com.iroluma.engine.camera.AndroidCameraEngine
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -17,8 +18,6 @@ import java.util.Locale
 
 /** Du cliché de la caméra au fichier : redressement, développement, galerie. Appels bloquants, hors du fil principal. */
 internal object PhotoLab {
-    private const val FOLDER = "Pictures/IROLUMA"
-
     /** Recadre comme le viseur, puis remet la scène droite. */
     fun upright(raw: Bitmap, crop: Rect, degrees: Int, mirror: Boolean): Bitmap {
         val c = Rect(crop).apply { if (!intersect(0, 0, raw.width, raw.height)) set(0, 0, raw.width, raw.height) }
@@ -37,11 +36,11 @@ internal object PhotoLab {
         }
     }
 
-    fun save(context: Context, image: Bitmap, takenAt: Long, suffix: String): CapturedMedia {
-        val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date(takenAt)) + suffix
+    fun save(context: Context, image: Bitmap, takenAt: Long, original: Boolean): CapturedMedia {
+        val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date(takenAt)) + if (original) "_ORIGINAL" else ""
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "$name.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Images.Media.DATE_TAKEN, takenAt); put(MediaStore.Images.Media.RELATIVE_PATH, FOLDER); put(MediaStore.Images.Media.IS_PENDING, 1) }
+            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Images.Media.DATE_TAKEN, takenAt); put(MediaStore.Images.Media.RELATIVE_PATH, if (original) AndroidCameraEngine.CAMERA_ROLL else AndroidCameraEngine.FOLDER); put(MediaStore.Images.Media.IS_PENDING, 1) }
         }
         val r = context.contentResolver
         val uri = r.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("galerie indisponible")

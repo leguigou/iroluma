@@ -175,16 +175,34 @@ private fun LeatherRow(model: AppModel, e: EngineState, modifier: Modifier) {
 
 @Composable
 private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
-    val on = e.recording is RecordingState.Active
+    val take = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
-    ShutterButton(on, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting, stringResource(if (on) Res.string.a11y_stop else if (photo) Res.string.a11y_photo else Res.string.a11y_record), model::shutter, size = size, photo = photo)
+    ShutterButton(
+        take != null, take?.paused == true, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting,
+        stringResource(when { take?.paused == true -> Res.string.a11y_resume; take != null -> Res.string.a11y_pause; photo -> Res.string.a11y_photo; else -> Res.string.a11y_record }),
+        model::shutter, model::press, model::release, size = size, photo = photo,
+    )
 }
 
+/** À droite du déclencheur : changer de caméra, ou terminer la vidéo pendant une prise. */
 @Composable
 private fun SwitchKey(model: AppModel, e: EngineState) {
     val skin = LocalSkin.current
+    if (e.recording is RecordingState.Active) return DoneKey(model)
     val both = e.capabilities.lenses.map { it.facing }.distinct().size > 1
     DialKey(model::switchCamera, stringResource(Res.string.a11y_switch), enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 33.dp) }
+}
+
+@Composable
+private fun DoneKey(model: AppModel) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Column(
+        Modifier.size(74.dp).metalPlate(skin, 12.dp).clickable(role = Role.Button, onClick = model::finish).semantics(mergeDescendants = true) {},
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        GlyphIcon(Glyph.CHECK, skin.engraving, size = 27.dp)
+        BasicText(stringResource(Res.string.done), Modifier.padding(top = 2.dp), style = fonts.engraved.copy(color = skin.engraving, fontSize = 14.sp, letterSpacing = 0.sp), maxLines = 1)
+    }
 }
 
 /** Dernière prise, et dessous le choix entre film et photo. */
@@ -400,7 +418,8 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             if (!s.audio && !photo) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
         }
         if (!replaced && !photo) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if (rec != null) {
+            if (rec?.paused == true) GlyphIcon(Glyph.PAUSE, Color(0xFFF0A81C), size = 17.dp)
+            else if (rec != null) {
                 val blink = if (LocalMotion.current) { val t = rememberInfiniteTransition(label = "rec"); t.animateFloat(1f, .25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "rec").value } else 1f
                 Box(Modifier.size(11.dp).alpha(blink).background(Color(0xFFE5191C), CircleShape))
             }

@@ -18,7 +18,32 @@ class AppModelTest {
     @Test fun shutterStartsAndStops() {
         val p = DemoPlatform(); val m = model(p)
         m.shutter(); assertIs<RecordingState.Active>(m.engine.value.recording)
-        m.shutter(); assertEquals(RecordingState.Idle, m.engine.value.recording)
+        m.finish(); assertEquals(RecordingState.Idle, m.engine.value.recording)
+    }
+
+    @Test fun holdingFilmsAndLettingGoPauses() {
+        val m = model(DemoPlatform()); fun paused() = (m.engine.value.recording as RecordingState.Active).paused
+        m.press(); assertFalse(paused()); m.release(2_000); assertTrue(paused())
+        m.press(); assertFalse(paused()); m.release(900); assertTrue(paused())
+        // Appui bref : la prise continue sans le doigt, l'appui suivant la suspend.
+        m.press(); m.release(120); assertFalse(paused())
+        m.press(); assertFalse(paused()); m.release(100); assertTrue(paused())
+        m.finish(); assertEquals(RecordingState.Idle, m.engine.value.recording)
+    }
+
+    @Test fun lastSettingsComeBack() = runBlocking {
+        val p = DemoPlatform(); val m = model(p)
+        m.camera.setZoom(2f); m.camera.setExposure(-.5f); m.setManual { it.copy(whiteBalance = WhiteBalance.entries.last()) }
+        val saved = withTimeout(5_000) { p.settings.settings.first { it.lastShot.zoom == 2f && it.lastShot.manual != ManualControls() } }
+        val again = model(DemoPlatform(saved))
+        assertEquals(2f to -.5f, again.engine.value.let { it.zoom to it.ev }); assertEquals(saved.lastShot.manual, again.manual.value)
+    }
+
+    @Test fun interruptedDevelopmentRestartsOnce() = runBlocking {
+        val p = DemoPlatform()
+        p.media.add(MediaEntry("lost", "x:1", 9_000, 5_000, 10, 1080, 1440, MediaKind.ORIGINAL, "jade-400", pending = true)); model(p)
+        assertEquals("lost", p.exporter.last?.source?.id); assertEquals("jade-400", p.exporter.last?.look?.profile?.id)
+        assertFalse(p.media.library.first().entries.first { it.id == "lost" }.pending)
     }
 
     @Test fun refusesToRecordWithoutSpace() {
@@ -48,13 +73,14 @@ class AppModelTest {
     }
 
     @Test fun photoModeTakesPhotosAndNeverRecords() = runBlocking {
-        val p = DemoPlatform(AppSettings(saveMode = SaveMode.BOTH, profileId = "jade-400")); val m = model(p)
+        val p = DemoPlatform(AppSettings(profileId = "jade-400")); val m = model(p)
+        val before = p.media.library.first().entries.size
         m.setMode(CaptureMode.PHOTO); m.shutter()
         assertEquals(listOf(PhotoRequest(developed = true, original = true)), p.camera.photos.toList()); assertEquals(RecordingState.Idle, m.engine.value.recording)
         val shot = CapturedMedia("x:1", 0, 10, 3000, 4000, photo = true)
         p.camera.events.emit(EngineEvent.Saved(shot, applyEffects = false)); p.camera.events.emit(EngineEvent.Saved(shot.copy(uri = "x:2"), applyEffects = true))
-        val (o, d) = p.media.library.first().entries.takeLast(2)
-        assertTrue(o.photo && d.photo && o.id != d.id); assertEquals(MediaKind.ORIGINAL to MediaKind.DEVELOPED, o.kind to d.kind)
+        val l = p.media.library.first().entries; assertEquals(before + 1, l.size, "l'original reste dans la galerie du téléphone")
+        assertTrue(l.last().photo); assertEquals("x:2" to MediaKind.DEVELOPED, l.last().uri to l.last().kind)
         // La photo est déjà développée : rien ne part au laboratoire vidéo.
         assertNull(p.exporter.last)
         m.setMode(CaptureMode.VIDEO); m.shutter(); assertTrue(m.engine.value.recording is RecordingState.Active)

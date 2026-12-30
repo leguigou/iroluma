@@ -11,6 +11,7 @@ import com.iroluma.core.model.CaptureConfig
 import com.iroluma.core.model.ExportCodec
 import com.iroluma.core.model.ExportQuality
 import com.iroluma.core.model.QualityTier
+import com.iroluma.core.model.ManualControls
 import com.iroluma.core.model.SaveMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,9 @@ data class AppSettings(
     val capture: CaptureConfig = CaptureConfig(),
     val audio: Boolean = true,
     val saveMode: SaveMode = SaveMode.EFFECTS,
+    /** Une photo est développée aussitôt : garder aussi l'original ne coûte qu'un peu de place. */
+    val photoSaveMode: SaveMode = SaveMode.BOTH,
+    val lastShot: LastShot = LastShot(),
     val quality: QualityTier = QualityTier.BALANCED,
     val exportCodec: ExportCodec = ExportCodec.H264,
     val exportQuality: ExportQuality = ExportQuality.STANDARD,
@@ -133,6 +137,10 @@ data class AppSettings(
     companion object { const val VERSION = 8 }
 }
 
+/** Réglages de prise de vue en place à la dernière utilisation. */
+@Serializable
+data class LastShot(val zoom: Float = 1f, val ev: Float = 0f, val manual: ManualControls = ManualControls())
+
 @Serializable
 data class LutRef(val id: String, val name: String)
 
@@ -156,6 +164,8 @@ data class MediaEntry(
     /** Original dont est issu ce développement. */
     val sourceId: String? = null,
     val photo: Boolean = false,
+    /** Développement demandé et pas encore terminé : repris au prochain démarrage. */
+    val pending: Boolean = false,
 )
 
 @Serializable

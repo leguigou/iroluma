@@ -142,6 +142,8 @@ class ScreenshotTest {
     @Test fun searchHour() = search("63-recherche-heure", "heure")
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun wideWithoutChoosing() = shot("73-large-automatique", fr)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun fullscreenWide() = shot("74-plein-ecran-large", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    @Test fun paused() = shot("79-pause", fr, recording = true) { it.camera.pauseRecording() }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun recordingWide() = shot("80-enregistrement-large", fr.copy(themeId = "midnight"), recording = true)
     @Test fun photoMode() = shot("75-photo", fr.copy(themeId = "heritage", capture = CaptureConfig(mode = CaptureMode.PHOTO)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun photoWide() = shot("76-photo-large", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)))
     @Test fun photoViewer() = shot("77-photo-lecture", fr, screen = Screen.Player("p1"))

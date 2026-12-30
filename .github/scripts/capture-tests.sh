@@ -37,7 +37,7 @@ RECOVERY_DETAIL="$PASSED sur 3"
 echo "REPRISE APRÈS PANNE CAMÉRA : $RECOVERY ($RECOVERY_DETAIL)" | tee capture-out/reprise.txt
 adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
-adb pull /sdcard/Movies/IROLUMA capture-out/movies || true
+adb pull /sdcard/DCIM/IROLUMA capture-out/movies || true
 # `am instrument` renvoie 0 même si un test échoue : le verdict se lit dans sa sortie.
 if ! grep -q "^OK (" capture-out/instrumentation.txt || [ "$RECOVERY" != ok ]; then
   echo "--- Journal utile"
