@@ -283,4 +283,8 @@
     <string name="un_offline">Site injoignable : le QR Code peut être filmé à nouveau</string>
     <string name="privacy_unlock">Signature : quand vous filmez un QR Code qui la retire, IROLUMA envoie une fois à iroluma.deloffre.fr ce code et un numéro tiré au hasard pour cette installation. Rien sur vous, votre téléphone ou vos vidéos n'est envoyé.</string>
     <string name="scan_help_recipe">Placez le QR Code de la recette dans le cadre.</string>
+    <string name="mode_photo">Photo</string>
+    <string name="mode_video">Film</string>
+    <string name="a11y_mode">Film ou photo</string>
+    <string name="a11y_photo">Prendre une photo</string>
 </resources>

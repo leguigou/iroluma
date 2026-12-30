@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.ui.*
@@ -141,6 +142,10 @@ class ScreenshotTest {
     @Test fun searchHour() = search("63-recherche-heure", "heure")
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun wideWithoutChoosing() = shot("73-large-automatique", fr)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun fullscreenWide() = shot("74-plein-ecran-large", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    @Test fun photoMode() = shot("75-photo", fr.copy(themeId = "heritage", capture = CaptureConfig(mode = CaptureMode.PHOTO)))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun photoWide() = shot("76-photo-large", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)))
+    @Test fun photoViewer() = shot("77-photo-lecture", fr, screen = Screen.Player("p1"))
+    @Test fun photoFullscreen() = shot("78-photo-plein-ecran", fr.copy(fullscreen = true, capture = CaptureConfig(mode = CaptureMode.PHOTO)))
     @Test fun zoom() = shot("72-zoom", fr.copy(themeId = "forest")) { it.camera.setZoom(1.4f) }
     @Test fun scan() = shot("68-filmer-qr", fr) { it.scan(true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.scan(true) }

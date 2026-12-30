@@ -35,6 +35,8 @@ interface CameraEngine {
     fun setScanning(on: Boolean)
     fun startRecording(request: RecordingRequest)
     fun stopRecording()
+    /** Une photo en pleine définition, développée comme le viseur. L'état passe par [RecordingState.Finalizing]. */
+    fun takePhoto(request: PhotoRequest)
 }
 
 data class RecordingRequest(
@@ -42,6 +44,9 @@ data class RecordingRequest(
     /** Faux : le fichier reçoit l'image brute alors que le viseur reste développé. */
     val applyEffects: Boolean,
 )
+
+/** Au moins un des deux : la photo développée, le cliché tel que la caméra l'a donné. */
+data class PhotoRequest(val developed: Boolean, val original: Boolean)
 
 enum class EngineStatus { IDLE, STARTING, RUNNING, NO_CAMERA, ERROR }
 
@@ -95,6 +100,8 @@ data class EngineState(
     val focusLocked: Boolean = false,
     /** Dimensions affichées réellement encodées, connues après ouverture de la session. */
     val output: PixelSize? = null,
+    /** Dimensions d'une photo, en mode photo. */
+    val still: PixelSize? = null,
     val thermalThrottled: Boolean = false,
 )
 
@@ -109,7 +116,7 @@ sealed interface EngineEvent {
     data object ThermalWarning : EngineEvent
 }
 
-data class CapturedMedia(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int)
+data class CapturedMedia(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int, val photo: Boolean = false)
 
 data class Diagnostics(
     val previewFps: Float = 0f,

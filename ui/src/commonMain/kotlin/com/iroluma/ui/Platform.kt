@@ -47,6 +47,8 @@ interface AppPlatform {
     fun player(uri: String, develop: Boolean = false): PlayerController
     suspend fun thumbnail(uri: String): ImageBitmap?
     fun share(uri: String)
+    /** Photo de la planche, à la taille d'un écran. */
+    suspend fun photo(uri: String): ImageBitmap?
 
     /** Sélecteurs système : aucun accès global aux fichiers n'est demandé. */
     suspend fun pickVideo(): PickedVideo?

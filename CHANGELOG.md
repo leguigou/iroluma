@@ -2,6 +2,7 @@
 
 ## 0.1.0 — non publiée
 - Moteur argentique OpenGL ES 3 partagé par le viseur, l'enregistrement et l'export.
+- Mode photo : un curseur film/photo sous la miniature, une vraie prise en pleine définition (12 millions de points au plus), développée avec la pellicule, l'objectif, la date et la signature du viseur. Bague de zoom translucide.
 - 24 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
 - Huit boîtiers : Heritage (par défaut), Classic, Graphite, Sakura, Forest, Midnight, Burgundy, Titanium.
 - Les installations restées sur Classic, l'ancien boîtier par défaut, passent une fois à Heritage.

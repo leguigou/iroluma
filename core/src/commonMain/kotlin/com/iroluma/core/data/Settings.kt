@@ -155,6 +155,7 @@ data class MediaEntry(
     val favorite: Boolean = false,
     /** Original dont est issu ce développement. */
     val sourceId: String? = null,
+    val photo: Boolean = false,
 )
 
 @Serializable

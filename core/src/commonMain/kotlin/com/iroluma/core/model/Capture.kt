@@ -74,7 +74,11 @@ data class ManualControls(
 
 /** Configuration qui nécessite de reconstruire la session caméra lorsqu'elle change. */
 @Serializable
+enum class CaptureMode { VIDEO, PHOTO }
+
+@Serializable
 data class CaptureConfig(
+    val mode: CaptureMode = CaptureMode.VIDEO,
     val lensId: String? = null,
     val facing: LensFacing = LensFacing.BACK,
     /** Forme de l'image, toujours notée debout ; le moteur la tourne comme l'écran ([AspectFormat.oriented]). */

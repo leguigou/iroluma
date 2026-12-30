@@ -283,4 +283,8 @@
     <string name="un_offline">Site unreachable: the QR Code can be filmed again</string>
     <string name="privacy_unlock">Signature: when you film a QR Code that removes it, IROLUMA sends that code and a random number created for this installation to iroluma.deloffre.fr, once. Nothing about you, your phone or your videos is sent.</string>
     <string name="scan_help_recipe">Place the recipe's QR Code in the frame.</string>
+    <string name="mode_photo">Photo</string>
+    <string name="mode_video">Film</string>
+    <string name="a11y_mode">Film or photo</string>
+    <string name="a11y_photo">Take a photo</string>
 </resources>

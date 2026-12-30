@@ -48,6 +48,8 @@ fun ZoomRing(zoom: Float, min: Float, max: Float, label: String, onZoom: (Float)
     }
     val measurer = rememberTextMeasurer()
     val engraved = fonts.engraved.copy(fontSize = 15.sp, letterSpacing = 0.sp)
+    // La bague laisse voir l'image : une ombre garde les chiffres lisibles sur un fond clair.
+    val floating = engraved.copy(shadow = Shadow(Color.Black.copy(alpha = .75f), Offset(0f, 1f), 5f))
     Box(
         modifier.size(zoomRingWidth(min, max), 48.dp)
             .semantics(mergeDescendants = true) {
@@ -75,9 +77,9 @@ fun ZoomRing(zoom: Float, min: Float, max: Float, label: String, onZoom: (Float)
             }
             .drawWithCache {
                 val px = 1.dp.toPx(); val cell = CELL.toPx(); val h = 38.dp.toPx(); val top = (size.height - h) / 2; val r = CornerRadius(h / 2)
-                val barrel = Brush.verticalGradient(listOf(Color(0xFF0C0C0D), Color(0xFF2B2B2D), Color(0xFF1B1B1C), Color(0xFF0E0E0F)), top, top + h)
-                val lip = Brush.verticalGradient(listOf(Color.Black.copy(alpha = .7f), Color.White.copy(alpha = .34f)), top, top + h)
-                val numbers = stops.map { measurer.measure(ZoomScale.text(it), engraved) }
+                val barrel = SolidColor(Color.Black.copy(alpha = .26f))
+                val lip = Brush.verticalGradient(listOf(Color.White.copy(alpha = .16f), Color.White.copy(alpha = .42f)), top, top + h)
+                val numbers = stops.map { measurer.measure(ZoomScale.text(it), floating) }
                 val value = measurer.measure("${ZoomScale.text(zoom)}×", engraved)
                 val knob = 17.dp.toPx(); val cy = size.height / 2
                 val metal = Brush.linearGradient(listOf(lerp(skin.buttonTop, Color.White, .25f), skin.buttonTop, skin.buttonBottom), Offset(0f, cy - knob), Offset(0f, cy + knob))
@@ -85,17 +87,16 @@ fun ZoomRing(zoom: Float, min: Float, max: Float, label: String, onZoom: (Float)
                 fun x(p: Float) = 4.dp.toPx() + cell * (p + .5f)
                 val here = x(scale.position(zoom))
                 onDrawBehind {
-                    drawRoundRect(Color.Black.copy(alpha = .28f), Offset(0f, top + px * 1.5f), Size(size.width, h), r)
                     drawRoundRect(barrel, Offset(0f, top), Size(size.width, h), r)
                     drawRoundRect(lip, Offset(px / 2, top + px / 2), Size(size.width - px, h - px), r, style = Stroke(px))
                     // Graduations entre les repères, en bas du fût.
                     for (i in 0 until stops.lastIndex) for (k in 1..4) {
                         val gx = x(i + .5f + (k - 2.5f) * .13f); val away = abs(gx - here)
-                        if (away > knob + px * 2) drawLine(Color.White.copy(alpha = .42f), Offset(gx, cy - px * 3), Offset(gx, cy + px * 3), px * .9f)
+                        if (away > knob + px * 2) drawLine(Color.White.copy(alpha = .7f), Offset(gx, cy - px * 3), Offset(gx, cy + px * 3), px * .9f)
                     }
                     numbers.forEachIndexed { i, t ->
                         val a = ((abs(x(i.toFloat()) - here) - knob * .9f) / (cell * .3f)).coerceIn(0f, 1f)
-                        if (a > 0f) drawText(t, Color(0xFFF1EFEA), Offset(x(i.toFloat()) - t.size.width / 2f, cy - t.size.height / 2f), alpha = a * .92f)
+                        if (a > 0f) drawText(t, Color(0xFFF1EFEA), Offset(x(i.toFloat()) - t.size.width / 2f, cy - t.size.height / 2f), alpha = a)
                     }
                     drawCircle(Color.Black.copy(alpha = .45f), knob + px, Offset(here, cy + px * 1.4f))
                     drawCircle(metal, knob, Offset(here, cy)); drawCircle(rim, knob - px * .5f, Offset(here, cy), style = Stroke(px))

@@ -23,6 +23,7 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.*
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.*
 import androidx.camera.view.PreviewView
@@ -38,6 +39,7 @@ import com.iroluma.core.model.*
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
+import com.iroluma.engine.media.PhotoLab
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.text.SimpleDateFormat
@@ -86,6 +88,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private var camera: Camera? = null
     private var video: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
+    private var still: ImageCapture? = null
+    private var shooting = false
+    private var rendered: ResolvedLook? = null
     private var manual = ManualControls()
     private var aeLock = false
     private var tier = QualityTier.BALANCED
@@ -134,18 +139,18 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     fun setRotation(rotation: Int, landscape: Boolean) {
         if (rotation == this.rotation && landscape == this.landscape) return
         this.rotation = rotation; this.landscape = landscape
-        if (recording == null) rebind()
+        if (recording == null && !shooting) rebind()
     }
 
     override fun configure(config: CaptureConfig) {
         this.config = config
         attempts = 0
-        if (recording == null) rebind()
+        if (recording == null && !shooting) rebind()
     }
 
     private fun unbind() {
         stateObserver?.let { (i, o) -> i.cameraState.removeObserver(o) }; stateObserver = null
-        provider?.unbindAll(); camera = null; video = null
+        provider?.unbindAll(); camera = null; video = null; still = null
     }
 
     private fun rebind() {
@@ -214,6 +219,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val c = caps.clamp(wanted).copy(facing = lens.facing, format = wanted.format.oriented(landscape))
 
         val fourThirds = c.format.prefersFourThirdsSensor
+        val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
         val recorder = Recorder.Builder().setExecutor(io)
             .setQualitySelector(QualitySelector.from(c.resolution.quality, FallbackStrategy.lowerQualityOrHigherThan(c.resolution.quality)))
             .setAspectRatio(if (fourThirds) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9).build()
@@ -224,13 +230,14 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val preview = Preview.Builder().setTargetRotation(rotation).setResolutionSelector(
             ResolutionSelector.Builder().setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build(),
         ).build()
+        // En mode photo, la caméra n'a que deux flux à fournir : la pleine définition est alors possible partout.
         // Le ViewPort impose le même recadrage au viseur et au fichier.
-        val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(v).addEffect(if (c.rawVideo) previewOnly else developed)
+        val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(photo ?: v).addEffect(if (c.rawVideo || photo != null) previewOnly else developed)
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
         val before = _state.value
-        camera = cam; video = v; since = System.nanoTime()
+        camera = cam; video = v.takeIf { photo == null }; still = photo; since = System.nanoTime()
         processor.stats.reset()
         // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
         val z = cam.cameraInfo.zoomState.value
@@ -238,6 +245,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             it.copy(
                 active = c, capabilities = caps.copy(zoomMin = z?.minZoomRatio ?: caps.zoomMin, zoomMax = z?.maxZoomRatio ?: caps.zoomMax),
                 zoom = z?.zoomRatio ?: 1f, ev = 0f, focusLocked = false, output = null,
+                still = photo?.resolutionInfo?.let { i -> Framing.rotated(i.cropRect.width(), i.cropRect.height(), i.rotationDegrees) },
             )
         }
         aeLock = false
@@ -256,6 +264,14 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
     }
 
+    /** Au plus douze millions de points : au-delà, le développement demanderait trop de mémoire. */
+    private fun photoCapture(fourThirds: Boolean) = ImageCapture.Builder().setTargetRotation(rotation)
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).setJpegQuality(100).setFlashMode(ImageCapture.FLASH_MODE_OFF)
+        .setResolutionSelector(ResolutionSelector.Builder()
+            .setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+            .setResolutionStrategy(ResolutionStrategy(android.util.Size(4080, 3060), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
+        .build()
+
     private var bound: String? = null
     private fun giveBack() {
         val (zoom, ev) = keep ?: return
@@ -268,7 +284,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     // --- Réglages
 
-    override fun setLook(look: ResolvedLook) = this.look.set(look)
+    override fun setLook(look: ResolvedLook) { rendered = look; this.look.set(look) }
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
     override fun setScanning(on: Boolean) { processor.onCode = if (on) { text -> _events.tryEmit(EngineEvent.CodeRead(text)) } else null }
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
@@ -296,7 +312,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val cam = camera ?: return
         val caps = _state.value.capabilities; val fps = _state.value.active.fps
         val o = CaptureRequestOptions.Builder()
-        CapabilityReader.fpsRange(cam.cameraInfo, fps)?.let { o.setCaptureRequestOption(R.CONTROL_AE_TARGET_FPS_RANGE, it) }
+        // Une cadence fixe empêcherait une photo de poser plus longtemps quand la lumière manque.
+        if (still == null) CapabilityReader.fpsRange(cam.cameraInfo, fps)?.let { o.setCaptureRequestOption(R.CONTROL_AE_TARGET_FPS_RANGE, it) }
         if (manual.manualExposure && caps.isoRange != null && caps.shutterRangeNs != null) {
             // ISO et pose se règlent ensemble : la valeur laissée en auto prend un point de départ neutre.
             val frame = 1_000_000_000L / fps
@@ -419,11 +436,51 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 else -> RecordError.UNKNOWN
             }))
         }
-        // Une rotation ou un réglage demandé pendant la prise s'applique maintenant.
+        catchUp()
+    }
+
+    /** Une rotation ou un réglage demandé pendant la prise s'applique maintenant. */
+    private fun catchUp() {
         val s = _state.value
         val wanted = config
         if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.format.oriented(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
-        else view?.display?.rotation?.let { if (it != video?.targetRotation) { rotation = it; rebind() } }
+        else view?.display?.rotation?.let { if (it != (video?.targetRotation ?: still?.targetRotation)) { rotation = it; rebind() } }
+    }
+
+    // --- Photo
+
+    override fun takePhoto(request: PhotoRequest) {
+        val capture = still ?: return; val look = rendered ?: return
+        if (shooting || _state.value.recording != RecordingState.Idle) return
+        val active = _state.value.active
+        val mirror = active.mirrorSelfie && active.facing == LensFacing.FRONT
+        val takenAt = System.currentTimeMillis()
+        shooting = true
+        _state.update { it.copy(recording = RecordingState.Finalizing) }
+        capture.takePicture(io, object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                val saved = mutableListOf<EngineEvent>()
+                try {
+                    val time = image.imageInfo.timestamp
+                    val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
+                    if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, if (request.developed) "_ORIGINAL" else ""), false)
+                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, ""), true)
+                } catch (e: Throwable) {
+                    // La mémoire peut manquer sur un petit téléphone : la prise échoue, l'application continue.
+                    if (e !is Exception && e !is OutOfMemoryError) throw e
+                    Log.e(TAG, "Photo", e); saved += EngineEvent.Failed(RecordError.UNKNOWN)
+                }
+                main.execute { done(saved) }
+            }
+            override fun onError(e: ImageCaptureException) { Log.e(TAG, "Photo ${e.imageCaptureError}", e); main.execute { done(listOf(EngineEvent.Failed(RecordError.UNKNOWN))) } }
+        })
+    }
+
+    private fun done(events: List<EngineEvent>) {
+        shooting = false
+        _state.update { it.copy(recording = RecordingState.Idle) }
+        events.forEach(_events::tryEmit)
+        catchUp()
     }
 
     /** Dimensions réelles du fichier, une fois sa rotation appliquée. */

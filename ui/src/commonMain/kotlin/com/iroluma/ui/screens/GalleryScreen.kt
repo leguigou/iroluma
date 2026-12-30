@@ -72,7 +72,7 @@ private fun Strip(model: AppModel, row: List<MediaEntry>, first: Int, total: Int
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
         Row(Modifier.padding(horizontal = 5.dp), Arrangement.spacedBy(5.dp)) {
-            row.forEachIndexed { i, m -> BasicText("${total - first - i}  ${formatDuration(m.durationMs)}", Modifier.weight(1f).padding(start = 6.dp), style = ink, maxLines = 1) }
+            row.forEachIndexed { i, m -> BasicText("${total - first - i}" + if (m.photo) "" else "  ${formatDuration(m.durationMs)}", Modifier.weight(1f).padding(start = 6.dp), style = ink, maxLines = 1) }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
@@ -82,7 +82,7 @@ private fun Strip(model: AppModel, row: List<MediaEntry>, first: Int, total: Int
 private fun Frame(model: AppModel, m: MediaEntry, modifier: Modifier) {
     val image by produceState<ImageBitmap?>(null, m.uri) { value = model.platform.thumbnail(m.uri) }
     val film = m.profileId?.let { model.content.profile(it).fullName } ?: stringResource(Res.string.kind_imported)
-    val label = "$film, ${model.platform.formatDate(m.createdAt)}, ${formatDuration(m.durationMs)}"
+    val label = "$film, ${model.platform.formatDate(m.createdAt)}" + if (m.photo) ", " + stringResource(Res.string.mode_photo) else ", ${formatDuration(m.durationMs)}"
     Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(Color(0xFF070504)).clickable(role = Role.Button) { model.tick(); model.open(Screen.Player(m.id)) }.semantics { contentDescription = label }) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         if (m.favorite) GlyphIcon(Glyph.STAR_ON, Color(0xFFF0A81C), Modifier.align(Alignment.TopEnd).padding(5.dp), size = 17.dp)
@@ -95,26 +95,26 @@ fun PlayerScreen(model: AppModel, id: String) {
     val library by model.library.collectAsState()
     val m = library.firstOrNull { it.id == id } ?: return Box(Modifier.fillMaxSize().background(Color.Black)).also { LaunchedEffect(id) { model.back() } }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    val player = remember(id) { model.platform.player(m.uri) }
-    DisposableEffect(player) { player.play(); onDispose { player.release() } }
+    val player = remember(id) { if (m.photo) null else model.platform.player(m.uri) }
+    DisposableEffect(player) { player?.play(); onDispose { player?.release() } }
     var info by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Page(model, model.platform.formatDate(m.createdAt)) {
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
-                VideoFrame(model, player, m, null)
+                if (player != null) VideoFrame(model, player, m, null) else PhotoFrame(model, m)
                 if (info) InfoCard(model, m, Modifier.align(Alignment.BottomCenter))
                 NoticeBar(model, Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
             }
             Column(Modifier.metalPlate(skin, 0.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 6.dp, vertical = 6.dp)) {
-                Transport(model, player, skin.engraving)
+                if (player != null) Transport(model, player, skin.engraving)
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly) {
                     @Composable fun key(g: Glyph, l: String, a: () -> Unit) = PhysicalKey({ model.click(); a() }, l, size = 46.dp) { GlyphIcon(g, skin.buttonInk, size = 25.dp) }
                     key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.toggleMediaFavorite(id) }
-                    key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
-                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player.pause(); model.platform.share(m.uri) }
+                    if (player != null) key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
+                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); model.platform.share(m.uri) }
                     key(Glyph.INFO, stringResource(Res.string.g_info)) { info = !info }
-                    key(Glyph.TRASH, stringResource(Res.string.delete)) { player.pause(); confirm = true }
+                    key(Glyph.TRASH, stringResource(Res.string.delete)) { player?.pause(); confirm = true }
                 }
             }
         }
@@ -122,6 +122,13 @@ fun PlayerScreen(model: AppModel, id: String) {
             stringResource(if (m.kind == MediaKind.IMPORTED) Res.string.g_remove_confirm else Res.string.g_delete_confirm), stringResource(Res.string.delete), { confirm = false },
         ) { model.deleteMedia(id) }
     }
+}
+
+@Composable
+private fun PhotoFrame(model: AppModel, m: MediaEntry) {
+    val image by produceState<ImageBitmap?>(null, m.uri) { value = model.platform.photo(m.uri) }
+    val label = stringResource(Res.string.mode_photo)
+    image?.let { Image(it, label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
 }
 
 @Composable
@@ -163,7 +170,8 @@ private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
     val rows = buildList {
         add(stringResource(Res.string.i_date) to model.platform.formatDate(m.createdAt)); add(stringResource(Res.string.i_kind) to kind)
         m.profileId?.let { add(stringResource(Res.string.i_film) to model.content.profile(it).fullName + (m.adjustments?.let { a -> "  ${(a.intensity * 100).roundToInt()} %" } ?: "")) }
-        add(stringResource(Res.string.i_duration) to formatDuration(m.durationMs)); add(stringResource(Res.string.i_dimensions) to "${m.width} × ${m.height}"); add(stringResource(Res.string.i_size) to formatBytes(m.sizeBytes))
+        if (!m.photo) add(stringResource(Res.string.i_duration) to formatDuration(m.durationMs))
+        add(stringResource(Res.string.i_dimensions) to "${m.width} × ${m.height}"); add(stringResource(Res.string.i_size) to formatBytes(m.sizeBytes))
     }
     Column(modifier.fillMaxWidth().padding(12.dp).cell(skin).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         rows.forEach { (k, v) -> Row { BasicText(k, Modifier.weight(.4f), style = fonts.label.copy(color = skin.textMuted)); BasicText(v, Modifier.weight(.6f), style = fonts.label.copy(color = skin.text)) } }

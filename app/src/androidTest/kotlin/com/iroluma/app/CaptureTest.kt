@@ -48,6 +48,9 @@ class CaptureTest {
 
     /** L'émulateur met parfois plus d'une seconde par image : attendre une vraie image, et échouer si elle ne vient jamais. */
     private suspend fun AppModel.lit() {
+        // Après une réouverture, l'écran montre encore la dernière image de la session précédente, avec l'ancienne pellicule.
+        delay(1100); var fresh = 0f
+        withTimeoutOrNull(40_000) { while (fresh < 3) { delay(1000); fresh += camera.diagnostics.value.previewFps } } ?: fail("aucune nouvelle image en 40 s")
         repeat(80) { delay(500); findPreview(app.platform)?.bitmap?.let { if (mean(it).sum() > 20) { delay(1500); return } } }
         fail("viseur noir après 40 s")
     }
@@ -133,6 +136,29 @@ class CaptureTest {
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.format == AspectFormat.R16_9 && it.output != null }
         m.lit(); screenshot("ecran-super8-large"); assertEquals(1.5f.coerceIn(m.engine.value.capabilities.zoomMin, m.engine.value.capabilities.zoomMax), m.engine.value.zoom, .01f)
         check(m.film(2), 16 / 9f, "video-super8-large"); Unit
+    }
+
+    /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
+    @Test fun takesDevelopedPhoto() = run { m ->
+        m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)
+        m.setMode(CaptureMode.PHOTO)
+        m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null }
+        m.lit(); screenshot("ecran-photo")
+        val seen = assertNotNull(findPreview(app.platform)?.bitmap); val before = m.library.value.map { it.id }.toSet()
+        m.shutter()
+        val shots = m.library.first { l -> l.count { it.id !in before } == 2 }.filter { it.id !in before }
+        fun open(kind: MediaKind) = shots.first { it.kind == kind && it.photo }.let { e ->
+            val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
+            assertEquals(e.width to e.height, b.width to b.height); assertEquals(.75f, b.width.toFloat() / b.height, .02f, "${b.width}×${b.height}")
+            save(Bitmap.createScaledBitmap(b, 720, 960, true), "photo-" + kind.name.lowercase()); b
+        }
+        val dev = open(MediaKind.DEVELOPED); val raw = open(MediaKind.ORIGINAL)
+        val c = mean(dev); assertTrue(c.sum() > 20 && abs(c[0] - c[2]) < 4, "photo non développée ${c.toList()}")
+        val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
+        save(seen, "viseur-photo")
+        m.setMode(CaptureMode.VIDEO)
+        m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
+        m.lit(); assertTrue(m.film(2).durationMs > 1000)
     }
 
     private fun findPreview(p: AndroidPlatform): androidx.camera.view.PreviewView? {

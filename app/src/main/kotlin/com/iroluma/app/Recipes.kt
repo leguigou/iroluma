@@ -61,7 +61,7 @@ object Recipes {
     }
 
     /** `null` si ce n'est pas une image. Réduite au décodage : une photo de 50 Mpx ne remplit pas la mémoire. */
-    private fun bitmap(context: Context, uri: Uri, max: Int): Bitmap? {
+    internal fun bitmap(context: Context, uri: Uri, max: Int): Bitmap? {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
         if (o.outWidth <= 0) return null

@@ -283,4 +283,8 @@
     <string name="un_offline">Sitio no disponible: puedes volver a filmar el código QR</string>
     <string name="privacy_unlock">Firma: cuando filmas un código QR que la retira, IROLUMA envía una vez a iroluma.deloffre.fr ese código y un número aleatorio creado para esta instalación. No se envía nada sobre ti, tu teléfono ni tus vídeos.</string>
     <string name="scan_help_recipe">Coloca el código QR de la receta en el marco.</string>
+    <string name="mode_photo">Foto</string>
+    <string name="mode_video">Película</string>
+    <string name="a11y_mode">Película o foto</string>
+    <string name="a11y_photo">Hacer una foto</string>
 </resources>

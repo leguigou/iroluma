@@ -15,11 +15,12 @@ object StillDeveloper {
     /** Instant de la bande virtuelle : une image ordinaire, sans fuite de lumière en plein cadre. */
     private const val FRAME_NS = 2_050_000_000L
 
-    fun develop(source: Bitmap, look: ResolvedLook): Bitmap {
+    /** @param timeNs horodatage de l'image : il choisit le grain et les poussières, comme dans le viseur. */
+    fun develop(source: Bitmap, look: ResolvedLook, timeNs: Long = FRAME_NS, takenAt: Long? = null): Bitmap {
         val w = source.width; val h = source.height
         val egl = Egl()
         try {
-            val renderer = FilmRenderer(external = false, LookSlot().apply { setNow(look) }).apply { tier = QualityTier.HIGH }
+            val renderer = FilmRenderer(external = false, LookSlot().apply { setNow(look) }).apply { tier = QualityTier.HIGH; still = true; stampTimeMs = takenAt }
             val target = renderer.Target()
             val input = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GL_TEXTURE_2D, 0, source, 0)
@@ -28,7 +29,7 @@ object StillDeveloper {
             val fbo = IntArray(1); glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, out, 0)
             // Une image Android commence en haut, une texture en bas : on lit à l'envers, à l'aller comme au retour.
-            renderer.draw(target, input, texMatrix = FLIP, framebuffer = fbo[0], width = w, height = h, timeNs = FRAME_NS, bypass = false)
+            renderer.draw(target, input, texMatrix = FLIP, framebuffer = fbo[0], width = w, height = h, timeNs = timeNs, bypass = false)
             check(glGetError() == GL_NO_ERROR) { "Développement de la photo refusé par le GPU" }
             glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
             val px = ByteBuffer.allocateDirect(w * h * 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); px.position(0)

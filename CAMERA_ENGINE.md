@@ -1,6 +1,7 @@
 # Moteur de capture
 
 - `CameraEffect(PREVIEW | VIDEO_CAPTURE)` : CameraX ouvre un seul flux et `FilmSurfaceProcessor` le rend vers les deux sorties, sur un fil GL dédié.
+- Mode photo (`CaptureMode.PHOTO`) : `Preview` + `ImageCapture`, l'effet ne porte que sur le viseur. `PhotoLab` redresse, développe (`StillDeveloper`) et range dans `Pictures/IROLUMA`. L'état passe par `Finalizing` : rotation et réglages attendent la fin.
 - `ViewPort` impose le même recadrage aux deux. Les formats sont de vrais recadrages du fichier, tournés comme l'écran (`AspectFormat.oriented`) ; un quart de tour reconstruit la session, sauf pendant une prise. Le 2.39:1 filmé téléphone debout réduit donc la définition.
 - **Orientation** : l'aperçu est livré droit, le tampon vidéo peut rester dans le sens du capteur. `Orientation` compare leurs matrices pour que rayures, date et lignes VHS suivent la scène.
 - **Cadence** : plage AE la plus serrée atteignant la valeur choisie. Les cadences proposées exigent une plage fixe et une durée d'image suffisante pour la définition.

@@ -178,6 +178,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         try {
             val u = uri.toUri()
             val bmp: Bitmap? = if (Build.VERSION.SDK_INT >= 29 && u.authority == "media" && !uri.contains("picker")) app.contentResolver.loadThumbnail(u, android.util.Size(384, 384), null)
+            else if (isImage(u)) Recipes.bitmap(app, u, 384)
             else retriever(u) { if (Build.VERSION.SDK_INT >= 27) it.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 384, 384) else it.frameAtTime }
             bmp?.asImageBitmap()?.also { thumbnails.put(uri, it) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
@@ -188,11 +189,14 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         try { r.setDataSource(app, uri); return block(r) } finally { r.release() }
     }
 
+    override suspend fun photo(uri: String): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { Recipes.bitmap(app, uri.toUri(), 2400)?.asImageBitmap() }.getOrNull() }
+    private fun isImage(u: Uri) = app.contentResolver.getType(u)?.startsWith("image/") == true
+
     override fun player(uri: String, develop: Boolean): PlayerController = AndroidPlayer(app, uri, develop)
 
     override fun share(uri: String) {
         val u = uri.toUri()
-        val i = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val i = Intent(Intent.ACTION_SEND).setType(if (isImage(u)) "image/jpeg" else "video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         i.clipData = ClipData.newRawUri(null, u)
         start(Intent.createChooser(i, null))
     }

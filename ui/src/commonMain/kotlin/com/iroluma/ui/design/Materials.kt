@@ -3,6 +3,7 @@ package com.iroluma.ui.design
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -224,12 +225,14 @@ private const val DIAL_HEIGHT = .17f
 
 /** Déclencheur : couronne moletée, gorge, bouton laqué. Le carré blanc n'apparaît que pendant l'enregistrement. */
 @Composable
-fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 122.dp) {
+fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 122.dp, photo: Boolean = false) {
     val skin = LocalSkin.current
     val sh = skin.theme.shutter
     val source = remember { MutableInteractionSource() }
     val depth by pressDepth(source)
     val stop by animateFloatAsState(if (recording) 1f else 0f, spring(stiffness = 500f), label = "stop")
+    // Rouge pour filmer ; en photo, la touche est en acier poli, comme sur un boîtier.
+    val steel by animateFloatAsState(if (photo) 1f else 0f, tween(180), label = "steel")
     Box(
         modifier.size(size)
             .clickable(source, null, enabled = !busy, role = Role.Button, onClick = onClick)
@@ -238,7 +241,7 @@ fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () 
                 val c = Offset(this.size.width / 2, this.size.height / 2)
                 val rad = this.size.width / 2 * .955f
                 val light = hex(sh.crownLight); val dark = hex(sh.crownDark); val mid = lerp(light, dark, .5f)
-                val red = hex(sh.lacquer); val deep = hex(sh.lacquerDark); val hi = hex(sh.highlight)
+                val red = lerp(hex(sh.lacquer), Color(0xFFC9C7C2), steel); val deep = lerp(hex(sh.lacquerDark), Color(0xFF55534F), steel); val hi = lerp(hex(sh.highlight), Color.White, steel)
                 val px = 1.dp.toPx()
                 val conic = Brush.sweepGradient(0f to mid, .10f to dark, .25f to mid, .36f to light, .5f to mid, .62f to light, .75f to light, .84f to mid, .92f to light, 1f to mid, center = c)
                 val shadow = Brush.radialGradient(.74f to Color.Black.copy(alpha = .85f), 1f to Color.Transparent, center = c + Offset(0f, rad * .07f), radius = rad * 1.13f)

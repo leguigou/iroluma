@@ -283,4 +283,8 @@
     <string name="un_offline">Sito non raggiungibile: puoi inquadrare di nuovo il codice QR</string>
     <string name="privacy_unlock">Firma: quando inquadri un codice QR che la rimuove, IROLUMA invia una volta a iroluma.deloffre.fr quel codice e un numero casuale creato per questa installazione. Non viene inviato nulla su di te, sul telefono o sui video.</string>
     <string name="scan_help_recipe">Inquadra il codice QR della ricetta.</string>
+    <string name="mode_photo">Foto</string>
+    <string name="mode_video">Film</string>
+    <string name="a11y_mode">Film o foto</string>
+    <string name="a11y_photo">Scatta una foto</string>
 </resources>

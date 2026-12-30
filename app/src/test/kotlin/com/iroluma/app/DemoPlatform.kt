@@ -14,6 +14,7 @@ import com.iroluma.core.data.*
 import com.iroluma.core.look.OsdClock
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
+import com.iroluma.core.render.PixelSize
 import com.iroluma.ui.*
 import kotlinx.coroutines.flow.*
 
@@ -43,7 +44,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     )
     override val events = MutableSharedFlow<EngineEvent>()
     override val diagnostics = MutableStateFlow(Diagnostics())
-    override fun configure(config: CaptureConfig) { state.update { it.copy(active = it.capabilities.clamp(config)) } }
+    override fun configure(config: CaptureConfig) { state.update { it.copy(active = it.capabilities.clamp(config), still = PixelSize(3000, 4000).takeIf { config.mode == CaptureMode.PHOTO }) } }
     val look = MutableStateFlow<ResolvedLook?>(null)
     override fun setLook(look: ResolvedLook) { this.look.value = look }
     override fun setQuality(tier: QualityTier) = Unit
@@ -56,6 +57,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun setScanning(on: Boolean) { searching = on }
     override fun setBypassPreview(bypass: Boolean) = Unit
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
+    var photos = mutableListOf<PhotoRequest>()
+    override fun takePhoto(request: PhotoRequest) { photos += request }
     override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
 }
 
@@ -69,7 +72,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override val media = object : MediaRepository {
         val flow = MutableStateFlow(Library(entries = List(7) { i ->
             MediaEntry("m$i", "demo:$i", 1_760_000_000_000 + i * 86_400_000L, 12_000L + i * 7_000, 48_000_000, 1080, 1440, if (i == 2) MediaKind.ORIGINAL else MediaKind.DEVELOPED, listOf("soleil-200", "jade-400", "super-8")[i % 3], favorite = i == 4)
-        }))
+        } + MediaEntry("p1", "demo:p", 1_759_900_000_000, 0, 4_200_000, 3000, 4000, MediaKind.DEVELOPED, "soleil-200", photo = true)))
         override val library: Flow<Library> = flow
         override suspend fun add(entry: MediaEntry) = flow.update { it.copy(entries = it.entries + entry) }
         override suspend fun update(id: String, transform: (MediaEntry) -> MediaEntry) = flow.update { l -> l.copy(entries = l.entries.map { if (it.id == id) transform(it) else it }) }
@@ -126,6 +129,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun setLook(look: ResolvedLook?) = Unit
         override fun release() = Unit
     }
+    override suspend fun photo(uri: String) = thumbnail(uri)
     override suspend fun thumbnail(uri: String): ImageBitmap {
         val b = ImageBitmap(240, 240)
         androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(240f, 240f)) { demoScene() }

@@ -47,6 +47,19 @@ class AppModelTest {
         assertEquals(Notice.SAVED, m.notice.value?.second)
     }
 
+    @Test fun photoModeTakesPhotosAndNeverRecords() = runBlocking {
+        val p = DemoPlatform(AppSettings(saveMode = SaveMode.BOTH, profileId = "jade-400")); val m = model(p)
+        m.setMode(CaptureMode.PHOTO); m.shutter()
+        assertEquals(listOf(PhotoRequest(developed = true, original = true)), p.camera.photos.toList()); assertEquals(RecordingState.Idle, m.engine.value.recording)
+        val shot = CapturedMedia("x:1", 0, 10, 3000, 4000, photo = true)
+        p.camera.events.emit(EngineEvent.Saved(shot, applyEffects = false)); p.camera.events.emit(EngineEvent.Saved(shot.copy(uri = "x:2"), applyEffects = true))
+        val (o, d) = p.media.library.first().entries.takeLast(2)
+        assertTrue(o.photo && d.photo && o.id != d.id); assertEquals(MediaKind.ORIGINAL to MediaKind.DEVELOPED, o.kind to d.kind)
+        // La photo est déjà développée : rien ne part au laboratoire vidéo.
+        assertNull(p.exporter.last)
+        m.setMode(CaptureMode.VIDEO); m.shutter(); assertTrue(m.engine.value.recording is RecordingState.Active)
+    }
+
     @Test fun premiumFilmOpensOfferInFreeVersion() {
         val m = model(DemoPlatform(premiumOwned = false))
         m.selectFilm(content.profile("night-800"))

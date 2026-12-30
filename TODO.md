@@ -52,6 +52,7 @@
 - Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.
 - 1080p et 4K, cadences, tenue sur 10 minutes, chauffe, son synchronisé.
+- Mode photo : qualité réelle, temps entre deux photos, passage film/photo, caméra avant, photo de nuit.
 - Zoom, mise au point, ISO/vitesse/balance manuels, torche.
 - Appel entrant, verrouillage, stockage plein pendant une prise.
 - Sons et vibrations.

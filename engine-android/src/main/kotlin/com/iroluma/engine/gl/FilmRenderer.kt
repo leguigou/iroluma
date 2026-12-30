@@ -22,6 +22,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     var tier = QualityTier.BALANCED
     /** Date incrustée. `null` = maintenant. */
     var stampTimeMs: Long? = null
+    /** Une photo : la date est celle du déclenchement, et il n'y a pas de compteur. */
+    var still = false
     /** Horodatage de la première image de la prise en direct. */
     var recordingSinceNs = Long.MIN_VALUE
     var battery: () -> Int? = { null }
@@ -161,10 +163,10 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private fun overlay(t: Target, look: ResolvedLook, sw: Int, sh: Int, timeNs: Long) {
         val o = look.overlay
         val base = look.shotAt ?: stampTimeMs
-        val live = base == null
-        val now = if (base == null) System.currentTimeMillis() else base + timeNs / 1_000_000
+        val live = base == null && !still
+        val now = if (base == null) System.currentTimeMillis() else if (still) base else base + timeNs / 1_000_000
         val shown = o.indicators == Indicators.VIDEO
-        val elapsed = when { !shown -> 0; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
+        val elapsed = when { !shown -> 0; still -> -1; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
         val tick = if (!o.stamped) 0L else if (o.time && o.style == DisplayStyle.MINIDV) now / 1000 else now / 60_000
         if (t.osdOverlay != o || t.osdLifted != look.watermark || t.osdTick != tick || t.osdElapsed != elapsed || t.osdW != sw || t.osdH != sh) {
             t.osdOverlay = o; t.osdLifted = look.watermark; t.osdTick = tick; t.osdElapsed = elapsed; t.osdW = sw; t.osdH = sh

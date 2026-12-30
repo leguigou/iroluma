@@ -283,4 +283,8 @@
     <string name="un_offline">Website nicht erreichbar: QR-Code erneut filmen</string>
     <string name="privacy_unlock">Signatur: Wenn du einen QR-Code zum Entfernen filmst, sendet IROLUMA einmalig diesen Code und eine für diese Installation erzeugte Zufallszahl an iroluma.deloffre.fr. Über dich, dein Telefon oder deine Videos wird nichts gesendet.</string>
     <string name="scan_help_recipe">QR-Code des Rezepts in den Rahmen halten.</string>
+    <string name="mode_photo">Foto</string>
+    <string name="mode_video">Film</string>
+    <string name="a11y_mode">Film oder Foto</string>
+    <string name="a11y_photo">Foto aufnehmen</string>
 </resources>

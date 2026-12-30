@@ -324,6 +324,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             RecordingState.Idle -> {
                 if (e.status != EngineStatus.RUNNING) return
                 if (platform.freeSpaceBytes() < MIN_FREE_BYTES) return say(Notice.NO_SPACE)
+                if (s.capture.mode == CaptureMode.PHOTO) {
+                    // Le viseur passe encore d'un mode à l'autre.
+                    if (e.active.mode != CaptureMode.PHOTO) return
+                    shutterFeedback(); _panel.value = Panel.NONE
+                    return camera.takePhoto(PhotoRequest(developed = s.saveMode != SaveMode.ORIGINAL, original = s.saveMode != SaveMode.EFFECTS))
+                }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
                 if (s.audio && mic != Permission.GRANTED) say(Notice.MIC_DENIED)
@@ -336,10 +342,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     fun captureConfig(s: AppSettings) = s.capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
 
+    fun setMode(mode: CaptureMode) { click(); capture { it.copy(mode = mode) } }
+
     private fun shutterFeedback() {
         if (settings.value?.haptics == true) platform.haptics.shutter()
         // Le son est réservé à l'arrêt : au démarrage il s'entendrait dans la prise.
-        if (settings.value?.sounds == true && engine.value.recording is RecordingState.Active) platform.sounds.shutter()
+        if (settings.value?.sounds == true && (engine.value.recording is RecordingState.Active || engine.value.active.mode == CaptureMode.PHOTO)) platform.sounds.shutter()
     }
     fun switchCamera() {
         click(); setManual { ManualControls() }
@@ -353,11 +361,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val s = settings.value ?: return
                 val m = e.media
                 val now = platform.nowMs()
-                val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
-                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens)
+                val entry = MediaEntry((if (m.photo && !e.applyEffects) "o" else "m") + now, m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
+                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo)
                 platform.media.add(entry)
                 say(Notice.SAVED)
-                if (s.saveMode == SaveMode.BOTH && !e.applyEffects) _look.value?.let {
+                if (s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo) _look.value?.let {
                     platform.exporter.start(ExportRequest(entry, it.copy(shotAt = now - m.durationMs), codec = s.exportCodec, quality = s.exportQuality))
                 }
             }

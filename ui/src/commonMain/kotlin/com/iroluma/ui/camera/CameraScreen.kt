@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.look.DisplayStyle
@@ -166,7 +167,7 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
 @Composable
 private fun LeatherRow(model: AppModel, e: EngineState, modifier: Modifier) {
     Row(modifier, Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-        LastFrame(model, e)
+        LeftHand(model, e)
         Shutter(model, e, 122.dp)
         SwitchKey(model, e)
     }
@@ -175,7 +176,8 @@ private fun LeatherRow(model: AppModel, e: EngineState, modifier: Modifier) {
 @Composable
 private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
     val on = e.recording is RecordingState.Active
-    ShutterButton(on, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting, stringResource(if (on) Res.string.a11y_stop else Res.string.a11y_record), model::shutter, size = size)
+    val photo = e.active.mode == CaptureMode.PHOTO
+    ShutterButton(on, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting, stringResource(if (on) Res.string.a11y_stop else if (photo) Res.string.a11y_photo else Res.string.a11y_record), model::shutter, size = size, photo = photo)
 }
 
 @Composable
@@ -183,6 +185,17 @@ private fun SwitchKey(model: AppModel, e: EngineState) {
     val skin = LocalSkin.current
     val both = e.capabilities.lenses.map { it.facing }.distinct().size > 1
     DialKey(model::switchCamera, stringResource(Res.string.a11y_switch), enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 33.dp) }
+}
+
+/** Dernière prise, et dessous le choix entre film et photo. */
+@Composable
+private fun LeftHand(model: AppModel, e: EngineState) {
+    val photo = e.active.mode == CaptureMode.PHOTO
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        LastFrame(model, e)
+        ModeSwitch(photo, stringResource(Res.string.a11y_mode), stringResource(if (photo) Res.string.mode_photo else Res.string.mode_video), !e.recording.isBusy,
+            { model.setMode(if (photo) CaptureMode.VIDEO else CaptureMode.PHOTO) }, Modifier.padding(top = 2.dp))
+    }
 }
 
 /** Miniature de la dernière prise, dans un cadre métallique. */
@@ -208,8 +221,8 @@ private fun LastFrame(model: AppModel, e: EngineState) {
 /** Mode plein écran : seules les commandes indispensables flottent sur l'image. */
 @Composable
 private fun FloatingControls(model: AppModel, e: EngineState, modifier: Modifier, vertical: Boolean = false) {
-    if (vertical) Column(modifier, Arrangement.spacedBy(26.dp), Alignment.CenterHorizontally) { SwitchKey(model, e); Shutter(model, e, 96.dp); LastFrame(model, e) }
-    else Row(modifier, Arrangement.spacedBy(38.dp), Alignment.CenterVertically) { LastFrame(model, e); Shutter(model, e, 96.dp); SwitchKey(model, e) }
+    if (vertical) Column(modifier, Arrangement.spacedBy(26.dp), Alignment.CenterHorizontally) { SwitchKey(model, e); Shutter(model, e, 96.dp); LeftHand(model, e) }
+    else Row(modifier, Arrangement.spacedBy(38.dp), Alignment.CenterVertically) { LeftHand(model, e); Shutter(model, e, 96.dp); SwitchKey(model, e) }
 }
 
 // ---------------------------------------------------------------- Viseur
@@ -344,6 +357,11 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
         val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
         OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery), false, true, s.watermark, Modifier.fillMaxSize())
     }
+    // L'obturateur : l'image se ferme un instant au déclenchement.
+    val shot = e.active.mode == CaptureMode.PHOTO && e.recording is RecordingState.Finalizing
+    val curtain = remember { Animatable(0f) }
+    LaunchedEffect(shot) { if (shot) { curtain.snapTo(1f); curtain.animateTo(0f, tween(260, 60)) } else curtain.snapTo(0f) }
+    if (curtain.value > 0f) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = curtain.value) })
     if (s.level) LevelView(model, Modifier.fillMaxSize())
     ZoomRing(e.zoom, e.capabilities.zoomMin, e.capabilities.zoomMax, stringResource(Res.string.a11y_zoom), model.camera::setZoom, model::tick, Modifier.align(Alignment.BottomCenter).padding(bottom = zoomLift))
 }
@@ -368,6 +386,7 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
     val fonts = LocalFonts.current
     val battery by model.platform.batteryPercent.collectAsState()
     val rec = e.recording as? RecordingState.Active
+    val photo = e.active.mode == CaptureMode.PHOTO
     // Un affichage de caméscope montre déjà le compteur et la batterie.
     val replaced = e.status == EngineStatus.RUNNING && s.overlay.indicators != Indicators.OFF && s.overlay.on(model.content.profile(s.profileId)).style != DisplayStyle.CINE
     Box(
@@ -376,10 +395,11 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(horizontal = 22.dp, vertical = 11.dp),
     ) {
         if (!quiet && e.status == EngineStatus.RUNNING) Row(Modifier.align(Alignment.CenterStart), Arrangement.spacedBy(12.dp)) {
-            if (!replaced) { BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud) }
-            if (!s.audio) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
+            if (photo) e.still?.let { BasicText("${((it.width.toLong() * it.height) / 1e6).roundToInt().coerceAtLeast(1)} MP", style = fonts.hud) }
+            else if (!replaced) { BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud) }
+            if (!s.audio && !photo) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
         }
-        if (!replaced) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (!replaced && !photo) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             if (rec != null) {
                 val blink = if (LocalMotion.current) { val t = rememberInfiniteTransition(label = "rec"); t.animateFloat(1f, .25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "rec").value } else 1f
                 Box(Modifier.size(11.dp).alpha(blink).background(Color(0xFFE5191C), CircleShape))
