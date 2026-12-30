@@ -154,12 +154,15 @@ class CaptureTest {
         while (seen.size < 25 && (seen.size < 4 || seen.takeLast(4).distinct().size > 1)) { delay(1000); seen += take().elapsedMs }
         val held = seen.last(); assertTrue(held <= filmed + 300, "la pause est comptée : $filmed ms filmées, compteur $seen")
         screenshot("ecran-pause"); delay(5000); assertTrue(take().paused); assertEquals(held, take().elapsedMs, "le compteur avance en pause : $seen")
+        val again = android.os.SystemClock.elapsedRealtime()
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 2000 } == true }
         val total = take().elapsedMs; m.finish()
+        // Le compteur suit l'encodeur, en retard de plusieurs secondes sur l'émulateur : la borne haute est le temps filmé à la montre, sans la pause.
+        val clock = filmed + android.os.SystemClock.elapsedRealtime() - again
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
         assertEquals("DCIM/IROLUMA/", folder(Uri.parse(e.uri)))
         val file = read(e) { it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
-        assertTrue(file in total - 1500..total + 2500, "fichier de $file ms pour $total ms filmées"); check(e, .75f, "video-pause"); Unit
+        assertTrue(file in total - 1500..clock + 500, "fichier de $file ms ; compteur $total, $clock ms filmées à la montre, pause exclue"); check(e, .75f, "video-pause"); Unit
     }
 
     /** Changer de caméra pendant une pause : un seul fichier, les deux vues dedans, droites et de même taille. */
@@ -235,31 +238,38 @@ class CaptureTest {
     }
 
     /** Instantané : bord blanc. Photobooth : quatre poses, une seule photo. La vidéo revient ensuite toute seule. */
-    @Test fun printFilmsMakePaperSheets(): Unit = run { m ->
-        m.ready("soleil-200", AspectFormat.R3_4)
-        suspend fun load(id: String) {
-            m.selectFilm(m.content.profile(id))
-            m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; m.lit()
-        }
-        suspend fun sheet(name: String, shots: Int, ratio: Float) {
-            val before = m.library.value.map { it.id }.toSet()
-            repeat(shots) { i ->
-                m.shutter()
-                if (i < shots - 1) { m.engine.first { it.poses.size == i + 1 && it.recording == RecordingState.Idle }; assertEquals(before, m.library.value.map { it.id }.toSet(), "pose rangée seule") }
-            }
-            val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
-            m.engine.first { it.poses.isEmpty() && it.recording == RecordingState.Idle }
-            val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
-            assertEquals(ratio, b.width.toFloat() / b.height, .02f, "$name ${b.width}×${b.height}")
-            val paper = b.getPixel(b.width / 2, 4)
-            assertTrue(android.graphics.Color.red(paper) > 225 && android.graphics.Color.blue(paper) > 210, "$name : bord ${Integer.toHexString(paper)}")
-            save(Bitmap.createScaledBitmap(b, 720, 720 * b.height / b.width, true), name)
-        }
-        load("instant-camera"); screenshot("ecran-instant"); sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
-        load("photobooth"); sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
+    @Test fun instantFilmMakesAPaperSheet(): Unit = run { m ->
+        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("instant-camera"); screenshot("ecran-instant")
+        m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
+        // Une autre pellicule rend la vidéo.
         m.selectFilm(m.content.profile("soleil-200"))
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)
+    }
+
+    @Test fun boothMakesOneSheetFromFourPoses(): Unit = run { m ->
+        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("photobooth")
+        m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
+    }
+
+    private suspend fun AppModel.loadPrint(id: String) {
+        selectFilm(content.profile(id))
+        engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; lit()
+    }
+
+    private suspend fun AppModel.sheet(name: String, shots: Int, ratio: Float) {
+        val before = library.value.map { it.id }.toSet()
+        repeat(shots) { i ->
+            shutter()
+            if (i < shots - 1) { engine.first { it.poses.size == i + 1 && it.recording == RecordingState.Idle }; assertEquals(before, library.value.map { it.id }.toSet(), "pose rangée seule") }
+        }
+        val e = library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+        engine.first { it.poses.isEmpty() && it.recording == RecordingState.Idle }
+        val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
+        assertEquals(ratio, b.width.toFloat() / b.height, .02f, "$name ${b.width}×${b.height}")
+        val paper = b.getPixel(b.width / 2, 4)
+        assertTrue(android.graphics.Color.red(paper) > 225 && android.graphics.Color.blue(paper) > 210, "$name : bord ${Integer.toHexString(paper)}")
+        save(Bitmap.createScaledBitmap(b, 720, 720 * b.height / b.width, true), name)
     }
 
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
