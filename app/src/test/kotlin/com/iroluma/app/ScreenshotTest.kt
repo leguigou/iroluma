@@ -4,7 +4,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.*
-import com.iroluma.core.camera.EngineEvent
+import com.iroluma.core.camera.*
 import com.iroluma.core.look.*
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -108,6 +108,10 @@ class ScreenshotTest {
     @Test fun surveillance() = shot("103-surveillance", fr.copy(profileId = "cctv", overlay = Overlay(indicators = Indicators.VIEWFINDER)), recording = true)
     @Test fun allFilmsForest() = shot("104-toutes-les-pellicules-bandes", fr.copy(themeId = "forest", favoriteProfiles = setOf("peephole", "cctv", "photobooth")), screen = Screen.Films)
     @Test fun foreignCode() = shot("105-code-etranger", fr) { m -> m.scan(true); runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead("https://example.com")) } }
+    private fun lost(m: com.iroluma.ui.AppModel) { m.scan(true)
+        (m.camera as DemoCamera).diagnostics.value = Diagnostics(scan = ScanReport(ScanPath(24, 1080, 810, 18, 231, 41), ScanPath(14, 1080, 1440, 12, 240, 63))) }
+    @Test fun scanWithoutResult() = shot("106-qr-introuvable", fr) { lost(it) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanWithoutResultLandscape() = shot("107-qr-introuvable-paysage", fr) { lost(it) }
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingMiniDv() = shot("98-en-charge-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }

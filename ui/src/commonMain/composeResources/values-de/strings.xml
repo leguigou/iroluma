@@ -274,6 +274,7 @@
     <string name="d_corner_help">Die Ecke unten rechts ist für die IROLUMA-Signatur reserviert. Ohne Signatur wird sie frei.</string>
     <string name="scan_title">QR-Code filmen</string>
     <string name="scan_help">QR-Code in den Rahmen halten: Rezept, Gehäuse oder Entfernen der Signatur.</string>
+    <string name="scan_none">Noch kein QR-Code gefunden. Ganz im Rahmen und scharf halten, etwas weiter weg gehen.</string>
     <string name="scan_cancel">Abbrechen</string>
     <string name="un_until">Signatur entfernt bis</string>
     <string name="un_done">Signatur entfernt</string>

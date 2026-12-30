@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- « Filmer un QR Code » lit l'image par deux voies indépendantes, montre l'image sans effets pendant la recherche et dit quand rien n'est trouvé.
 - Écran de démarrage : l'icône entière sur fond noir, sans la plaque blanche posée par certains téléphones.
 - Changement de caméra refusé pendant une pause : la prise continue avec la caméra d'origine, sans plantage.
 - Instant Camera : nouveau bruit, déclic franc puis moteur bien audible.

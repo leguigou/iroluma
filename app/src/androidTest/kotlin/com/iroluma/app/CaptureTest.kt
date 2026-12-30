@@ -37,8 +37,8 @@ class CaptureTest {
     private fun save(b: Bitmap, name: String) = File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     private fun screenshot(name: String) = instrumentation.uiAutomation.takeScreenshot()?.let { save(it.copy(Bitmap.Config.ARGB_8888, false), name) }
 
-    private fun <T> run(block: suspend CoroutineScope.(AppModel) -> T): T = ActivityScenario.launch(MainActivity::class.java).use {
-        runBlocking { withTimeout(150_000) { val m = app.model.await(); withContext(Dispatchers.Main) { m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
+    private fun <T> run(limit: Long = 150_000, block: suspend CoroutineScope.(AppModel) -> T): T = ActivityScenario.launch(MainActivity::class.java).use {
+        runBlocking { withTimeout(limit) { val m = app.model.await(); withContext(Dispatchers.Main) { m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
     }
 
     private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS): EngineState {
@@ -225,6 +225,15 @@ class CaptureTest {
         check(m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }, .75f, "video-refus")
     }
 
+    /** Les deux voies de lecture reçoivent de vraies images de la caméra, y compris après une prise. */
+    @Test fun scannerReceivesTheCameraImage(): Unit = run { m ->
+        m.ready("vhs-1995", AspectFormat.R3_4); m.film(2)
+        m.scan(true); screenshot("ecran-qr")
+        val s = m.camera.diagnostics.first { it.scan.camera.images > 2 && it.scan.screen.images > 2 }.scan
+        for (p in listOf(s.camera, s.screen)) assertTrue(p.light - p.dark > 60 && minOf(p.width, p.height) > 400, "image vide : $s")
+        m.scan(false)
+    }
+
     /** Quitter l'application pendant une prise garde ce qui a été filmé. */
     @Test fun leavingTheAppKeepsTheTake() {
         ActivityScenario.launch(MainActivity::class.java).use { sc ->
@@ -251,7 +260,8 @@ class CaptureTest {
         m.lit(); assertTrue(m.film(2).durationMs > 1000)
     }
 
-    @Test fun boothMakesOneSheetFromFourPoses(): Unit = run { m ->
+    /** L'émulateur développe une photo en vingt-cinq secondes : quatre poses et leur feuille en demandent plus de cent vingt. */
+    @Test fun boothMakesOneSheetFromFourPoses(): Unit = run(300_000) { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("photobooth")
         m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
     }

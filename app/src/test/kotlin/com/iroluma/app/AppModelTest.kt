@@ -373,6 +373,7 @@ class AppModelTest {
         p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertTrue(m.scanning.value); assertEquals(Notice.RECIPE_UNREADABLE, m.notice.value?.second)
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertFalse(m.scanning.value); assertFalse(p.camera.searching)
         assertEquals(Notice.UNLOCKED, m.notice.value?.second)
+        p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertNull(m.found.value, "code déjà utilisé proposé à nouveau")
         assertFalse(m.look.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId)
         m.toggleWatermark(true); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
         // Fin de la période : la signature revient.

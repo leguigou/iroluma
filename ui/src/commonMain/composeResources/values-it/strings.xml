@@ -274,6 +274,7 @@
     <string name="d_corner_help">L'angolo in basso a destra è riservato alla firma IROLUMA. Si libera quando viene tolta.</string>
     <string name="scan_title">Inquadra un codice QR</string>
     <string name="scan_help">Inquadra il codice QR: ricetta, corpo o rimozione della firma.</string>
+    <string name="scan_none">Nessun codice QR trovato finora. Tienilo intero nel riquadro, nitido, e allontanati un po'.</string>
     <string name="scan_cancel">Annulla</string>
     <string name="un_until">Firma rimossa fino al</string>
     <string name="un_done">Firma rimossa</string>

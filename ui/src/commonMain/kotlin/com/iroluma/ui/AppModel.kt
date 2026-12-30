@@ -345,7 +345,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
             else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }
-        if (_scanning.value) { scan(false); click(); receive(text); return }
+        // Le code est encore devant l'objectif : ne pas le proposer à nouveau en refermant l'écran.
+        if (_scanning.value) { scan(false); dismissed = text; click(); receive(text); return }
         // Vu en passant dans le viseur : on propose, sans rien ouvrir ni utiliser le code.
         if (screen.value != Screen.Camera || engine.value.recording.isBusy || text == dismissed) return
         if (_found.value?.text != text && settings.value?.haptics == true) platform.haptics.click()

@@ -274,6 +274,7 @@
     <string name="d_corner_help">Le coin en bas à droite est réservé à la signature IROLUMA. Il se libère quand elle est retirée.</string>
     <string name="scan_title">Filmer un QR Code</string>
     <string name="scan_help">Placez le QR Code dans le cadre : recette, boîtier ou retrait de la signature.</string>
+    <string name="scan_none">Aucun QR Code trouvé pour l'instant. Gardez-le entier dans le cadre, bien net, et reculez un peu.</string>
     <string name="scan_cancel">Annuler</string>
     <string name="un_until">Signature retirée jusqu'au</string>
     <string name="un_done">Signature retirée</string>

@@ -12,6 +12,7 @@ import androidx.camera.core.CameraEffect
 import androidx.camera.core.SurfaceOutput
 import androidx.camera.core.SurfaceProcessor
 import androidx.camera.core.SurfaceRequest
+import com.iroluma.core.camera.ScanPath
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.Orientation
@@ -50,6 +51,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     /** Recherche demandée : plus rapide que la veille du viseur. */
     @Volatile var searching = false
     private var scanner: CodeScanner? = null
+    /** Bilan de la recherche en cours, côté caméra. */
+    @Volatile var scanned = ScanPath()
     val stats = RenderStats()
     /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
     @Volatile var lastFrameNanos = 0L; private set
@@ -111,7 +114,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
                 onVideoSize(Framing.rotated(out.size.width, out.size.height, if (Orientation.swapsAxes(out.orient)) 90 else 0))
             }
             if (!gl.makeCurrent(out.egl)) { broken = o; continue }
-            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, bypassPreview && !(out.video && recording))
+            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, (bypassPreview || searching) && !(out.video && recording))
             if (!gl.present(out.egl, timeNs)) broken = o else { if (out.video) stats.video(); if (out.preview) stats.preview() }
         }
         broken?.let(::drop)
@@ -123,8 +126,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val wanted = onCode != null && !recording && (searching || tier != QualityTier.ECO)
         if (!wanted) { scanner?.let { egl?.makeIdle(); it.release(); scanner = null }; return }
         val r = renderer ?: return
-        try { (scanner ?: CodeScanner { onCode?.invoke(it) }.also { scanner = it }).offer(r, tex, matrix, w, h, timeNs, searching) }
-        catch (e: IllegalStateException) { Log.e(TAG, "Lecture du QR Code", e) }
+        try { (scanner ?: CodeScanner({ scanned = it.copy(images = scanned.images + 1) }) { onCode?.invoke(it) }.also { scanner = it }).offer(r, tex, matrix, w, h, timeNs, searching) }
+        catch (e: RuntimeException) { Log.e(TAG, "Lecture du QR Code", e) }
     }
 
     private fun drop(o: SurfaceOutput) {

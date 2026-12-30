@@ -5,6 +5,7 @@ import com.google.zxing.*
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.iroluma.core.camera.ScanPath
 import java.nio.ByteBuffer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -15,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * une image réduite par seconde dans le viseur au repos, trois pendant une recherche demandée, jamais pendant une prise.
  * [offer] et [release] s'appellent sur le fil GL.
  */
-class CodeScanner(private val onCode: (String) -> Unit) {
+class CodeScanner(private val onImage: (ScanPath) -> Unit = {}, private val onCode: (String) -> Unit) {
     private var buffer: FilmRenderer.Buffer? = null
     private var target: FilmRenderer.Target? = null
     private var pixels: ByteBuffer? = null
@@ -24,7 +25,7 @@ class CodeScanner(private val onCode: (String) -> Unit) {
     private val pbo = IntArray(1)
     private var pending = false
     private val busy = AtomicBoolean(false)
-    private val worker: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "iroluma-qr").apply { priority = Thread.MIN_PRIORITY } }
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "iroluma-qr") }
 
     /**
      * @param width taille de l'image source, dont la forme est conservée
@@ -35,6 +36,10 @@ class CodeScanner(private val onCode: (String) -> Unit) {
         if (pending) return collect()
         if (timeNs - last in 0 until (if (eager) EAGER_NS else IDLE_NS) || !busy.compareAndSet(false, true)) return
         last = timeNs
+        try { request(r, input, matrix, width, height, timeNs) } catch (e: RuntimeException) { busy.set(false); throw e }
+    }
+
+    private fun request(r: FilmRenderer, input: Int, matrix: FloatArray, width: Int, height: Int, timeNs: Long) {
         val k = minOf(1f, SIDE / maxOf(width, height)); val w = (width * k).toInt(); val h = (height * k).toInt()
         val b = buffer?.takeIf { it.w == w && it.h == h } ?: run { buffer?.delete(); FilmRenderer.Buffer(w, h).also { buffer = it; pixels = ByteBuffer.allocateDirect(w * h * 4); light = ByteArray(w * h) } }
         r.draw(target ?: r.Target().also { target = it }, input, matrix, framebuffer = b.id, width = w, height = h, timeNs = timeNs, bypass = true)
@@ -56,9 +61,13 @@ class CodeScanner(private val onCode: (String) -> Unit) {
         if (data == null) { busy.set(false); return }
         worker.execute {
             try {
+                val begin = System.nanoTime()
                 // Le vert suffit pour du noir sur blanc. Le GPU rend la ligne du bas en premier.
                 for (y in 0 until h) { val from = (h - 1 - y) * w; for (x in 0 until w) out[y * w + x] = px.get((from + x) * 4 + 1) }
-                decode(out, w, h)?.let(onCode)
+                val seen = levels(out, w, h)
+                val text = decode(out, w, h)
+                onImage(seen.copy(ms = ((System.nanoTime() - begin) / 1_000_000).toInt()))
+                text?.let(onCode)
             } finally { busy.set(false) }
         }
     }
@@ -77,6 +86,13 @@ class CodeScanner(private val onCode: (String) -> Unit) {
         private val hints = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.CHARACTER_SET to "UTF-8")
 
         private const val LEVELS = 3
+
+        /** Étendue des lumières, relevée un point sur soixante et un. */
+        fun levels(light: ByteArray, w: Int, h: Int): ScanPath {
+            var low = 255; var high = 0
+            for (i in 0 until w * h step 61) { val v = light[i].toInt() and 255; if (v < low) low = v; if (v > high) high = v }
+            return ScanPath(1, w, h, low, high)
+        }
 
         /**
          * Lit l'image, puis sa moitié et son quart : filmé de près, un code affiché sur un écran porte la trame de l'écran

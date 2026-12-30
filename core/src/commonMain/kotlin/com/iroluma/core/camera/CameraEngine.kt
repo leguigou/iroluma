@@ -139,4 +139,12 @@ data class Diagnostics(
     val resolution: String = "",
     val thermal: String = "",
     val memoryMb: Int = 0,
+    val scan: ScanReport = ScanReport(),
 )
+
+/** Ce que le lecteur de QR Code a reçu depuis le début de la recherche : distingue une image absente d'un code illisible. */
+data class ScanReport(val camera: ScanPath = ScanPath(), val screen: ScanPath = ScanPath()) {
+    val images get() = camera.images + screen.images
+}
+/** @param dark point le plus sombre, @param light le plus clair (0 à 255) ; égaux, l'image est vide. */
+data class ScanPath(val images: Int = 0, val width: Int = 0, val height: Int = 0, val dark: Int = 0, val light: Int = 0, val ms: Int = 0)

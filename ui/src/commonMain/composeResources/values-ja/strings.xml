@@ -274,6 +274,7 @@
     <string name="d_corner_help">右下はIROLUMAのサイン用です。サインを外すと選べます。</string>
     <string name="scan_title">QRコードを撮る</string>
     <string name="scan_help">QRコードを枠内に入れてください：レシピ、ボディ、サインの解除。</string>
+    <string name="scan_none">QRコードがまだ見つかりません。全体を枠内に入れ、ピントを合わせて少し離れてください。</string>
     <string name="scan_cancel">キャンセル</string>
     <string name="un_until">サイン解除の期限</string>
     <string name="un_done">サインを外しました</string>

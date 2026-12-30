@@ -274,6 +274,7 @@
     <string name="d_corner_help">La esquina inferior derecha se reserva para la firma IROLUMA. Queda libre al quitarla.</string>
     <string name="scan_title">Filmar un código QR</string>
     <string name="scan_help">Coloca el código QR en el marco: receta, cuerpo o retirada de la firma.</string>
+    <string name="scan_none">Todavía no se ha encontrado ningún código QR. Mantenlo entero en el marco, nítido, y aléjate un poco.</string>
     <string name="scan_cancel">Cancelar</string>
     <string name="un_until">Firma retirada hasta el</string>
     <string name="un_done">Firma eliminada</string>

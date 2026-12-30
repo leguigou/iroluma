@@ -14,11 +14,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.iroluma.core.camera.ScanPath
 import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.*
 import com.iroluma.ui.res.*
 import com.iroluma.ui.screens.MetalButton
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+
+private const val LATE_MS = 5_000L
+private const val MANY = 20
+private fun ScanPath.line() = "$images · $width×$height · $dark–$light · $ms ms"
 
 /** Recherche d'un QR Code : un cache d'appareil, sa fenêtre et une touche pour sortir. Le reste du boîtier est inactif. */
 @Composable
@@ -40,7 +46,15 @@ fun ScanView(model: AppModel) {
         NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp))
         val block = if (wide) Modifier.align(Alignment.CenterEnd).width(maxWidth * .38f) else Modifier.align(Alignment.TopCenter).padding(top = y + side / 2)
         Column(block.safeDrawingPadding().padding(24.dp).widthIn(max = 420.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
-            BasicText(stringResource(if (model.platform.unlock.supported) Res.string.scan_help else Res.string.scan_help_recipe), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = Color.White, textAlign = TextAlign.Center))
+            // Sans résultat, dire quoi faire, et montrer ce que le lecteur a reçu : une capture d'écran suffit alors à trouver la panne.
+            val d by model.camera.diagnostics.collectAsState(); val r = d.scan
+            var waited by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { delay(LATE_MS); waited = true }
+            val late = waited || r.images >= MANY
+            BasicText(
+                stringResource(if (late) Res.string.scan_none else if (model.platform.unlock.supported) Res.string.scan_help else Res.string.scan_help_recipe),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = if (late) skin.active else Color.White, textAlign = TextAlign.Center),
+            )
+            if (late) BasicText("${model.platform.version}\nA ${r.camera.line()}\nB ${r.screen.line()}", style = fonts.label.copy(color = Color.White.copy(alpha = .6f), textAlign = TextAlign.Center))
             MetalButton(stringResource(Res.string.scan_cancel)) { model.click(); model.scan(false) }
         }
     }

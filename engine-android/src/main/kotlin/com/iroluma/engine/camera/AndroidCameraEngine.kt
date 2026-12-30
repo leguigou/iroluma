@@ -40,6 +40,7 @@ import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
 import com.iroluma.core.look.PrintFrame
+import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.media.BoothRoll
 import com.iroluma.engine.media.PhotoLab
 import com.iroluma.engine.media.PrintLab
@@ -374,7 +375,33 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun setLook(look: ResolvedLook) { rendered = look; this.look.set(look) }
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
-    override fun setScanning(on: Boolean) { processor.searching = on }
+    private var watching: Job? = null
+    @Volatile private var watched = ScanPath()
+    override fun setScanning(on: Boolean) {
+        processor.scanned = ScanPath(); watched = ScanPath(); processor.searching = on
+        watching?.cancel(); watching = if (on) scope.launch(Dispatchers.Main) { watch() } else null
+    }
+
+    /**
+     * Seconde voie de lecture, indépendante de la première : l'image affichée dans le viseur, sans effets pendant la recherche.
+     * Au plus deux images par seconde, et seulement tant que l'écran « Filmer un QR Code » est ouvert.
+     */
+    private suspend fun watch() {
+        var pixels = IntArray(0); var light = ByteArray(0)
+        while (true) {
+            delay(500)
+            val b = view?.bitmap ?: continue
+            val text = withContext(Dispatchers.Default) {
+                val begin = System.nanoTime(); val w = b.width; val h = b.height
+                if (pixels.size != w * h) { pixels = IntArray(w * h); light = ByteArray(w * h) }
+                b.getPixels(pixels, 0, w, 0, 0, w, h); b.recycle()
+                for (i in light.indices) light[i] = (pixels[i] shr 8).toByte()
+                val seen = CodeScanner.levels(light, w, h)
+                CodeScanner.decode(light, w, h).also { watched = seen.copy(images = watched.images + 1, ms = ((System.nanoTime() - begin) / 1_000_000).toInt()) }
+            }
+            if (text != null) _events.tryEmit(EngineEvent.CodeRead(text))
+        }
+    }
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
 
     override fun setZoom(ratio: Float) {
@@ -660,6 +687,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             droppedFrames = processor.stats.dropped, resolution = _state.value.output?.toString().orEmpty(),
             thermal = if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java).currentThermalStatus.toString() else "n/a",
             memoryMb = ((rt.totalMemory() - rt.freeMemory() + Debug.getNativeHeapAllocatedSize()) / 1_048_576).toInt(),
+            scan = ScanReport(processor.scanned, watched),
         )
     }
 

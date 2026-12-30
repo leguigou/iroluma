@@ -274,6 +274,7 @@
     <string name="d_corner_help">The bottom right corner is kept for the IROLUMA signature. It becomes available when the signature is off.</string>
     <string name="scan_title">Film a QR Code</string>
     <string name="scan_help">Place the QR Code in the frame: recipe, body or signature removal.</string>
+    <string name="scan_none">No QR Code found yet. Keep all of it in the frame, sharp, and move back a little.</string>
     <string name="scan_cancel">Cancel</string>
     <string name="un_until">Signature removed until</string>
     <string name="un_done">Signature removed</string>

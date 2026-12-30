@@ -114,18 +114,27 @@ class RendererTest {
         assertTrue(lit(630..700, 90..400) > 150, "date verticale absente"); assertEquals(0, lit(0..600, 0..959))
     }
 
+    /** Comme en service : une image externe, avec la matrice de sa surface. */
+    @Test fun scannerReadsACodeFromACameraSurface() = readCode(true)
+
     /** Le chemin complet de la lecture : texture, réduction sur le GPU, relecture, décodage. */
-    @Test fun scannerReadsACodeFromATexture() {
+    @Test fun scannerReadsACodeFromATexture() = readCode(false)
+
+    private fun readCode(external: Boolean) {
         val text = com.iroluma.core.data.UnlockCode.LINK + "A1b2C3".repeat(4) + "xyz"
         val qr = Recipes.qr(text); val b = android.graphics.Bitmap.createBitmap(1440, 1920, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
         for (y in 0 until qr.size * 16) for (x in 0 until qr.size * 16) if (qr[x / 16, y / 16]) b.setPixel(300 + x, 500 + y, 0xFF000000.toInt())
         val found = java.util.concurrent.LinkedBlockingQueue<String>()
         val egl = com.iroluma.engine.gl.Egl()
         try {
-            val r = com.iroluma.engine.gl.FilmRenderer(external = false, com.iroluma.engine.gl.LookSlot()); val scanner = com.iroluma.engine.gl.CodeScanner { found += it }
-            val tex = com.iroluma.engine.gl.FilmRenderer.texture(android.opengl.GLES30.GL_TEXTURE_2D, android.opengl.GLES30.GL_CLAMP_TO_EDGE)
-            android.opengl.GLUtils.texImage2D(android.opengl.GLES30.GL_TEXTURE_2D, 0, b, 0)
+            val r = com.iroluma.engine.gl.FilmRenderer(external, com.iroluma.engine.gl.LookSlot()); val scanner = com.iroluma.engine.gl.CodeScanner { found += it }
+            val tex = com.iroluma.engine.gl.FilmRenderer.texture(if (external) android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES else android.opengl.GLES30.GL_TEXTURE_2D, android.opengl.GLES30.GL_CLAMP_TO_EDGE)
             val m = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
+            if (external) {
+                val st = android.graphics.SurfaceTexture(tex).apply { setDefaultBufferSize(b.width, b.height) }
+                android.view.Surface(st).run { val c = lockCanvas(null); c.drawBitmap(b, 0f, 0f, null); unlockCanvasAndPost(c) }
+                Thread.sleep(500); st.updateTexImage(); st.getTransformMatrix(m)
+            } else android.opengl.GLUtils.texImage2D(android.opengl.GLES30.GL_TEXTURE_2D, 0, b, 0)
             // Le premier passage demande l'image, le second la relit.
             repeat(2) { scanner.offer(r, tex, m, b.width, b.height, 1_000_000_000L + it, true) }
             assertEquals(text, found.poll(20, java.util.concurrent.TimeUnit.SECONDS))

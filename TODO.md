@@ -30,7 +30,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
-- Lecture d'un QR Code de près sur un écran d'ordinateur : panne vue sur téléphone en v42, reproduite et corrigée sur images simulées, à revérifier sur téléphone.
+- Lecture d'un QR Code : toujours en panne sur téléphone malgré la v43, cause inconnue. L'image vue à l'écran se lit pourtant sur ordinateur. Une seconde voie lit le viseur ; la ligne technique de l'écran de recherche (A : caméra, B : viseur ; images, taille, sombre–clair, durée) dira ce que reçoit le lecteur. À retirer une fois la panne comprise.
 - Écran de démarrage sans plaque blanche : à vérifier sur un téléphone Samsung.
 - Bruits de déclencheur (sept vrais enregistrements, la cabine photo synthétisée) : découpés d'après leur tracé, à écouter sur un vrai téléphone.
 - VHS, Surveillance, Peephole, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
