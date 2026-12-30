@@ -77,8 +77,10 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
             { model.click(); model.edit { it.copy(fullscreen = false) } }, stringResource(Res.string.show_body),
             Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 46.dp, end = 16.dp), size = 46.dp,
         ) { GlyphIcon(Glyph.BODY, LocalSkin.current.buttonInk, size = 27.dp) }
+        val scanning by model.scanning.collectAsState()
+        if (scanning) ScanView(model)
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
-        UpdateCard(model, !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        UpdateCard(model, !scanning && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
 }
 
@@ -434,6 +436,10 @@ fun NoticeBar(model: AppModel, modifier: Modifier) {
 
 private val Notice.text get() = when (this) {
     Notice.SAVED -> Res.string.saved
+    Notice.UNLOCKED -> Res.string.un_done
+    Notice.UNLOCK_USED -> Res.string.un_used
+    Notice.UNLOCK_UNKNOWN -> Res.string.un_unknown
+    Notice.UNLOCK_OFFLINE -> Res.string.un_offline
     Notice.UP_TO_DATE -> Res.string.up_latest
     Notice.NO_SPACE -> Res.string.err_space
     Notice.INTERRUPTED -> Res.string.err_interrupted

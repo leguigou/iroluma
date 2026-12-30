@@ -24,6 +24,7 @@ interface AppPlatform {
     val exporter: ExportEngine
     val purchases: PurchaseManager
     val updates: UpdateManager get() = NoUpdates
+    val unlock: UnlockManager get() = NoUnlock
     val haptics: HapticFeedbackManager
     val sounds: SoundManager
 

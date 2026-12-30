@@ -230,6 +230,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         val w = width.coerceAtLeast(2); val h = height.coerceAtLeast(2)
         val tex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
         private val fbo = IntArray(1)
+        val id get() = fbo[0]
         init {
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
             glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])

@@ -1,0 +1,85 @@
+package com.iroluma.app
+
+import android.content.Context
+import android.util.Log
+import com.iroluma.core.data.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.*
+import java.io.IOException
+import java.net.URL
+import java.security.SecureRandom
+import javax.net.ssl.HttpsURLConnection
+
+fun createUnlockManager(app: Context, scope: CoroutineScope): UnlockManager = SiteUnlockManager(app, scope)
+
+/**
+ * Échange un QR Code contre une date de fin auprès d'iroluma.deloffre.fr (voir docs/DEPOT-APK.md).
+ * Le site est joint une seule fois, quand un code est filmé. Il reçoit le code et un numéro tiré au hasard pour cette
+ * installation : ce numéro permet de rejouer une demande dont la réponse s'est perdue, sans ouvrir le code à un autre téléphone.
+ */
+class SiteUnlockManager(
+    app: Context, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val post: (String) -> Pair<Int, String> = ::postHttps,
+) : UnlockManager {
+    override val supported = true
+    private val prefs = app.getSharedPreferences("unlock", Context.MODE_PRIVATE)
+    private val _until = MutableStateFlow<Long?>(null)
+    override val until: StateFlow<Long?> = _until
+    private var expiry: Job? = null
+
+    init { refresh() }
+
+    /** L'heure la plus avancée déjà vue : reculer l'horloge du téléphone ne prolonge pas l'autorisation. */
+    private fun now(): Long {
+        val t = maxOf(clock(), prefs.getLong("seen", 0))
+        prefs.edit().putLong("seen", t).apply()
+        return t
+    }
+
+    override fun refresh() {
+        expiry?.cancel()
+        val end = prefs.getLong("until", 0)
+        if (end == 0L) return
+        val left = end - now()
+        _until.value = end.takeIf { left > 0 }
+        if (left > 0) expiry = scope.launch { delay(left); refresh() }
+    }
+
+    override suspend fun redeem(token: String): UnlockResult {
+        val device = prefs.getString("device", null) ?: ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            .also { prefs.edit().putString("device", it).commit() }
+        val (status, body) = try {
+            withContext(io) { post(buildJsonObject { put("code", token); put("device", device) }.toString()) }
+        } catch (e: IOException) { Log.i(TAG, "Site injoignable : ${e.message}"); return UnlockResult.UNREACHABLE }
+        return when (status) {
+            200 -> {
+                val seconds = try { Json.parseToJsonElement(body).jsonObject["until"]?.jsonPrimitive?.longOrNull } catch (e: IllegalArgumentException) { null }
+                    ?: return UnlockResult.UNREACHABLE
+                prefs.edit().putLong("until", seconds * 1000).putLong("seen", clock()).apply(); refresh()
+                if (_until.value != null) UnlockResult.OK else UnlockResult.USED
+            }
+            409 -> UnlockResult.USED
+            400, 404 -> UnlockResult.UNKNOWN
+            else -> UnlockResult.UNREACHABLE
+        }
+    }
+
+    private companion object {
+        const val TAG = "IrolumaUnlock"
+
+        fun postHttps(json: String): Pair<Int, String> {
+            val c = URL("https://iroluma.deloffre.fr/apk/redeem").openConnection() as HttpsURLConnection
+            try {
+                c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
+                c.requestMethod = "POST"; c.doOutput = true
+                c.setRequestProperty("User-Agent", "IROLUMA"); c.setRequestProperty("Content-Type", "application/json")
+                val data = json.toByteArray(); c.setFixedLengthStreamingMode(data.size); c.outputStream.use { it.write(data) }
+                val status = c.responseCode
+                return status to if (status == 200) c.inputStream.use { s -> with(SiteUpdateManager) { s.readAtMost(4096).decodeToString() } } else ""
+            } finally { c.disconnect() }
+        }
+    }
+}

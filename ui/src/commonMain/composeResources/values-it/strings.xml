@@ -224,7 +224,7 @@
     <string name="share_lut_note">La LUT importata viaggia solo nel file .iroluma.</string>
     <string name="share_save">Salva</string>
     <string name="image_saved">Immagine salvata nella galleria</string>
-    <string name="import_help">Per leggere un codice QR, apri la fotocamera del telefono e inquadralo: IROLUMA si apre con la ricetta. Se hai ricevuto la ricetta come immagine o file .iroluma, aprila qui.</string>
+    <string name="import_help">Inquadra il codice QR della ricetta, oppure apri l'immagine o il file .iroluma ricevuto.</string>
     <string name="import_image">Leggi un'immagine</string>
     <string name="import_file">Apri un file .iroluma</string>
     <string name="d_title">Data e display d'epoca</string>
@@ -271,4 +271,14 @@
     <string name="d_horizontal">Orizzontale</string>
     <string name="d_vertical">Verticale</string>
     <string name="d_corner_help">L'angolo in basso a destra è riservato alla firma IROLUMA. Si libera quando viene tolta.</string>
+    <string name="scan_title">Inquadra un codice QR</string>
+    <string name="scan_help">Inquadra il codice QR: rimozione della firma o ricetta.</string>
+    <string name="scan_cancel">Annulla</string>
+    <string name="un_until">Firma rimossa fino al</string>
+    <string name="un_done">Firma rimossa</string>
+    <string name="un_used">Questo codice QR è già stato usato</string>
+    <string name="un_unknown">Questo codice QR non è valido</string>
+    <string name="un_offline">Sito non raggiungibile: puoi inquadrare di nuovo il codice QR</string>
+    <string name="privacy_unlock">Firma: quando inquadri un codice QR che la rimuove, IROLUMA invia una volta a iroluma.deloffre.fr quel codice e un numero casuale creato per questa installazione. Non viene inviato nulla su di te, sul telefono o sui video.</string>
+    <string name="scan_help_recipe">Inquadra il codice QR della ricetta.</string>
 </resources>

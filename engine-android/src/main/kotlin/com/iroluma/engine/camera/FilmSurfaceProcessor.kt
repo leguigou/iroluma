@@ -16,6 +16,7 @@ import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.Orientation
 import com.iroluma.core.render.PixelSize
+import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.gl.Egl
 import com.iroluma.engine.gl.FilmRenderer
 import com.iroluma.engine.gl.LookSlot
@@ -41,6 +42,9 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     @Volatile var recording = false
     var battery: () -> Int? = { null }
     @Volatile var tier = QualityTier.BALANCED
+    /** Cherche un QR Code dans le flux brut. Ignoré pendant une prise. */
+    @Volatile var onCode: ((String) -> Unit)? = null
+    private var scanner: CodeScanner? = null
     val stats = RenderStats()
     /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
     @Volatile var lastFrameNanos = 0L; private set
@@ -68,7 +72,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
             egl?.makeIdle()
             it.updateTexImage()
             val t = it.timestamp
-            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t) }
+            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t); scan(tex, matrix, request.resolution.width, request.resolution.height, t) }
         }, handler)
         request.setTransformationInfoListener(executor) { Orientation.upright(it.rotationDegrees, upright) }
         request.provideSurface(surface, executor) {
@@ -109,6 +113,14 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         stats.frame(timeNs, System.nanoTime() - begin)
     }
 
+    private fun scan(tex: Int, matrix: FloatArray, w: Int, h: Int, timeNs: Long) {
+        val wanted = onCode != null && !recording
+        if (!wanted) { scanner?.let { egl?.makeIdle(); it.release(); scanner = null }; return }
+        val r = renderer ?: return
+        try { (scanner ?: CodeScanner { onCode?.invoke(it) }.also { scanner = it }).offer(r, tex, matrix, w, h, timeNs) }
+        catch (e: IllegalStateException) { Log.e(TAG, "Lecture du QR Code", e) }
+    }
+
     private fun drop(o: SurfaceOutput) {
         val out = outputs.remove(o) ?: return
         egl?.makeIdle(); out.target.release(); egl?.destroy(out.egl)
@@ -117,6 +129,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     fun release() {
         handler.post {
             outputs.keys.toList().forEach { drop(it); it.close() }
+            egl?.makeIdle(); scanner?.release(); scanner = null
             renderer?.release(); renderer = null; egl?.release(); egl = null
             thread.quitSafely()
         }

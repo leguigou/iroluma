@@ -224,7 +224,7 @@
     <string name="share_lut_note">読み込んだLUTは .iroluma ファイルにのみ含まれます。</string>
     <string name="share_save">保存</string>
     <string name="image_saved">画像をギャラリーに保存しました</string>
-    <string name="import_help">QRコードを読み取るには、スマートフォンのカメラアプリをコードに向けてください。IROLUMAがレシピを開きます。画像や .iroluma ファイルで受け取ったレシピは、ここから開けます。</string>
+    <string name="import_help">レシピのQRコードを撮るか、受け取った画像や .iroluma ファイルを開いてください。</string>
     <string name="import_image">画像から読み取る</string>
     <string name="import_file">.iroluma ファイルを開く</string>
     <string name="d_title">日付とレトロ表示</string>
@@ -271,4 +271,14 @@
     <string name="d_horizontal">横書き</string>
     <string name="d_vertical">縦向き</string>
     <string name="d_corner_help">右下はIROLUMAのサイン用です。サインを外すと選べます。</string>
+    <string name="scan_title">QRコードを撮る</string>
+    <string name="scan_help">QRコードを枠内に入れてください（サインの解除、レシピ）。</string>
+    <string name="scan_cancel">キャンセル</string>
+    <string name="un_until">サイン解除の期限</string>
+    <string name="un_done">サインを外しました</string>
+    <string name="un_used">このQRコードは使用済みです</string>
+    <string name="un_unknown">このQRコードは無効です</string>
+    <string name="un_offline">サイトに接続できません。もう一度QRコードを撮ってください</string>
+    <string name="privacy_unlock">サイン：解除用のQRコードを撮影すると、そのコードとこのインストール用の乱数を iroluma.deloffre.fr に一度だけ送信します。あなた自身、端末、動画に関する情報は送信しません。</string>
+    <string name="scan_help_recipe">レシピのQRコードを枠内に入れてください。</string>
 </resources>

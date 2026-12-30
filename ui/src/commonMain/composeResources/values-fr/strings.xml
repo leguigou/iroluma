@@ -224,7 +224,7 @@
     <string name="share_lut_note">La LUT importée ne voyage que dans le fichier .iroluma.</string>
     <string name="share_save">Enregistrer</string>
     <string name="image_saved">Image enregistrée dans la galerie</string>
-    <string name="import_help">Pour scanner un QR Code, ouvrez l'appareil photo du téléphone et visez le code : IROLUMA s'ouvre avec la recette. Si vous avez reçu la recette en image ou en fichier .iroluma, ouvrez-la ici.</string>
+    <string name="import_help">Filmez le QR Code de la recette, ou ouvrez l'image ou le fichier .iroluma reçu.</string>
     <string name="import_image">Lire une image</string>
     <string name="import_file">Ouvrir un fichier .iroluma</string>
     <string name="d_title">Date et affichage d'époque</string>
@@ -271,4 +271,14 @@
     <string name="d_horizontal">Horizontal</string>
     <string name="d_vertical">Vertical</string>
     <string name="d_corner_help">Le coin en bas à droite est réservé à la signature IROLUMA. Il se libère quand elle est retirée.</string>
+    <string name="scan_title">Filmer un QR Code</string>
+    <string name="scan_help">Placez le QR Code dans le cadre : retrait de la signature ou recette.</string>
+    <string name="scan_cancel">Annuler</string>
+    <string name="un_until">Signature retirée jusqu'au</string>
+    <string name="un_done">Signature retirée</string>
+    <string name="un_used">Ce QR Code a déjà été utilisé</string>
+    <string name="un_unknown">Ce QR Code n'est pas valable</string>
+    <string name="un_offline">Site injoignable : le QR Code peut être filmé à nouveau</string>
+    <string name="privacy_unlock">Signature : quand vous filmez un QR Code qui la retire, IROLUMA envoie une fois à iroluma.deloffre.fr ce code et un numéro tiré au hasard pour cette installation. Rien sur vous, votre téléphone ou vos vidéos n'est envoyé.</string>
+    <string name="scan_help_recipe">Placez le QR Code de la recette dans le cadre.</string>
 </resources>

@@ -138,6 +138,9 @@ class ScreenshotTest {
     @Test fun searchDate() = search("61-recherche-date", "epoque")
     @Test fun searchSound() = search("62-recherche-son", "son")
     @Test fun searchHour() = search("63-recherche-heure", "heure")
+    @Test fun scan() = shot("68-filmer-qr", fr) { it.scan(true) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.scan(true) }
+    @Test fun unlocked() = shot("70-signature-retiree", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "signature" }
     @Test fun searchNothing() = search("64-recherche-vide", "zzz", fr.copy(themeId = "sakura"))
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))

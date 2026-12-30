@@ -2,6 +2,7 @@
 
 ## Fait
 - Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
+- Retrait de la signature par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
@@ -16,13 +17,15 @@
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
 - `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
-- Lecture d'un QR Code directement dans le viseur : non faite, l'appareil photo du téléphone s'en charge.
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
 - Personnalisation séparée des matières, mode gaucher.
 
 ## Problèmes connus
+- Lecture d'un QR Code dans le viseur : vérifiée sur images de synthèse, jamais encore sur un vrai téléphone.
+- Réinstaller l'application fait perdre le retrait de la signature : il faut un nouveau QR Code.
+- L'APK du site est une version de test : Premium y est déverrouillé d'origine, donc chacun peut déjà retirer la signature. Le retrait par QR Code ne prend son sens qu'une fois Premium verrouillé par défaut.
 - Aucune mesure de fluidité ni de chauffe : PERFORMANCE.md ne contient pas de chiffres d'appareil.
 - Boutique injoignable tant que les produits n'existent pas ; Premium est déverrouillé dans l'APK de debug.
 
@@ -34,7 +37,7 @@
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). La file est perdue si l'application est fermée ; les originaux restent.
 
 ## Vérifié
-- Tests de `core`, tests du modèle, 64 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
+- Tests de `core`, tests du modèle, 69 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
 - Sur émulateur (10 tests sur 10 et 3 reprises caméra sur 3, build 28) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).

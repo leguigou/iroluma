@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Tests du site
+        run: python3 -B -m unittest server/test_app.py
       - name: Tests du moteur
         run: ./gradlew :core:jvmTest --stacktrace
       - name: APK de test

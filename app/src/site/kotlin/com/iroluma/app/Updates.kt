@@ -109,7 +109,7 @@ class SiteUpdateManager(
         private const val TAG = "IrolumaUpdate"
         private const val BASE = "https://iroluma.deloffre.fr/apk/"
 
-        private fun openHttps(name: String): InputStream {
+        internal fun openHttps(name: String): InputStream {
             val c = URL(BASE + name).openConnection() as HttpsURLConnection
             // Aucune redirection : le fichier vient de ce site ou n'est pas pris.
             c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
@@ -118,7 +118,7 @@ class SiteUpdateManager(
             return c.inputStream
         }
 
-        private fun InputStream.readAtMost(max: Int): ByteArray {
+        internal fun InputStream.readAtMost(max: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream(); val b = ByteArray(8192)
             while (out.size() <= max) { val n = read(b); if (n < 0) return out.toByteArray(); out.write(b, 0, n) }
             throw IOException("Réponse trop longue")

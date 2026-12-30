@@ -226,4 +226,34 @@ class AppModelTest {
         m.selectFilm(content.profile("vhs-1995")); assertEquals(DisplayStyle.CAMCORDER, m.look.value!!.overlay.style)
         m.edit { it.copy(overlay = it.overlay.copy(style = DisplayStyle.MINIDV)) }; assertEquals(DisplayStyle.MINIDV, m.look.value!!.overlay.style)
     }
+
+    private val unlockLink = UnlockCode.LINK + "A".repeat(27)
+    @Test fun filmedCodeRemovesOnlyTheSignature() = kotlinx.coroutines.runBlocking {
+        val p = DemoPlatform(AppSettings(themeId = "sakura"), premiumOwned = false); val m = model(p)
+        m.toggleWatermark(false); assertTrue(m.settings.value!!.watermark)
+        m.scan(true); assertTrue(p.camera.searching); assertEquals(Screen.Camera, m.screen.value)
+        p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertTrue(m.scanning.value)
+        p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertFalse(m.scanning.value); assertFalse(p.camera.searching)
+        assertEquals(Notice.UNLOCKED, m.notice.value?.second)
+        assertFalse(m.look.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId)
+        m.toggleWatermark(true); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
+        // Fin de la période : la signature revient.
+        p.unlockedUntil.value = null; assertTrue(m.look.value!!.watermark)
+    }
+
+    @Test fun refusedCodeKeepsTheSignature() {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p)
+        for ((answer, notice) in listOf(UnlockResult.USED to Notice.UNLOCK_USED, UnlockResult.UNKNOWN to Notice.UNLOCK_UNKNOWN, UnlockResult.UNREACHABLE to Notice.UNLOCK_OFFLINE)) {
+            p.unlockAnswer = answer; m.receive(unlockLink); assertEquals(notice, m.notice.value?.second); assertTrue(m.look.value!!.watermark)
+        }
+        val busy = model(DemoPlatform(recording = true)); busy.receive(unlockLink); assertEquals(Notice.LOCKED, busy.notice.value?.second)
+        busy.scan(true); assertFalse(busy.scanning.value)
+        // Déclencher pendant la recherche la referme, sans lancer de prise par-dessus.
+        m.scan(true); m.shutter(); assertFalse(m.scanning.value); assertFalse(p.camera.searching); assertFalse(m.engine.value.recording.isBusy)
+    }
+
+    @Test fun scannerAlsoReadsRecipes() = kotlinx.coroutines.runBlocking {
+        val p = DemoPlatform(); val m = model(p); m.scan(true)
+        p.camera.events.emit(EngineEvent.CodeRead(RecipeCode.link(tokyo))); assertEquals(Screen.RecipeReceived, m.screen.value)
+    }
 }

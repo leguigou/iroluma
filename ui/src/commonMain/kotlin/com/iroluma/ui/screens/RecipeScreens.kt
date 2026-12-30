@@ -171,6 +171,7 @@ fun ImportRecipeScreen(model: AppModel) = Page(model, stringResource(Res.string.
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
             BasicText(stringResource(Res.string.import_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
+            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.scan(true) }
             MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.importRecipe(true) }
             MetalButton(stringResource(Res.string.import_file), Modifier.fillMaxWidth()) { model.click(); model.importRecipe(false) }
         }

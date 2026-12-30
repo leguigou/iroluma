@@ -31,6 +31,8 @@ interface CameraEngine {
     fun clearFocusLock()
     /** Aperçu sans effet tant que `true` (comparaison avant/après). N'affecte jamais le fichier. */
     fun setBypassPreview(bypass: Boolean)
+    /** Cherche un QR Code dans le viseur ; chaque lecture arrive par [EngineEvent.CodeRead]. */
+    fun setScanning(on: Boolean)
     fun startRecording(request: RecordingRequest)
     fun stopRecording()
 }
@@ -102,6 +104,7 @@ sealed interface EngineEvent {
     data class Saved(val media: CapturedMedia, val applyEffects: Boolean) : EngineEvent
     data class Failed(val error: RecordError) : EngineEvent
     data class FocusResult(val success: Boolean) : EngineEvent
+    data class CodeRead(val text: String) : EngineEvent
     data object AudioLost : EngineEvent
     data object ThermalWarning : EngineEvent
 }

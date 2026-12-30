@@ -20,6 +20,7 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.coroutines.android)
     implementation(libs.okio)
+    implementation(libs.zxing)
     implementation(libs.datastore.core)
     implementation(libs.datastore.core.okio)
     implementation(libs.camera.core)

@@ -13,6 +13,8 @@ services:
       - PORT=8080
       - SITE_DIR=/site
       - ADMIN_TOKEN=${ADMIN_TOKEN}
+      # Facultatif : mot de passe de /admin/. Absent, c'est ADMIN_TOKEN.
+      - UNLOCK_CODE=${UNLOCK_CODE:-}
       - APK_PUBLIC=1
       - APK_KEEP=4
       - APK_COOKIE=iroluma

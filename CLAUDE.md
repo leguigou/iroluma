@@ -3,7 +3,7 @@
 Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 
 ## Produit
-- Caméra vidéo argentique, hors ligne. Seule exception : la recherche de mise à jour sur iroluma.deloffre.fr/apk (`app/src/site`), absente de la version Play. Pas de backend, compte, télémétrie, publicité, ni IA.
+- Caméra vidéo argentique, hors ligne. Seules exceptions, dans `app/src/site` et absentes de la version Play : la recherche de mise à jour, et la validation d'un QR Code retirant la signature au moment où il est filmé, sur iroluma.deloffre.fr/apk. Pas de backend, compte, télémétrie, publicité, ni IA.
 - Le viseur est l'écran d'accueil. L'arrêt de l'enregistrement reste toujours accessible.
 - Priorités, dans l'ordre : stabilité de la capture, fidélité viseur/fichier, qualité graphique, fonctions secondaires.
 
@@ -15,7 +15,7 @@ Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 
 ## Technique
 - `core` ne dépend ni d'Android ni de Compose. `ui` ne dépend ni de CameraX ni de Media3.
-- Aucune image vidéo dans Kotlin partagé ou Compose. Pas de lecture GPU → CPU par image. Pas d'allocation par image.
+- Aucune image vidéo dans Kotlin partagé ou Compose. Pas de lecture GPU → CPU par image (seule lecture admise : `CodeScanner`, trois petites images par seconde pendant la recherche d'un QR Code, jamais pendant une prise). Pas d'allocation par image.
 - Un seul moteur de rendu (`FilmRenderer`) pour viseur, enregistrement et export.
 - Tout effet temporel dépend du timestamp vidéo (`FrameDynamics`), jamais de l'horloge ou de l'écran.
 - Ne proposer que ce que `CameraCapabilities` a lu sur le matériel.

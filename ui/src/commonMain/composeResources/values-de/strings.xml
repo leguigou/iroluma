@@ -224,7 +224,7 @@
     <string name="share_lut_note">Die importierte LUT ist nur in der .iroluma-Datei enthalten.</string>
     <string name="share_save">Speichern</string>
     <string name="image_saved">Bild in der Galerie gespeichert</string>
-    <string name="import_help">Um einen QR-Code zu scannen, öffne die Kamera-App des Telefons und richte sie auf den Code: IROLUMA öffnet sich mit dem Rezept. Ein Rezept als Bild oder .iroluma-Datei öffnest du hier.</string>
+    <string name="import_help">Filme den QR-Code des Rezepts oder öffne das erhaltene Bild oder die .iroluma-Datei.</string>
     <string name="import_image">Bild lesen</string>
     <string name="import_file">.iroluma-Datei öffnen</string>
     <string name="d_title">Datum und Retro-Anzeige</string>
@@ -271,4 +271,14 @@
     <string name="d_horizontal">Waagerecht</string>
     <string name="d_vertical">Senkrecht</string>
     <string name="d_corner_help">Die Ecke unten rechts ist für die IROLUMA-Signatur reserviert. Ohne Signatur wird sie frei.</string>
+    <string name="scan_title">QR-Code filmen</string>
+    <string name="scan_help">QR-Code in den Rahmen halten: Signatur entfernen oder Rezept.</string>
+    <string name="scan_cancel">Abbrechen</string>
+    <string name="un_until">Signatur entfernt bis</string>
+    <string name="un_done">Signatur entfernt</string>
+    <string name="un_used">Dieser QR-Code wurde bereits verwendet</string>
+    <string name="un_unknown">Dieser QR-Code ist ungültig</string>
+    <string name="un_offline">Website nicht erreichbar: QR-Code erneut filmen</string>
+    <string name="privacy_unlock">Signatur: Wenn du einen QR-Code zum Entfernen filmst, sendet IROLUMA einmalig diesen Code und eine für diese Installation erzeugte Zufallszahl an iroluma.deloffre.fr. Über dich, dein Telefon oder deine Videos wird nichts gesendet.</string>
+    <string name="scan_help_recipe">QR-Code des Rezepts in den Rahmen halten.</string>
 </resources>

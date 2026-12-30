@@ -253,6 +253,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun setLook(look: ResolvedLook) = this.look.set(look)
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
+    override fun setScanning(on: Boolean) { processor.onCode = if (on) { text -> _events.tryEmit(EngineEvent.CodeRead(text)) } else null }
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
 
     override fun setZoom(ratio: Float) {

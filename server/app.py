@@ -15,6 +15,10 @@ Un seul service (une image, un conteneur) qui sert deux choses :
      GET  /apk/latest.apk  → dernier APK (PUBLIC)
      POST /apk/upload    → dépôt (corps = fichier brut), en-tête X-Admin-Token
 
+3. Le retrait de la signature à distance
+     GET  /admin/        → page protégée : créer un QR Code à usage unique
+     POST /apk/redeem    → l'application échange le contenu du QR Code (PUBLIC)
+
 Le dépôt est protégé par un code saisi une fois (cookie signé HMAC, 30 jours).
 Sans APK_CODE configuré, le dépôt répond 503 « non configuré » (fail-closed),
 sauf si APK_PUBLIC=1 : le dépôt est alors ouvert à tous, sans code.
@@ -22,7 +26,8 @@ sauf si APK_PUBLIC=1 : le dépôt est alors ouvert à tous, sans code.
 Seuls les APK_KEEP derniers APK sont conservés (0 = tout garder) ; le fichier
 servi par latest.apk n'est jamais supprimé.
 
-Aucune dépendance externe : uniquement la bibliothèque standard.
+Aucune dépendance à installer : la bibliothèque standard et qrcodegen.py (Project
+Nayuki, licence MIT), copié tel quel.
 """
 import hashlib
 import hmac
@@ -31,12 +36,19 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import shutil
+import sys
 import threading
 import time
-from datetime import datetime, timezone
+import zlib
+from base64 import b64encode
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qrcodegen import QrCode  # noqa: E402
 
 APP_NAME = os.environ.get("APP_NAME", "Iroluma")
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
@@ -63,6 +75,19 @@ COOKIE_DAYS = 30
 LOGIN_MAX_TRIES = 10
 LOGIN_WINDOW_S = 900
 LOGIN_TRIES = {}
+
+# Page d'administration : mot de passe dédié, sinon celui du dépôt. Sans aucun
+# des deux, la page reste fermée (fail-closed).
+UNLOCK_CODE = os.environ.get("UNLOCK_CODE", "") or ADMIN_TOKEN
+UNLOCKS_FILE = os.path.join(DATA_DIR, "unlocks.json")
+ADMIN_COOKIE = "iroluma_admin"
+ADMIN_HOURS = 12
+ADMIN_TRIES = {}
+MAX_FORM_BYTES = 4096
+# Durées proposées, en mois, comptées à partir du moment où le code est filmé.
+UNLOCK_MONTHS = (1, 3, 6, 9, 12)
+TOKEN = re.compile(r"[A-Za-z0-9_-]{27}")
+DEVICE = re.compile(r"[0-9a-f]{32}")
 MAX_APK_BYTES = 200 * 1024 * 1024
 # Extensions servies depuis site/ (tout le reste est 404 : pas de .py, .env…).
 SITE_TYPES = {
@@ -143,6 +168,83 @@ def load_apks():
     items = [v for v in meta.values() if os.path.isfile(os.path.join(APK_DIR, v.get("file", "")))]
     items.sort(key=lambda x: (x.get("uploadedAt", ""), x.get("file", "")), reverse=True)
     return items
+
+
+# ------------------------------------------------- retrait de la signature
+
+def load_unlocks():
+    try:
+        with open(UNLOCKS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    # Un fichier abîmé doit se voir : repartir d'une liste vide effacerait
+    # tous les codes au prochain enregistrement.
+    if not isinstance(data, dict):
+        raise ValueError("unlocks.json illisible")
+    return data
+
+
+def digest_of(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def add_months(moment, months):
+    """Même jour, N mois plus tard ; le 31 devient le dernier jour du mois."""
+    total = moment.month - 1 + months
+    year, month = moment.year + total // 12, total % 12 + 1
+    following = datetime(year + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+    last = (following - timedelta(days=1)).day
+    return moment.replace(year=year, month=month, day=min(moment.day, last))
+
+
+def create_unlock(months, name):
+    """Nouveau secret de 160 bits. Seule son empreinte est gardée : ni la page ni
+    une copie des données ne permettent de refaire le QR Code."""
+    token = secrets.token_urlsafe(20)
+    with LOCK:
+        unlocks = load_unlocks()
+        unlocks[digest_of(token)] = {"months": months, "name": name[:40], "at": iso(now())}
+        save_json(UNLOCKS_FILE, unlocks)
+    return token
+
+
+def redeem(token, device):
+    """(statut HTTP, réponse). Un même téléphone peut redemander sa réponse : si le
+    réseau a coupé juste après la validation, son code n'est pas perdu."""
+    who = digest_of(device)
+    with LOCK:
+        unlocks = load_unlocks()
+        entry = unlocks.get(digest_of(token))
+        if entry is None:
+            return 404, {"error": "code inconnu"}
+        if entry.get("until"):
+            if entry.get("device") == who:
+                return 200, {"until": entry["until"]}
+            return 409, {"error": "code deja utilise"}
+        # Un nouveau code prolonge celui en cours au lieu de l'écraser.
+        start = int(now().timestamp())
+        start = max([start] + [e["until"] for e in unlocks.values() if e.get("device") == who])
+        until = int(add_months(datetime.fromtimestamp(start, timezone.utc), entry["months"]).timestamp())
+        entry.update(until=until, device=who, usedAt=iso(now()))
+        save_json(UNLOCKS_FILE, unlocks)
+        return 200, {"until": until}
+
+
+def qr_png(text, scale=12, border=4):
+    """QR Code en PNG noir et blanc, avec sa marge réglementaire."""
+    qr = QrCode.encode_text(text, QrCode.Ecc.MEDIUM)
+    side = (qr.get_size() + 2 * border) * scale
+    rows = bytearray()
+    for y in range(-border, qr.get_size() + border):
+        line = "".join(("0" if qr.get_module(x, y) else "1") * scale for x in range(-border, qr.get_size() + border))
+        line += "0" * (-side % 8)
+        rows += (b"\0" + int(line, 2).to_bytes(len(line) // 8, "big")) * scale
+
+    def chunk(kind, data):
+        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    header = side.to_bytes(4, "big") * 2 + bytes((1, 0, 0, 0, 0))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
 
 
 def human(size):
@@ -318,6 +420,62 @@ def render_index(items):
 <div class="foot"><a href="/">← {html.escape(APP_NAME)}</a>{exit_link}</div>""")
 
 
+def render_admin_login(error=""):
+    return page(f"""{brand()}
+<h1>Signature IROLUMA</h1>
+<p class="sub">Entre le mot de passe d'administration.</p>
+<form method="post" action="/admin/login">
+  <input name="code" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autofocus autocomplete="current-password">
+  <button class="pill full" type="submit">Entrer</button>
+</form>
+<p class="err" role="alert">{html.escape(error)}</p>""", title=f"Administration — {APP_NAME}")
+
+
+def render_admin(unlocks, message="", error="", fresh=None):
+    rows = []
+    for key, it in sorted(unlocks.items(), key=lambda x: x[1].get("at", ""), reverse=True):
+        until = it.get("until")
+        if until:
+            end = fr_when(iso(datetime.fromtimestamp(until, timezone.utc)))
+            state = ("terminé le " if until <= time.time() else "utilisé, actif jusqu'au ") + end
+        else:
+            state = f"pas encore utilisé, créé le {fr_when(it.get('at', ''))}"
+        cancel = "" if until else f"""<form method="post" action="/admin/cancel"><input type="hidden" name="id" value="{html.escape(key)}">
+        <button class="pill" type="submit" style="background:#2a3143">Annuler</button></form>"""
+        rows.append(f"""<li class="item">
+      <div style="flex:1;min-width:0">
+        <div class="ver">{it.get("months", 0)} mois</div>
+        <div class="file">{html.escape(it.get("name") or "sans nom")}</div>
+        <div class="meta">{html.escape(state)}</div>
+      </div>{cancel}
+    </li>""")
+    body = f'<ul class="list">{"".join(rows)}</ul>' if rows else '<p class="empty">Aucun QR Code pour le moment.</p>'
+    code = ""
+    if fresh:
+        token, months = fresh
+        image = "data:image/png;base64," + b64encode(qr_png(f"{BASE_URL or 'https://iroluma.deloffre.fr'}/u/#{token}")).decode()
+        code = f"""<img src="{image}" alt="QR Code valable {months} mois, à usage unique" style="display:block;width:100%;max-width:320px;margin:0 auto 14px;border-radius:12px;image-rendering:pixelated">
+<p class="sub" style="text-align:center">{months} mois à partir du moment où il est filmé. Un seul téléphone.<br><strong>Il ne sera plus affiché :</strong> enregistre l'image maintenant.</p>
+<a class="pill full" href="{image}" download="iroluma-{months}-mois.png" style="margin:0 0 26px">Enregistrer l'image</a>"""
+    options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span>{"1 an" if m == 12 else f"{m} mois"}</span></label>' for m in UNLOCK_MONTHS)
+    return page(f"""<style>
+.months{{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 12px}} .month{{flex:1 1 92px;position:relative}}
+.month input{{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}}
+.month span{{display:block;text-align:center;padding:12px 4px;border-radius:14px;border:1px solid #2a3143;background:#0e1219;white-space:nowrap}}
+.month input:checked+span{{border-color:#8fa5ff;background:#26304f;color:#fff}} .month input:focus-visible+span{{outline:3px solid #8fa5ff;outline-offset:2px}}
+</style>{brand()}
+<h1>Retirer la signature</h1>
+<p class="sub">Crée un QR Code à usage unique, à filmer dans l'application : Paramètres, « Filmer un QR Code ».</p>
+{code}<form method="post" action="/admin/create">
+  <fieldset class="months"><legend class="sub" style="margin:0 0 8px;padding:0">Durée</legend>{options}</fieldset>
+  <input name="name" placeholder="Pense-bête (facultatif)" aria-label="Pense-bête" maxlength="40" autocomplete="off">
+  <button class="pill full" type="submit">Créer le QR Code</button>
+</form>
+<p class="err" role="alert"{'' if error else ' style="color:#7fd6a2"'}>{html.escape(error or message)}</p>
+{body}
+<div class="foot"><a href="/">← {html.escape(APP_NAME)}</a><a href="/admin/logout">Se déconnecter</a></div>""", title=f"Administration — {APP_NAME}")
+
+
 def safe_name(raw):
     name = unquote(raw or "").strip().replace("\\", "/").split("/")[-1]
     name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
@@ -412,6 +570,128 @@ class Handler(BaseHTTPRequestHandler):
                 return True
         return False
 
+    # ---------------------------------------------------- administration
+    @staticmethod
+    def admin_signature(expires):
+        # Préfixe distinct : le cookie des visiteurs du dépôt n'ouvre pas l'administration.
+        return hmac.new(f"admin:{UNLOCK_CODE}".encode(), f"admin:{expires}".encode(), hashlib.sha256).hexdigest()
+
+    def admin_authorized(self):
+        if not UNLOCK_CODE:
+            return False
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            key, _, value = part.strip().partition("=")
+            expires, _, signature = value.partition(".")
+            if key == ADMIN_COOKIE and expires.isascii() and expires.isdigit() and int(expires) > time.time() \
+                    and hmac.compare_digest(signature.encode("utf-8", "replace"), self.admin_signature(expires).encode()):
+                return True
+        return False
+
+    def reply_admin(self, code, text, headers=None):
+        self.reply_html(code, text, {
+            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'",
+            **(headers or {}),
+        })
+
+    def read_form(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if not 0 < length <= MAX_FORM_BYTES:
+            self.close_connection = True
+            return {}
+        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        return {k: v[0].strip() for k, v in form.items()}
+
+    def admin_login(self):
+        if not UNLOCK_CODE:
+            self.reply_admin(503, render_admin_login("Administration non configurée sur le serveur."))
+            return
+        ip = self.client_ip()
+        given = self.read_form().get("code", "")
+        # Compté avant de comparer : des essais simultanés ne passent pas entre les mailles.
+        with LOCK:
+            record = ADMIN_TRIES.get(ip)
+            if not record or time.time() - record[1] > LOGIN_WINDOW_S:
+                record = ADMIN_TRIES[ip] = [0, time.time()]
+            record[0] += 1
+            blocked = record[0] > LOGIN_MAX_TRIES
+        if blocked:
+            self.log_message("administration bloquee (trop d'essais)")
+            self.reply_admin(429, render_admin_login(f"Trop d'essais. Réessaie dans {LOGIN_WINDOW_S // 60} minutes."))
+            return
+        if not hmac.compare_digest(given.encode(), UNLOCK_CODE.encode()):
+            self.log_message("administration refusee")
+            self.reply_admin(403, render_admin_login("Mot de passe incorrect."))
+            return
+        with LOCK:
+            ADMIN_TRIES.pop(ip, None)
+        expires = str(int(time.time()) + ADMIN_HOURS * 3600)
+        self.reply_admin(303, "", {
+            "Location": "/admin/",
+            "Set-Cookie": f"{ADMIN_COOKIE}={expires}.{self.admin_signature(expires)}; Path=/admin; "
+                          f"Max-Age={ADMIN_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict",
+        })
+
+    def admin_action(self, action):
+        form = self.read_form()
+        try:
+            if action == "create":
+                months = form.get("months", "")
+                if months not in map(str, UNLOCK_MONTHS):
+                    self.reply_admin(400, render_admin(load_unlocks(), error="Choisis une durée."))
+                    return
+                token = create_unlock(int(months), form.get("name", ""))
+                self.log_message("qr code cree (%s mois)", months)
+                self.reply_admin(200, render_admin(load_unlocks(), fresh=(token, int(months))))
+                return
+            with LOCK:
+                unlocks = load_unlocks()
+                entry = unlocks.get(form.get("id", ""))
+                waiting = entry is not None and not entry.get("until")
+                if waiting:
+                    del unlocks[form["id"]]
+                    save_json(UNLOCKS_FILE, unlocks)
+            if waiting:
+                self.log_message("qr code annule")
+                self.reply_admin(200, render_admin(unlocks, "QR Code annulé : il ne fonctionnera plus."))
+            else:
+                self.reply_admin(409, render_admin(unlocks, error="Ce QR Code a déjà été utilisé ou annulé."))
+        except (OSError, ValueError):
+            self.unreadable()
+
+    def unreadable(self):
+        self.log_message("unlocks.json illisible")
+        self.reply_admin(503, render_admin_login("La liste des codes est illisible sur le serveur. Rien n'a été modifié."))
+
+    def redeem_code(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if not 0 < length <= MAX_FORM_BYTES:
+            self.close_connection = True
+            self.reply(400, {"error": "requete invalide"})
+            return
+        try:
+            data = json.loads(self.rfile.read(length))
+            token, device = data["code"], data["device"]
+            valid = bool(TOKEN.fullmatch(token) and DEVICE.fullmatch(device))
+        except (ValueError, KeyError, TypeError):
+            valid = False
+        if not valid:
+            self.reply(400, {"error": "requete invalide"})
+            return
+        try:
+            status, answer = redeem(token, device)
+        except (OSError, ValueError):
+            self.log_message("unlocks.json illisible")
+            status, answer = 503, {"error": "indisponible"}
+        self.log_message("qr code presente : %d", status)
+        self.reply(status, answer)
+
     def require_apk_auth(self):
         if self.apk_authorized():
             return True
@@ -497,6 +777,27 @@ class Handler(BaseHTTPRequestHandler):
                 "note": item.get("note", ""),
                 "apkUrl": f"{apk_base(self)}/apk/latest.apk",
             })
+            return
+
+        if raw_path == "/admin":
+            self.reply_admin(308, "", {"Location": "/admin/"})
+            return
+
+        if path == "/admin/logout":
+            self.reply_admin(303, "", {
+                "Location": "/admin/",
+                "Set-Cookie": f"{ADMIN_COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict",
+            })
+            return
+
+        if path == "/admin":
+            if self.admin_authorized():
+                try:
+                    self.reply_admin(200, render_admin(load_unlocks()))
+                except (OSError, ValueError):
+                    self.unreadable()
+            else:
+                self.reply_admin(200, render_admin_login("" if UNLOCK_CODE else "Administration non configurée sur le serveur."))
             return
 
         if path == "/apk/latest.apk":
@@ -589,6 +890,22 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/apk/login":
             self.login()
+            return
+
+        if path == "/admin/login":
+            self.admin_login()
+            return
+
+        if path == "/apk/redeem":
+            self.redeem_code()
+            return
+
+        if path in ("/admin/create", "/admin/cancel"):
+            if not self.admin_authorized():
+                self.close_connection = True
+                self.reply_admin(403, render_admin_login("Session expirée, reconnecte-toi."))
+                return
+            self.admin_action(path.rsplit("/", 1)[1])
             return
 
         if path == "/apk/upload":
@@ -746,6 +1063,7 @@ def preflight():
         mark = "OK     " if APK_CODE else "MANQUE "
         impact = "" if APK_CODE else "-> depot d'APK ferme, aucun code ne peut ouvrir"
         print(f"  {mark} APK_CODE       {impact}", flush=True)
+    print(f"  administration (signature)={'ouverte par mot de passe' if UNLOCK_CODE else 'fermée'}", flush=True)
     print(f"  rétention={APK_KEEP or 'illimitée'}", flush=True)
     print(f"  site={SITE_DIR} index={'oui' if os.path.isfile(os.path.join(SITE_DIR, 'index.html')) else 'NON'}",
           flush=True)

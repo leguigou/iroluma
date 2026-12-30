@@ -113,4 +113,31 @@ class RendererTest {
         fun lit(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(side.getPixel(x, y)) - 0x30) > 60 } }
         assertTrue(lit(630..700, 90..400) > 150, "date verticale absente"); assertEquals(0, lit(0..600, 0..959))
     }
+
+    /** Le chemin complet de la lecture : texture, réduction sur le GPU, relecture, décodage. */
+    @Test fun scannerReadsACodeFromATexture() {
+        val text = com.iroluma.core.data.UnlockCode.LINK + "A1b2C3".repeat(4) + "xyz"
+        val qr = Recipes.qr(text); val b = android.graphics.Bitmap.createBitmap(1440, 1920, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }
+        for (y in 0 until qr.size * 16) for (x in 0 until qr.size * 16) if (qr[x / 16, y / 16]) b.setPixel(300 + x, 500 + y, 0xFF000000.toInt())
+        val found = java.util.concurrent.LinkedBlockingQueue<String>()
+        val egl = com.iroluma.engine.gl.Egl()
+        try {
+            val r = com.iroluma.engine.gl.FilmRenderer(external = false, com.iroluma.engine.gl.LookSlot()); val scanner = com.iroluma.engine.gl.CodeScanner { found += it }
+            val tex = com.iroluma.engine.gl.FilmRenderer.texture(android.opengl.GLES30.GL_TEXTURE_2D, android.opengl.GLES30.GL_CLAMP_TO_EDGE)
+            android.opengl.GLUtils.texImage2D(android.opengl.GLES30.GL_TEXTURE_2D, 0, b, 0)
+            val m = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
+            scanner.offer(r, tex, m, b.width, b.height, 1_000_000_000L)
+            assertEquals(text, found.poll(20, java.util.concurrent.TimeUnit.SECONDS))
+            scanner.release(); r.release()
+        } finally { egl.release() }
+    }
+
+    @Test fun unlockLinkReachesTheApp() {
+        val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val token = "A1b2C3".repeat(4) + "xyz"
+        for (uri in listOf(com.iroluma.core.data.UnlockCode.LINK + token, "iroluma://unlock?$token")) {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addCategory(android.content.Intent.CATEGORY_BROWSABLE).setPackage(c.packageName)
+            assertNotNull(c.packageManager.resolveActivity(i, 0), uri); assertEquals(token, com.iroluma.core.data.UnlockCode.parse(Recipes.fromIntent(c, i)!!))
+        }
+    }
 }

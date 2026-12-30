@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Retirer la signature — IROLUMA</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <p class="lead" id="aide">Ce QR Code retire la signature IROLUMA de vos vidéos. Il ne fonctionne qu'une fois : ouvrez-le dans l'application, ou filmez-le depuis Paramètres, « Filmer un QR Code ».</p>
+    <div class="actions">
+      <a class="btn primary" id="ouvrir" hidden>Ouvrir dans IROLUMA</a>
+      <a class="btn" id="apk" href="/apk/latest.apk" download>Télécharger l'APK Android</a>
+    </div>
+  </main>
+  <script>
+    // Ouvrir cette page n'utilise pas le code : ce qui suit le # reste dans le navigateur.
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      if (!/^fr/i.test(navigator.language || '')) {
+        document.documentElement.lang = 'en'; document.title = 'Remove the signature — IROLUMA';
+        $('aide').textContent = 'This QR Code removes the IROLUMA signature from your videos. It works only once: open it in the app, or film it from Settings, “Film a QR Code”.';
+        $('ouvrir').textContent = 'Open in IROLUMA'; $('apk').textContent = 'Download the Android APK';
+      }
+      function lire() {
+        var code = location.hash.slice(1), ok = /^[A-Za-z0-9_-]{27}$/.test(code);
+        $('ouvrir').hidden = !ok;
+        if (ok) $('ouvrir').href = /Android/i.test(navigator.userAgent) ? 'intent://unlock?' + code + '#Intent;scheme=iroluma;end' : 'iroluma://unlock?' + code;
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

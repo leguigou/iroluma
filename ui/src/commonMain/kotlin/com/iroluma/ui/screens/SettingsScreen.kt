@@ -38,6 +38,7 @@ private val languages = listOf("fr" to "Français", "en" to "English", "es" to "
 fun SettingsScreen(model: AppModel, s: AppSettings) {
     val e by model.engine.collectAsState()
     val purchases by model.premium.collectAsState()
+    val until by model.platform.unlock.until.collectAsState()
     val caps = e.capabilities
     val c = s.capture
     var confirmReset by remember { mutableStateOf(false) }
@@ -79,8 +80,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 Group(stringResource(Res.string.s_film)) {
                     val films = model.content.profiles.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
-                    if (purchases.premium) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
+                    if (purchases.premium || until != null) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
                     else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
+                    until?.let { Value(stringResource(Res.string.un_until), model.platform.formatDate(it)) }
+                    Link(stringResource(Res.string.scan_title), "", keywords = listOf(stringResource(Res.string.s_watermark_off), stringResource(Res.string.recipe_import))) { model.click(); model.scan(true) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
                     Link(stringResource(Res.string.recipe_import), "") { model.click(); model.open(Screen.RecipeImport) }

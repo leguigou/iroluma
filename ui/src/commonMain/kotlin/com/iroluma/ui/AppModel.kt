@@ -28,7 +28,7 @@ sealed interface Screen {
 }
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -41,7 +41,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     private val stored = platform.settings.settings
     /** Préférences enregistrées, ramenées aux droits actuels. */
-    val settings: StateFlow<AppSettings?> = combine(stored, premium) { s, p -> Entitlements.enforce(s, content, p.premium) }
+    val settings: StateFlow<AppSettings?> = combine(stored, premium, platform.unlock.until) { s, p, u -> Entitlements.enforce(s, content, p.premium, u != null) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val library: StateFlow<List<MediaEntry>> = platform.media.library
         .map { l -> l.entries.sortedByDescending { it.createdAt } }
@@ -92,6 +92,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
+        platform.unlock.refresh()
         if (!platform.updates.supported) return
         scope.launch {
             if (!settings.filterNotNull().first().checkUpdates || engine.value.recording.isBusy) return@launch
@@ -183,13 +184,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     /** Un objectif qui change le format ne peut pas être monté ni démonté pendant une prise. */
     private fun formatLocked(p: LensProfile) = engine.value.recording.isBusy && (p.format != null || settings.value?.formatBeforeLens != null)
-    fun toggleWatermark(on: Boolean) { if (on || requirePremium()) edit { it.copy(watermark = on) } }
+    fun toggleWatermark(on: Boolean) { if (on || platform.unlock.until.value != null || requirePremium()) edit { it.copy(watermark = on) } }
     /** Ouvert à tous : une recette partagée fait connaître l'application. */
     fun saveRecipe(name: (Int) -> String) {
         val now = platform.nowMs()
         edit { s ->
             // On enregistre le rendu visible, pas des réglages Premium restés en mémoire.
-            val on = Entitlements.enforce(s, content, premium.value.premium)
+            val on = Entitlements.enforce(s, content, premium.value.premium, platform.unlock.until.value != null)
             // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
             s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now), recipeId = "r$now")
@@ -201,7 +202,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun updateRecipe() {
         click()
         edit { s ->
-            val on = Entitlements.enforce(s, content, premium.value.premium)
+            val on = Entitlements.enforce(s, content, premium.value.premium, platform.unlock.until.value != null)
             s.copy(recipes = s.recipes.map { if (it.id == s.recipeId) it.copy(adjustments = on.adjustments, lens = on.lens) else it })
         }
         say(Notice.RECIPE_SAVED)
@@ -215,12 +216,45 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /** Lien, image ou fichier venu de l'extérieur : rien n'est appliqué sans un geste. */
     fun receive(text: String) {
+        val token = UnlockCode.parse(text)
+        if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
         val r = RecipeCode.parse(text) ?: return say(Notice.RECIPE_UNREADABLE)
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         if (content.profiles.none { it.id == r.filmId } || r.lens?.let { l -> content.lenses.none { it.id == l.id } } == true) return say(Notice.RECIPE_NEWER)
         _received.value = r
         _panel.value = Panel.NONE
         _stack.update { st -> st.filterNot { it == Screen.RecipeReceived || it == Screen.RecipeImport } + Screen.RecipeReceived }
+    }
+    private var redeeming = false
+    private fun redeem(token: String) {
+        if (redeeming) return
+        redeeming = true
+        toCamera()
+        scope.launch {
+            try {
+                say(when (platform.unlock.redeem(token)) {
+                    // La signature s'efface aussitôt, sans réglage à chercher.
+                    UnlockResult.OK -> { platform.settings.update { it.copy(watermark = false) }; Notice.UNLOCKED }
+                    UnlockResult.USED -> Notice.UNLOCK_USED
+                    UnlockResult.UNKNOWN -> Notice.UNLOCK_UNKNOWN
+                    UnlockResult.UNREACHABLE -> Notice.UNLOCK_OFFLINE
+                })
+            } finally { redeeming = false }
+        }
+    }
+
+    private val _scanning = MutableStateFlow(false)
+    /** Le viseur cherche un QR Code : retrait de la signature ou recette. */
+    val scanning: StateFlow<Boolean> = _scanning
+    fun scan(on: Boolean) {
+        if (on && engine.value.recording.isBusy) return say(Notice.LOCKED)
+        if (on) toCamera()
+        _scanning.value = on; camera.setScanning(on)
+    }
+    /** Les codes étrangers à IROLUMA sont ignorés : la recherche continue. */
+    private fun onCode(text: String) {
+        if (!_scanning.value || (UnlockCode.parse(text) == null || !platform.unlock.supported) && RecipeCode.parse(text) == null) return
+        scan(false); click(); receive(text)
     }
     fun importRecipe(image: Boolean) { scope.launch { platform.pickRecipe(image)?.let(::receive) } }
 
@@ -275,6 +309,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     // --- Capture
     fun shutter() {
+        // Une touche de volume peut déclencher pendant la recherche : la touche d'arrêt ne doit jamais rester masquée.
+        if (_scanning.value) return scan(false)
         val s = settings.value ?: return
         val e = engine.value
         when (e.recording) {
@@ -306,6 +342,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     private suspend fun onEvent(e: EngineEvent) {
         when (e) {
+            is EngineEvent.CodeRead -> onCode(e.text)
             is EngineEvent.Saved -> {
                 val s = settings.value ?: return
                 val m = e.media

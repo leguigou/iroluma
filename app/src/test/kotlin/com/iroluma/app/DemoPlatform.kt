@@ -52,6 +52,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun setExposure(ev: Float) { state.update { it.copy(ev = ev) } }
     override fun focusAt(x: Float, y: Float, lock: Boolean) = Unit
     override fun clearFocusLock() = Unit
+    var searching = false
+    override fun setScanning(on: Boolean) { searching = on }
     override fun setBypassPreview(bypass: Boolean) = Unit
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
@@ -89,6 +91,14 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun download() = Unit
         override fun install() = Unit
         override fun later() { state.value = UpdateState.None }
+    }
+    val unlockedUntil = MutableStateFlow<Long?>(null)
+    var unlockAnswer = UnlockResult.OK
+    override val unlock = object : UnlockManager {
+        override val supported = true
+        override val until get() = unlockedUntil
+        override suspend fun redeem(token: String): UnlockResult { if (unlockAnswer == UnlockResult.OK) unlockedUntil.value = 1_790_000_000_000; return unlockAnswer }
+        override fun refresh() = Unit
     }
     override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
     override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter() = Unit; override fun load() = Unit }
