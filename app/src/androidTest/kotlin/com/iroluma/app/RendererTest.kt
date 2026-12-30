@@ -145,6 +145,22 @@ class RendererTest {
             box(l).zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> ${box(l)}") }
     }
 
+    /** Éditeur d'incrustations : bordure, place au doigt et opacité arrivent dans le fichier, sur film comme sur bande. */
+    @Test fun editedOverlayReachesThePicture() {
+        val src = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
+        for (tape in listOf(0f, .01f)) {
+            val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"), look = FilmLook(analog = AnalogVideo(dropouts = tape)))
+            fun shot(opacity: Float): android.graphics.Bitmap = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), watermark = true, overlay = Overlay(DisplayStyle.CAMCORDER, date = true, tape = false,
+                year = 1987, month = 8, day = 15, spot = Spot(.5f, .5f), color = DisplayColor.WHITE, opacity = opacity, border = FilmBorder(BorderKind.PAPER, .5f, BorderColor.WHITE))))
+            fun red(b: android.graphics.Bitmap, x: Int, y: Int) = android.graphics.Color.red(b.getPixel(x, y))
+            val full = shot(1f); val half = shot(.5f)
+            for ((x, y) in listOf(10 to 10, 709 to 10, 10 to 949, 709 to 949, 360 to 10, 10 to 480, 709 to 480)) assertTrue(red(full, x, y) > 225 && red(half, x, y) > 225, "bordure en $x,$y ($tape) : ${red(full, x, y)} ${red(half, x, y)}")
+            assertTrue(abs(red(full, 360, 200) - 0x30) < 12, "l'image a changé ($tape)")
+            fun peak(b: android.graphics.Bitmap) = (440..520).maxOf { y -> (200..520).maxOf { x -> red(b, x, y) } }
+            assertTrue(peak(full) > 215, "date absente du centre ($tape) : ${peak(full)}"); assertTrue(peak(half) in 100..190, "opacité ignorée ($tape) : ${peak(half)}")
+        }
+    }
+
     /** Comme en service : une image externe, avec la matrice de sa surface. */
     @Test fun scannerReadsACodeFromACameraSurface() = readCode(true)
 

@@ -153,7 +153,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         if (look.watermark) {
             watermark()
             val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
-            glUniform4f(finish["uMarkRect"], 1f - mw - 0.03f * minOf(sw, sh) / sw, 0.03f * minOf(sw, sh) / sh, mw, mh)
+            // À l'intérieur de la bordure de pellicule, s'il y en a une.
+            val u1 = minOf(sw, sh) / 1000f; val edge = look.overlay.border.insets(sw / u1, sh / u1)
+            glUniform4f(finish["uMarkRect"], 1f - mw - (30f + edge.right) * u1 / sw, (30f + edge.bottom) * u1 / sh, mw, mh)
         } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
         glUniform4f(finish["uStampRect"], 0f, 0f, if (osd) 1f else 0f, if (osd) 1f else 0f)
         output(framebuffer, width, height); quad()
@@ -186,8 +188,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         val live = base == null && !still
         val now = if (base == null) System.currentTimeMillis() else if (still) base else base + timeNs / 1_000_000
         val shown = o.indicators == Indicators.VIDEO
-        val elapsed = when { !shown -> 0; still -> -1; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
-        val tick = if (!o.stamped) 0L else if (o.time && (o.style == DisplayStyle.MINIDV || o.style == DisplayStyle.SURVEILLANCE)) now / 1000 else now / 60_000
+        val elapsed = when { !shown && !o.counter -> 0; still -> -1; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
+        val tick = if (!o.stamped) 0L else if (o.time && (o.lettering == DisplayStyle.MINIDV || o.lettering == DisplayStyle.SURVEILLANCE)) now / 1000 else now / 60_000
         if (t.osdOverlay != o || t.osdLifted != look.watermark || t.osdTick != tick || t.osdElapsed != elapsed || t.osdW != sw || t.osdH != sh) {
             t.osdOverlay = o; t.osdLifted = look.watermark; t.osdTick = tick; t.osdElapsed = elapsed; t.osdW = sw; t.osdH = sh
             val k = OSD_SIDE / minOf(sw, sh); val bw = (sw * k).toInt(); val bh = (sh * k).toInt()
@@ -198,7 +200,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val canvas = Canvas(bmp).apply { scale(OSD_SIDE / 1000f, OSD_SIDE / 1000f) }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
             val state = OsdState(clock(now), elapsed.takeIf { it >= 0 }, if (live && shown) battery() else null)
-            for (p in Osd.draw(o, state, bw * 1000f / OSD_SIDE, bh * 1000f / OSD_SIDE, true, shown, look.watermark)) {
+            val uw = bw * 1000f / OSD_SIDE; val uh = bh * 1000f / OSD_SIDE
+            fun put(paths: List<com.iroluma.core.look.OsdPath>) { for (p in paths) {
                 val path = PathParser.createPathFromPathData(p.data) ?: continue
                 canvas.save(); canvas.translate(p.x, p.y); canvas.rotate(p.angle)
                 if (p.halo != 0) {
@@ -208,7 +211,10 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
                 }
                 paint.color = p.color; paint.strokeWidth = p.stroke; paint.style = if (p.stroke > 0f) Paint.Style.STROKE else Paint.Style.FILL
                 canvas.drawPath(path, paint); canvas.restore()
-            }
+            } }
+            put(o.border.draw(uw, uh))
+            // L'opacité porte sur l'ensemble : trait et lueur ne doivent pas se voir l'un à travers l'autre.
+            canvas.saveLayerAlpha(null, (o.opacity.coerceIn(0f, 1f) * 255).toInt()); put(Osd.draw(o, state, uw, uh, true, shown, look.watermark)); canvas.restore()
             if (t.osdTex == 0) t.osdTex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, t.osdTex)
             if (fresh) GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0) else GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bmp)

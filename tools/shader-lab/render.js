@@ -74,7 +74,7 @@ const out = path.join(__dirname, 'out');
       run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
       run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', dated && !taped ? date : stamp], ['uLut', lut], ['uMark', mark]],
         { ...l.u, ...(bent ? { uLens: [1, 0, 0, 0] } : {}), uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: dated && !taped ? [0, 0, 1, 1] : [0, 0, 0, 0],
-          uMarkRect: l.mark ? [1 - .26 * N / W, .03 * N / H, .23 * N / W, .23 * N * 120 / 640 / H] : [0, 0, 0, 0] });
+          uMarkRect: l.mark ? [1 - (.26 + l.edge[0] / 1000) * N / W, (.03 + l.edge[1] / 1000) * N / H, .23 * N / W, .23 * N * 120 / 640 / H] : [0, 0, 0, 0] });
       const e = gl.getError(); if (e) throw new Error('GL ' + e);
       const x = (i % cols) * W, y = (i / cols | 0) * (H + 26); c.drawImage(cv, x, y + 26); c.fillText(l.id, x + 6, y + 19);
     });

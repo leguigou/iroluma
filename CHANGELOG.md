@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Éditeur d'incrustations (Paramètres) : la date se déplace au doigt dans l'aperçu, avec un cran au milieu. Date automatique ou choisie, heure et compteur activables, police VHS, numérique ou argentique, couleur au choix, opacité.
+- Bordure de pellicule : perforations 35 mm, Super 8, fenêtre de projecteur ou bord droit, quatre couleurs et largeur réglable, dans le viseur, les vidéos et les photos.
 - Caméra avant : la date, les témoins et la signature se lisent à l'endroit, dans le viseur comme dans la vidéo. Le miroir est désormais le même des deux côtés, activé d'office et réglable (« Caméra selfie en miroir »).
 - VHS et Surveillance : la date n'est plus agrandie ni coupée par un objectif qui recadre ou déforme (Portrait 50, Swirl, Toy Lens…).
 - Formats hauts : l'image commence sous la barre d'état du téléphone, qui pouvait cacher une date ou un témoin.

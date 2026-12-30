@@ -68,4 +68,63 @@ class OverlayTest {
         assertFalse(Overlay(indicators = Indicators.VIEWFINDER).baked); assertTrue(Overlay(indicators = Indicators.VIDEO).baked); assertTrue(Overlay(time = true).baked)
         assertTrue(Osd.draw(Overlay(indicators = Indicators.VIDEO), OsdState(morning, null, null), 1000f, 1000f, true, false, false).isEmpty())
     }
+
+    private val sizes = listOf(1000f to 1000f, 1000f to 1333f, 1000f to 1778f, 1778f to 1000f, 2390f to 1000f)
+    private fun Osd.Block.inside(l: Float, t: Float, r: Float, b: Float) = x >= l && y >= t && x + w <= r + .01f && y + h <= b + .01f
+
+    /** Où que le doigt la lâche, avec chaque police et chaque bordure, la date reste entière et n'atteint ni la bordure ni la signature. */
+    @Test fun aHandPlacedDateIsAlwaysWhole() {
+        val state = OsdState(OsdClock(2026, 12, 30, 23, 59, 59), 5025, 100)
+        for (style in DisplayStyle.entries - DisplayStyle.AUTO) for (font in StampFont.entries) for (kind in BorderKind.entries) for (dir in Direction.entries) for (mark in listOf(true, false)) for ((w, h) in sizes)
+            for (sx in listOf(0f, .5f, 1f)) for (sy in listOf(0f, .5f, 1f)) {
+                val o = Overlay(style, date = true, time = true, counter = true, font = font, direction = dir, spot = Spot(sx, sy), border = FilmBorder(kind, 1f), indicators = Indicators.VIDEO)
+                val i = o.border.insets(w, h); val b = Osd.block(o, state, w, h, mark)!!
+                assertTrue(b.inside(i.left, i.top, w - i.right, h - i.bottom), "$style $font $kind $dir $sx $sy ${w}x$h : ${b.x} ${b.y} ${b.w} ${b.h}")
+                if (mark) assertFalse(b.x + b.w > w - i.right - 260f && b.y + b.h > h - i.bottom - 80f, "$style $font $kind $dir $sx $sy ${w}x$h : sur la signature")
+            }
+    }
+
+    /** Le rectangle annoncé est bien celui de l'encre : c'est lui que l'éditeur encadre et que le zoom évite. */
+    @Test fun theBlockIsWhereTheInkIs() {
+        for (font in StampFont.entries) for (dir in Direction.entries) for (corner in Corner.entries) for (spot in listOf(null, Spot(.3f, .6f))) {
+            val o = Overlay(DisplayStyle.MINIDV, date = true, time = true, counter = true, font = font, direction = dir, corner = corner, spot = spot, border = FilmBorder(BorderKind.SUPER8))
+            val b = Osd.block(o, OsdState(morning, 12, null), 1000f, 1333f, false)!!
+            for (p in Osd.draw(o, OsdState(morning, 12, null), 1000f, 1333f, true, false, false)) for (m in Regex("[ML](-?[0-9.E-]+) (-?[0-9.E-]+)").findAll(p.data)) {
+                val c = m.groupValues[1].toFloat(); val d = m.groupValues[2].toFloat()
+                val x = p.x + when (p.angle) { 0f -> c; 90f -> -d; else -> d }; val y = p.y + when (p.angle) { 0f -> d; 90f -> c; else -> -c }
+                assertTrue(x in b.x - 4..b.x + b.w + 4 && y in b.y - 4..b.y + b.h + 4, "$font $dir $corner $spot : $x $y hors de ${b.x} ${b.y} ${b.w} ${b.h}")
+            }
+        }
+    }
+
+    @Test fun aChosenDateReplacesTheRealOne() {
+        val o = Overlay(DisplayStyle.CAMCORDER, date = true, order = DateOrder.MDY, year = 1987, month = 2, day = 31)
+        assertEquals(listOf("FEB.28 1987"), line(o)); assertEquals(listOf("FEB.29 1988"), line(o.copy(year = 1988)))
+        assertEquals(listOf("JUL.04 1987"), line(o.copy(month = null, day = null)))
+        assertEquals(listOf("'87  2 28"), line(o.copy(font = StampFont.FILM, order = DateOrder.YMD))); assertEquals(listOf("02/28/1987"), line(o.copy(font = StampFont.DIGITAL)))
+    }
+
+    @Test fun counterIsWrittenOnceAndNeverOnPhotos() {
+        val vhs = FilmProfile(id = "vhs", name = "VHS", description = com.iroluma.core.model.LocalizedText(mapOf("en" to "x")), cartridge = Cartridge("#000000", "#FFFFFF"), display = DisplayStyle.CAMCORDER, dated = true)
+        val o = Overlay(counter = true, indicators = Indicators.VIDEO, border = FilmBorder(BorderKind.GATE)).on(vhs)
+        assertEquals(listOf("AM  12:05", "JUL.04 1998", "1:01:05"), Osd.stampLines(o.copy(order = DateOrder.MDY), morning, 3665))
+        assertFalse(o.still.counter); assertTrue(o.still.date && o.still.border.visible)
+        assertTrue(Overlay(counter = true).baked); assertTrue(Overlay(border = FilmBorder(BorderKind.PAPER)).baked)
+        for (style in listOf(DisplayStyle.CAMCORDER, DisplayStyle.MINIDV, DisplayStyle.DIGITAL)) {
+            fun drawn(counter: Boolean) = Osd.draw(Overlay(style, counter = counter, indicators = Indicators.VIDEO), OsdState(morning, 65, null), 1000f, 1333f, false, true, false).size
+            assertTrue(drawn(true) < drawn(false), "$style répète le compteur")
+        }
+        assertFalse(o.on(vhs.copy(frame = PrintFrame.INSTANT)).border.visible)
+    }
+
+    @Test fun customColourIsAPlainHue() {
+        assertEquals(0xFFFF0000.toInt(), Osd.tint(0, 100)); assertEquals(0xFF00FF00.toInt(), Osd.tint(120, 100)); assertEquals(0xFF0000FF.toInt(), Osd.tint(240, 100)); assertEquals(-1, Osd.tint(77, 0)); assertEquals(Osd.tint(0, 60), Osd.tint(360, 60))
+    }
+
+    /** Réglages d'une version précédente : rien ne bouge. */
+    @Test fun olderSettingsKeepTheirDisplay() {
+        val o = com.iroluma.core.data.IrolumaJson.decodeFromString<Overlay>("""{"style":"CINE","date":true,"color":"RED","corner":"TOP_LEFT","year":1982}""")
+        assertEquals(Overlay(DisplayStyle.CINE, date = true, color = DisplayColor.RED, corner = Corner.TOP_LEFT, year = 1982), o)
+        assertTrue(o.spot == null && !o.border.visible && o.opacity == 1f)
+    }
 }

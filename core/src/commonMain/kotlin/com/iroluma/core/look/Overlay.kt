@@ -7,7 +7,11 @@ import kotlinx.serialization.Serializable
 @Serializable enum class DateOrder { YMD, DMY, MDY }
 @Serializable enum class Corner { AUTO, BOTTOM_RIGHT, BOTTOM_LEFT, TOP_RIGHT, TOP_LEFT }
 @Serializable enum class Direction { AUTO, HORIZONTAL, VERTICAL }
-@Serializable enum class DisplayColor(val argb: Long) { AUTO(0), ORANGE(0xFFFF9A3C), WHITE(0xFFF6F4EE), YELLOW(0xFFFFC838), GREEN(0xFF7DF59A), RED(0xFFFF4A3A) }
+@Serializable enum class DisplayColor(val argb: Long) { AUTO(0), ORANGE(0xFFFF9A3C), WHITE(0xFFF6F4EE), YELLOW(0xFFFFC838), GREEN(0xFF7DF59A), RED(0xFFFF4A3A), CUSTOM(0) }
+/** Écriture de la date, indépendante de l'appareil. AUTO suit l'appareil. */
+@Serializable enum class StampFont { AUTO, VHS, DIGITAL, FILM }
+/** Centre de la date, en part de l'image : 0 à gauche ou en haut, 1 à droite ou en bas. */
+@Serializable data class Spot(val x: Float, val y: Float)
 /** Témoins de l'appareil (REC, compteur, batterie, cadre) : absents, dans le viseur seul, ou aussi dans la vidéo. */
 @Serializable enum class Indicators { OFF, VIEWFINDER, VIDEO }
 
@@ -24,17 +28,35 @@ data class Overlay(
     val indicators: Indicators = Indicators.OFF,
     /** Année affichée à la place de la vraie. `null` = la vraie. */
     val year: Int? = null,
+    /** Date choisie : mois et jour, avec [year]. */
+    val month: Int? = null,
+    val day: Int? = null,
+    val font: StampFont = StampFont.AUTO,
+    /** Place choisie au doigt ; [corner] ne compte plus. */
+    val spot: Spot? = null,
+    /** Teinte (0-359) et force (0-100) de [DisplayColor.CUSTOM]. */
+    val hue: Int = 200,
+    val vivid: Int = 70,
+    /** Des écritures, pas de la bordure. */
+    val opacity: Float = 1f,
+    /** Compteur de bande écrit avec la date. Les témoins de l'appareil ne le répètent alors pas. */
+    val counter: Boolean = false,
+    val border: FilmBorder = FilmBorder(),
     /** Les pellicules qui portaient toujours la date ([FilmProfile.dated]) l'écrivent sans qu'on la demande. */
     val tape: Boolean = true,
 ) {
-    val stamped get() = date || time
+    val stamped get() = date || time || counter
+    /** Appareil dont la date prend l'écriture. */
+    val lettering get() = when (font) { StampFont.AUTO -> style; StampFont.VHS -> DisplayStyle.CAMCORDER; StampFont.DIGITAL -> DisplayStyle.DIGITAL; StampFont.FILM -> DisplayStyle.CINE }
     /** Le moteur a quelque chose à écrire dans l'image. */
-    val baked get() = stamped || indicators == Indicators.VIDEO
-    /** « Vidéo aussi » ne concerne que les vidéos : REC et compteur n'ont pas de sens sur une photo. La date, elle, reste. */
-    val still get() = if (indicators == Indicators.VIDEO) copy(indicators = Indicators.OFF) else this
+    val baked get() = stamped || indicators == Indicators.VIDEO || border.visible
+    /** « Vidéo aussi » ne concerne que les vidéos : REC et compteur n'ont pas de sens sur une photo. La date et la bordure, elles, restent. */
+    val still get() = copy(indicators = if (indicators == Indicators.VIDEO) Indicators.OFF else indicators, counter = false)
     fun on(film: FilmProfile): Overlay {
-        val o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
-        return if (film.dated && tape && !stamped) o.copy(date = true, time = true) else o
+        var o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
+        // Un tirage a déjà son bord de papier.
+        if (film.frame != null && border.visible) o = o.copy(border = FilmBorder())
+        return if (film.dated && tape && !date && !time) o.copy(date = true, time = true) else o
     }
 }
 
@@ -63,40 +85,71 @@ object Osd {
     /** @param mark la signature IROLUMA occupe le coin bas droit : la date va ailleurs. */
     fun draw(o: Overlay, s: OsdState, w: Float, h: Float, date: Boolean, indicators: Boolean, mark: Boolean): List<OsdPath> {
         val out = ArrayList<OsdPath>()
-        val pen = pen(o, out)
-        if (indicators && o.indicators != Indicators.OFF) when (o.style) {
-            DisplayStyle.CAMCORDER -> camcorder(pen, s, w)
-            DisplayStyle.MINIDV -> miniDv(pen, s, w)
-            DisplayStyle.DIGITAL -> digital(pen, s, w, h)
-            DisplayStyle.SURVEILLANCE -> surveillance(pen, s, w)
-            else -> cine(pen, s, w, h, mark)
-        }
-        if (date && o.stamped) {
-            val lines = stampLines(o, s.clock)
-            val old = o.style == DisplayStyle.CAMCORDER
-            // Les vieux caméscopes écrivaient la date en plus grand que leurs témoins, un peu à l'intérieur de l'image.
-            val pen = if (old) Dots(pen.color, 7.4f, true, out) else pen
-            val at = place(o, w, h, mark)
-            val step = pen.height * 1.45f
-            val long = lines.maxOf { pen.width(it) }
-            val framed = o.indicators != Indicators.OFF
-            // À l'intérieur du cadre quand l'appareil en dessine un.
-            val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else if (old) 84f else M
-            val yTop = if (framed && o.style != DisplayStyle.SURVEILLANCE || at.vertical) M + 105f else M
-            val first = out.size
-            if (!at.vertical) {
-                val y0 = if (at.top) yTop else h - m - pen.height - step * (lines.size - 1)
-                lines.forEachIndexed { i, t -> pen.text(t, if (at.right) w - m - pen.width(t) else m, y0 + step * i) }
-            } else {
-                // Le texte est écrit à plat, puis tourné : tête vers le bord le plus proche.
-                lines.forEachIndexed { i, t -> pen.text(t, if (at.right == at.top) 0f else long - pen.width(t), step * i) }
-                // À gauche, la réserve de film du viseur ciné occupe déjà le bord.
-                val x = if (at.right) w - m else if (framed && o.style == DisplayStyle.CINE) 160f else m
-                val y = if (at.right) (if (at.top) yTop else h - m - long) else (if (at.top) yTop + long else h - m)
-                for (k in first until out.size) out[k] = out[k].turned(x, y, if (at.right) 90f else -90f)
+        // Tout s'écrit à l'intérieur de la bordure.
+        val i = o.border.insets(w, h); val iw = w - i.left - i.right; val ih = h - i.top - i.bottom
+        if (indicators && o.indicators != Indicators.OFF) {
+            val pen = pen(o, o.style, out)
+            when (o.style) {
+                DisplayStyle.CAMCORDER -> camcorder(pen, s, iw, !o.counter)
+                DisplayStyle.MINIDV -> miniDv(pen, s, iw, !o.counter)
+                DisplayStyle.DIGITAL -> digital(pen, s, iw, ih, !o.counter)
+                DisplayStyle.SURVEILLANCE -> surveillance(pen, s, iw)
+                else -> cine(pen, s, iw, ih, mark)
             }
         }
+        if (date && o.stamped) {
+            val pen = stampPen(o, out); val l = layout(o, s, iw, ih, mark, pen)
+            val first = out.size
+            l.lines.forEachIndexed { k, t -> pen.text(t, l.indents[k], pen.height * 1.45f * k) }
+            for (k in first until out.size) out[k] = out[k].turned(l.x, l.y, l.angle)
+        }
+        if (o.border.visible) for (k in out.indices) out[k] = out[k].run { turned(x + i.left, y + i.top, angle) }
         return out
+    }
+
+    /** Rectangle occupé par la date, dans l'image entière. */
+    class Block(val x: Float, val y: Float, val w: Float, val h: Float)
+    fun block(o: Overlay, s: OsdState, w: Float, h: Float, mark: Boolean): Block? {
+        if (!o.stamped) return null
+        val i = o.border.insets(w, h); val b = layout(o, s, w - i.left - i.right, h - i.top - i.bottom, mark, stampPen(o, ArrayList())).block
+        return Block(b.x + i.left, b.y + i.top, b.w, b.h)
+    }
+
+    /** Place occupée par la signature, bord compris. */
+    private const val MARK_W = 276f
+    private const val MARK_H = 92f
+    /** Marge la plus étroite d'une date placée au doigt. */
+    private const val EDGE = 28f
+
+    private class Layout(val lines: List<String>, val indents: FloatArray, val x: Float, val y: Float, val angle: Float, val block: Block)
+
+    private fun layout(o: Overlay, s: OsdState, w: Float, h: Float, mark: Boolean, pen: Pen): Layout {
+        val lines = stampLines(o, s.clock, s.elapsed); val old = o.lettering == DisplayStyle.CAMCORDER
+        val at = place(o, w, h, mark)
+        val long = lines.maxOf { pen.width(it) }; val high = pen.height * (1 + 1.45f * (lines.size - 1))
+        val framed = o.indicators != Indicators.OFF
+        val bw = if (at.vertical) high else long; val bh = if (at.vertical) long else high
+        val right = o.spot?.let { it.x > .5f } ?: at.right
+        val left: Float; val top: Float
+        if (o.spot != null) {
+            left = (o.spot.x * w - bw / 2).coerceIn(EDGE, maxOf(EDGE, w - bw - EDGE))
+            val y = (o.spot.y * h - bh / 2).coerceIn(EDGE, maxOf(EDGE, h - bh - EDGE))
+            top = if (mark && left + bw > w - MARK_W && y + bh > h - MARK_H) maxOf(EDGE, h - MARK_H - bh) else y
+        } else {
+            // À l'intérieur du cadre quand l'appareil en dessine un. Les vieux caméscopes écrivaient un peu à l'intérieur de l'image.
+            val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else if (old) 84f else M
+            val yTop = if (framed && o.style != DisplayStyle.SURVEILLANCE || at.vertical) M + 105f else M
+            // À gauche, la réserve de film du viseur ciné occupe déjà le bord.
+            val side = if (at.vertical && !at.right && framed && o.style == DisplayStyle.CINE) 160f else m
+            left = if (at.right) w - m - bw else side
+            top = if (at.top) yTop else h - m - bh
+        }
+        // Couché, le texte est aligné sur son bord. Debout, il est écrit à plat puis tourné : tête vers le bord le plus proche.
+        val flush = if (!at.vertical) right else right != (if (o.spot != null) o.spot.y < .5f else at.top)
+        val indents = FloatArray(lines.size) { if (flush) long - pen.width(lines[it]) else 0f }
+        val x = if (at.vertical && right) left + bw else left
+        val y = if (at.vertical && !right) top + bh else top
+        return Layout(lines, indents, x, y, if (!at.vertical) 0f else if (right) 90f else -90f, Block(left, top, bw, bh))
     }
 
     data class Place(val corner: Corner, val vertical: Boolean) {
@@ -109,12 +162,12 @@ object Osd {
      * comme quand on tournait l'appareil. Le coin bas droit est laissé à la signature [mark] quand elle est là.
      */
     fun place(o: Overlay, w: Float, h: Float, mark: Boolean): Place {
-        val cine = o.style != DisplayStyle.CAMCORDER && o.style != DisplayStyle.MINIDV && o.style != DisplayStyle.DIGITAL && o.style != DisplayStyle.SURVEILLANCE
+        val style = o.lettering; val cine = style == DisplayStyle.CINE || style == DisplayStyle.AUTO
         val vertical = when (o.direction) { Direction.AUTO -> cine && h > w; Direction.HORIZONTAL -> false; Direction.VERTICAL -> true }
         val corner = when {
             o.corner != Corner.AUTO && !(mark && o.corner == Corner.BOTTOM_RIGHT) -> o.corner
-            o.corner == Corner.AUTO && o.style == DisplayStyle.CAMCORDER -> Corner.BOTTOM_LEFT
-            o.corner == Corner.AUTO && o.style == DisplayStyle.SURVEILLANCE -> Corner.TOP_LEFT
+            o.corner == Corner.AUTO && style == DisplayStyle.CAMCORDER -> Corner.BOTTOM_LEFT
+            o.corner == Corner.AUTO && style == DisplayStyle.SURVEILLANCE -> Corner.TOP_LEFT
             !mark -> Corner.BOTTOM_RIGHT
             vertical -> Corner.TOP_RIGHT
             else -> Corner.BOTTOM_LEFT
@@ -125,9 +178,12 @@ object Osd {
     private val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
     private fun Int.two() = toString().padStart(2, '0')
 
-    fun stampLines(o: Overlay, c: OsdClock): List<String> {
-        val y = o.year ?: c.year
-        val d = when (o.style) {
+    fun daysIn(year: Int, month: Int) = when (month) { 2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28; 4, 6, 9, 11 -> 30; else -> 31 }
+
+    fun stampLines(o: Overlay, now: OsdClock, elapsed: Int? = null): List<String> {
+        val style = o.lettering; val y = o.year ?: now.year; val month = (o.month ?: now.month).coerceIn(1, 12)
+        val c = now.copy(year = y, month = month, day = (o.day ?: now.day).coerceIn(1, daysIn(y, month)))
+        val d = when (style) {
             // L'écriture des vieux caméscopes : « MAY.01 1988 ».
             DisplayStyle.CAMCORDER -> { val m = MONTHS[c.month - 1]; if (o.order == DateOrder.DMY) "${c.day.two()}.$m $y" else "$m.${c.day.two()} $y" }
             DisplayStyle.MINIDV -> ordered(o.order, "$y", c, " ") { "$it".padStart(2) }
@@ -136,18 +192,20 @@ object Osd {
             else -> ordered(o.order, "'" + (y % 100).two(), c, " ") { "$it".padStart(2) }
         }
         // Heure sur douze heures, précédée de AM ou PM ; le jour en tête va avec vingt-quatre heures.
-        val half = o.style == DisplayStyle.CAMCORDER && o.order != DateOrder.DMY
-        val hour = if (half) ((c.hour + 11) % 12 + 1).toString().padStart(2) else if (o.style == DisplayStyle.CAMCORDER) c.hour.toString().padStart(2) else c.hour.two()
-        val t = (if (half) (if (c.hour < 12) "AM  " else "PM  ") else "") + hour + ":" + c.minute.two() + if (o.style == DisplayStyle.MINIDV || o.style == DisplayStyle.SURVEILLANCE) ":" + c.second.two() else ""
-        return when {
+        val half = style == DisplayStyle.CAMCORDER && o.order != DateOrder.DMY
+        val hour = if (half) ((c.hour + 11) % 12 + 1).toString().padStart(2) else if (style == DisplayStyle.CAMCORDER) c.hour.toString().padStart(2) else c.hour.two()
+        val t = (if (half) (if (c.hour < 12) "AM  " else "PM  ") else "") + hour + ":" + c.minute.two() + if (style == DisplayStyle.MINIDV || style == DisplayStyle.SURVEILLANCE) ":" + c.second.two() else ""
+        val written = when {
+            !o.date && !o.time -> emptyList()
             // Un enregistreur de surveillance nomme sa caméra au-dessus de l'heure.
-            o.style == DisplayStyle.SURVEILLANCE -> listOf("CAM 01", listOfNotNull(d.takeIf { o.date }, t.takeIf { o.time }).joinToString("  "))
+            style == DisplayStyle.SURVEILLANCE -> listOf("CAM 01", listOfNotNull(d.takeIf { o.date }, t.takeIf { o.time }).joinToString("  "))
             !o.time -> listOf(d.trim())
             !o.date -> listOf(t.trim())
             // Les caméscopes empilaient l'heure et la date ; les dos dateurs écrivaient sur une ligne.
-            o.style == DisplayStyle.CAMCORDER -> listOf(t.trim(), d.trim())
+            style == DisplayStyle.CAMCORDER -> listOf(t.trim(), d.trim())
             else -> listOf(d.trim() + "  " + t.trim())
         }
+        return if (o.counter) written + counter(elapsed ?: 0) else written
     }
     private inline fun ordered(o: DateOrder, y: String, c: OsdClock, sep: String, n: (Int) -> String) = when (o) {
         DateOrder.YMD -> listOf(y, n(c.month), n(c.day)); DateOrder.DMY -> listOf(n(c.day), n(c.month), y); DateOrder.MDY -> listOf(n(c.month), n(c.day), y)
@@ -175,31 +233,32 @@ object Osd {
     }
 
     /** Caméscope VHS : gros caractères blancs cernés de noir. */
-    private fun camcorder(p: Pen, s: OsdState, w: Float) {
+    private fun camcorder(p: Pen, s: OsdState, w: Float, count: Boolean) {
         if (s.elapsed != null) { p.dot(M + 17f, M + 21f, 17f); p.text("REC", M + 48f, M) } else p.text("STBY", M, M)
-        val t = counter(s.elapsed ?: 0); p.text(t, w - M - p.width(t), M)
+        if (count) { val t = counter(s.elapsed ?: 0); p.text(t, w - M - p.width(t), M) }
         p.text("SP", M, M + 61f)
         s.battery?.let { battery(p, w - M - 74f, M + 63f, 74f, 32f, it, s.charging) }
     }
 
     /** MiniDV : batterie à gauche, état et code temporel à droite, voyant rouge. */
-    private fun miniDv(p: Pen, s: OsdState, w: Float) {
+    private fun miniDv(p: Pen, s: OsdState, w: Float, count: Boolean) {
         var x = M
         s.battery?.let { battery(p, x, M, 62f, 30f, it, s.charging); x += 78f; p.text("$it%", x, M); }
         val t = counter(s.elapsed ?: 0); val state = if (s.elapsed != null) "REC" else "STBY"
-        val tx = w - M - p.width(t); val sx = tx - p.width(state) - 34f
-        p.text(t, tx, M); p.text(state, sx, M)
+        val tx = w - M - p.width(t); val sx = if (count) tx - p.width(state) - 34f else w - M - p.width(state)
+        if (count) p.text(t, tx, M)
+        p.text(state, sx, M)
         if (s.elapsed != null) p.dot(sx - 24f, M + 15f, 12f)
         p.text("SP", w - M - p.width("SP"), M + 50f)
     }
 
     /** Appareil numérique : repères d'angle fins et chronomètre. */
-    private fun digital(p: Pen, s: OsdState, w: Float, h: Float) {
+    private fun digital(p: Pen, s: OsdState, w: Float, h: Float, count: Boolean) {
         val a = 30f; val l = 62f
         p.line("M$a ${a + l}V${a}H${a + l}M${w - a - l} ${a}H${w - a}V${a + l}M${w - a} ${h - a - l}V${h - a}H${w - a - l}M${a + l} ${h - a}H${a}V${h - a - l}", 3.5f)
         val y = 62f; val e = s.elapsed ?: 0
         if (s.elapsed != null) p.dot(76f, y + 15f, 12f)
-        p.text((e / 3600).two() + ":" + (e / 60 % 60).two() + ":" + (e % 60).two(), if (s.elapsed != null) 102f else 64f, y)
+        if (count) p.text((e / 3600).two() + ":" + (e / 60 % 60).two() + ":" + (e % 60).two(), if (s.elapsed != null) 102f else 64f, y)
         s.battery?.let { battery(p, w - 64f - 62f, y, 62f, 30f, it, s.charging) }
     }
 
@@ -232,9 +291,23 @@ object Osd {
         fun small(t: String, x: Float, y: Float, h: Float) { out += OsdPath(strokes(t, x, y, h), color, h * .13f, 0x70000000, h * .13f + 4f) }
     }
 
-    private fun pen(o: Overlay, out: MutableList<OsdPath>): Pen {
-        fun c(auto: DisplayColor) = (if (o.color == DisplayColor.AUTO) auto else o.color).argb.toInt()
-        return when (o.style) {
+    fun ink(o: Overlay, auto: DisplayColor) = when (o.color) { DisplayColor.AUTO -> auto.argb.toInt(); DisplayColor.CUSTOM -> tint(o.hue, o.vivid); else -> o.color.argb.toInt() }
+
+    /** Teinte pleine lumière : une écriture sombre ne se lirait pas sur sa lueur. */
+    fun tint(hue: Int, vivid: Int): Int {
+        val s = vivid.coerceIn(0, 100) / 100f
+        fun ch(n: Int): Int { val k = (n + hue.mod(360) / 60f) % 6; return ((1 - s * minOf(k, 4 - k, 1f).coerceAtLeast(0f)) * 255 + .5f).toInt() }
+        return 0xFF000000.toInt() or (ch(5) shl 16) or (ch(3) shl 8) or ch(1)
+    }
+
+    private fun stampPen(o: Overlay, out: MutableList<OsdPath>) = pen(o, o.lettering, out).let {
+        // Les vieux caméscopes écrivaient la date en plus grand que leurs témoins.
+        if (o.lettering == DisplayStyle.CAMCORDER) Dots(it.color, 7.4f, true, out) else it
+    }
+
+    private fun pen(o: Overlay, style: DisplayStyle, out: MutableList<OsdPath>): Pen {
+        fun c(auto: DisplayColor) = ink(o, auto)
+        return when (style) {
             DisplayStyle.CAMCORDER -> Dots(c(DisplayColor.WHITE), 6f, false, out)
             DisplayStyle.MINIDV -> Dots(c(DisplayColor.WHITE), 4.4f, true, out)
             DisplayStyle.SURVEILLANCE -> Dots(c(DisplayColor.WHITE), 5f, false, out)
@@ -265,8 +338,9 @@ object Osd {
                 }
                 cx += advance(c)
             }
-            // La lueur est plus rouge que le trait.
-            val glow = (color and 0xFFFFFF) and 0xFF7FFF or 0x2E000000
+            // La lueur d'une diode orange est plus rouge que le trait ; une autre couleur garde la sienne.
+            val warm = (color shr 16 and 255) >= (color and 255) && (color shr 16 and 255) >= (color shr 8 and 255)
+            val glow = (color and 0xFFFFFF) and (if (warm) 0xFF7FFF else 0xB0B0B0 or (color and 0xFFFFFF)) or 0x2E000000
             out += OsdPath(b.toString(), color, 0f, glow, height * .5f, soft = true)
         }
         private fun bar(b: StringBuilder, x: Float, y: Float, l: Float, k: Float, flat: Boolean) {

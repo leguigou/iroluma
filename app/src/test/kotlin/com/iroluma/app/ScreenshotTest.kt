@@ -87,6 +87,32 @@ class ScreenshotTest {
         job.cancel()
     }
 
+    /** Dans l'éditeur, la date suit le doigt, s'arrête au bord et reste où on la lâche. */
+    @Test fun editorDragsTheDate() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false, overlay = Overlay(DisplayStyle.CAMCORDER, date = true, time = true, spot = Spot(.5f, .5f)))), content, CoroutineScope(Dispatchers.Unconfined + job))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        model.open(Screen.Display); a.setContent { IrolumaApp(model) }
+        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
+        idle(); val v = a.window.decorView; val y = v.height * .28f
+        fun drag(dx: Float, dy: Float): Spot {
+            val t = android.os.SystemClock.uptimeMillis()
+            fun send(action: Int, i: Int) { val e = android.view.MotionEvent.obtain(t, t + i * 16, action, v.width * .5f + dx * i / 20, y + dy * i / 20, 0); v.dispatchTouchEvent(e); e.recycle(); idle() }
+            send(android.view.MotionEvent.ACTION_DOWN, 0); for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, i); send(android.view.MotionEvent.ACTION_UP, 20)
+            return model.settings.value!!.overlay.spot!!
+        }
+        val up = drag(0f, -v.width * .2f); kotlin.test.assertTrue(up.x == .5f && up.y in .1f..<.4f, "vers le haut : $up")
+        val down = drag(-v.width * .1f, v.width * .3f); kotlin.test.assertTrue(down.x < .45f && down.y > up.y + .2f, "vers le bas à gauche : $down")
+        val edge = drag(-v.width * 1f, 0f); kotlin.test.assertTrue(edge.x > .1f && edge.x < down.x, "au bord : $edge")
+        // Choisir un coin rend la date à l'appareil.
+        model.edit { it.copy(overlay = it.overlay.copy(corner = Corner.TOP_LEFT, spot = null)) }; idle()
+        kotlin.test.assertNull(model.settings.value!!.overlay.spot); job.cancel()
+    }
+
     @Test fun silver() = shot("01-classic", fr.copy(themeId = "classic-silver"))
     @Test fun graphite() = shot("02-graphite", fr.copy(themeId = "graphite"))
     @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))
@@ -180,6 +206,14 @@ class ScreenshotTest {
     @Test fun osdNoMark() = shot("65-date-sans-signature", fr.copy(watermark = false, overlay = osd(DisplayStyle.CINE)), recording = true)
     @Test fun osdVerticalLeft() = shot("66-date-verticale-gauche", fr.copy(overlay = osd(DisplayStyle.CAMCORDER).copy(direction = Direction.VERTICAL)))
     @Test fun osdVerticalCine() = shot("67-date-verticale-cine", fr.copy(overlay = osd(DisplayStyle.CINE).copy(corner = Corner.BOTTOM_LEFT)))
+    // Éditeur d'incrustations : date choisie et placée, écritures, couleurs, bordures.
+    private fun edited(b: BorderKind, c: BorderColor, f: StampFont, spot: Spot?) = Overlay(DisplayStyle.CINE, date = true, time = true, counter = true, font = f, year = 1987, month = 8, day = 15, spot = spot, border = FilmBorder(b, .5f, c), indicators = Indicators.VIDEO)
+    @Test fun editorSpot() = shot("125-editeur-place", fr.copy(overlay = edited(BorderKind.NONE, BorderColor.BLACK, StampFont.VHS, Spot(.5f, .7f)).copy(color = DisplayColor.CUSTOM, opacity = .7f)), screen = Screen.Display)
+    @Test fun editorPerforated() = shot("126-viseur-perforations", fr.copy(overlay = edited(BorderKind.PERFORATED, BorderColor.BLACK, StampFont.FILM, null)))
+    @Test fun editorSuper8() = shot("127-viseur-super8", fr.copy(profileId = "super-8", overlay = edited(BorderKind.SUPER8, BorderColor.BLACK, StampFont.DIGITAL, null)))
+    @Test fun editorGate() = shot("128-viseur-fenetre", fr.copy(profileId = "vhs-1995", overlay = edited(BorderKind.GATE, BorderColor.AMBER, StampFont.AUTO, Spot(.5f, .8f))))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun editorWide() = shot("129-viseur-perforations-paysage", fr.copy(overlay = edited(BorderKind.PERFORATED, BorderColor.CREAM, StampFont.AUTO, Spot(1f, 1f))))
+    @Test @Config(qualifiers = "w411dp-h3000dp-port-420dpi") fun editorWhole() = shot("130-editeur-entier", fr.copy(overlay = edited(BorderKind.PAPER, BorderColor.WHITE, StampFont.FILM, Spot(.4f, .3f)).copy(color = DisplayColor.CUSTOM)), screen = Screen.Display)
     @Test fun displayCine() = shot("54-affichage-cine", fr.copy(overlay = osd(DisplayStyle.CINE)), screen = Screen.Display)
     @Test fun displayCamcorder() = shot("55-affichage-camescope", fr.copy(overlay = osd(DisplayStyle.CAMCORDER).copy(order = DateOrder.DMY, corner = Corner.BOTTOM_LEFT)), screen = Screen.Display)
     @Test fun displayMiniDv() = shot("56-affichage-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV)), screen = Screen.Display)

@@ -289,12 +289,17 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
         val gap = maxHeight.value - ph
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
-        // La bague de zoom passe au-dessus d'une date écrite en bas.
-        val place = Osd.place(s.overlay.on(model.content.profile(s.profileId)), iw, ih, s.watermark)
-        val written = s.overlay.on(model.content.profile(s.profileId)); val dated = written.stamped && !place.top && !place.vertical
+        // La bague de zoom passe au-dessus d'une date écrite en bas, où qu'on l'ait placée.
+        val written = s.overlay.on(model.content.profile(s.profileId)); val unit = minOf(iw, ih) / 1000f
+        val clock = remember { OsdState(model.platform.clock(model.platform.nowMs()), 0, null) }
+        val rim = written.border.insets(iw / unit, ih / unit).bottom * unit
+        val ring = zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2
+        val block = Osd.block(written, clock, iw / unit, ih / unit, s.watermark)?.takeIf { b ->
+            (b.y + b.h) * unit > ih - rim - clear - 60 && b.x * unit < iw / 2 + ring && (b.x + b.w) * unit > iw / 2 - ring && b.y * unit > ih * .55f
+        }
         // Sur une image étroite, elle passe aussi au-dessus de la signature, qui occupe le coin bas droit.
-        val signed = s.watermark && iw / 2 + zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2 > iw - minOf(iw, ih) * .27f
-        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * if (written.style == DisplayStyle.CAMCORDER) .22f else .18f) else if (signed) maxOf(clear, minOf(iw, ih) * .078f) else clear
+        val signed = s.watermark && iw / 2 + ring > iw - minOf(iw, ih) * .27f
+        val zoomLift = maxOf(clear + rim, if (signed) rim + 78f * unit else 0f, if (block != null) ih - block.y * unit + 26f * unit else 0f)
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
                 Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),

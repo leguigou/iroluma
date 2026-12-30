@@ -114,7 +114,10 @@ class ContentTest {
             c.lenses.map { "lens-" + it.id to LookResolver.resolve(base, LookAdjustments(), lens = it.look, watermark = true) } +
             // La date sur chaque pellicule, puis sur les bandes derrière chaque objectif : rien ne doit être coupé.
             c.profiles.map { "date-" + it.id to LookResolver.resolve(it, LookAdjustments(), overlay = Overlay(date = true, time = true).on(it), watermark = true) } +
-            c.profiles.filter { it.dated }.flatMap { f -> c.lenses.map { "date-${f.id}-${it.id}" to LookResolver.resolve(f, LookAdjustments(), lens = it.look, overlay = Overlay().on(f), watermark = true) } }
+            c.profiles.filter { it.dated }.flatMap { f -> c.lenses.map { "date-${f.id}-${it.id}" to LookResolver.resolve(f, LookAdjustments(), lens = it.look, overlay = Overlay().on(f), watermark = true) } } +
+            // Les bordures de l'éditeur, sur film et sur bande.
+            listOf("soleil-200", "vhs-1995").flatMap { f -> (BorderKind.entries - BorderKind.NONE).mapIndexed { i, k -> "border-$f-$k" to LookResolver.resolve(c.profile(f), LookAdjustments(),
+                overlay = Overlay(date = true, time = true, counter = true, opacity = .8f, spot = Spot(.5f, .8f).takeIf { i > 1 }, direction = Direction.HORIZONTAL, border = FilmBorder(k, .5f, BorderColor.entries[i])).on(c.profile(f)), watermark = true) } }
         val looks = all.joinToString(",") { (id, r) ->
             val lut = LutBaker.bake(r)
             File(dir, "$id.lut").writeBytes(lut.atlas().let { t -> ByteArray(t.size * 4) { (t[it / 4] ushr (it % 4 * 8)).toByte() } })
@@ -122,9 +125,9 @@ class ContentTest {
                 val u = FilmUniforms(); u.update(r, FrameDynamics().also { d -> d.update(ms * 1_000_000, r.effects) })
                 "{" + u.entries().joinToString(",") { (k, v) -> "${q(k)}:[${v.joinToString(",")}]" } + "}"
             }
-            val osd = if (r.profile.dated || id.startsWith("date-")) Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), null, null), 1000f, 1000f * 4 / 3, true, false, r.watermark) else emptyList()
+            val osd = if (r.profile.dated || id.startsWith("date-") || r.overlay.border.visible) r.overlay.border.draw(1000f, 1000f * 4 / 3) + Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), null, null), 1000f, 1000f * 4 / 3, true, false, r.watermark) else emptyList()
             val writing = osd.joinToString(",") { "{\"d\":${q(it.data)},\"c\":${it.color.toUInt()},\"s\":${it.stroke},\"h\":${it.halo.toUInt()},\"hw\":${it.haloWidth},\"n\":${if (it.soft) Osd.SOFT else 1},\"x\":${it.x},\"y\":${it.y},\"a\":${it.angle}}" }
-            "{\"id\":${q(id)},\"mark\":${r.watermark},\"taped\":${r.effects.analog.dropouts > 0f && r.effects.fisheye <= 0f},\"osd\":[$writing],\"frames\":[$frames]}"
+            "{\"id\":${q(id)},\"mark\":${r.watermark},\"edge\":[${r.overlay.border.insets(1000f, 1000f * 4 / 3).run { "$right,$bottom" }}],\"taped\":${r.effects.analog.dropouts > 0f && r.effects.fisheye <= 0f},\"osd\":[$writing],\"frames\":[$frames]}"
         }
         File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"lens":${q(Shaders.LENS)},"stamp":${q(Shaders.STAMP)},"logo":[${q(Logo.LETTERS)},${q(Logo.SUN)}],"lut":${LutBaker.SIZE},"looks":[$looks]}""")
     }

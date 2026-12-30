@@ -233,8 +233,8 @@ image_saved	Image saved to the gallery	Image enregistrée dans la galerie	Imagen
 import_help	Film the recipe's QR Code, or open the picture or .iroluma file you received.	Filmez le QR Code de la recette, ou ouvrez l'image ou le fichier .iroluma reçu.	Filma el código QR de la receta, o abre la imagen o el archivo .iroluma recibido.	Inquadra il codice QR della ricetta, oppure apri l'immagine o il file .iroluma ricevuto.	Filme den QR-Code des Rezepts oder öffne das erhaltene Bild oder die .iroluma-Datei.	レシピのQRコードを撮るか、受け取った画像や .iroluma ファイルを開いてください。
 import_image	Read a picture	Lire une image	Leer una imagen	Leggi un'immagine	Bild lesen	画像から読み取る
 import_file	Open a .iroluma file	Ouvrir un fichier .iroluma	Abrir un archivo .iroluma	Apri un file .iroluma	.iroluma-Datei öffnen	.iroluma ファイルを開く
-d_title	Date and period display	Date et affichage d'époque	Fecha y pantalla de época	Data e display d'epoca	Datum und Retro-Anzeige	日付とレトロ表示
-d_open	Date, REC, counter, colors	Date, REC, compteur, couleurs	Fecha, REC, contador, colores	Data, REC, contatore, colori	Datum, REC, Zähler, Farben	日付・REC・カウンター・色
+d_title	Overlay editor	Éditeur d'incrustations	Editor de sobreimpresiones	Editor delle sovrimpressioni	Einblendungen bearbeiten	焼き込みエディター
+d_open	Overlays: date, counter, border	Incrustations : date, compteur, bordure	Sobreimpresiones: fecha, contador, borde	Sovrimpressioni: data, contatore, bordo	Einblendungen: Datum, Zähler, Rand	焼き込み：日付・カウンター・縁
 d_look	Display	Affichage	Pantalla	Display	Anzeige	表示
 d_style	Camera	Appareil	Cámara	Apparecchio	Kamera	カメラ
 d_style_auto	Matches the film	Selon la pellicule	Según la película	Secondo la pellicola	Passend zum Film	フィルムに合わせる
@@ -402,3 +402,35 @@ rf_not_new	This invitation is for newcomers to IROLUMA.	Cette invitation est ré
 rf_limit	Too many requests from this network today. Try again tomorrow, or with mobile data.	Trop de demandes depuis ce réseau aujourd'hui. Réessayez demain, ou avec les données mobiles.	Demasiadas solicitudes desde esta red hoy. Inténtalo mañana o con datos móviles.	Troppe richieste da questa rete oggi. Riprova domani o con i dati mobili.	Heute zu viele Anfragen aus diesem Netz. Versuche es morgen oder mit mobilen Daten.	本日はこのネットワークからの申し込みが多すぎます。明日、またはモバイルデータ通信でお試しください。
 rf_too_soon	These referrals already changed phones less than 30 days ago.	Ce parrainage a déjà changé de téléphone il y a moins de 30 jours.	Estas invitaciones ya cambiaron de teléfono hace menos de 30 días.	Questi inviti hanno già cambiato telefono meno di 30 giorni fa.	Diese Einladungen sind vor weniger als 30 Tagen schon umgezogen.	この招待は30日以内にすでに機種変更されています。
 rf_busy	This phone already has its own referred friends.	Ce téléphone a déjà ses propres filleuls.	Este teléfono ya tiene sus propios amigos invitados.	Questo telefono ha già i propri amici invitati.	Dieses Telefon hat bereits eigene eingeladene Freunde.	この端末にはすでに招待した友だちがいます。
+d_drag	Drag the date to place it.	Faites glisser la date pour la placer.	Arrastra la fecha para colocarla.	Trascina la data per posizionarla.	Datum ziehen, um es zu platzieren.	日付をドラッグして配置します。
+d_drag_empty	Turn on the date, time or counter to place it.	Activez la date, l'heure ou le compteur pour les placer.	Activa la fecha, la hora o el contador para colocarlos.	Attiva data, ora o contatore per posizionarli.	Datum, Uhrzeit oder Zähler einschalten, um sie zu platzieren.	日付・時刻・カウンターをオンにすると配置できます。
+d_free	Placed by hand	Placée au doigt	Colocada a mano	Posizionata a mano	Frei platziert	手動で配置
+d_counter	Counter	Compteur	Contador	Contatore	Zähler	カウンター
+d_counter_help	The counter runs while filming. It never appears on photos.	Le compteur tourne pendant la prise. Il n'apparaît jamais sur les photos.	El contador avanza durante la grabación. Nunca aparece en las fotos.	Il contatore scorre durante la ripresa. Non appare mai nelle foto.	Der Zähler läuft während der Aufnahme. Auf Fotos erscheint er nie.	カウンターは撮影中に進みます。写真には表示されません。
+d_when	Date shown	Date affichée	Fecha mostrada	Data mostrata	Angezeigtes Datum	表示する日付
+d_when_auto	Automatic	Automatique	Automática	Automatica	Automatisch	自動
+d_when_custom	Custom	Personnalisée	Personalizada	Personalizzata	Eigenes Datum	カスタム
+d_dial_day	Day	Jour	Día	Giorno	Tag	日
+d_dial_month	Month	Mois	Mes	Mese	Monat	月
+d_dial_year	Year	Année	Año	Anno	Jahr	年
+d_text	Text	Texte	Texto	Testo	Text	文字
+d_writing	Lettering	Écriture	Escritura	Scrittura	Schrift	書体と色
+d_font	Font	Police	Fuente	Carattere	Schriftart	フォント
+d_font_vhs	VHS	VHS	VHS	VHS	VHS	VHS
+d_font_digital	Digital	Numérique	Digital	Digitale	Digital	デジタル
+d_font_film	Film date back	Argentique	Analógica	Analogico	Analog	フィルム
+d_custom	Custom	Personnalisée	Personalizado	Personalizzato	Eigene	カスタム
+d_hue	Hue	Teinte	Tono	Tonalità	Farbton	色相
+d_vivid	Saturation	Saturation	Saturación	Saturazione	Sättigung	彩度
+d_opacity	Opacity	Opacité	Opacidad	Opacità	Deckkraft	不透明度
+d_place	Placement	Emplacement	Colocación	Posizionamento	Platzierung	配置
+d_border	Film border	Bordure de pellicule	Borde de película	Bordo della pellicola	Filmrand	フィルムの縁
+d_border_perf	35 mm perforations	Perforations 35 mm	Perforaciones 35 mm	Perforazioni 35 mm	35-mm-Perforation	35mmパーフォレーション
+d_border_s8	Super 8	Super 8	Super 8	Super 8	Super 8	スーパー8
+d_border_gate	Projector gate	Fenêtre de projecteur	Ventanilla de proyector	Finestrella del proiettore	Projektorfenster	映写機の窓
+d_border_paper	Straight edge	Bord droit	Borde recto	Bordo dritto	Gerader Rand	まっすぐな縁
+d_width	Width	Largeur	Anchura	Larghezza	Breite	幅
+d_black	Black	Noir	Negro	Nero	Schwarz	黒
+d_amber	Amber	Ambre	Ámbar	Ambra	Bernstein	アンバー
+d_cream	Cream	Crème	Crema	Crema	Creme	クリーム
+d_border_help	The border covers the edges of the picture, in videos and photos. Films printed on paper keep their own.	La bordure couvre les bords de l'image, en vidéo comme en photo. Les pellicules à tirage papier gardent la leur.	El borde cubre los márgenes de la imagen, en vídeo y en foto. Las películas con copia en papel conservan el suyo.	Il bordo copre i margini dell'immagine, nei video e nelle foto. Le pellicole con stampa su carta mantengono il proprio.	Der Rand überdeckt die Bildkanten, in Videos und Fotos. Filme mit Papierabzug behalten ihren eigenen.	縁は動画でも写真でも画像の端を覆います。紙焼きのフィルムは元の縁のままです。
