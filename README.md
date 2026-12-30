@@ -6,6 +6,12 @@ Caméra vidéo argentique pour Android (iOS préparé). Les pellicules sont appl
 
 ## Récupérer l'APK
 
+Le plus simple : **https://iroluma.deloffre.fr** — les 4 dernières versions y sont
+gardées, la plus récente en premier, et chaque compilation sur `main` y dépose
+l'APK automatiquement (voir `docs/DEPOT-APK.md`).
+
+Sinon :
+
 1. Onglet **Actions** du dépôt, workflow **Android**, dernière exécution verte.
 2. Télécharger l'artefact **iroluma-debug-apk** et décompresser le zip.
 3. Copier l'APK sur le téléphone et l'ouvrir (autoriser l'installation depuis cette source).

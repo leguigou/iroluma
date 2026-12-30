@@ -10,3 +10,5 @@ captures/
 !app/debug.keystore
 xcuserdata/
 tools/shader-lab/out/
+.env
+!.env.example

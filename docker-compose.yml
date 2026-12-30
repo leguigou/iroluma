@@ -1,0 +1,48 @@
+services:
+  iroluma:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: iroluma:1.0
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      - APP_NAME=Iroluma
+      - BASE_URL=https://iroluma.deloffre.fr
+      - DATA_DIR=/data
+      - PORT=8080
+      - SITE_DIR=/site
+      - ADMIN_TOKEN=${ADMIN_TOKEN}
+      - APK_PUBLIC=1
+      - APK_KEEP=4
+      - APK_COOKIE=iroluma
+      - TZ=Europe/Paris
+    volumes:
+      - iroluma_data:/data
+    expose:
+      - "8080"
+    mem_limit: 128m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.iroluma-web.rule=Host(`iroluma.deloffre.fr`)
+      - traefik.http.routers.iroluma-web.entrypoints=web
+      - traefik.http.routers.iroluma-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.iroluma-web.service=iroluma-web
+      - traefik.http.services.iroluma-web.loadbalancer.server.port=8080
+      - traefik.http.routers.iroluma-websecure.rule=Host(`iroluma.deloffre.fr`)
+      - traefik.http.routers.iroluma-websecure.entrypoints=websecure
+      - traefik.http.routers.iroluma-websecure.service=iroluma-websecure
+      - traefik.http.routers.iroluma-websecure.tls.certresolver=letsencrypt
+      - traefik.http.services.iroluma-websecure.loadbalancer.server.port=8080
+    networks:
+      - dokploy-network
+      - default
+
+volumes:
+  iroluma_data:
+    name: iroluma_data
+
+networks:
+  dokploy-network:
+    external: true

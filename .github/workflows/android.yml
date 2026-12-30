@@ -33,6 +33,38 @@ jobs:
           name: iroluma-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Déposer l'APK dans le dépôt
+        if: github.event_name != 'pull_request' && vars.APK_HUB_URL != ''
+        env:
+          HUB: ${{ vars.APK_HUB_URL }}
+          TOKEN: ${{ secrets.APK_HUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::warning::Secret APK_HUB_TOKEN absent : APK non déposé dans le dépôt."
+            exit 0
+          fi
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          [ -n "$APK" ] || { echo "::error::Aucun APK debug à déposer."; exit 1; }
+          # Version lue dans l'APK (versionCode = GITHUB_RUN_NUMBER côté Gradle).
+          AAPT_DIR="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)"
+          VERSION=""; CODE=""
+          if [ -n "$AAPT_DIR" ] && [ -x "$AAPT_DIR/aapt" ]; then
+            BADGING="$("$AAPT_DIR/aapt" dump badging "$APK" | head -1)"
+            VERSION="$(printf '%s' "$BADGING" | sed -nE "s/.*versionName='([^']+)'.*/\1/p")"
+            CODE="$(printf '%s' "$BADGING" | sed -nE "s/.*versionCode='([0-9]+)'.*/\1/p")"
+          fi
+          VERSION="${VERSION:-0.1.0}"; CODE="${CODE:-${GITHUB_RUN_NUMBER:-0}}"
+          NAME="iroluma-${VERSION}-${CODE}.apk"
+          echo "Envoi de $NAME vers $HUB"
+          curl -fsS -X POST --data-binary @"$APK" \
+            -H "X-Admin-Token: $TOKEN" \
+            -H "X-Filename: $NAME" \
+            -H "X-Version: ${VERSION} (${CODE})" \
+            -H "X-Note: build ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA::7}" \
+            "${HUB}/apk/upload"
+          echo
+          echo "### $NAME déposé sur le dépôt" >> "$GITHUB_STEP_SUMMARY"
       - name: Tests de l'application et captures d'écran
         run: ./gradlew :app:recordRoborazziDebug --stacktrace
       - name: Analyse statique

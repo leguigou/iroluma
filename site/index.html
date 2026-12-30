@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IROLUMA — caméra vidéo argentique pour Android</title>
+  <meta name="description" content="IROLUMA est une caméra vidéo argentique pour Android : 24 pellicules appliquées en direct, le fichier enregistré contient ce que montre le viseur. Ni compte, ni serveur, ni télémétrie.">
+  <meta name="theme-color" content="#0b0d12">
+  <meta property="og:title" content="IROLUMA — La couleur des souvenirs">
+  <meta property="og:description" content="Caméra vidéo argentique pour Android. Le fichier enregistré contient ce que montre le viseur.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://iroluma.deloffre.fr/">
+  <link rel="canonical" href="https://iroluma.deloffre.fr/">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header class="head">
+      <img class="logo" src="assets/logo.svg" alt="IROLUMA" width="360" height="96">
+      <p class="tagline">La couleur des souvenirs</p>
+    </header>
+
+    <p class="lead">
+      Caméra vidéo argentique pour Android. Les pellicules sont appliquées en direct sur le GPU,
+      et le fichier enregistré contient ce que montre le viseur. Tout se passe sur le téléphone :
+      ni compte, ni serveur, ni télémétrie.
+    </p>
+
+    <div class="actions">
+      <a class="btn primary" href="/apk/latest.apk" download>Télécharger l'APK</a>
+      <a class="btn" href="/apk/">Toutes les versions</a>
+    </div>
+
+    <section class="versions" aria-labelledby="titre-versions">
+      <h2 id="titre-versions">Dernières versions</h2>
+      <ul id="liste">
+        <li class="vide">Chargement…</li>
+      </ul>
+      <p class="hint">Les 4 dernières versions sont conservées, la plus récente en premier.</p>
+    </section>
+
+    <footer>
+      <p>Code source : <a href="https://github.com/leguigou/iroluma">github.com/leguigou/iroluma</a></p>
+      <p class="small">APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.</p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var liste = document.getElementById('liste');
+      function humain(n) {
+        if (!n) return '';
+        if (n >= 1048576) return (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+        if (n >= 1024) return Math.round(n / 1024) + ' ko';
+        return n + ' o';
+      }
+      function dateFR(iso) {
+        var d = new Date(iso);
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) +
+          ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      }
+      fetch('/apk/index.json', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) {
+          var items = (data && data.items) || [];
+          if (!items.length) { liste.innerHTML = '<li class="vide">Aucun APK pour le moment.</li>'; return; }
+          liste.innerHTML = items.map(function (it) {
+            var nom = it.file || '';
+            return '<li class="item">' +
+              '<div class="infos">' +
+                '<div class="ver">' + esc(it.version || nom) + '</div>' +
+                '<div class="meta">' + esc(humain(it.size)) + ' · ' + esc(dateFR(it.uploadedAt)) + '</div>' +
+                (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
+              '</div>' +
+              '<a class="btn small" href="/apk/' + encodeURIComponent(nom) + '">Télécharger</a>' +
+            '</li>';
+          }).join('');
+        })
+        .catch(function () {
+          liste.innerHTML = '<li class="vide">Liste indisponible pour le moment — <a href="/apk/">ouvrir le dépôt</a>.</li>';
+        });
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
