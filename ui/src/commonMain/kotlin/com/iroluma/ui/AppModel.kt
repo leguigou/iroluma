@@ -58,7 +58,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch {
             stored.first().let { s ->
                 val start = s.defaultProfileId
-                if (start != null && start != s.profileId) platform.settings.update { it.copy(profileId = start, adjustments = LookAdjustments()) }
+                if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
             }
             settings.filterNotNull().collectLatest { s ->
                 val r = LookResolver.resolve(content.profile(s.profileId), s.adjustments, s.adjustments.lutId?.let { lut(it) })
@@ -111,7 +111,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     // --- Réglages
     fun edit(t: (AppSettings) -> AppSettings) { scope.launch { platform.settings.update(t) } }
-    fun adjust(t: (LookAdjustments) -> LookAdjustments) = edit { it.copy(adjustments = t(it.adjustments)) }
+    fun adjust(t: (LookAdjustments) -> LookAdjustments) = edit { it.adjusted(t) }
     fun capture(t: (CaptureConfig) -> CaptureConfig) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         edit { it.copy(capture = t(it.capture)) }
@@ -131,7 +131,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun selectFilm(p: FilmProfile) {
         if (p.premium && !requirePremium()) return
         click()
-        edit { it.copy(profileId = p.id, adjustments = it.adjustments.copy(intensity = 1f, grain = null, halation = null, diffusion = null, vignette = null)) }
+        edit { it.withFilm(p.id) }
     }
     fun stepFilm(direction: Int) {
         val usable = content.profiles.filter { !it.premium || premium.value.premium }
@@ -139,7 +139,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         selectFilm(usable[(i + direction + usable.size) % usable.size])
     }
     fun toggleFavorite(id: String) = edit { it.copy(favoriteProfiles = if (id in it.favoriteProfiles) it.favoriteProfiles - id else it.favoriteProfiles + id) }
-    fun selectRecipe(r: Recipe) { if (requirePremium()) { click(); edit { it.copy(profileId = r.profileId, adjustments = r.adjustments) } } }
+    fun selectRecipe(r: Recipe) { if (requirePremium()) { click(); edit { it.withRecipe(r) } } }
     fun saveRecipe(name: (Int) -> String) {
         if (!requirePremium()) return
         val now = platform.nowMs()

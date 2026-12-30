@@ -35,7 +35,10 @@ data class AppSettings(
     val profileId: String = "soleil-200",
     /** `null` = reprendre la dernière pellicule utilisée. */
     val defaultProfileId: String? = null,
+    /** Réglages de la pellicule chargée. */
     val adjustments: LookAdjustments = LookAdjustments(),
+    /** Réglages gardés pour chacune des autres pellicules. */
+    val filmAdjustments: Map<String, LookAdjustments> = emptyMap(),
     val favoriteProfiles: Set<String> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
     val luts: List<LutRef> = emptyList(),
@@ -50,7 +53,22 @@ data class AppSettings(
     val language: String? = null,
     val checkUpdates: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
-)
+) {
+    /** Modifie la pellicule chargée et range aussitôt le résultat avec elle. */
+    fun adjusted(t: (LookAdjustments) -> LookAdjustments) = t(adjustments).let { copy(adjustments = it, filmAdjustments = filmAdjustments + (profileId to it)) }
+
+    /** Réglages propres à une pellicule. La date et la LUT importée sont des choix généraux, communs à toutes. */
+    fun adjustmentsOf(id: String): LookAdjustments =
+        (kept()[id] ?: LookAdjustments()).copy(dateStamp = adjustments.dateStamp, lutId = adjustments.lutId)
+
+    /** Reprend les réglages d'une version antérieure, sauf s'ils viennent d'une recette. */
+    private fun kept() =
+        if (profileId in filmAdjustments || recipes.any { it.profileId == profileId && it.adjustments == adjustments }) filmAdjustments
+        else filmAdjustments + (profileId to adjustments)
+
+    fun withFilm(id: String) = copy(profileId = id, adjustments = adjustmentsOf(id), filmAdjustments = kept())
+    fun withRecipe(r: Recipe) = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept())
+}
 
 @Serializable
 data class LutRef(val id: String, val name: String)

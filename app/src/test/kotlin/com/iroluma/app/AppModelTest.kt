@@ -61,6 +61,26 @@ class AppModelTest {
         assertEquals("heritage", s.themeId); assertNull(s.adjustments.grain); assertTrue(s.adjustments.dateStamp)
     }
 
+    @Test fun eachFilmKeepsItsOwnAdjustments() {
+        val m = model(DemoPlatform()); fun s() = m.settings.value!!
+        fun pick(id: String) = m.selectFilm(content.profile(id))
+        pick("super-8"); m.adjust { it.copy(intensity = .4f, imperfections = 2f) }
+        pick("mono-80"); assertEquals(1f, s().adjustments.intensity); assertEquals(1f, s().adjustments.imperfections)
+        m.adjust { it.copy(intensity = .7f, grain = .5f) }
+        pick("super-8"); assertEquals(.4f, s().adjustments.intensity); assertEquals(2f, s().adjustments.imperfections); assertNull(s().adjustments.grain)
+        pick("super-8"); assertEquals(.4f, s().adjustments.intensity)
+        pick("mono-80"); assertEquals(.7f, s().adjustments.intensity); assertEquals(.5f, s().adjustments.grain)
+    }
+
+    @Test fun recipeDoesNotOverwriteFilmAdjustments() {
+        val m = model(DemoPlatform()); fun s() = m.settings.value!!
+        m.selectFilm(content.profile("super-8")); m.adjust { it.copy(intensity = .3f) }; m.saveRecipe { "R$it" }
+        m.selectFilm(content.profile("mono-80")); m.selectFilm(content.profile("super-8")); assertEquals(.3f, s().adjustments.intensity)
+        m.adjust { it.copy(intensity = .8f) }
+        m.selectRecipe(s().recipes.first()); assertEquals(.3f, s().adjustments.intensity)
+        m.selectFilm(content.profile("super-8")); assertEquals(.8f, s().adjustments.intensity)
+    }
+
     @Test fun recipesAreNumberedAndSurviveReset() {
         val m = model(DemoPlatform())
         repeat(2) { m.saveRecipe { n -> "Recette $n" } }

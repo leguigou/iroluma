@@ -42,6 +42,8 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     // Une vidéo déjà développée repart de l'original : on n'empile pas deux pellicules par surprise.
     var profileId by remember { mutableStateOf(if (m.kind == MediaKind.DEVELOPED) Content.ORIGINAL else m.profileId ?: s.profileId) }
     var adjustments by remember { mutableStateOf(if (m.kind == MediaKind.ORIGINAL) m.adjustments ?: LookAdjustments() else LookAdjustments()) }
+    // Essais propres à chaque pellicule, à partir de ses réglages de prise de vue.
+    val tried = remember { mutableMapOf<String, LookAdjustments>() }
     var format by remember { mutableStateOf<AspectFormat?>(null) }
     var start by remember { mutableStateOf(0L) }
     var end by remember { mutableStateOf(m.durationMs) }
@@ -70,7 +72,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
             }
             FilmStrip(
                 model, profileId, adjustments, s.recipes, s.favoriteProfiles,
-                onFilm = { p -> if (!p.premium || model.requirePremium()) { model.click(); profileId = p.id; adjustments = adjustments.copy(grain = null, halation = null, diffusion = null, vignette = null) } },
+                onFilm = { p -> if (!p.premium || model.requirePremium()) { model.click(); if (p.id != profileId) { tried[profileId] = adjustments; profileId = p.id; adjustments = (tried[p.id] ?: s.adjustmentsOf(p.id)).copy(dateStamp = adjustments.dateStamp, lutId = adjustments.lutId) } } },
                 onRecipe = { r -> if (model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments } }, Modifier.height(158.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {

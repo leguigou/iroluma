@@ -11,3 +11,4 @@
 - Mises à jour signalées et téléchargées dans l'application.
 - Usure de la copie : éclats brillants, saletés par bouffées, poils, rayures claires et sombres, densité inégale ; grain sans trame visible.
 - Le viseur repart seul si le service caméra d'Android s'arrête ; mises à jour cherchées à chaque ouverture.
+- Chaque pellicule garde ses propres réglages (intensité, grain, imperfections…).

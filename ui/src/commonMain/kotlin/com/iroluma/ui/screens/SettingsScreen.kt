@@ -69,7 +69,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Switch(model, stringResource(Res.string.s_date_stamp), s.adjustments.dateStamp) { v -> model.adjust { it.copy(dateStamp = v) } }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.s_import_lut), "", locked = !purchases.premium) { model.importLut() }
-                    Link(stringResource(Res.string.s_reset_film), "") { model.click(); model.adjust { LookAdjustments() } }
+                    Link(stringResource(Res.string.s_reset_film), "") { model.click(); model.adjust { LookAdjustments(dateStamp = it.dateStamp, lutId = it.lutId) } }
                 }
 
                 Group(stringResource(Res.string.s_body)) {
