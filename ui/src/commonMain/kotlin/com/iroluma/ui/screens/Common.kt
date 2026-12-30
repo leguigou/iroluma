@@ -1,5 +1,12 @@
 package com.iroluma.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -64,6 +71,16 @@ fun Confirm(text: String, action: String, onDismiss: () -> Unit, onConfirm: () -
         }
     }
 }
+
+/** Ce qui défile s'efface en passant sous un élément fixe, au lieu d'être coupé net. */
+fun Modifier.fadeTop(scroll: ScrollState, height: Dp = 30.dp): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val h = height.toPx(); val f = (scroll.value / h).coerceIn(0f, 1f)
+    if (f > 0f) drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 1 - f), .25f to Color.Black.copy(alpha = 1 - f), 1f to Color.Black, startY = 0f, endY = h), size = Size(size.width, h), blendMode = BlendMode.DstIn)
+}
+
+/** « 1:12:30 » au-delà d'une heure. */
+fun formatLongDuration(ms: Long): String { val s = (ms + 500) / 1000; return if (s < 3600) formatDuration(ms) else "${s / 3600}:${(s / 60 % 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}" }
 
 /** Unités et virgule dans la langue de l'application : « 103,4 Mo ». */
 @Composable

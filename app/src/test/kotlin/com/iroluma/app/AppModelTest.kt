@@ -38,6 +38,12 @@ class AppModelTest {
         m.clearCache(); assertEquals(0L, m.storage.value?.used); assertEquals(Notice.CACHE_CLEARED, m.notice.value?.second)
     }
 
+    @Test fun storageCountsOnlyWhatTheAppRecorded() {
+        fun e(id: String, bytes: Long, kind: MediaKind, photo: Boolean, ms: Long = 0) = MediaEntry(id, id, 0, ms, bytes, 1, 1, kind, photo = photo)
+        val l = listOf(e("a", 10, MediaKind.DEVELOPED, true), e("b", 20, MediaKind.ORIGINAL, false, 1000), e("c", 30, MediaKind.DEVELOPED, false, 2000), e("d", 99, MediaKind.IMPORTED, false, 9000))
+        assertEquals(MediaUsage(1, 10), MediaUsage.of(l) { it.photo }); assertEquals(MediaUsage(2, 50, 3000), MediaUsage.of(l) { !it.photo })
+    }
+
     @Test fun onlyTemporaryFilesInUseAreKept() {
         val dir = java.nio.file.Files.createTempDirectory("cache").toFile(); val now = System.currentTimeMillis()
         fun file(name: String, n: Int, age: Long = 3_600_000) = java.io.File(dir, name).apply { parentFile.mkdirs(); writeBytes(ByteArray(n)); setLastModified(now - age) }

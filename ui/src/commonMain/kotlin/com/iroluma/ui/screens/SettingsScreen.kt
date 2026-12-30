@@ -49,8 +49,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
         Page(model, stringResource(Res.string.settings_title)) {
             var query by remember { mutableStateOf(model.settingsQuery) }
             SearchField(model, query) { query = it; model.settingsQuery = it }
+            val scroll = rememberScrollState(model.settingsScroll)
+            DisposableEffect(Unit) { onDispose { model.settingsScroll = scroll.value } }
             CompositionLocalProvider(LocalQuery provides query.trim()) { SettingsList(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
+                Modifier.weight(1f).fillMaxWidth().fadeTop(scroll).verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
                 empty = { BasicText(stringResource(Res.string.s_search_none), Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) },
             ) {
                 if (!purchases.premium) Group(null) { Link(stringResource(Res.string.p_title), "", accent = true) { model.open(Screen.Premium) } }
@@ -110,8 +112,8 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (s.saveMode == SaveMode.BOTH) Note(stringResource(Res.string.save_both_help))
                     Choice(model, stringResource(Res.string.s_codec), listOf("H.264", "H.265"), s.exportCodec.ordinal) { i -> model.edit { it.copy(exportCodec = ExportCodec.entries[i]) } }
                     Choice(model, stringResource(Res.string.s_export_quality), listOf(stringResource(Res.string.exp_compact), stringResource(Res.string.exp_standard), stringResource(Res.string.exp_master)), s.exportQuality.ordinal) { i -> model.edit { it.copy(exportQuality = ExportQuality.entries[i]) } }
-                    Value(stringResource(Res.string.s_free_space), formatBytes(remember { model.platform.freeSpaceBytes() }))
-                    Link(stringResource(Res.string.s_clear_cache), "") { model.click(); model.open(Screen.Cache) }
+                    val free = stringResource(Res.string.s_free_space)
+                    Link(stringResource(Res.string.cache_title), formatBytes(remember { model.platform.freeSpaceBytes() }), keywords = listOf(free, stringResource(Res.string.s_clear_cache))) { model.click(); model.open(Screen.Cache) }
                     Note(stringResource(Res.string.s_folder))
                 }
 

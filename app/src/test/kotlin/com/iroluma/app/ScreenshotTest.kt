@@ -132,6 +132,7 @@ class ScreenshotTest {
     @Test fun body() = shot("06-boitier", fr, Panel.BODY)
     @Test fun recording() = shot("07-enregistrement", fr, recording = true)
     @Test @Config(qualifiers = "w411dp-h2600dp-port-420dpi") fun settingsToTheEnd() = shot("71-parametres-entiers", fr, screen = Screen.Settings, premium = false)
+    @Test fun settingsScrolled() = shot("89-parametres-fondu", fr, screen = Screen.Settings, premium = false) { it.settingsScroll = 150 }
     @Test fun settings() = shot("08-parametres", fr, screen = Screen.Settings)
     @Test fun gallery() = shot("09-planche-contact", fr, screen = Screen.Gallery)
     @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))

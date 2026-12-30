@@ -180,6 +180,14 @@ interface SettingsRepository {
     suspend fun update(transform: (AppSettings) -> AppSettings)
 }
 
+/** Place prise par ce que l'application a enregistré. Les fichiers importés restent à leur application d'origine : ils ne comptent pas. */
+data class MediaUsage(val count: Int = 0, val bytes: Long = 0, val durationMs: Long = 0) {
+    companion object {
+        fun of(entries: List<MediaEntry>, keep: (MediaEntry) -> Boolean): MediaUsage =
+            entries.filter { it.kind != MediaKind.IMPORTED && keep(it) }.let { l -> MediaUsage(l.size, l.sumOf { it.sizeBytes }, l.sumOf { it.durationMs }) }
+    }
+}
+
 interface MediaRepository {
     val library: Flow<Library>
     suspend fun add(entry: MediaEntry)

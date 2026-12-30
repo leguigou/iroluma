@@ -144,7 +144,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /** Recherche en cours : gardée au retour d'un sous-écran, vide à chaque ouverture des paramètres. */
     var settingsQuery = ""
-    fun open(s: Screen) { if (s == Screen.Settings) settingsQuery = ""; _menu.value = null; _panel.value = Panel.NONE; _stack.update { it + s } }
+    /** Place dans la liste, retrouvée au retour d'un écran de détail. */
+    var settingsScroll = 0
+    fun open(s: Screen) { if (s == Screen.Settings) { settingsQuery = ""; settingsScroll = 0 }; _menu.value = null; _panel.value = Panel.NONE; _stack.update { it + s } }
     fun back() {
         if (_menu.value != null) _menu.value = null
         else if (_panel.value != Panel.NONE) _panel.value = Panel.NONE else _stack.update { if (it.size > 1) it.dropLast(1) else it }

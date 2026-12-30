@@ -305,14 +305,13 @@
     <string name="found_recipe">Recipe found</string>
     <string name="found_unlock">Signature removal code</string>
     <string name="found_open">Open</string>
-    <string name="cache_title">Cache</string>
+    <string name="cache_title">Storage and cache</string>
     <string name="cache_size">Cache size</string>
     <string name="cache_updates">Downloaded updates</string>
     <string name="cache_exports">Unfinished developments</string>
     <string name="cache_shared">Copies made for sharing</string>
     <string name="cache_other">Other temporary files</string>
     <string name="cache_disk">Phone storage</string>
-    <string name="cache_total">Total capacity</string>
     <string name="cache_safe">Your photos, videos, recipes and settings are not in the cache: they are never deleted here.</string>
     <string name="cache_confirm">Delete the temporary files?</string>
     <string name="cache_done">Cache cleared</string>
@@ -320,4 +319,11 @@
     <string name="size_mb">%1$s.%2$s MB</string>
     <string name="size_gb">%1$s.%2$s GB</string>
     <string name="recipe_see_premium">See IROLUMA Premium</string>
+    <string name="sto_app">Used by IROLUMA</string>
+    <string name="sto_app_short">IROLUMA</string>
+    <string name="sto_photos">Photos</string>
+    <string name="sto_videos">Videos</string>
+    <string name="sto_originals">of which originals</string>
+    <string name="sto_others">Other apps and system</string>
+    <string name="sto_cache">Cache</string>
 </resources>

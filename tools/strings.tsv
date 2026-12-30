@@ -303,14 +303,13 @@ found_body	Body found	Boîtier trouvé	Cuerpo encontrado	Corpo trovato	Gehäuse 
 found_recipe	Recipe found	Recette trouvée	Receta encontrada	Ricetta trovata	Rezept gefunden	レシピが見つかりました
 found_unlock	Signature removal code	Code de retrait de la signature	Código para quitar la firma	Codice per rimuovere la firma	Code zum Entfernen der Signatur	サイン解除コード
 found_open	Open	Ouvrir	Abrir	Apri	Öffnen	開く
-cache_title	Cache	Cache	Caché	Cache	Cache	キャッシュ
+cache_title	Storage and cache	Stockage et cache	Almacenamiento y caché	Memoria e cache	Speicher und Cache	ストレージとキャッシュ
 cache_size	Cache size	Taille du cache	Tamaño de la caché	Dimensione della cache	Größe des Caches	キャッシュのサイズ
 cache_updates	Downloaded updates	Mises à jour téléchargées	Actualizaciones descargadas	Aggiornamenti scaricati	Heruntergeladene Updates	ダウンロードした更新
 cache_exports	Unfinished developments	Développements inachevés	Revelados sin terminar	Sviluppi non completati	Unfertige Entwicklungen	未完了の現像
 cache_shared	Copies made for sharing	Copies créées pour un partage	Copias creadas para compartir	Copie create per la condivisione	Kopien zum Teilen	共有用のコピー
 cache_other	Other temporary files	Autres fichiers temporaires	Otros archivos temporales	Altri file temporanei	Andere temporäre Dateien	その他の一時ファイル
 cache_disk	Phone storage	Stockage du téléphone	Almacenamiento del teléfono	Memoria del telefono	Telefonspeicher	端末のストレージ
-cache_total	Total capacity	Capacité totale	Capacidad total	Capacità totale	Gesamtkapazität	総容量
 cache_safe	Your photos, videos, recipes and settings are not in the cache: they are never deleted here.	Vos photos, vidéos, recettes et réglages ne sont pas dans le cache : rien de tout cela n'est supprimé ici.	Tus fotos, vídeos, recetas y ajustes no están en la caché: aquí nunca se eliminan.	Foto, video, ricette e impostazioni non sono nella cache: qui non vengono mai eliminati.	Deine Fotos, Videos, Rezepte und Einstellungen liegen nicht im Cache: Sie werden hier nie gelöscht.	写真、動画、レシピ、設定はキャッシュに含まれず、ここで削除されることはありません。
 cache_confirm	Delete the temporary files?	Supprimer les fichiers temporaires ?	¿Eliminar los archivos temporales?	Eliminare i file temporanei?	Temporäre Dateien löschen?	一時ファイルを削除しますか？
 cache_done	Cache cleared	Cache vidé	Caché vaciada	Cache svuotata	Cache geleert	キャッシュを消去しました
@@ -318,3 +317,10 @@ cache_partly	Cache cleared, except for files in use	Cache vidé, sauf les fichie
 size_mb	%1$s.%2$s MB	%1$s,%2$s Mo	%1$s,%2$s MB	%1$s,%2$s MB	%1$s,%2$s MB	%1$s.%2$s MB
 size_gb	%1$s.%2$s GB	%1$s,%2$s Go	%1$s,%2$s GB	%1$s,%2$s GB	%1$s,%2$s GB	%1$s.%2$s GB
 recipe_see_premium	See IROLUMA Premium	Voir IROLUMA Premium	Ver IROLUMA Premium	Scopri IROLUMA Premium	IROLUMA Premium ansehen	IROLUMA Premiumを見る
+sto_app	Used by IROLUMA	Occupé par IROLUMA	Ocupado por IROLUMA	Occupato da IROLUMA	Von IROLUMA belegt	IROLUMAの使用量
+sto_app_short	IROLUMA	IROLUMA	IROLUMA	IROLUMA	IROLUMA	IROLUMA
+sto_photos	Photos	Photos	Fotos	Foto	Fotos	写真
+sto_videos	Videos	Vidéos	Vídeos	Video	Videos	動画
+sto_originals	of which originals	dont originaux	de ellos, originales	di cui originali	davon Originale	うちオリジナル
+sto_others	Other apps and system	Autres applications et système	Otras aplicaciones y sistema	Altre app e sistema	Andere Apps und System	他のアプリとシステム
+sto_cache	Cache	Cache	Caché	Cache	Cache	キャッシュ
