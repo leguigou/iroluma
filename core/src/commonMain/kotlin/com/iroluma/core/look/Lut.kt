@@ -27,6 +27,20 @@ class CubeLut(val size: Int, val data: FloatArray, val title: String = "") {
         }
     }
 
+    /**
+     * Tranches de bleu posées côte à côte dans une image de size² × size, un entier RGB10_A2 par texel.
+     * Une texture 2D est lue à l'identique par tous les pilotes, contrairement aux textures 3D flottantes.
+     */
+    fun atlas(): IntArray {
+        val n = size; val out = IntArray(n * n * n)
+        fun q(v: Float) = (v.coerceIn(0f, 1f) * 1023f + .5f).toInt()
+        for (b in 0 until n) for (g in 0 until n) for (r in 0 until n) {
+            val i = ((b * n + g) * n + r) * 3
+            out[g * n * n + b * n + r] = q(data[i]) or (q(data[i + 1]) shl 10) or (q(data[i + 2]) shl 20) or (3 shl 30)
+        }
+        return out
+    }
+
     companion object {
         class ParseException(message: String) : IllegalArgumentException(message)
 

@@ -68,6 +68,8 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
             }
             if (s.fullscreen) FloatingControls(model, e, Modifier.align(Alignment.CenterEnd).padding(end = 24.dp), vertical = true)
         }
+        // Jamais pendant une prise ni par-dessus un tiroir ouvert.
+        UpdateCard(model, !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
 }
 

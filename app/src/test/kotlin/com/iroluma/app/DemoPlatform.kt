@@ -54,7 +54,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
 }
 
-class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false) : AppPlatform {
+class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) : AppPlatform {
     override val camera = DemoCamera(recording)
     override val settings = object : SettingsRepository {
         val flow = MutableStateFlow(initial)
@@ -77,6 +77,15 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun refresh() = Unit
         override fun purchase(offerId: String) = Unit
         override fun restore() = Unit
+    }
+    override val updates = object : UpdateManager {
+        override val supported = true
+        override val state = MutableStateFlow(update)
+        var checks = 0
+        override fun check(manual: Boolean) { checks++ }
+        override fun download() = Unit
+        override fun install() = Unit
+        override fun later() { state.value = UpdateState.None }
     }
     override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
     override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter() = Unit; override fun load() = Unit }

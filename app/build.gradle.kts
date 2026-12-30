@@ -48,6 +48,14 @@ android {
         }
     }
 
+    // Mises à jour intégrées pour l'APK du site, absentes de la version Google Play (-Piroluma.store=play).
+    val channel = if (providers.gradleProperty("iroluma.store").orNull == "play") "play" else "site"
+    sourceSets["main"].kotlin.srcDir("src/$channel/kotlin")
+    if (channel == "site") {
+        sourceSets["main"].res.srcDir("src/site/res")
+        androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/site/AndroidManifest.xml") }
+    }
+
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

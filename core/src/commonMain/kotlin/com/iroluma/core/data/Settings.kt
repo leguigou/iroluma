@@ -48,6 +48,7 @@ data class AppSettings(
     val fullscreen: Boolean = false,
     val minimalWhileRecording: Boolean = true,
     val language: String? = null,
+    val checkUpdates: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
 )
 

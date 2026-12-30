@@ -99,6 +99,21 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Link(stringResource(Res.string.p_restore), "") { model.click(); model.platform.purchases.restore() }
                     Link(stringResource(Res.string.s_reset_all), "") { confirmReset = true }
                     Value(stringResource(Res.string.s_version), model.platform.version)
+                    if (model.platform.updates.supported) {
+                        val up by model.platform.updates.state.collectAsState()
+                        Switch(model, stringResource(Res.string.s_check_updates), s.checkUpdates) { v -> model.edit { it.copy(checkUpdates = v) } }
+                        Link(stringResource(Res.string.s_check_now), when (up) {
+                            UpdateState.Checking -> "…"
+                            UpdateState.UpToDate -> stringResource(Res.string.up_none)
+                            UpdateState.Unreachable -> stringResource(Res.string.up_offline)
+                            is UpdateState.Available, is UpdateState.Ready, is UpdateState.Failed, is UpdateState.Downloading -> stringResource(Res.string.up_see)
+                            UpdateState.None -> ""
+                        }) {
+                            model.click()
+                            // Une version déjà trouvée s'ouvre dans le viseur, sur sa carte.
+                            if (up is UpdateState.Available || up is UpdateState.Ready || up is UpdateState.Failed || up is UpdateState.Downloading) model.toCamera() else model.platform.updates.check(manual = true)
+                        }
+                    }
                     if (model.platform.purchases.canToggle) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
                     if (model.platform.isDebug) { val d by model.diagnostics.collectAsState(); Switch(model, stringResource(Res.string.s_dev_diag), d) { model.diagnostics.value = it } }
                 }

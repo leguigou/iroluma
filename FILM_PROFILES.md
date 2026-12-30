@@ -18,7 +18,7 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 ./gradlew -Piroluma.coreOnly=true :core:jvmTest --tests '*exportShaderLab*' -PshaderLabOut=$PWD/tools/shader-lab/out
 node tools/shader-lab/render.js photo.png planche.png all 1 540
 ```
-L'atelier exécute les vrais shaders et les vraies LUT dans Chromium (LUT en 8 bits, contre 16 bits flottants sur téléphone).
+L'atelier exécute les vrais shaders et les vraies LUT dans Chromium.
 
 ## Série « Epoca »
 Dix profils, un par décennie de 1930 à 2020, sur l'idée du sélecteur d'époques des caméras instantanées récentes (référence demandée : instax mini Evo Cinema). Le curseur Intensité joue le rôle de la molette de degré.

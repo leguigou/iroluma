@@ -8,3 +8,4 @@
 - Planche contact, lecture, développement différé.
 - Français, anglais, espagnol, italien, allemand, japonais.
 - APK, captures d'écran et test de capture sur émulateur par GitHub Actions.
+- Mises à jour signalées et téléchargées dans l'application.

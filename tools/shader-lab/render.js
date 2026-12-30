@@ -46,15 +46,13 @@ const out = path.join(__dirname, 'out');
     const cols = Math.min(5, d.looks.length), rows = Math.ceil(d.looks.length / cols);
     const sheet = document.createElement('canvas'); sheet.width = W * cols; sheet.height = (H + 26) * rows; const c = sheet.getContext('2d'); c.font = '18px sans-serif'; c.fillStyle = '#fff';
     d.looks.forEach((l, i) => {
-      const lut = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, lut); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, d.lut, d.lut, d.lut, 0, gl.RGB, gl.UNSIGNED_BYTE, bytes(l.bytes));
-      for (const k of ['S', 'T', 'R']) gl.texParameteri(gl.TEXTURE_3D, gl['TEXTURE_WRAP_' + k], gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      const lut = tex(1, 1, null); const raw = bytes(l.bytes);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, d.lut * d.lut, d.lut, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, new Uint32Array(raw.buffer));
       run(P.source, s, [['uSrc', src]]);
       run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });
       run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
-      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut, gl.TEXTURE_3D]],
+      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut]],
         { ...l.u, uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: [0, 0, 0, 0] });
       const e = gl.getError(); if (e) throw new Error('GL ' + e);
       const x = (i % cols) * W, y = (i / cols | 0) * (H + 26); c.drawImage(cv, x, y + 26); c.fillText(l.id, x + 6, y + 19);

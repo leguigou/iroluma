@@ -70,7 +70,6 @@ void main() {
 
     const val FINISH = """#version 300 es
 precision highp float;
-precision highp sampler3D;
 in vec2 vScene;
 out vec4 o;
 
@@ -79,7 +78,7 @@ uniform sampler2D uNear;   // halo serré
 uniform sampler2D uFar;    // halo large
 uniform sampler2D uGrain;
 uniform sampler2D uStamp;  // date, alpha prémultiplié
-uniform sampler3D uLut;
+uniform highp sampler2D uLut; // tranches de bleu côte à côte, voir CubeLut.atlas
 uniform float uLutSize;
 uniform vec2 uRes;         // taille de la scène en pixels
 uniform float uUnit;       // petit côté / 1080 : les effets gardent leur taille à toute résolution
@@ -103,6 +102,14 @@ float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
+}
+
+// Interpolation trilinéaire : deux lectures bilinéaires, jamais à cheval sur deux tranches.
+vec3 develop(vec3 c) {
+  c = clamp(c, 0.0, 1.0) * (uLutSize - 1.0);
+  float z = min(floor(c.b), uLutSize - 2.0);
+  vec2 p = vec2((c.r + 0.5) / (uLutSize * uLutSize) + z / uLutSize, (c.g + 0.5) / uLutSize);
+  return mix(texture(uLut, p).rgb, texture(uLut, p + vec2(1.0 / uLutSize, 0.0)).rgb, c.b - z);
 }
 
 vec3 src(vec2 uv) { return texture(uSrc, uv).rgb; }
@@ -195,8 +202,8 @@ void main() {
   lin *= 1.0 - uOptics.x * smoothstep(0.08, 0.62, r2) * 0.85;
   col = sqrt(clamp(lin, 0.0, 1.0));
 
-  // --- Développement : LUT 3D, échantillonnée au centre des texels
-  col = texture(uLut, col * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize).rgb;
+  // --- Développement
+  col = develop(col);
 
   // --- Grain : densité maximale dans les demi-teintes basses, presque nulle dans les blancs
   float y = dot(col, LUMA);

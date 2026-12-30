@@ -81,7 +81,7 @@ class ContentTest {
         File(dir, "grain.bin").writeBytes(GrainTexture.generate())
         val looks = content().profiles.joinToString(",") { p ->
             val r = LookResolver.resolve(p, LookAdjustments()); val lut = LutBaker.bake(r)
-            File(dir, "${p.id}.lut").writeBytes(ByteArray(lut.data.size) { (lut.data[it] * 255 + .5f).toInt().toByte() })
+            File(dir, "${p.id}.lut").writeBytes(lut.atlas().let { t -> ByteArray(t.size * 4) { (t[it / 4] ushr (it % 4 * 8)).toByte() } })
             val frames = listOf(1_300L, 2_050L, 3_300L, 6_700L, 11_900L).joinToString(",") { ms ->
                 val u = FilmUniforms(); u.update(r, FrameDynamics().also { d -> d.update(ms * 1_000_000, r.effects) })
                 "{" + u.entries().joinToString(",") { (k, v) -> "${q(k)}:[${v.joinToString(",")}]" } + "}"

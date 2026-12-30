@@ -1,5 +1,7 @@
 package com.iroluma.app
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,7 +27,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); app.platform.onResume() }
+    override fun onResume() { super.onResume(); app.platform.onResume(); lifecycleScope.launch { app.model.await().checkForUpdates() } }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); app.platform.onRotation(this) }
     override fun onDestroy() { app.platform.detach(this); super.onDestroy() }
 }

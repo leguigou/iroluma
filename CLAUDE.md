@@ -3,7 +3,7 @@
 Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 
 ## Produit
-- Caméra vidéo argentique, hors ligne. Pas de backend, compte, télémétrie, publicité, ni IA.
+- Caméra vidéo argentique, hors ligne. Seule exception : la recherche de mise à jour sur iroluma.deloffre.fr/apk (`app/src/site`), absente de la version Play. Pas de backend, compte, télémétrie, publicité, ni IA.
 - Le viseur est l'écran d'accueil. L'arrêt de l'enregistrement reste toujours accessible.
 - Priorités, dans l'ordre : stabilité de la capture, fidélité viseur/fichier, qualité graphique, fonctions secondaires.
 

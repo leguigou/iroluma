@@ -4,13 +4,13 @@ import com.iroluma.core.look.LutBaker
 import com.iroluma.core.look.ResolvedLook
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.FloatBuffer
+import java.nio.IntBuffer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
 /** Look prêt pour le GPU : la LUT est cuite hors du fil GL, qui ne fait que l'envoyer. */
-class PreparedLook(val look: ResolvedLook, val lut: FloatBuffer, val size: Int)
+class PreparedLook(val look: ResolvedLook, val lut: IntBuffer, val size: Int)
 
 /** Dernier look demandé. Les demandes intermédiaires d'un glissement rapide sont ignorées. */
 class LookSlot {
@@ -30,8 +30,9 @@ class LookSlot {
 
     private fun prepare(l: ResolvedLook): PreparedLook {
         val cube = LutBaker.bake(l)
-        val buf = ByteBuffer.allocateDirect(cube.data.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
-        buf.put(cube.data).position(0)
+        val texels = cube.atlas()
+        val buf = ByteBuffer.allocateDirect(texels.size * 4).order(ByteOrder.nativeOrder()).asIntBuffer()
+        buf.put(texels).position(0)
         return PreparedLook(l, buf, cube.size)
     }
 

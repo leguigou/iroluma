@@ -170,4 +170,17 @@
     <string name="p_pending">Acquisto in attesa di conferma</string>
     <string name="p_active">Premium è attivo. Grazie.</string>
     <string name="privacy_text">IROLUMA funziona interamente sul tuo telefono.\n\nFotocamera: usata solo mentre il mirino è aperto.\nMicrofono: usato solo durante la registrazione, se attivi l'audio.\nVideo: salvati nella tua galleria. IROLUMA vede solo i video che ha creato e quelli che importi.\n\nNessun account, server, pubblicità, statistica o posizione. Gli acquisti sono gestiti dallo store ufficiale.</string>
+    <string name="up_title">È pronta una nuova versione</string>
+    <string name="up_download">Scarica</string>
+    <string name="up_later">Più tardi</string>
+    <string name="up_install">Installa</string>
+    <string name="up_downloading">Download in corso</string>
+    <string name="up_ready">Scaricata e verificata</string>
+    <string name="up_failed">Download non riuscito</string>
+    <string name="up_none">Aggiornata</string>
+    <string name="up_offline">Sito non raggiungibile</string>
+    <string name="up_see">Vedi</string>
+    <string name="s_check_updates">Segnala gli aggiornamenti</string>
+    <string name="s_check_now">Cerca aggiornamenti</string>
+    <string name="privacy_updates">Aggiornamenti: questa versione consulta iroluma.deloffre.fr per sapere se esiste una versione più recente, al massimo due volte al giorno. Nessun identificativo viene inviato; come per ogni sito, il server vede il tuo indirizzo IP. Puoi disattivarlo nelle impostazioni.</string>
 </resources>

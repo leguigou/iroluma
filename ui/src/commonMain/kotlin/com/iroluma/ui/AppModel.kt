@@ -82,6 +82,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
     }
 
+    /** Appelé à chaque retour à l'écran ; le gestionnaire espace lui-même les vérifications. */
+    fun checkForUpdates() {
+        if (!platform.updates.supported) return
+        scope.launch { if (settings.filterNotNull().first().checkUpdates && !engine.value.recording.isBusy) platform.updates.check(manual = false) }
+    }
+
     // --- Navigation
     fun open(s: Screen) { _panel.value = Panel.NONE; _stack.update { it + s } }
     fun back() {

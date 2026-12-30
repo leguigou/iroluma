@@ -29,10 +29,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val grain = texture(GL_TEXTURE_2D, GL_REPEAT).also {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GrainTexture.SIZE, GrainTexture.SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, tile())
     }
-    private val lut = texture(GL_TEXTURE_3D, GL_CLAMP_TO_EDGE)
+    private val lut = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
     private val stamp = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
     private var uploaded: PreparedLook? = null
-    private var lutSize = 0
     private var stampText = ""
     private var stampRatio = 1f
     private val uniforms = FilmUniforms()
@@ -103,7 +102,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         bind(1, GL_TEXTURE_2D, target.near[0]!!.tex, finish, "uNear")
         bind(2, GL_TEXTURE_2D, target.far[1]!!.tex, finish, "uFar")
         bind(3, GL_TEXTURE_2D, grain, finish, "uGrain")
-        bind(4, GL_TEXTURE_3D, lut, finish, "uLut")
+        bind(4, GL_TEXTURE_2D, lut, finish, "uLut")
         bind(5, GL_TEXTURE_2D, stamp, finish, "uStamp")
         val u = uniforms
         glUniform1f(finish["uLutSize"], p.size.toFloat())
@@ -137,13 +136,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
     private fun upload(p: PreparedLook) {
         if (uploaded === p) return
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_3D, lut)
-        val n = p.size
-        if (lutSize != n) { glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB16F, n, n, n, 0, GL_RGB, GL_FLOAT, null); lutSize = n }
-        // Tranche par tranche : certains pilotes (dont l'émulateur) n'envoient que la première d'un bloc 3D flottant.
-        for (z in 0 until n) { p.lut.position(z * n * n * 3); glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, z, n, n, 1, GL_RGB, GL_FLOAT, p.lut.slice()) }
-        p.lut.position(0)
-        glBindTexture(GL_TEXTURE_3D, 0)
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lut)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2, p.size * p.size, p.size, 0, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, p.lut)
+        glBindTexture(GL_TEXTURE_2D, 0)
         uploaded = p
     }
 
@@ -218,7 +213,6 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val id = IntArray(1); glGenTextures(1, id, 0); glActiveTexture(GL_TEXTURE0); glBindTexture(kind, id[0])
             glTexParameteri(kind, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(kind, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
             glTexParameteri(kind, GL_TEXTURE_WRAP_S, wrap); glTexParameteri(kind, GL_TEXTURE_WRAP_T, wrap)
-            if (kind == GL_TEXTURE_3D) glTexParameteri(kind, GL_TEXTURE_WRAP_R, wrap)
             return id[0]
         }
     }

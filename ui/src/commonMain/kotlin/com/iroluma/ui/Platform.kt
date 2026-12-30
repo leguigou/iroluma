@@ -21,6 +21,7 @@ interface AppPlatform {
     val media: MediaRepository
     val exporter: ExportEngine
     val purchases: PurchaseManager
+    val updates: UpdateManager get() = NoUpdates
     val haptics: HapticFeedbackManager
     val sounds: SoundManager
 
