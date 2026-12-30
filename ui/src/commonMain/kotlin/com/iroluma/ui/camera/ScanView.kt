@@ -36,6 +36,8 @@ fun ScanView(model: AppModel) {
             drawPath(Path().apply { fillType = PathFillType.EvenOdd; addRect(size.toRect()); addRoundRect(RoundRect(r, c)) }, Color.Black.copy(alpha = .82f))
             drawRoundRect(skin.active, r.topLeft, r.size, c, Stroke(2.5.dp.toPx()))
         }
+        // Au-dessus du voile : l'avis du viseur, lui, est derrière.
+        NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp))
         val block = if (wide) Modifier.align(Alignment.CenterEnd).width(maxWidth * .38f) else Modifier.align(Alignment.TopCenter).padding(top = y + side / 2)
         Column(block.safeDrawingPadding().padding(24.dp).widthIn(max = 420.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
             BasicText(stringResource(if (model.platform.unlock.supported) Res.string.scan_help else Res.string.scan_help_recipe), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = Color.White, textAlign = TextAlign.Center))

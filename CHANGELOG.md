@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- QR Code filmé de près sur un écran : lu malgré la trame de l'écran et le bruit de l'image. Un code étranger à IROLUMA est signalé.
 - Deux pellicules gratuites : Surveillance (image terne et saccadée, « CAM 01 », date et heure à la seconde) et Peephole (fish-eye de judas de porte : petite image ronde et bombée, bord flou, tour sombre).
 - Toutes les pellicules sur un seul écran, favoris en premier, avec une étoile sur chacune.
 - Un bruit de déclencheur par type d'appareil, tiré de vrais appareils sauf la cabine photo, modifiable pellicule par pellicule ; interrupteur dans les paramètres.

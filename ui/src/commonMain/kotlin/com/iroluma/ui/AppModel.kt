@@ -334,13 +334,16 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun scan(on: Boolean) {
         if (on && engine.value.recording.isBusy) return say(Notice.LOCKED)
         if (on) toCamera()
-        _scanning.value = on; camera.setScanning(on)
+        foreign = null; _scanning.value = on; camera.setScanning(on)
     }
+    private var foreign: String? = null
+    /** Cherché exprès, un code qui n'est pas d'IROLUMA se signale une fois : sans cela, on croirait la lecture en panne. */
+    private fun stranger(text: String) { if (_scanning.value && text != foreign) { foreign = text; say(Notice.RECIPE_UNREADABLE) } }
     /** Les codes étrangers à IROLUMA sont ignorés : la recherche continue. */
     private fun onCode(text: String) {
         val f = when {
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
-            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return
+            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }
         if (_scanning.value) { scan(false); click(); receive(text); return }
         // Vu en passant dans le viseur : on propose, sans rien ouvrir ni utiliser le code.

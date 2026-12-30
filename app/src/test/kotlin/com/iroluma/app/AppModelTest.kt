@@ -370,7 +370,7 @@ class AppModelTest {
         val p = DemoPlatform(AppSettings(themeId = "sakura"), premiumOwned = false); val m = model(p)
         m.toggleWatermark(false); assertTrue(m.settings.value!!.watermark)
         m.scan(true); assertTrue(p.camera.searching); assertEquals(Screen.Camera, m.screen.value)
-        p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertTrue(m.scanning.value)
+        p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertTrue(m.scanning.value); assertEquals(Notice.RECIPE_UNREADABLE, m.notice.value?.second)
         p.camera.events.emit(EngineEvent.CodeRead(unlockLink)); assertFalse(m.scanning.value); assertFalse(p.camera.searching)
         assertEquals(Notice.UNLOCKED, m.notice.value?.second)
         assertFalse(m.look.value!!.watermark); assertEquals("heritage", m.settings.value!!.themeId)

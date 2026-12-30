@@ -107,6 +107,7 @@ class ScreenshotTest {
     @Test fun shutterSounds() = shot("102-son-declencheur", fr.copy(profileId = "chrome-64", quickSettings = listOf(com.iroluma.core.data.QuickSetting.SOUND, com.iroluma.core.data.QuickSetting.FORMAT, com.iroluma.core.data.QuickSetting.DATE)), Panel.QUICK)
     @Test fun surveillance() = shot("103-surveillance", fr.copy(profileId = "cctv", overlay = Overlay(indicators = Indicators.VIEWFINDER)), recording = true)
     @Test fun allFilmsForest() = shot("104-toutes-les-pellicules-bandes", fr.copy(themeId = "forest", favoriteProfiles = setOf("peephole", "cctv", "photobooth")), screen = Screen.Films)
+    @Test fun foreignCode() = shot("105-code-etranger", fr) { m -> m.scan(true); runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead("https://example.com")) } }
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingMiniDv() = shot("98-en-charge-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }

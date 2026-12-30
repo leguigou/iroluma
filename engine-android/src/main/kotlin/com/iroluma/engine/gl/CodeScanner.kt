@@ -2,6 +2,7 @@ package com.iroluma.engine.gl
 
 import android.opengl.GLES30.*
 import com.google.zxing.*
+import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.nio.ByteBuffer
@@ -75,8 +76,31 @@ class CodeScanner(private val onCode: (String) -> Unit) {
         private const val SIDE = 1080f
         private val hints = mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.CHARACTER_SET to "UTF-8")
 
-        fun decode(light: ByteArray, w: Int, h: Int): String? = try {
-            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(PlanarYUVLuminanceSource(light, w, h, 0, 0, w, h, false))), hints).text
-        } catch (e: ReaderException) { null }
+        private const val LEVELS = 3
+
+        /**
+         * Lit l'image, puis sa moitié et son quart : filmé de près, un code affiché sur un écran porte la trame de l'écran
+         * et le bruit du capteur, que le décodeur prend pour des modules. Réduire les efface. [light] est modifié.
+         */
+        fun decode(light: ByteArray, w: Int, h: Int): String? {
+            var a = w; var b = h
+            for (level in 0 until LEVELS) {
+                val s = PlanarYUVLuminanceSource(light, a, b, 0, 0, a, b, false)
+                (read(HybridBinarizer(s)) ?: if (level > 0) read(GlobalHistogramBinarizer(s)) else null)?.let { return it }
+                halve(light, a, b); a /= 2; b /= 2
+            }
+            return null
+        }
+
+        private fun read(b: Binarizer): String? = try { QRCodeReader().decode(BinaryBitmap(b), hints).text } catch (e: ReaderException) { null }
+
+        /** Moyenne de quatre points, écrite sur place : la lecture est toujours en avance sur l'écriture. */
+        private fun halve(p: ByteArray, w: Int, h: Int) {
+            val a = w / 2
+            for (y in 0 until h / 2) for (x in 0 until a) {
+                val i = 2 * y * w + 2 * x
+                p[y * a + x] = ((p[i].toInt() and 255) + (p[i + 1].toInt() and 255) + (p[i + w].toInt() and 255) + (p[i + w + 1].toInt() and 255) + 2 shr 2).toByte()
+            }
+        }
     }
 }

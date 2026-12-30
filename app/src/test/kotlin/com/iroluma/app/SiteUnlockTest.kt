@@ -64,4 +64,18 @@ class SiteUnlockTest {
         }
         assertEquals(UnlockCode.LINK + token, CodeScanner.decode(light, w, h)); assertNull(CodeScanner.decode(ByteArray(w * h) { 90 }, w, h))
     }
+
+    /** Filmé de près sur un écran, avec sa trame et le bruit du capteur : la panne signalée sur téléphone. */
+    @Test fun readsANoisyCodeUpClose() {
+        val qr = Recipes.qr(UnlockCode.LINK + token); val w = 1080; val h = 810
+        for (size in listOf(330, 460, 600)) for (noise in listOf(15.0, 25.0)) {
+            val dice = java.util.Random(7); val cell = size.toDouble() / qr.size
+            val light = ByteArray(w * h) { i ->
+                val u = Math.floor((i % w - 540.0) / cell + qr.size / 2.0).toInt(); val v = Math.floor((i / w - 405.0) / cell + qr.size / 2.0).toInt()
+                val ink = u in 0 until qr.size && v in 0 until qr.size && qr[u, v]
+                ((if (ink) 65 else 190) + (if (i % w % 3 == 0) -10 else 0) + dice.nextGaussian() * noise).toInt().coerceIn(0, 255).toByte()
+            }
+            assertEquals(UnlockCode.LINK + token, CodeScanner.decode(light, w, h), "taille $size, bruit $noise")
+        }
+    }
 }
