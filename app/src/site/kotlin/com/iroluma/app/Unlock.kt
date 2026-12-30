@@ -79,7 +79,7 @@ class SiteUnlockManager(
 
 /** Une demande au site : (statut, réponse si elle est acceptée). Rien n'est envoyé d'autre que [json]. */
 internal fun postSite(path: String, json: String): Pair<Int, String> {
-    val c = URL("https://iroluma.deloffre.fr$path").openConnection() as HttpsURLConnection
+    val c = URL(Site.URL + path).openConnection() as HttpsURLConnection
     try {
         c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
         c.requestMethod = "POST"; c.doOutput = true

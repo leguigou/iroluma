@@ -3,24 +3,24 @@ package com.iroluma.core.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-private fun String.after(pattern: Regex, vararg starts: String): String? = trim().let { t -> starts.firstOrNull(t::startsWith)?.let { t.substring(it.length) }?.takeIf(pattern::matches) }
+private fun String.after(pattern: Regex, page: String, scheme: String): String? = trim().let { t -> (Site.path(t)?.takeIf { it.startsWith(page) }?.substring(page.length) ?: t.takeIf { it.startsWith(scheme) }?.substring(scheme.length))?.takeIf(pattern::matches) }
 
 /** Invitation d'un parrain : un code public, à partager. */
 object InviteCode {
-    const val LINK = "https://iroluma.deloffre.fr/i/#"
+    const val LINK = Site.URL + "/i/#"
     const val SCHEME = "iroluma://invite?"
     private val code = Regex("[A-Za-z0-9_-]{12}")
-    fun parse(text: String): String? = text.after(code, LINK, SCHEME)
+    fun parse(text: String): String? = text.after(code, "/i/#", SCHEME)
 }
 
 /** Clé d'un parrain : elle ouvre sa page sur le site et déplace son parrainage vers un autre téléphone. À ne pas partager. */
 object SponsorKey {
-    const val LINK = "https://iroluma.deloffre.fr/p/#"
+    const val LINK = Site.URL + "/p/#"
     const val SCHEME = "iroluma://sponsor?"
-    /** La même page, sans clé : les conditions. */
-    const val RULES = "https://iroluma.deloffre.fr/p/"
+    /** Ouvre l'écran du parrainage, depuis le site. */
+    const val SCREEN = "iroluma://referral"
     private val key = Regex("[A-Za-z0-9_-]{27}")
-    fun parse(text: String): String? = text.after(key, LINK, SCHEME)
+    fun parse(text: String): String? = text.after(key, "/p/#", SCHEME)
 }
 
 /** Un palier : [months] de Premium au total à partir de [guests] filleuls. */

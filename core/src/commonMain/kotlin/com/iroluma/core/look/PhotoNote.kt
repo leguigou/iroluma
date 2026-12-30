@@ -1,6 +1,7 @@
 package com.iroluma.core.look
 
 import com.iroluma.core.camera.EngineState
+import com.iroluma.core.data.Site
 import com.iroluma.core.model.ManualControls
 import com.iroluma.core.model.WhiteBalance
 import kotlin.math.abs
@@ -13,7 +14,7 @@ import kotlin.math.roundToInt
  */
 data class PhotoNote(val film: String, val lens: String, val text: String) {
     companion object {
-        private val LINK = Regex("https://iroluma\\.deloffre\\.fr/r/#[!-~]+")
+        private val LINK = Regex("https://[^ /]+/r/#[!-~]+")
 
         fun of(recipe: Recipe, film: FilmProfile, lens: LensProfile, lut: String?, date: Boolean, e: EngineState, manual: ManualControls): PhotoNote {
             val a = recipe.adjustments; val fx = LookResolver.resolve(film, a).effects
@@ -39,7 +40,7 @@ data class PhotoNote(val film: String, val lens: String, val text: String) {
         }
 
         /** Lien de la recette dans les informations d'une photo, `null` si elle n'en porte pas. */
-        fun link(text: String?): String? = text?.let(LINK::find)?.value
+        fun link(text: String?): String? = text?.let(LINK::findAll)?.map { it.value }?.firstOrNull { Site.path(it) != null }
 
         private fun ascii(s: String) = s.map { if (it in ' '..'~') it else '?' }.joinToString("")
     }

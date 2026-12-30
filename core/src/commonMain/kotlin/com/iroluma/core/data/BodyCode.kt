@@ -21,9 +21,9 @@ data class CustomBody(val code: String, val name: String, val theme: BodyTheme) 
  * `BodyCodeTest` vérifie que les deux s'accordent.
  */
 object BodyCode {
-    const val LINK = "https://iroluma.deloffre.fr/b/#"
+    const val LINK = Site.URL + "/b/#"
     const val SCHEME = "iroluma://body"
-    const val WORKSHOP = "https://iroluma.deloffre.fr/atelier/"
+    const val WORKSHOP = Site.URL + "/atelier/"
     /** Chaque boîtier garde deux textures teintées en mémoire. */
     const val MAX = 20
 
@@ -34,7 +34,7 @@ object BodyCode {
     fun parse(text: String): CustomBody? {
         val t = text.trim()
         val body = when {
-            t.startsWith("https://iroluma.deloffre.fr/b/") || t.startsWith(WORKSHOP) -> t.substringAfter('#', "")
+            Site.path(t)?.let { it.startsWith("/b/") || it.startsWith("/atelier/#") } == true -> t.substringAfter('#', "")
             t.startsWith(SCHEME) -> t.substring(SCHEME.length).trimStart('/', '?', '#')
             else -> return null
         }

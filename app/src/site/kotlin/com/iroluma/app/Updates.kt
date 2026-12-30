@@ -112,7 +112,7 @@ class SiteUpdateManager(
 
     companion object {
         private const val TAG = "IrolumaUpdate"
-        private const val BASE = "https://iroluma.deloffre.fr/apk/"
+        private const val BASE = Site.URL + "/apk/"
 
         internal fun openHttps(name: String): InputStream {
             val c = URL(BASE + name).openConnection() as HttpsURLConnection

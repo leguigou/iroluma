@@ -58,7 +58,7 @@ private fun recipeSheet(model: AppModel, r: Recipe): RecipeSheet {
     val qr = remember(r) { model.platform.qr(RecipeCode.link(r)) }
     return RecipeSheet(
         r.name, model.content.profile(r.profileId), lens, if (k < 1f && lens.look != LensLook()) "${lens.name} ${(k * 100).roundToInt()} %" else lens.name,
-        recipeRows(model, r), qr, stringResource(Res.string.recipe_word), stringResource(Res.string.recipe_scan), "iroluma.deloffre.fr",
+        recipeRows(model, r), qr, stringResource(Res.string.recipe_word), stringResource(Res.string.recipe_scan), com.iroluma.core.data.Site.HOST,
     )
 }
 

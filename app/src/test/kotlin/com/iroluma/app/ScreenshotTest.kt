@@ -113,6 +113,15 @@ class ScreenshotTest {
         kotlin.test.assertNull(model.settings.value!!.overlay.spot); job.cancel()
     }
 
+    private val vacances = Overlay(DisplayStyle.CAMCORDER, date = true, time = true, spot = Spot(.5f, .8f), indicators = Indicators.OFF, border = FilmBorder(BorderKind.SUPER8, .4f, BorderColor.AMBER), year = 1987, month = 8, day = 15, order = DateOrder.DMY, tape = false, captions = listOf(Caption("VACANCES 87", Spot(.5f, .14f), .6f)))
+    private val noel = Overlay(DisplayStyle.DIGITAL, date = true, border = FilmBorder(BorderKind.PAPER, .5f, BorderColor.CREAM), color = DisplayColor.RED, tape = false, captions = listOf(Caption("JOYEUX NOEL", Spot(.5f, .5f), .7f)))
+    private val rangees = listOf(OverlayCode.encode(vacances, "Vacances 87"), OverlayCode.encode(noel, "Noël en famille"))
+    @Test fun editorTemplates() = shot("131-editeur-modeles", fr.copy(overlay = rangees[0].overlay, overlays = rangees.map { it.code }), screen = Screen.Display)
+    @Test fun editorTemplateCard() = shot("132-modele-partage", fr.copy(overlay = rangees[0].overlay, overlays = rangees.map { it.code }), screen = Screen.OverlayCard(rangees[0].id))
+    @Test fun editorTemplateReceived() = shot("133-modele-recu", fr) { it.receive(rangees[1].link) }
+    @Test fun editorTemplateAdd() = shot("134-modele-ajout", fr, screen = Screen.OverlayAdd)
+    @Test fun editorOnPicture() = shot("135-viseur-modele", fr.copy(overlay = rangees[0].overlay))
+    @Test fun editorPremiumReferral() = shot("136-premium-parrainage", fr, screen = Screen.Premium)
     @Test fun silver() = shot("01-classic", fr.copy(themeId = "classic-silver"))
     @Test fun graphite() = shot("02-graphite", fr.copy(themeId = "graphite"))
     @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))

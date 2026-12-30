@@ -47,6 +47,7 @@
     <string name="recipe_saved">Rezept gespeichert</string>
     <string name="recipe_delete">Rezept löschen</string>
     <string name="close">Schließen</string>
+    <string name="ok">OK</string>
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>
     <string name="back">Zurück</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">Blitz immer an</string>
     <string name="lamp_off">Licht aus</string>
     <string name="lamp_on">Licht an</string>
-    <string name="rf_open">Gratis freischalten</string>
     <string name="rf_title">Meine Einladungen</string>
     <string name="rf_intro">Lade Freunde ein: Mit jeder Stufe öffnet sich Premium.</string>
     <string name="rf_step1">Du teilst deinen Link</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">Bernstein</string>
     <string name="d_cream">Creme</string>
     <string name="d_border_help">Der Rand überdeckt die Bildkanten, in Videos und Fotos. Filme mit Papierabzug behalten ihren eigenen.</string>
+    <string name="d_drag_any">Datum oder Text ziehen, um es zu platzieren.</string>
+    <string name="d_captions">Freier Text</string>
+    <string name="d_caption_add">Text hinzufügen</string>
+    <string name="d_caption_help">Großbuchstaben ohne Akzente, wie bei einem Camcorder. Höchstens 24 Zeichen. Leer lassen zum Entfernen.</string>
+    <string name="d_captions_help">Bis zu drei Texte, in deinen Videos und Fotos.</string>
+    <string name="d_size">Größe</string>
+    <string name="tpl_title">Vorlagen</string>
+    <string name="tpl_one">Einblendungsvorlage</string>
+    <string name="tpl_name">Einblendung</string>
+    <string name="tpl_received">Einblendung erhalten</string>
+    <string name="tpl_found">Einblendung gefunden</string>
+    <string name="tpl_use">Diese Einblendung verwenden</string>
+    <string name="tpl_save">Als Vorlage speichern</string>
+    <string name="tpl_open">Benennen, teilen oder löschen</string>
+    <string name="tpl_add">Vorlage gestalten oder hinzufügen</string>
+    <string name="tpl_help">Gestalte eine Einblendung in der Werkstatt auf iroluma.deloffre.fr: Datum, freier Text, Rand. Filme danach den QR-Code oder den eines Freundes.</string>
+    <string name="tpl_qr_help">Wer diesen QR-Code mit IROLUMA filmt, erhält diese Einblendung.</string>
+    <string name="tpl_delete">Vorlage %1$s löschen?</string>
+    <string name="tpl_full">Höchstens 30 Vorlagen: zuerst eine löschen</string>
+    <string name="rf_site">Per Einladung freischalten</string>
+    <string name="rf_site_help">Auf der Website steht, wie es funktioniert, für dich und die Freunde, die du einlädst.</string>
 </resources>

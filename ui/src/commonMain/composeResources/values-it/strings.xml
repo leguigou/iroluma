@@ -47,6 +47,7 @@
     <string name="recipe_saved">Ricetta salvata</string>
     <string name="recipe_delete">Elimina ricetta</string>
     <string name="close">Chiudi</string>
+    <string name="ok">OK</string>
     <string name="cancel">Annulla</string>
     <string name="delete">Elimina</string>
     <string name="back">Indietro</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">Flash forzato</string>
     <string name="lamp_off">Luce spenta</string>
     <string name="lamp_on">Luce accesa</string>
-    <string name="rf_open">Sblocca gratis</string>
     <string name="rf_title">I miei inviti</string>
     <string name="rf_intro">Invita i tuoi amici: Premium si apre a ogni traguardo.</string>
     <string name="rf_step1">Condividi il tuo link</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">Ambra</string>
     <string name="d_cream">Crema</string>
     <string name="d_border_help">Il bordo copre i margini dell'immagine, nei video e nelle foto. Le pellicole con stampa su carta mantengono il proprio.</string>
+    <string name="d_drag_any">Trascina la data o un testo per posizionarlo.</string>
+    <string name="d_captions">Testi liberi</string>
+    <string name="d_caption_add">Aggiungi un testo</string>
+    <string name="d_caption_help">Maiuscole senza accenti, come su una videocamera. Massimo 24 caratteri. Lascia vuoto per rimuoverlo.</string>
+    <string name="d_captions_help">Fino a tre testi, scritti nei tuoi video e nelle tue foto.</string>
+    <string name="d_size">Dimensione</string>
+    <string name="tpl_title">Modelli</string>
+    <string name="tpl_one">Modello di sovrimpressione</string>
+    <string name="tpl_name">Sovrimpressione</string>
+    <string name="tpl_received">Sovrimpressione ricevuta</string>
+    <string name="tpl_found">Sovrimpressione trovata</string>
+    <string name="tpl_use">Usa questa sovrimpressione</string>
+    <string name="tpl_save">Salva come modello</string>
+    <string name="tpl_open">Rinomina, condividi o elimina</string>
+    <string name="tpl_add">Crea o aggiungi un modello</string>
+    <string name="tpl_help">Componi una sovrimpressione nel laboratorio, sul sito iroluma.deloffre.fr: data, testi liberi, bordo. Poi inquadra il codice QR ottenuto, o quello di un amico.</string>
+    <string name="tpl_qr_help">Chi inquadra questo codice QR con IROLUMA ottiene questa sovrimpressione.</string>
+    <string name="tpl_delete">Eliminare il modello %1$s?</string>
+    <string name="tpl_full">Massimo 30 modelli: eliminane prima uno</string>
+    <string name="rf_site">Sblocca con gli inviti</string>
+    <string name="rf_site_help">Scopri sul sito come funziona, per te e per gli amici che inviti.</string>
 </resources>

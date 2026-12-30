@@ -66,6 +66,8 @@ data class AppSettings(
     val themeId: String = "heritage",
     /** Boîtiers installés par QR Code, sous leur forme écrite ([BodyCode]). */
     val bodies: List<String> = emptyList(),
+    /** Modèles d'incrustation reçus ou enregistrés, sous leur forme écrite ([OverlayCode]). */
+    val overlays: List<String> = emptyList(),
     /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
     val watermark: Boolean = true,
     /** Date et affichage d'appareil d'époque. */
@@ -115,6 +117,7 @@ data class AppSettings(
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
+    val templates: List<OverlayTemplate> get() = overlays.mapNotNull(OverlayCode::decode)
     val customBodies: List<CustomBody> get() = bodies.mapNotNull(BodyCode::decode)
 
     val recipe: Recipe? get() = recipes.firstOrNull { it.id == recipeId }

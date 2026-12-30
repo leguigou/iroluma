@@ -10,9 +10,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="iroluma.deloffre.fr" android:pathPrefix="/u/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/u/" />
                 <!-- Invitation d'un parrain. Sa page à lui, /p/, reste dans le navigateur. -->
-                <data android:scheme="https" android:host="iroluma.deloffre.fr" android:pathPrefix="/i/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/i/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -21,6 +21,7 @@
                 <data android:scheme="iroluma" android:host="unlock" />
                 <data android:scheme="iroluma" android:host="invite" />
                 <data android:scheme="iroluma" android:host="sponsor" />
+                <data android:scheme="iroluma" android:host="referral" />
             </intent-filter>
         </activity>
         <provider

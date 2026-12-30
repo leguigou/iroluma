@@ -1,5 +1,6 @@
 package com.iroluma.core.look
 
+import com.iroluma.core.data.Site
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
@@ -24,7 +25,7 @@ data class LutText(val name: String, val cube: String)
  * les clés inconnues sont ignorées, pour qu'une ancienne version lise les recettes d'une nouvelle.
  */
 object RecipeCode {
-    const val LINK = "https://iroluma.deloffre.fr/r/#"
+    const val LINK = Site.URL + "/r/#"
     const val SCHEME = "iroluma://recipe"
     const val NAME_MAX = 32
     private const val VERSION = 1
@@ -49,7 +50,7 @@ object RecipeCode {
         val t = text.trim()
         if (t.startsWith("{")) return RecipeFile.read(t)
         val body = when {
-            t.startsWith("https://iroluma.deloffre.fr/r") -> t.substringAfter('#', "")
+            Site.path(t)?.startsWith("/r") == true -> t.substringAfter('#', "")
             t.startsWith(SCHEME) -> t.substring(SCHEME.length).trimStart('/', '?', '#')
             else -> return null
         }

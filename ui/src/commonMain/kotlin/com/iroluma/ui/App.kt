@@ -52,6 +52,8 @@ fun IrolumaApp(model: AppModel) {
                             Screen.Films -> FilmsScreen(model, s)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
                             Screen.Display -> DisplayScreen(model, s)
+                            is Screen.OverlayCard -> OverlayCardScreen(model, s, target.id)
+                            Screen.OverlayAdd -> OverlayAddScreen(model)
                             Screen.Cache -> CacheScreen(model)
                             Screen.Premium -> PremiumScreen(model)
                             Screen.Referral -> ReferralScreen(model)

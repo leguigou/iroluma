@@ -1,6 +1,8 @@
 /* Langue des pages : celle du navigateur, ou ?l=xx. Les six langues de l'application. */
 (function (root) {
   var CODES = { fr: 'Français', en: 'English', es: 'Español', it: 'Italiano', de: 'Deutsch', ja: '日本語' };
+  /** Adresse écrite dans les QR Codes et les liens : celle où l'on se trouve. En essai local, l'adresse publique. */
+  root.SITE = location.protocol === 'https:' ? location.origin : 'https://iroluma.deloffre.fr';
   root.Langue = {
     /** Applique les textes aux éléments data-t et renvoie ceux de la langue retenue. */
     choisir: function (textes) {

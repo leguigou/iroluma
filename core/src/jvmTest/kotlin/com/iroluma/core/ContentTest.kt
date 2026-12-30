@@ -118,14 +118,16 @@ class ContentTest {
             // Les bordures de l'éditeur, sur film et sur bande.
             listOf("soleil-200", "vhs-1995").flatMap { f -> (BorderKind.entries - BorderKind.NONE).mapIndexed { i, k -> "border-$f-$k" to LookResolver.resolve(c.profile(f), LookAdjustments(),
                 overlay = Overlay(date = true, time = true, counter = true, opacity = .8f, spot = Spot(.5f, .8f).takeIf { i > 1 }, direction = Direction.HORIZONTAL, border = FilmBorder(k, .5f, BorderColor.entries[i])).on(c.profile(f)), watermark = true) } }
-        val looks = all.joinToString(",") { (id, r) ->
+        // Le viseur des captures du site : l'image avec ce que l'application y inscrit (tools/site_shots.sh).
+        val shown = listOf("soleil-200", "night-800", "sakura-100", "jade-400", "vhs-1995").map { "site-$it" to LookResolver.resolve(c.profile(it), LookAdjustments(), overlay = Overlay(indicators = Indicators.VIDEO).on(c.profile(it)), watermark = true) }
+        val looks = (all + shown).joinToString(",") { (id, r) ->
             val lut = LutBaker.bake(r)
             File(dir, "$id.lut").writeBytes(lut.atlas().let { t -> ByteArray(t.size * 4) { (t[it / 4] ushr (it % 4 * 8)).toByte() } })
             val frames = (listOf(1_300L, 2_050L, 3_300L, 6_700L, 11_900L) + (0 until 72).map { 3_010L + it * 1000 / 18 }).joinToString(",") { ms ->
                 val u = FilmUniforms(); u.update(r, FrameDynamics().also { d -> d.update(ms * 1_000_000, r.effects) })
                 "{" + u.entries().joinToString(",") { (k, v) -> "${q(k)}:[${v.joinToString(",")}]" } + "}"
             }
-            val osd = if (r.profile.dated || id.startsWith("date-") || r.overlay.border.visible) r.overlay.border.draw(1000f, 1000f * 4 / 3) + Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), null, null), 1000f, 1000f * 4 / 3, true, false, r.watermark) else emptyList()
+            val osd = if (r.profile.dated || id.startsWith("date-") || id.startsWith("site-") || r.overlay.border.visible) r.overlay.border.draw(1000f, 1000f * 4 / 3) + Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), 72.takeIf { id == "site-vhs-1995" }, 80), 1000f, 1000f * 4 / 3, true, id.startsWith("site-"), r.watermark) else emptyList()
             val writing = osd.joinToString(",") { "{\"d\":${q(it.data)},\"c\":${it.color.toUInt()},\"s\":${it.stroke},\"h\":${it.halo.toUInt()},\"hw\":${it.haloWidth},\"n\":${if (it.soft) Osd.SOFT else 1},\"x\":${it.x},\"y\":${it.y},\"a\":${it.angle}}" }
             "{\"id\":${q(id)},\"mark\":${r.watermark},\"edge\":[${r.overlay.border.insets(1000f, 1000f * 4 / 3).run { "$right,$bottom" }}],\"taped\":${r.effects.analog.dropouts > 0f && r.effects.fisheye <= 0f},\"osd\":[$writing],\"frames\":[$frames]}"
         }

@@ -12,6 +12,8 @@ import kotlinx.serialization.Serializable
 @Serializable enum class StampFont { AUTO, VHS, DIGITAL, FILM }
 /** Centre de la date, en part de l'image : 0 à gauche ou en haut, 1 à droite ou en bas. */
 @Serializable data class Spot(val x: Float, val y: Float)
+/** Texte libre, écrit comme un titre de caméscope. [size] va de 0 à 1 ; un texte trop long se resserre pour rester entier. */
+@Serializable data class Caption(val text: String, val spot: Spot = Spot(.5f, .5f), val size: Float = .4f)
 /** Témoins de l'appareil (REC, compteur, batterie, cadre) : absents, dans le viseur seul, ou aussi dans la vidéo. */
 @Serializable enum class Indicators { OFF, VIEWFINDER, VIDEO }
 
@@ -44,12 +46,14 @@ data class Overlay(
     val border: FilmBorder = FilmBorder(),
     /** Les pellicules qui portaient toujours la date ([FilmProfile.dated]) l'écrivent sans qu'on la demande. */
     val tape: Boolean = true,
+    /** Textes libres, [Osd.MAX_CAPTIONS] au plus. */
+    val captions: List<Caption> = emptyList(),
 ) {
     val stamped get() = date || time || counter
     /** Appareil dont la date prend l'écriture. */
     val lettering get() = when (font) { StampFont.AUTO -> style; StampFont.VHS -> DisplayStyle.CAMCORDER; StampFont.DIGITAL -> DisplayStyle.DIGITAL; StampFont.FILM -> DisplayStyle.CINE }
     /** Le moteur a quelque chose à écrire dans l'image. */
-    val baked get() = stamped || indicators == Indicators.VIDEO || border.visible
+    val baked get() = stamped || indicators == Indicators.VIDEO || border.visible || captions.any { it.text.isNotBlank() }
     /** « Vidéo aussi » ne concerne que les vidéos : REC et compteur n'ont pas de sens sur une photo. La date et la bordure, elles, restent. */
     val still get() = copy(indicators = if (indicators == Indicators.VIDEO) Indicators.OFF else indicators, counter = false)
     fun on(film: FilmProfile): Overlay {
@@ -103,6 +107,7 @@ object Osd {
             l.lines.forEachIndexed { k, t -> pen.text(t, l.indents[k], pen.height * 1.45f * k) }
             for (k in first until out.size) out[k] = out[k].turned(l.x, l.y, l.angle)
         }
+        if (date) for (c in o.captions) captionPen(o, c, iw, out)?.let { pen -> val b = captionBlock(c, pen, iw, ih, mark); pen.text(c.text.trim(), b.x, b.y) }
         if (o.border.visible) for (k in out.indices) out[k] = out[k].run { turned(x + i.left, y + i.top, angle) }
         return out
     }
@@ -113,6 +118,38 @@ object Osd {
         if (!o.stamped) return null
         val i = o.border.insets(w, h); val b = layout(o, s, w - i.left - i.right, h - i.top - i.bottom, mark, stampPen(o, ArrayList())).block
         return Block(b.x + i.left, b.y + i.top, b.w, b.h)
+    }
+
+    /** Rectangle occupé par un texte libre, ou `null` s'il est vide. */
+    fun block(o: Overlay, c: Caption, w: Float, h: Float, mark: Boolean): Block? {
+        val i = o.border.insets(w, h); val iw = w - i.left - i.right
+        val b = captionBlock(c, captionPen(o, c, iw, ArrayList()) ?: return null, iw, h - i.top - i.bottom, mark)
+        return Block(b.x + i.left, b.y + i.top, b.w, b.h)
+    }
+
+    const val MAX_CAPTIONS = 3
+    const val CAPTION_LENGTH = 24
+
+    private fun captionPen(o: Overlay, c: Caption, w: Float, out: MutableList<OsdPath>): Pen? {
+        val n = c.text.trim().length; if (n == 0) return null
+        return Dots(stampPen(o, out).color, minOf(5f + 11f * c.size.coerceIn(0f, 1f), (w - 2 * EDGE) / (n * 6 - 1)), true, out)
+    }
+    private fun captionBlock(c: Caption, pen: Pen, w: Float, h: Float, mark: Boolean) = settle(c.spot, pen.width(c.text.trim()), pen.height, w, h, mark)
+
+    /** Ce que le générateur de caractères sait écrire : capitales sans accent, chiffres et ponctuation courante. */
+    fun writable(text: String): String = buildString {
+        for (c in text.uppercase()) {
+            val i = ACCENTS.indexOf(c)
+            when { c == ' ' || c in GLYPHS -> append(c); i >= 0 -> append(PLAIN[i]); c == 'Œ' -> append("OE"); c == 'Æ' -> append("AE"); c == '’' -> append('\''); c == '▶' -> append('>') }
+        }
+    }.take(CAPTION_LENGTH)
+    private const val ACCENTS = "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝŸ"
+    private const val PLAIN = "AAAAAACEEEEIIIINOOOOOOUUUUYY"
+
+    /** Pose un bloc centré sur [at], entier dans l'image et hors de la signature. */
+    private fun settle(at: Spot, bw: Float, bh: Float, w: Float, h: Float, mark: Boolean): Block {
+        val left = (at.x * w - bw / 2).coerceIn(EDGE, maxOf(EDGE, w - bw - EDGE)); val y = (at.y * h - bh / 2).coerceIn(EDGE, maxOf(EDGE, h - bh - EDGE))
+        return Block(left, if (mark && left + bw > w - MARK_W && y + bh > h - MARK_H) maxOf(EDGE, h - MARK_H - bh) else y, bw, bh)
     }
 
     /** Place occupée par la signature, bord compris. */
@@ -132,9 +169,7 @@ object Osd {
         val right = o.spot?.let { it.x > .5f } ?: at.right
         val left: Float; val top: Float
         if (o.spot != null) {
-            left = (o.spot.x * w - bw / 2).coerceIn(EDGE, maxOf(EDGE, w - bw - EDGE))
-            val y = (o.spot.y * h - bh / 2).coerceIn(EDGE, maxOf(EDGE, h - bh - EDGE))
-            top = if (mark && left + bw > w - MARK_W && y + bh > h - MARK_H) maxOf(EDGE, h - MARK_H - bh) else y
+            val b = settle(o.spot, bw, bh, w, h, mark); left = b.x; top = b.y
         } else {
             // À l'intérieur du cadre quand l'appareil en dessine un. Les vieux caméscopes écrivaient un peu à l'intérieur de l'image.
             val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else if (old) 84f else M
@@ -400,6 +435,8 @@ object Osd {
         '0' to "3E5149453E", '1' to "00427F4000", '2' to "4261514946", '3' to "2141454B31", '4' to "1814127F10", '5' to "2745454539", '6' to "3C4A494930", '7' to "0171090503", '8' to "3649494936", '9' to "064949291E",
         'A' to "7E1111117E", 'B' to "7F49494936", 'C' to "3E41414122", 'D' to "7F4141221C", 'E' to "7F49494941", 'F' to "7F09090901", 'G' to "3E4149497A", 'J' to "2040413F01", 'L' to "7F40404040", 'M' to "7F020C027F", '.' to "0000600000", '-' to "0008080800", 
         'N' to "7F0408107F", 'O' to "3E4141413E", 'P' to "7F09090906", 'R' to "7F09192946", 'S' to "4649494931", 'T' to "01017F0101", 'U' to "3F4040403F", 'V' to "1F2040201F", 'Y' to "0708700807", ':' to "0036360000", '%' to "2313086462",
+        'H' to "7F0808087F", 'I' to "00417F4100", 'K' to "7F08142241", 'Q' to "3E4151215E", 'W' to "3F4038403F", 'X' to "6314081463", 'Z' to "6151494543", '/' to "2010080402", '!' to "00005F0000", '?' to "0201510906",
+        '\'' to "0000070000", '+' to "08083E0808", ',' to "0050300000", '&' to "3649552250", '(' to "001C224100", ')' to "0041221C00", '#' to "147F147F14", '=' to "1414141414", '"' to "0007000700", '>' to "7F3E1C0800",
     )
     private val LINES = mapOf(
         '0' to "1.5,0 4.5,0 6,1.5 6,8.5 4.5,10 1.5,10 0,8.5 0,1.5 1.5,0", '1' to "1.2,1.8 3.2,0 3.2,10", '2' to "0,1.7 1.5,0 4.5,0 6,1.5 6,3.6 0,10 6,10",

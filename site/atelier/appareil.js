@@ -148,7 +148,7 @@
     canvas.width = 224; canvas.height = 104; var c = canvas.getContext('2d'), t = Boitier.theme(b); c.scale(2, 2);
     plate(c, t, 0, 0, 112, 23, 0); c.save(); c.beginPath(); c.rect(0, 21, 112, 31); c.clip(); leather(c, t, 21, 31, 27); c.restore(); shutter(c, t, 56, 28, 17);
   }
-  function link(b) { return 'https://iroluma.deloffre.fr/b/#' + Boitier.encode(b); }
+  function link(b) { return SITE + '/b/#' + Boitier.encode(b); }
   function code(b) { var q = qrcode(0, 'M'); q.addData(link(b)); q.make(); return q; }
   /** Marge de quatre modules et pas entier : le code se lit aussi sur un écran. */
   function qr(c, b, x, y, size) {
@@ -162,7 +162,7 @@
     c.fillStyle = '#14110e'; c.fillRect(0, 0, 1080, 1500); c.save(); c.translate(225, 70); c.scale(1.75, 1.75); paint(c, b); c.restore();
     qr(c, b, 70, 1050, 380);
     c.font = '600 64px Barlow, system-ui, sans-serif'; var s = 64; while (s > 28 && c.measureText(b.n).width > 530) c.font = '600 ' + (--s) + 'px Barlow, system-ui, sans-serif';
-    text(c, b.n, 490, 1130, s, '#f7f2ea'); words.forEach(function (l, i) { text(c, l, 490, 1210 + i * 48, 34, '#cdb8a4'); }); text(c, 'iroluma.deloffre.fr', 490, 1390, 30, '#e8740c', 'left', 1);
+    text(c, b.n, 490, 1130, s, '#f7f2ea'); words.forEach(function (l, i) { text(c, l, 490, 1210 + i * 48, 34, '#cdb8a4'); }); text(c, SITE.replace('https://', ''), 490, 1390, 30, '#e8740c', 'left', 1);
     return k;
   }
   function open(b) { var q = Boitier.encode(b); return /Android/i.test(navigator.userAgent) ? 'intent://body?' + q + '#Intent;scheme=iroluma;end' : 'iroluma://body?' + q; }

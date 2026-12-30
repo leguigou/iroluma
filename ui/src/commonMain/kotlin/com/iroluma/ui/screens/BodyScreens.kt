@@ -84,7 +84,7 @@ private fun BodyPreview(look: Skin, name: String) {
 }
 
 @Composable
-private fun QrView(m: QrMatrix, label: String, modifier: Modifier) = Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White).semantics { contentDescription = label }) {
+internal fun QrView(m: QrMatrix, label: String, modifier: Modifier) = Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White).semantics { contentDescription = label }) {
     // Marge de quatre modules, exigée par la norme ; pas entier, pour des bords francs.
     val step = kotlin.math.floor(size.width / (m.size + 8)); val o = kotlin.math.floor((size.width - step * m.size) / 2)
     for (y in 0 until m.size) for (x in 0 until m.size) if (m[x, y]) drawRect(Color.Black, Offset(o + x * step, o + y * step), Size(step, step))

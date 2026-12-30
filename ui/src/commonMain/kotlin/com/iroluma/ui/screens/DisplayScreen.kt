@@ -53,6 +53,7 @@ fun displayKeywords() = (DisplayStyle.entries.map { it.title } + listOf(Res.stri
 
 /** Couleurs proposées, dans l'ordre des pastilles. */
 private val inks = listOf(DisplayColor.AUTO, DisplayColor.WHITE, DisplayColor.ORANGE, DisplayColor.RED, DisplayColor.YELLOW, DisplayColor.GREEN, DisplayColor.CUSTOM)
+internal val DAYLIGHT = Brush.verticalGradient(0f to Color(0xFF6D8CA6), .55f to Color(0xFFD8B892), .56f to Color(0xFF4A5B5E), 1f to Color(0xFF2B3130))
 private val DisplayColor.title get() = when (this) {
     DisplayColor.AUTO -> Res.string.d_color_auto; DisplayColor.WHITE -> Res.string.d_white; DisplayColor.ORANGE -> Res.string.d_orange; DisplayColor.RED -> Res.string.d_red
     DisplayColor.YELLOW -> Res.string.d_yellow; DisplayColor.GREEN -> Res.string.d_green; DisplayColor.CUSTOM -> Res.string.d_custom
@@ -65,7 +66,7 @@ private val YEARS = 1930..2035
 fun DisplayScreen(model: AppModel, s: AppSettings) {
     val o = s.overlay; val film = model.content.profile(s.profileId)
     fun change(t: (Overlay) -> Overlay) = model.edit { it.copy(overlay = t(it.overlay)) }
-    val shown = o.on(film)
+    val shown = o.on(film); var entry by remember { mutableStateOf<Int?>(null) }
     val now = remember { model.platform.clock(model.platform.nowMs()) }
     val state = remember(now) { OsdState(now, 72, 80) }
     Page(model, stringResource(Res.string.d_title)) {
@@ -73,23 +74,30 @@ fun DisplayScreen(model: AppModel, s: AppSettings) {
         BoxWithConstraints(insets) {
             // Téléphone couché : l'aperçu l'est aussi, à côté des réglages, pour rester assez grand sous le doigt.
             val wide = maxWidth > maxHeight; val ratio = s.capture.format.oriented(wide).ratio
-            val hint = stringResource(if (shown.stamped) Res.string.d_drag else Res.string.d_drag_empty)
-            val place = { spot: Spot -> change { it.copy(spot = spot) } }
+            val hint = stringResource(if (shown.captions.isNotEmpty()) Res.string.d_drag_any else if (shown.stamped) Res.string.d_drag else Res.string.d_drag_empty)
+            val place = { k: Int, spot: Spot -> change { v -> if (k < 0) v.copy(spot = spot) else v.copy(captions = v.captions.mapIndexed { i, c -> if (i == k) c.copy(spot = spot) else c }) } }
             if (wide) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) { Preview(model, shown, state, ratio, s.watermark, Modifier.weight(1f, fill = false), place); Note(hint) }
-                OverlaySettings(model, s, shown, ratio, now, Modifier.weight(1f).fillMaxHeight(), ::change)
+                OverlaySettings(model, s, shown, ratio, now, Modifier.weight(1f).fillMaxHeight(), { entry = it }, ::change)
             } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Preview(model, shown, state, ratio, s.watermark, Modifier.padding(top = 14.dp).weight(1f, fill = false), place); Note(hint)
-                OverlaySettings(model, s, shown, ratio, now, Modifier.weight(1.2f), ::change)
+                OverlaySettings(model, s, shown, ratio, now, Modifier.weight(1.2f), { entry = it }, ::change)
             }
+            // En haut de l'écran : le clavier couvre le bas.
+            entry?.let { k -> CaptionEntry(o.captions.getOrNull(k)?.text.orEmpty(), { entry = null }) { text ->
+                entry = null
+                change { v -> v.copy(captions = if (k < v.captions.size) v.captions.mapIndexedNotNull { i, c -> if (i != k) c else if (text.isBlank()) null else c.copy(text = text) }
+                    else if (text.isBlank()) v.captions else v.captions + Caption(text, Spot(.5f, .12f + .1f * v.captions.size))) }
+            } }
         }
     }
 }
 
 @Composable
-private fun OverlaySettings(model: AppModel, s: AppSettings, shown: Overlay, ratio: Float, now: OsdClock, modifier: Modifier, change: ((Overlay) -> Overlay) -> Unit) {
+private fun OverlaySettings(model: AppModel, s: AppSettings, shown: Overlay, ratio: Float, now: OsdClock, modifier: Modifier, onText: (Int) -> Unit, change: ((Overlay) -> Overlay) -> Unit) {
     val o = s.overlay
     Column(modifier.verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 14.dp), Arrangement.spacedBy(18.dp)) {
+        Group(stringResource(Res.string.tpl_title)) { Templates(model, s, now) }
         Group(stringResource(Res.string.d_text)) {
             Switch(model, stringResource(Res.string.d_date), shown.date) { on -> change { it.copy(date = on, time = shown.time, tape = false) } }
             Switch(model, stringResource(Res.string.d_time), shown.time) { on -> change { it.copy(date = shown.date, time = on, tape = false) } }
@@ -113,6 +121,17 @@ private fun OverlaySettings(model: AppModel, s: AppSettings, shown: Overlay, rat
             }
             val op = (o.opacity * 20).roundToInt()
             Dial(model, stringResource(Res.string.d_opacity), "${op * 5} %", 18, op - 3) { i -> change { it.copy(opacity = (i + 3) / 20f) } }
+        }
+        Group(stringResource(Res.string.d_captions)) {
+            o.captions.forEachIndexed { k, c ->
+                val v = (c.size * 20).roundToInt()
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { model.click(); onText(k) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label(c.text, Modifier.weight(1f)); GlyphIcon(Glyph.TUNE, LocalSkin.current.active, size = 20.dp)
+                }
+                Dial(model, stringResource(Res.string.d_size), "${v * 5} %", 21, v) { i -> change { x -> x.copy(captions = x.captions.mapIndexed { j, y -> if (j == k) y.copy(size = i / 20f) else y }) } }
+            }
+            if (o.captions.size < Osd.MAX_CAPTIONS) MetalButton(stringResource(Res.string.d_caption_add), Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) { model.click(); onText(o.captions.size) }
+            Note(stringResource(Res.string.d_captions_help))
         }
         Group(stringResource(Res.string.d_place)) {
             // Le coin bas droit n'est proposé que si la signature n'y est pas.
@@ -147,25 +166,33 @@ private fun OverlaySettings(model: AppModel, s: AppSettings, shown: Overlay, rat
 
 /** L'image telle qu'elle sera écrite. Le doigt déplace la date d'où qu'il parte : elle reste visible sous lui. */
 @Composable
-private fun Preview(model: AppModel, shown: Overlay, state: OsdState, ratio: Float, mark: Boolean, modifier: Modifier, onPlace: (Spot) -> Unit) {
-    var held by remember { mutableStateOf<Spot?>(null) }
+private fun Preview(model: AppModel, shown: Overlay, state: OsdState, ratio: Float, mark: Boolean, modifier: Modifier, onPlace: (Int, Spot) -> Unit) {
+    // Ce qui est tenu : la date (-1) ou un texte libre, et sa place.
+    var held by remember { mutableStateOf<Pair<Int, Spot>?>(null) }
     // La place tenue s'efface quand le réglage enregistré la rattrape, sans que la date saute entre les deux.
     var moving by remember { mutableStateOf(false) }
-    LaunchedEffect(shown.spot) { if (!moving) held = null }
-    val o = held?.let { shown.copy(spot = it) } ?: shown
+    LaunchedEffect(shown.spot, shown.captions) { if (!moving) held = null }
+    fun Overlay.with(k: Int, at: Spot) = if (k < 0) copy(spot = at) else copy(captions = captions.mapIndexed { i, c -> if (i == k) c.copy(spot = at) else c })
+    val o = held?.let { (k, at) -> shown.with(k, at) } ?: shown
     val latest by rememberUpdatedState(shown); val place by rememberUpdatedState(onPlace)
     val skin = LocalSkin.current; val label = stringResource(if (shown.stamped) Res.string.d_drag else Res.string.d_drag_empty)
     val w = if (ratio < 1f) 1000f else 1000f * ratio; val h = if (ratio < 1f) 1000f / ratio else 1000f
+    fun blocks(v: Overlay) = listOfNotNull(Osd.block(v, state, w, h, mark)?.let { -1 to it }) + v.captions.mapIndexedNotNull { i, c -> Osd.block(v, c, w, h, mark)?.let { i to it } }
     BoxWithConstraints(
         modifier.aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 1f).clip(RoundedCornerShape(10.dp))
-            .background(Brush.verticalGradient(0f to Color(0xFF6D8CA6), .55f to Color(0xFFD8B892), .56f to Color(0xFF4A5B5E), 1f to Color(0xFF2B3130))).border(1.dp, Color.Black, RoundedCornerShape(10.dp))
+            .background(DAYLIGHT).border(1.dp, Color.Black, RoundedCornerShape(10.dp))
             .semantics { contentDescription = label }
             .pointerInput(mark, ratio) {
                 val k = 1000f / minOf(size.width, size.height); var x = 0f; var y = 0f; var snapped = false
-                fun centre(v: Overlay): Spot? { val b = Osd.block(v, state, w, h, mark) ?: return null; val i = v.border.insets(w, h); return Spot((b.x + b.w / 2 - i.left) / (w - i.left - i.right), (b.y + b.h / 2 - i.top) / (h - i.top - i.bottom)) }
+                fun centre(v: Overlay, k: Int): Spot? { val b = blocks(v).firstOrNull { it.first == k }?.second ?: return null; val i = v.border.insets(w, h); return Spot((b.x + b.w / 2 - i.left) / (w - i.left - i.right), (b.y + b.h / 2 - i.top) / (h - i.top - i.bottom)) }
                 detectDragGestures(
-                    onDragStart = { centre(latest)?.let { c -> x = c.x; y = c.y; moving = true; held = c; model.tick() } },
-                    onDragEnd = { if (moving) { held?.let { c -> centre(latest.copy(spot = c))?.let { held = it; place(it) } }; model.click() }; moving = false },
+                    onDragStart = { p ->
+                        // Le texte le plus proche du doigt.
+                        fun far(b: Osd.Block): Float { val dx = maxOf(b.x - p.x * k, 0f, p.x * k - b.x - b.w); val dy = maxOf(b.y - p.y * k, 0f, p.y * k - b.y - b.h); return dx * dx + dy * dy }
+                        val n = blocks(latest).minByOrNull { far(it.second) }?.first
+                        if (n != null) centre(latest, n)?.let { c -> x = c.x; y = c.y; moving = true; held = n to c; model.tick() }
+                    },
+                    onDragEnd = { if (moving) { held?.let { (n, c) -> centre(latest.with(n, c), n)?.let { held = n to it; place(n, it) } }; model.click() }; moving = false },
                     onDragCancel = { moving = false; held = null },
                 ) { change, d ->
                     if (!moving) return@detectDragGestures
@@ -174,23 +201,24 @@ private fun Preview(model: AppModel, shown: Overlay, state: OsdState, ratio: Flo
                     // Un cran au milieu, pour centrer sans viser.
                     val cx = abs(x - .5f) < .02f; val cy = abs(y - .5f) < .02f
                     if ((cx || cy) != snapped) { snapped = cx || cy; if (snapped) model.tick() }
-                    held = Spot(if (cx) .5f else x, if (cy) .5f else y)
+                    held = (held?.first ?: -1) to Spot(if (cx) .5f else x, if (cy) .5f else y)
                 }
             },
     ) {
         OsdView(o, state, true, true, mark, Modifier.fillMaxSize())
         val u = minOf(maxWidth, maxHeight) / 1000f; val i = o.border.insets(w, h)
         if (mark) IrolumaLogo(Color(0xFFFBF8F1), Modifier.align(Alignment.BottomEnd).padding(end = u * (37f + i.right), bottom = u * (37f + i.bottom)), width = u * 215f)
-        // Quatre équerres autour de la date, comme les repères du viseur.
-        Osd.block(o, state, w, h, mark)?.let { b ->
+        // Quatre équerres autour de chaque texte, comme les repères du viseur.
+        for ((n, b) in blocks(o)) {
+            val mine = moving && held?.first == n
             Spacer(Modifier.fillMaxSize().drawBehind {
-                val k = size.minDimension / 1000f; val g = 14f * k; val l = 26f * k; val c = if (moving) skin.active else Color.White.copy(alpha = .75f)
+                val k = size.minDimension / 1000f; val g = 14f * k; val l = 26f * k; val c = if (mine) skin.active else Color.White.copy(alpha = .75f)
                 val a = Offset(b.x * k - g, b.y * k - g); val z = Size(b.w * k + 2 * g, b.h * k + 2 * g)
                 for (sx in 0..1) for (sy in 0..1) {
                     val p = a + Offset(z.width * sx, z.height * sy); val dx = if (sx == 0) l else -l; val dy = if (sy == 0) l else -l
                     drawLine(c, p, p + Offset(dx, 0f), 1.5.dp.toPx()); drawLine(c, p, p + Offset(0f, dy), 1.5.dp.toPx())
                 }
-                if (moving) held?.let { s ->
+                if (mine) held?.second?.let { s ->
                     val left = i.left * k; val top = i.top * k; val iw = size.width - (i.left + i.right) * k; val ih = size.height - (i.top + i.bottom) * k
                     if (s.x == .5f) drawLine(skin.active, Offset(left + iw / 2, top), Offset(left + iw / 2, top + ih), 1.dp.toPx())
                     if (s.y == .5f) drawLine(skin.active, Offset(left, top + ih / 2), Offset(left + iw, top + ih / 2), 1.dp.toPx())

@@ -5,14 +5,14 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** QR Code qui retire la signature : un secret tiré au hasard, sans autre information. */
 object UnlockCode {
-    const val LINK = "https://iroluma.deloffre.fr/u/#"
+    const val LINK = Site.URL + "/u/#"
     const val SCHEME = "iroluma://unlock?"
     private val token = Regex("[A-Za-z0-9_-]{27}")
 
     /** `null` si ce n'est pas un code de retrait. */
     fun parse(text: String): String? {
         val t = text.trim()
-        val body = when { t.startsWith(LINK) -> t.substring(LINK.length); t.startsWith(SCHEME) -> t.substring(SCHEME.length); else -> return null }
+        val body = when { Site.path(t)?.startsWith("/u/#") == true -> t.substringAfter('#'); t.startsWith(SCHEME) -> t.substring(SCHEME.length); else -> return null }
         return body.takeIf(token::matches)
     }
 }

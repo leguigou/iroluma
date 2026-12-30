@@ -77,6 +77,34 @@ class AppModelTest {
         assertTrue(m.settings.value!!.bodies.isEmpty()); assertEquals("heritage", m.settings.value!!.themeId)
     }
 
+    @Test fun filmedOverlayIsKeptOnceNamedAndDeleted() = runBlocking {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p); fun s() = m.settings.value!!
+        val t = OverlayCode.encode(Overlay(DisplayStyle.CAMCORDER, date = true, tape = false, captions = listOf(Caption("NICE 87"))), "Nice")
+        p.camera.events.emit(EngineEvent.CodeRead(t.link)); assertEquals(FoundKind.OVERLAY, m.found.value?.kind); assertEquals("Nice", m.found.value?.name); m.dismissFound()
+        repeat(2) {
+            m.scan(true); p.camera.events.emit(EngineEvent.CodeRead(t.link))
+            assertEquals(Screen.OverlayCard(null), m.screen.value); m.keepOverlay(); assertEquals(Screen.Camera, m.screen.value)
+        }
+        assertEquals(t, s().templates.single()); assertEquals(t.overlay, s().overlay)
+        m.renameOverlay(t.id, "Été"); assertEquals("Été", s().templates.single().name); assertEquals(t.id, s().templates.single().id)
+        m.useOverlay(null); assertFalse(s().overlay.stamped); assertEquals(1, s().overlays.size)
+        // Enregistrer son propre réglage ouvre sa fiche ; une seule année choisie garde le jour et le mois du moment.
+        m.edit { it.copy(overlay = it.overlay.copy(date = true, year = 1987)) }; m.saveOverlay { "Incrustation $it" }
+        val mine = s().templates.last(); assertEquals("Incrustation 1", mine.name); assertEquals(Screen.OverlayCard(mine.id), m.screen.value); assertEquals(mine.overlay, s().overlay); assertTrue(mine.overlay.month != null)
+        m.resetAll(); assertEquals(2, s().overlays.size)
+        m.deleteOverlay(mine.id); assertEquals(listOf(t.id), s().templates.map { it.id }); assertFalse(m.screen.value is Screen.OverlayCard)
+        m.edit { it.copy(overlays = List(OverlayCode.MAX) { i -> OverlayCode.encode(Overlay(vivid = i), "n").code }) }; m.receive(t.link); m.keepOverlay()
+        assertEquals(Notice.OVERLAYS_FULL, m.notice.value?.second); assertEquals(OverlayCode.MAX, s().overlays.size)
+    }
+
+    /** Le site explique le parrainage puis renvoie ici ; rien ne part vers lui sans un geste. */
+    @Test fun theSiteOpensTheReferralScreen() = runBlocking {
+        val p = DemoPlatform(); val m = model(p)
+        repeat(2) { m.receive("iroluma://referral"); assertEquals(Screen.Referral, m.screen.value) }
+        assertTrue(p.asked.isEmpty()); m.back(); assertEquals(Screen.Camera, m.screen.value)
+        m.shutter(); m.receive("iroluma://referral"); assertEquals(Screen.Camera, m.screen.value)
+    }
+
     @Test fun holdingFilmsAndLettingGoPauses() {
         val m = model(DemoPlatform()); fun paused() = (m.engine.value.recording as RecordingState.Active).paused
         m.press(); assertFalse(paused()); m.release(2_000); assertTrue(paused())

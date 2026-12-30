@@ -47,6 +47,7 @@
     <string name="recipe_saved">Recipe saved</string>
     <string name="recipe_delete">Delete recipe</string>
     <string name="close">Close</string>
+    <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="back">Back</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">Flash on</string>
     <string name="lamp_off">Light off</string>
     <string name="lamp_on">Light on</string>
-    <string name="rf_open">Unlock for free</string>
     <string name="rf_title">My referrals</string>
     <string name="rf_intro">Invite your friends: Premium opens at every milestone.</string>
     <string name="rf_step1">You share your link</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">Amber</string>
     <string name="d_cream">Cream</string>
     <string name="d_border_help">The border covers the edges of the picture, in videos and photos. Films printed on paper keep their own.</string>
+    <string name="d_drag_any">Drag the date or a text to place it.</string>
+    <string name="d_captions">Free text</string>
+    <string name="d_caption_add">Add a text</string>
+    <string name="d_caption_help">Capital letters without accents, as on a camcorder. 24 characters at most. Leave empty to remove it.</string>
+    <string name="d_captions_help">Up to three texts, written in your videos and photos.</string>
+    <string name="d_size">Size</string>
+    <string name="tpl_title">Templates</string>
+    <string name="tpl_one">Overlay template</string>
+    <string name="tpl_name">Overlay</string>
+    <string name="tpl_received">Overlay received</string>
+    <string name="tpl_found">Overlay found</string>
+    <string name="tpl_use">Use this overlay</string>
+    <string name="tpl_save">Save as a template</string>
+    <string name="tpl_open">Name, share or delete</string>
+    <string name="tpl_add">Create or add a template</string>
+    <string name="tpl_help">Compose an overlay in the workshop, on the iroluma.deloffre.fr website: date, free text, border. Then film the QR Code it gives you, or one shared by a friend.</string>
+    <string name="tpl_qr_help">Anyone who films this QR Code with IROLUMA gets this overlay.</string>
+    <string name="tpl_delete">Delete the template %1$s?</string>
+    <string name="tpl_full">30 templates at most: delete one first</string>
+    <string name="rf_site">Unlock through referral</string>
+    <string name="rf_site_help">See on the website how it works, for you and for the friends you invite.</string>
 </resources>

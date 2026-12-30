@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.OfferPeriod
+import com.iroluma.core.data.Site
 import com.iroluma.ui.*
 import com.iroluma.ui.design.*
 import com.iroluma.ui.res.*
@@ -59,7 +60,13 @@ fun PremiumScreen(model: AppModel) {
                     }
                 }
             }
-            if (model.platform.referral.supported) MetalButton(stringResource(if (referral.sponsor == null) Res.string.rf_open else Res.string.rf_title), Modifier.fillMaxWidth()) { model.openReferral() }
+            if (model.platform.referral.supported) {
+                if (referral.sponsor == null) {
+                    MetalButton(stringResource(Res.string.rf_site), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
+                    BasicText(stringResource(Res.string.rf_site_help), style = fonts.label.copy(color = skin.textMuted))
+                }
+                MetalButton(stringResource(Res.string.rf_title), Modifier.fillMaxWidth()) { model.openReferral() }
+            }
             if (model.platform.purchases.store) MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
         }
     }

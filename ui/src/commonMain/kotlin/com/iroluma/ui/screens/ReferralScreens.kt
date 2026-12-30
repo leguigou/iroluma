@@ -59,7 +59,7 @@ fun ReferralScreen(model: AppModel) {
     val state by model.platform.referral.state.collectAsState()
     val asking by model.asking.collectAsState()
     val s = state.sponsor
-    Page(model, stringResource(if (s == null) Res.string.rf_open else Res.string.rf_title)) {
+    Page(model, stringResource(Res.string.rf_title)) {
         Scroll {
             if (s == null) {
                 Column(Modifier.fillMaxWidth().cell(skin).padding(18.dp), Arrangement.spacedBy(13.dp)) {
@@ -71,7 +71,7 @@ fun ReferralScreen(model: AppModel) {
                 Text(stringResource(Res.string.rf_privacy), skin.textMuted)
                 MetalButton(stringResource(Res.string.rf_become), Modifier.fillMaxWidth(), !asking) { model.becomeSponsor() }
                 Refusal(model)
-                MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(SponsorKey.RULES) }
+                MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
             } else if (s.blocked) Text(stringResource(Res.string.rf_blocked), skin.active)
             else {
                 val next = s.next; val goal = (next ?: s.tiers.last()).guests

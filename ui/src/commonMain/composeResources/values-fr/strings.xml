@@ -47,6 +47,7 @@
     <string name="recipe_saved">Recette enregistrée</string>
     <string name="recipe_delete">Supprimer la recette</string>
     <string name="close">Fermer</string>
+    <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
     <string name="delete">Supprimer</string>
     <string name="back">Retour</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">Flash forcé</string>
     <string name="lamp_off">Lampe éteinte</string>
     <string name="lamp_on">Lampe allumée</string>
-    <string name="rf_open">Débloquer gratuitement</string>
     <string name="rf_title">Mon parrainage</string>
     <string name="rf_intro">Invitez vos amis : Premium s'ouvre à chaque palier.</string>
     <string name="rf_step1">Vous partagez votre lien</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">Ambre</string>
     <string name="d_cream">Crème</string>
     <string name="d_border_help">La bordure couvre les bords de l'image, en vidéo comme en photo. Les pellicules à tirage papier gardent la leur.</string>
+    <string name="d_drag_any">Faites glisser la date ou un texte pour le placer.</string>
+    <string name="d_captions">Textes libres</string>
+    <string name="d_caption_add">Ajouter un texte</string>
+    <string name="d_caption_help">Capitales sans accent, comme sur un caméscope. 24 caractères au plus. Laissez vide pour le retirer.</string>
+    <string name="d_captions_help">Trois textes au plus, écrits dans vos vidéos et vos photos.</string>
+    <string name="d_size">Taille</string>
+    <string name="tpl_title">Modèles</string>
+    <string name="tpl_one">Modèle d'incrustation</string>
+    <string name="tpl_name">Incrustation</string>
+    <string name="tpl_received">Incrustation reçue</string>
+    <string name="tpl_found">Incrustation trouvée</string>
+    <string name="tpl_use">Utiliser cette incrustation</string>
+    <string name="tpl_save">Enregistrer comme modèle</string>
+    <string name="tpl_open">Nommer, partager ou supprimer</string>
+    <string name="tpl_add">Créer ou ajouter un modèle</string>
+    <string name="tpl_help">Composez une incrustation dans l'atelier, sur le site iroluma.deloffre.fr : date, textes libres, bordure. Filmez ensuite le QR Code obtenu, ou celui d'un ami.</string>
+    <string name="tpl_qr_help">Toute personne qui filme ce QR Code avec IROLUMA obtient cette incrustation.</string>
+    <string name="tpl_delete">Supprimer le modèle %1$s ?</string>
+    <string name="tpl_full">30 modèles au plus : supprimez-en un d'abord</string>
+    <string name="rf_site">Débloquer par parrainage</string>
+    <string name="rf_site_help">Voyez sur le site comment ça marche, pour vous et pour les amis que vous invitez.</string>
 </resources>

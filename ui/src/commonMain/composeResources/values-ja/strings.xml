@@ -47,6 +47,7 @@
     <string name="recipe_saved">レシピを保存しました</string>
     <string name="recipe_delete">レシピを削除</string>
     <string name="close">閉じる</string>
+    <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
     <string name="delete">削除</string>
     <string name="back">戻る</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">フラッシュ：強制発光</string>
     <string name="lamp_off">ライト：オフ</string>
     <string name="lamp_on">ライト：オン</string>
-    <string name="rf_open">無料で使う</string>
     <string name="rf_title">招待</string>
     <string name="rf_intro">友だちを招待すると、段階ごとにプレミアムが使えます。</string>
     <string name="rf_step1">リンクを共有します</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">アンバー</string>
     <string name="d_cream">クリーム</string>
     <string name="d_border_help">縁は動画でも写真でも画像の端を覆います。紙焼きのフィルムは元の縁のままです。</string>
+    <string name="d_drag_any">日付や文字をドラッグして配置します。</string>
+    <string name="d_captions">自由な文字</string>
+    <string name="d_caption_add">文字を追加</string>
+    <string name="d_caption_help">ビデオカメラと同じ英大文字です。24文字まで。空にすると削除されます。</string>
+    <string name="d_captions_help">動画と写真に最大3つまで書き込めます。</string>
+    <string name="d_size">サイズ</string>
+    <string name="tpl_title">テンプレート</string>
+    <string name="tpl_one">焼き込みテンプレート</string>
+    <string name="tpl_name">焼き込み</string>
+    <string name="tpl_received">受け取った焼き込み</string>
+    <string name="tpl_found">焼き込みが見つかりました</string>
+    <string name="tpl_use">この焼き込みを使う</string>
+    <string name="tpl_save">テンプレートとして保存</string>
+    <string name="tpl_open">名前・共有・削除</string>
+    <string name="tpl_add">テンプレートを作る・追加する</string>
+    <string name="tpl_help">iroluma.deloffre.fr のアトリエで日付、自由な文字、縁を組み合わせます。表示されたQRコードか、友だちから届いたQRコードを撮影してください。</string>
+    <string name="tpl_qr_help">このQRコードをIROLUMAで撮影すると、この焼き込みを使えます。</string>
+    <string name="tpl_delete">テンプレート「%1$s」を削除しますか？</string>
+    <string name="tpl_full">テンプレートは30個までです。先に1つ削除してください</string>
+    <string name="rf_site">招待で解除する</string>
+    <string name="rf_site_help">あなたと招待した友だちにとっての仕組みを、サイトで確認できます。</string>
 </resources>

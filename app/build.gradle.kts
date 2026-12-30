@@ -21,6 +21,8 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = buildNumber
         versionName = "0.1.0"
+        // L'adresse du site n'est écrite que dans Site.kt.
+        manifestPlaceholders["siteHost"] = Regex("HOST = \"([^\"]+)\"").find(rootProject.file("core/src/commonMain/kotlin/com/iroluma/core/data/Site.kt").readText())!!.groupValues[1]
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

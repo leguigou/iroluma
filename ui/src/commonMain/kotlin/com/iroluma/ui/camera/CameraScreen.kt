@@ -294,9 +294,10 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
         val clock = remember { OsdState(model.platform.clock(model.platform.nowMs()), 0, null) }
         val rim = written.border.insets(iw / unit, ih / unit).bottom * unit
         val ring = zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2
-        val block = Osd.block(written, clock, iw / unit, ih / unit, s.watermark)?.takeIf { b ->
+        val texts = listOfNotNull(Osd.block(written, clock, iw / unit, ih / unit, s.watermark)) + written.captions.mapNotNull { Osd.block(written, it, iw / unit, ih / unit, s.watermark) }
+        val block = texts.filter { b ->
             (b.y + b.h) * unit > ih - rim - clear - 60 && b.x * unit < iw / 2 + ring && (b.x + b.w) * unit > iw / 2 - ring && b.y * unit > ih * .55f
-        }
+        }.minByOrNull { it.y }
         // Sur une image étroite, elle passe aussi au-dessus de la signature, qui occupe le coin bas droit.
         val signed = s.watermark && iw / 2 + ring > iw - minOf(iw, ih) * .27f
         val zoomLift = maxOf(clear + rim, if (signed) rim + 78f * unit else 0f, if (block != null) ih - block.y * unit + 26f * unit else 0f)
@@ -589,6 +590,7 @@ private val Notice.text get() = when (this) {
     Notice.CACHE_CLEARED -> Res.string.cache_done
     Notice.CACHE_IN_USE -> Res.string.cache_partly
     Notice.BODIES_FULL -> Res.string.body_full
+    Notice.OVERLAYS_FULL -> Res.string.tpl_full
     Notice.RECIPE_SAVED -> Res.string.recipe_saved
     Notice.FLASH_OFF -> Res.string.flash_off
     Notice.FLASH_AUTO -> Res.string.flash_auto

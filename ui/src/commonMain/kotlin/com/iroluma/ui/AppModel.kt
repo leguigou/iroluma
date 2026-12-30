@@ -26,6 +26,9 @@ sealed interface Screen {
     data class Body(val id: String?) : Screen
     data object BodyAdd : Screen
     data object Display : Screen
+    /** Modèle d'incrustation reçu, ou enregistré s'il a un identifiant. */
+    data class OverlayCard(val id: String?) : Screen
+    data object OverlayAdd : Screen
     data object Cache : Screen
     data object Premium : Screen
     data object Referral : Screen
@@ -37,11 +40,11 @@ sealed interface Screen {
     data object Licenses : Screen
 }
 
-enum class FoundKind { BODY, RECIPE, UNLOCK, INVITE, SPONSOR }
+enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED }
+enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -199,7 +202,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun showReferral(s: Screen) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         _refusal.value = null; _panel.value = Panel.NONE
-        _stack.update { st -> st.filterNot { it is Screen.Invite || it is Screen.SponsorMove } + s }
+        _stack.update { st -> st.filterNot { it is Screen.Invite || it is Screen.SponsorMove || it == s } + s }
     }
 
     // --- Navigation
@@ -249,7 +252,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     fun setManual(t: (ManualControls) -> ManualControls) { _manual.update(t); camera.setManual(_manual.value) }
     fun resetAll() {
-        edit { s -> AppSettings(recipes = s.recipes, bodies = s.bodies, luts = s.luts, favoriteProfiles = s.favoriteProfiles) }
+        edit { s -> AppSettings(recipes = s.recipes, bodies = s.bodies, overlays = s.overlays, luts = s.luts, favoriteProfiles = s.favoriteProfiles) }
         setManual { ManualControls() }
     }
 
@@ -339,6 +342,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         val token = UnlockCode.parse(text)
         if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
         if (platform.referral.supported) {
+            // Bouton du site : l'écran seulement, rien n'est demandé au site sans un geste.
+            if (text.trim().trimEnd('/', '?') == SponsorKey.SCREEN) return showReferral(Screen.Referral)
             InviteCode.parse(text)?.let { return showReferral(Screen.Invite(it)) }
             SponsorKey.parse(text)?.let { return showReferral(Screen.SponsorMove(it)) }
         }
@@ -346,6 +351,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             if (engine.value.recording.isBusy) return say(Notice.LOCKED)
             _body.value = b; _panel.value = Panel.NONE
             _stack.update { st -> st.filterNot { it is Screen.Body || it == Screen.BodyAdd } + Screen.Body(null) }
+            return
+        }
+        OverlayCode.parse(text)?.let { t ->
+            if (engine.value.recording.isBusy) return say(Notice.LOCKED)
+            _overlay.value = t; _panel.value = Panel.NONE
+            _stack.update { st -> st.filterNot { it is Screen.OverlayCard || it == Screen.OverlayAdd } + Screen.OverlayCard(null) }
             return
         }
         val r = RecipeCode.parse(text) ?: return say(Notice.RECIPE_UNREADABLE)
@@ -370,6 +381,33 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         edit { it.copy(bodies = it.bodies.filterNot { c -> BodyCode.decode(c)?.id == b.id }, themeId = if (it.themeId == b.id) Entitlements.FREE_THEME else it.themeId) }
         toCamera(Panel.BODY)
     }
+
+    // --- Modèles d'incrustation
+    private val _overlay = MutableStateFlow<OverlayTemplate?>(null)
+    val receivedOverlay: StateFlow<OverlayTemplate?> = _overlay
+
+    /** Range le modèle reçu et le pose sur l'image. Un même habillage n'est rangé qu'une fois. */
+    fun keepOverlay() { val t = _overlay.value ?: return; if (store(t)) toCamera() }
+    private fun store(t: OverlayTemplate): Boolean {
+        val s = settings.value ?: return false; val owned = s.templates.any { it.id == t.id }
+        if (!owned && s.overlays.size >= OverlayCode.MAX) { say(Notice.OVERLAYS_FULL); return false }
+        edit { it.copy(overlays = if (owned) it.overlays else it.overlays + t.code, overlay = t.overlay) }
+        return true
+    }
+    /** `null` : l'affichage d'origine. L'ordre de la date reste celui de l'utilisateur. */
+    fun useOverlay(t: OverlayTemplate?) = edit { it.copy(overlay = t?.overlay ?: AppSettings().overlay.copy(order = it.overlay.order)) }
+    /** Enregistre l'incrustation du moment, puis ouvre sa fiche : c'est là qu'on la nomme et la partage. */
+    fun saveOverlay(name: (Int) -> String) {
+        val s = settings.value ?: return; val o = s.overlay; val now = platform.clock(platform.nowMs())
+        val dated = if (o.year == null && o.month == null && o.day == null) o else o.copy(year = o.year ?: now.year, month = o.month ?: now.month, day = o.day ?: now.day)
+        val mine = s.templates
+        val t = OverlayCode.encode(dated, name(generateSequence(1) { it + 1 }.first { i -> mine.none { it.name == name(i) } }))
+        if (store(t)) open(Screen.OverlayCard(t.id))
+    }
+    fun renameOverlay(id: String, name: String) = edit { s -> s.copy(overlays = s.overlays.map { c -> OverlayCode.decode(c)?.takeIf { it.id == id }?.let { OverlayCode.encode(it.overlay, name).code } ?: c }) }
+    /** L'image garde l'incrustation en cours : seul le modèle s'en va. */
+    fun deleteOverlay(id: String) { edit { s -> s.copy(overlays = s.overlays.filterNot { OverlayCode.decode(it)?.id == id }) }; back() }
+
     fun bodyName(s: AppSettings) = s.customBodies.firstOrNull { it.id == s.themeId }?.name ?: content.theme(s.themeId).name
 
     private var versionTaps = 0
@@ -413,7 +451,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
             platform.referral.supported && InviteCode.parse(text) != null -> Found(text, FoundKind.INVITE, "")
             platform.referral.supported && SponsorKey.parse(text) != null -> Found(text, FoundKind.SPONSOR, "")
-            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
+            else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: OverlayCode.parse(text)?.let { Found(text, FoundKind.OVERLAY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }
         // Le code est encore devant l'objectif : ne pas le proposer à nouveau en refermant l'écran.
         // Sorti du champ puis visé de nouveau, un code écarté redevient intéressant.

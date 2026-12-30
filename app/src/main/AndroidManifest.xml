@@ -39,9 +39,11 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="iroluma.deloffre.fr" android:pathPrefix="/r/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/r/" />
                 <!-- Lien d'un boîtier. L'atelier, lui, reste dans le navigateur. -->
-                <data android:scheme="https" android:host="iroluma.deloffre.fr" android:pathPrefix="/b/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/b/" />
+                <!-- Lien d'un modèle d'incrustation. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/o/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -49,6 +51,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="iroluma" android:host="recipe" />
                 <data android:scheme="iroluma" android:host="body" />
+                <data android:scheme="iroluma" android:host="overlay" />
             </intent-filter>
             <!-- Fiche reçue en image, ou fichier .iroluma. -->
             <intent-filter android:label="@string/share_target">

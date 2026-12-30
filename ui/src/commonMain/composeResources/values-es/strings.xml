@@ -47,6 +47,7 @@
     <string name="recipe_saved">Receta guardada</string>
     <string name="recipe_delete">Eliminar receta</string>
     <string name="close">Cerrar</string>
+    <string name="ok">OK</string>
     <string name="cancel">Cancelar</string>
     <string name="delete">Eliminar</string>
     <string name="back">Atrás</string>
@@ -362,7 +363,6 @@
     <string name="flash_on">Flash forzado</string>
     <string name="lamp_off">Luz apagada</string>
     <string name="lamp_on">Luz encendida</string>
-    <string name="rf_open">Desbloquear gratis</string>
     <string name="rf_title">Mis invitaciones</string>
     <string name="rf_intro">Invita a tus amigos: Premium se abre en cada nivel.</string>
     <string name="rf_step1">Compartes tu enlace</string>
@@ -436,4 +436,25 @@
     <string name="d_amber">Ámbar</string>
     <string name="d_cream">Crema</string>
     <string name="d_border_help">El borde cubre los márgenes de la imagen, en vídeo y en foto. Las películas con copia en papel conservan el suyo.</string>
+    <string name="d_drag_any">Arrastra la fecha o un texto para colocarlo.</string>
+    <string name="d_captions">Textos libres</string>
+    <string name="d_caption_add">Añadir un texto</string>
+    <string name="d_caption_help">Mayúsculas sin acento, como en una videocámara. 24 caracteres como máximo. Déjalo vacío para quitarlo.</string>
+    <string name="d_captions_help">Hasta tres textos, escritos en tus vídeos y fotos.</string>
+    <string name="d_size">Tamaño</string>
+    <string name="tpl_title">Plantillas</string>
+    <string name="tpl_one">Plantilla de sobreimpresión</string>
+    <string name="tpl_name">Sobreimpresión</string>
+    <string name="tpl_received">Sobreimpresión recibida</string>
+    <string name="tpl_found">Sobreimpresión encontrada</string>
+    <string name="tpl_use">Usar esta sobreimpresión</string>
+    <string name="tpl_save">Guardar como plantilla</string>
+    <string name="tpl_open">Nombrar, compartir o eliminar</string>
+    <string name="tpl_add">Crear o añadir una plantilla</string>
+    <string name="tpl_help">Compón una sobreimpresión en el taller, en el sitio iroluma.deloffre.fr: fecha, textos libres, borde. Después filma el código QR obtenido, o el de un amigo.</string>
+    <string name="tpl_qr_help">Quien filme este código QR con IROLUMA obtiene esta sobreimpresión.</string>
+    <string name="tpl_delete">¿Eliminar la plantilla %1$s?</string>
+    <string name="tpl_full">30 plantillas como máximo: elimina una antes</string>
+    <string name="rf_site">Desbloquear por invitación</string>
+    <string name="rf_site_help">Descubre en el sitio cómo funciona, para ti y para los amigos que invites.</string>
 </resources>

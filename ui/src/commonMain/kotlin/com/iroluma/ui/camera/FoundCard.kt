@@ -37,7 +37,7 @@ fun FoundCard(model: AppModel, found: Found?, modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(skin.panel).padding(start = 14.dp, end = 10.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                        BasicText(stringResource(when (f.kind) { FoundKind.BODY -> Res.string.found_body; FoundKind.RECIPE -> Res.string.found_recipe; FoundKind.UNLOCK -> Res.string.found_unlock; FoundKind.INVITE -> Res.string.rf_invite; FoundKind.SPONSOR -> Res.string.rf_title }), style = fonts.label.copy(color = skin.textMuted))
+                        BasicText(stringResource(when (f.kind) { FoundKind.BODY -> Res.string.found_body; FoundKind.OVERLAY -> Res.string.tpl_found; FoundKind.RECIPE -> Res.string.found_recipe; FoundKind.UNLOCK -> Res.string.found_unlock; FoundKind.INVITE -> Res.string.rf_invite; FoundKind.SPONSOR -> Res.string.rf_title }), style = fonts.label.copy(color = skin.textMuted))
                         if (f.name.isNotEmpty()) BasicText(f.name, style = fonts.title.copy(color = skin.text, fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (f.premium) BasicText(stringResource(Res.string.premium_only), Modifier.padding(top = 2.dp), style = fonts.label.copy(color = skin.active))
                     }
