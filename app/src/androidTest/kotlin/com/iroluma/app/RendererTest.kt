@@ -102,11 +102,15 @@ class RendererTest {
         val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
         val src = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
         for (style in DisplayStyle.entries - DisplayStyle.AUTO) {
-            val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = Overlay(style, date = true, time = true, corner = Corner.BOTTOM_LEFT, indicators = Indicators.VIDEO)))
+            val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = Overlay(style, date = true, time = true, corner = Corner.BOTTOM_LEFT, direction = Direction.HORIZONTAL, indicators = Indicators.VIDEO)))
             fun changed(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(out.getPixel(x, y)) - 0x30) > 60 } }
             assertTrue(changed(30..400, 860..930) > 150, "$style : date absente en bas à gauche")
             assertTrue(changed(20..700, 20..110) > 60, "$style : témoins absents en haut")
             assertEquals(0, changed(200..600, 300..700), "$style : le centre doit rester libre")
         }
+        // Date verticale, le long du bord droit.
+        val side = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = Overlay(DisplayStyle.CINE, date = true, corner = Corner.TOP_RIGHT)))
+        fun lit(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(side.getPixel(x, y)) - 0x30) > 60 } }
+        assertTrue(lit(630..700, 90..400) > 150, "date verticale absente"); assertEquals(0, lit(0..600, 0..959))
     }
 }

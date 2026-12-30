@@ -266,4 +266,9 @@
     <string name="s_search">設定を検索</string>
     <string name="s_search_clear">検索を消去</string>
     <string name="s_search_none">設定が見つかりません。別の言葉をお試しください。</string>
+    <string name="d_by_camera">カメラに合わせる</string>
+    <string name="d_direction">向き</string>
+    <string name="d_horizontal">横書き</string>
+    <string name="d_vertical">縦向き</string>
+    <string name="d_corner_help">右下はIROLUMAのサイン用です。サインを外すと選べます。</string>
 </resources>

@@ -138,8 +138,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     /** Remplace le moteur : la scène, puis ce qu'il inscrit dans l'image. */
     @Composable override fun Viewfinder(modifier: Modifier) {
         Canvas(modifier) { demoScene() }
-        val o = camera.look.collectAsState().value?.overlay
-        if (o?.baked == true) com.iroluma.ui.design.OsdView(o, com.iroluma.core.look.OsdState(clock(0), 72, 80), true, o.indicators == com.iroluma.core.look.Indicators.VIDEO, true, modifier)
+        val look = camera.look.collectAsState().value; val o = look?.overlay
+        if (o?.baked == true) com.iroluma.ui.design.OsdView(o, com.iroluma.core.look.OsdState(clock(0), 72, 80), true, o.indicators == com.iroluma.core.look.Indicators.VIDEO, look.watermark, modifier)
     }
     @Composable override fun VideoSurface(player: PlayerController, modifier: Modifier) = Canvas(modifier) { demoScene() }
     @Composable override fun OnBack(enabled: Boolean, action: () -> Unit) = Unit

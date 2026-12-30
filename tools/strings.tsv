@@ -264,3 +264,8 @@ d_original_note	Videos are currently saved without effects: the date and indicat
 s_search	Search settings	Rechercher un réglage	Buscar un ajuste	Cerca un'impostazione	Einstellung suchen	設定を検索
 s_search_clear	Clear search	Effacer la recherche	Borrar la búsqueda	Cancella la ricerca	Suche löschen	検索を消去
 s_search_none	No setting found. Try another word.	Aucun réglage trouvé. Essayez un autre mot.	Ningún ajuste encontrado. Prueba otra palabra.	Nessuna impostazione trovata. Prova un'altra parola.	Keine Einstellung gefunden. Anderes Wort versuchen.	設定が見つかりません。別の言葉をお試しください。
+d_by_camera	Matches the camera	Selon l'appareil	Según la cámara	Secondo l'apparecchio	Passend zur Kamera	カメラに合わせる
+d_direction	Direction	Sens	Sentido	Orientamento	Ausrichtung	向き
+d_horizontal	Horizontal	Horizontal	Horizontal	Orizzontale	Waagerecht	横書き
+d_vertical	Vertical	Vertical	Vertical	Verticale	Senkrecht	縦向き
+d_corner_help	The bottom right corner is kept for the IROLUMA signature. It becomes available when the signature is off.	Le coin en bas à droite est réservé à la signature IROLUMA. Il se libère quand elle est retirée.	La esquina inferior derecha se reserva para la firma IROLUMA. Queda libre al quitarla.	L'angolo in basso a destra è riservato alla firma IROLUMA. Si libera quando viene tolta.	Die Ecke unten rechts ist für die IROLUMA-Signatur reserviert. Ohne Signatur wird sie frei.	右下はIROLUMAのサイン用です。サインを外すと選べます。

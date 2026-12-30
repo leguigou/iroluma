@@ -26,9 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
-import com.iroluma.core.look.Corner
 import com.iroluma.core.look.DisplayStyle
 import com.iroluma.core.look.Indicators
+import com.iroluma.core.look.Osd
 import com.iroluma.core.look.OsdState
 import com.iroluma.core.render.Framing
 import com.iroluma.ui.*
@@ -220,7 +220,8 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
         // La touche de zoom passe au-dessus d'une date écrite en bas.
-        val dated = s.overlay.stamped && (s.overlay.corner == Corner.BOTTOM_RIGHT || s.overlay.corner == Corner.BOTTOM_LEFT)
+        val place = Osd.place(s.overlay.on(model.content.profile(s.profileId)), iw, ih, s.watermark)
+        val dated = s.overlay.stamped && !place.top && !place.vertical
         val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * .18f) else clear
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->

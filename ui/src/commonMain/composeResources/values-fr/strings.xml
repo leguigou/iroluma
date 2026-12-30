@@ -266,4 +266,9 @@
     <string name="s_search">Rechercher un réglage</string>
     <string name="s_search_clear">Effacer la recherche</string>
     <string name="s_search_none">Aucun réglage trouvé. Essayez un autre mot.</string>
+    <string name="d_by_camera">Selon l'appareil</string>
+    <string name="d_direction">Sens</string>
+    <string name="d_horizontal">Horizontal</string>
+    <string name="d_vertical">Vertical</string>
+    <string name="d_corner_help">Le coin en bas à droite est réservé à la signature IROLUMA. Il se libère quand elle est retirée.</string>
 </resources>

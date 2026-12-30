@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 /** Affichage d'appareil. AUTO suit l'époque de la pellicule chargée. */
 @Serializable enum class DisplayStyle { AUTO, CINE, CAMCORDER, MINIDV, DIGITAL }
 @Serializable enum class DateOrder { YMD, DMY, MDY }
-@Serializable enum class Corner { BOTTOM_RIGHT, BOTTOM_LEFT, TOP_RIGHT, TOP_LEFT }
+@Serializable enum class Corner { AUTO, BOTTOM_RIGHT, BOTTOM_LEFT, TOP_RIGHT, TOP_LEFT }
+@Serializable enum class Direction { AUTO, HORIZONTAL, VERTICAL }
 @Serializable enum class DisplayColor(val argb: Long) { AUTO(0), ORANGE(0xFFFF9A3C), WHITE(0xFFF6F4EE), YELLOW(0xFFFFC838), GREEN(0xFF7DF59A), RED(0xFFFF4A3A) }
 /** Témoins de l'appareil (REC, compteur, batterie, cadre) : absents, dans le viseur seul, ou aussi dans la vidéo. */
 @Serializable enum class Indicators { OFF, VIEWFINDER, VIDEO }
@@ -17,7 +18,8 @@ data class Overlay(
     val date: Boolean = false,
     val time: Boolean = false,
     val order: DateOrder = DateOrder.YMD,
-    val corner: Corner = Corner.BOTTOM_RIGHT,
+    val corner: Corner = Corner.AUTO,
+    val direction: Direction = Direction.AUTO,
     val color: DisplayColor = DisplayColor.AUTO,
     val indicators: Indicators = Indicators.OFF,
     /** Année affichée à la place de la vraie. `null` = la vraie. */
@@ -34,7 +36,12 @@ data class OsdClock(val year: Int, val month: Int, val day: Int, val hour: Int, 
 data class OsdState(val clock: OsdClock, val elapsed: Int?, val battery: Int?)
 
 /** Tracé SVG à remplir, ou à tirer au trait si [stroke] > 0. [halo] passe dessous : contour net, ou lueur si [soft]. */
-class OsdPath(val data: String, val color: Int, val stroke: Float = 0f, val halo: Int = 0, val haloWidth: Float = 0f, val soft: Boolean = false)
+class OsdPath(val data: String, val color: Int, val stroke: Float = 0f, val halo: Int = 0, val haloWidth: Float = 0f, val soft: Boolean = false,
+    /** À dessiner tourné de [angle] degrés autour de l'origine déplacée en ([x], [y]). */
+    val x: Float = 0f, val y: Float = 0f, val angle: Float = 0f,
+) {
+    fun turned(x: Float, y: Float, angle: Float) = OsdPath(data, color, stroke, halo, haloWidth, soft, x, y, angle)
+}
 
 /**
  * Dessine les affichages d'époque sous forme de tracés, communs au viseur (Compose) et au moteur vidéo.
@@ -46,8 +53,8 @@ object Osd {
     private const val M = 50f
     private const val RED = 0xFFE5231B.toInt()
 
-    /** @param lifted la signature IROLUMA occupe le coin bas droit. */
-    fun draw(o: Overlay, s: OsdState, w: Float, h: Float, date: Boolean, indicators: Boolean, lifted: Boolean): List<OsdPath> {
+    /** @param mark la signature IROLUMA occupe le coin bas droit : la date va ailleurs. */
+    fun draw(o: Overlay, s: OsdState, w: Float, h: Float, date: Boolean, indicators: Boolean, mark: Boolean): List<OsdPath> {
         val out = ArrayList<OsdPath>()
         val pen = pen(o, out)
         if (indicators && o.indicators != Indicators.OFF) when (o.style) {
@@ -58,16 +65,49 @@ object Osd {
         }
         if (date && o.stamped) {
             val lines = stampLines(o, s.clock)
+            val at = place(o, w, h, mark)
             val step = pen.height * 1.45f
-            val top = o.corner == Corner.TOP_LEFT || o.corner == Corner.TOP_RIGHT
-            val right = o.corner == Corner.BOTTOM_RIGHT || o.corner == Corner.TOP_RIGHT
+            val long = lines.maxOf { pen.width(it) }
+            val framed = o.indicators != Indicators.OFF
             // À l'intérieur du cadre quand l'appareil en dessine un.
-            val m = if (o.indicators != Indicators.OFF && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else M
-            val y0 = if (top) (if (o.indicators == Indicators.OFF) M else M + 105f)
-            else h - (if (lifted && right) 88f else m) - pen.height - step * (lines.size - 1)
-            lines.forEachIndexed { i, t -> pen.text(t, if (right) w - m - pen.width(t) else m, y0 + step * i) }
+            val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else M
+            val yTop = if (framed || at.vertical) M + 105f else M
+            val first = out.size
+            if (!at.vertical) {
+                val y0 = if (at.top) yTop else h - m - pen.height - step * (lines.size - 1)
+                lines.forEachIndexed { i, t -> pen.text(t, if (at.right) w - m - pen.width(t) else m, y0 + step * i) }
+            } else {
+                // Le texte est écrit à plat, puis tourné : tête vers le bord le plus proche.
+                lines.forEachIndexed { i, t -> pen.text(t, if (at.right == at.top) 0f else long - pen.width(t), step * i) }
+                // À gauche, la réserve de film du viseur ciné occupe déjà le bord.
+                val x = if (at.right) w - m else if (framed && o.style == DisplayStyle.CINE) 160f else m
+                val y = if (at.right) (if (at.top) yTop else h - m - long) else (if (at.top) yTop + long else h - m)
+                for (k in first until out.size) out[k] = out[k].turned(x, y, if (at.right) 90f else -90f)
+            }
         }
         return out
+    }
+
+    data class Place(val corner: Corner, val vertical: Boolean) {
+        val top get() = corner == Corner.TOP_LEFT || corner == Corner.TOP_RIGHT
+        val right get() = corner == Corner.BOTTOM_RIGHT || corner == Corner.TOP_RIGHT
+    }
+
+    /**
+     * Où va la date. En automatique, chaque appareil a sa place ; le dos dateur écrit de côté sur une image en hauteur,
+     * comme quand on tournait l'appareil. Le coin bas droit est laissé à la signature [mark] quand elle est là.
+     */
+    fun place(o: Overlay, w: Float, h: Float, mark: Boolean): Place {
+        val cine = o.style != DisplayStyle.CAMCORDER && o.style != DisplayStyle.MINIDV && o.style != DisplayStyle.DIGITAL
+        val vertical = when (o.direction) { Direction.AUTO -> cine && h > w; Direction.HORIZONTAL -> false; Direction.VERTICAL -> true }
+        val corner = when {
+            o.corner != Corner.AUTO && !(mark && o.corner == Corner.BOTTOM_RIGHT) -> o.corner
+            o.corner == Corner.AUTO && o.style == DisplayStyle.CAMCORDER -> Corner.BOTTOM_LEFT
+            !mark -> Corner.BOTTOM_RIGHT
+            vertical -> Corner.TOP_RIGHT
+            else -> Corner.BOTTOM_LEFT
+        }
+        return Place(corner, vertical)
     }
 
     private val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")

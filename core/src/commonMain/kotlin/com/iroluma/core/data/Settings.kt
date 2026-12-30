@@ -3,6 +3,7 @@ package com.iroluma.core.data
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.Corner
 import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.AspectFormat
@@ -88,6 +89,8 @@ data class AppSettings(
             recipes = s.recipes.map { it.copy(adjustments = it.adjustments.copy(dateStamp = false)) },
             quickSettings = s.quickSettings + (listOf(QuickSetting.DATE, QuickSetting.INDICATORS) - s.quickSettings.toSet()),
         )
+        // La place de la date suit désormais l'appareil ; l'ancien défaut gênait la signature.
+        if (version < 7 && s.overlay.corner == Corner.BOTTOM_RIGHT) s = s.copy(overlay = s.overlay.copy(corner = Corner.AUTO))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -125,7 +128,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 6 }
+    companion object { const val VERSION = 7 }
 }
 
 @Serializable

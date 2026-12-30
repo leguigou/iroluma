@@ -26,24 +26,32 @@ val DisplayStyle.title get() = when (this) {
     DisplayStyle.DIGITAL -> Res.string.d_style_digital
 }
 
+private val Corner.title get() = when (this) {
+    Corner.AUTO -> Res.string.d_by_camera
+    Corner.BOTTOM_RIGHT -> Res.string.d_br
+    Corner.BOTTOM_LEFT -> Res.string.d_bl
+    Corner.TOP_RIGHT -> Res.string.d_tr
+    Corner.TOP_LEFT -> Res.string.d_tl
+}
+
 /** Mots qui mènent à cet écran depuis la recherche des paramètres. */
 @Composable
-fun displayKeywords() = (DisplayStyle.entries.map { it.title } + listOf(Res.string.d_style, Res.string.d_color, Res.string.d_date, Res.string.d_day_time, Res.string.d_time, Res.string.d_order, Res.string.d_corner, Res.string.d_year, Res.string.d_date_help, Res.string.d_indicators, Res.string.d_indicators_help)).map { stringResource(it) }
+fun displayKeywords() = (DisplayStyle.entries.map { it.title } + listOf(Res.string.d_style, Res.string.d_color, Res.string.d_date, Res.string.d_day_time, Res.string.d_time, Res.string.d_order, Res.string.d_corner, Res.string.d_direction, Res.string.d_vertical, Res.string.d_year, Res.string.d_date_help, Res.string.d_indicators, Res.string.d_indicators_help)).map { stringResource(it) }
 
 /** Date et affichages d'époque : l'aperçu reste en place pendant qu'on règle. */
 @Composable
 fun DisplayScreen(model: AppModel, s: AppSettings) {
     val o = s.overlay; val film = model.content.profile(s.profileId)
     fun change(t: (Overlay) -> Overlay) = model.edit { it.copy(overlay = t(it.overlay)) }
-    val shown = o.on(film)
+    val shown = o.on(film); val ratio = s.capture.format.ratio
     val now = remember { model.platform.clock(model.platform.nowMs()) }
     Page(model, stringResource(Res.string.d_title)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.padding(top = 14.dp).weight(1f, fill = false).widthIn(max = 420.dp).aspectRatio(4 / 3f).clip(RoundedCornerShape(10.dp))
+                Modifier.padding(top = 14.dp).weight(1f, fill = false).aspectRatio(ratio, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(10.dp))
                     .background(Brush.verticalGradient(0f to Color(0xFF6D8CA6), .55f to Color(0xFFD8B892), .56f to Color(0xFF4A5B5E), 1f to Color(0xFF2B3130))).border(1.dp, Color.Black, RoundedCornerShape(10.dp)),
             ) { OsdView(shown, OsdState(now, 72, 80), true, true, s.watermark, Modifier.fillMaxSize()) }
-            Column(Modifier.weight(1.6f).verticalScroll(rememberScrollState()).padding(vertical = 14.dp), Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(vertical = 14.dp), Arrangement.spacedBy(18.dp)) {
                 Group(stringResource(Res.string.d_look)) {
                     // En automatique, le nom de l'affichage choisi par la pellicule est donné à côté.
                     val styles = DisplayStyle.entries.map { stringResource(it.title) }
@@ -54,7 +62,12 @@ fun DisplayScreen(model: AppModel, s: AppSettings) {
                 Group(stringResource(Res.string.d_date)) {
                     Choice(model, stringResource(Res.string.d_show), dateModes(), dateMode(o)) { i -> change { it.withDateMode(i) } }
                     Choice(model, stringResource(Res.string.d_order), DateOrder.entries.map { Osd.stampLines(shown.copy(date = true, time = false, order = it), now).first() }, o.order.ordinal) { i -> change { it.copy(order = DateOrder.entries[i]) } }
-                    Choice(model, stringResource(Res.string.d_corner), listOf(Res.string.d_br, Res.string.d_bl, Res.string.d_tr, Res.string.d_tl).map { stringResource(it) }, o.corner.ordinal) { i -> change { it.copy(corner = Corner.entries[i]) } }
+                    // Le coin bas droit n'est proposé que si la signature n'y est pas.
+                    val corners = Corner.entries.filter { it != Corner.BOTTOM_RIGHT || !s.watermark }
+                    val place = Osd.place(shown, ratio, 1f, s.watermark)
+                    Choice(model, stringResource(Res.string.d_corner), corners.map { stringResource(it.title) }, corners.indexOf(if (o.corner == Corner.AUTO) o.corner else place.corner)) { i -> change { it.copy(corner = corners[i]) } }
+                    Choice(model, stringResource(Res.string.d_direction), listOf(Res.string.d_by_camera, Res.string.d_horizontal, Res.string.d_vertical).map { stringResource(it) }, o.direction.ordinal) { i -> change { it.copy(direction = Direction.entries[i]) } }
+                    if (s.watermark) Note(stringResource(Res.string.d_corner_help))
                     Choice(model, stringResource(Res.string.d_year), listOf(stringResource(Res.string.d_year_real)) + years.map { "$it" }, years.indexOf(o.year) + 1) { i -> change { it.copy(year = years.getOrNull(i - 1)) } }
                     Note(stringResource(Res.string.d_date_help))
                 }

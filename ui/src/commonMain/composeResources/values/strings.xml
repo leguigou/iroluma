@@ -266,4 +266,9 @@
     <string name="s_search">Search settings</string>
     <string name="s_search_clear">Clear search</string>
     <string name="s_search_none">No setting found. Try another word.</string>
+    <string name="d_by_camera">Matches the camera</string>
+    <string name="d_direction">Direction</string>
+    <string name="d_horizontal">Horizontal</string>
+    <string name="d_vertical">Vertical</string>
+    <string name="d_corner_help">The bottom right corner is kept for the IROLUMA signature. It becomes available when the signature is off.</string>
 </resources>

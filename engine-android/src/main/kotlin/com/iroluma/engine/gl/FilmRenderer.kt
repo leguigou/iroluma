@@ -178,13 +178,14 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val state = OsdState(clock(now), elapsed.takeIf { it >= 0 }, if (live && shown) battery() else null)
             for (p in Osd.draw(o, state, bw * 1000f / OSD_SIDE, bh * 1000f / OSD_SIDE, true, shown, look.watermark)) {
                 val path = PathParser.createPathFromPathData(p.data) ?: continue
+                canvas.save(); canvas.translate(p.x, p.y); canvas.rotate(p.angle)
                 if (p.halo != 0) {
                     paint.style = Paint.Style.STROKE; paint.color = p.halo
                     val n = if (p.soft) Osd.SOFT else 1
                     for (i in 1..n) { paint.strokeWidth = p.haloWidth * i / n; canvas.drawPath(path, paint) }
                 }
                 paint.color = p.color; paint.strokeWidth = p.stroke; paint.style = if (p.stroke > 0f) Paint.Style.STROKE else Paint.Style.FILL
-                canvas.drawPath(path, paint)
+                canvas.drawPath(path, paint); canvas.restore()
             }
             if (t.osdTex == 0) t.osdTex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, t.osdTex)

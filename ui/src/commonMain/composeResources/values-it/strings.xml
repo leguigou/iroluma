@@ -266,4 +266,9 @@
     <string name="s_search">Cerca un'impostazione</string>
     <string name="s_search_clear">Cancella la ricerca</string>
     <string name="s_search_none">Nessuna impostazione trovata. Prova un'altra parola.</string>
+    <string name="d_by_camera">Secondo l'apparecchio</string>
+    <string name="d_direction">Orientamento</string>
+    <string name="d_horizontal">Orizzontale</string>
+    <string name="d_vertical">Verticale</string>
+    <string name="d_corner_help">L'angolo in basso a destra è riservato alla firma IROLUMA. Si libera quando viene tolta.</string>
 </resources>

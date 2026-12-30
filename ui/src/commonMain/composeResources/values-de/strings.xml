@@ -266,4 +266,9 @@
     <string name="s_search">Einstellung suchen</string>
     <string name="s_search_clear">Suche löschen</string>
     <string name="s_search_none">Keine Einstellung gefunden. Anderes Wort versuchen.</string>
+    <string name="d_by_camera">Passend zur Kamera</string>
+    <string name="d_direction">Ausrichtung</string>
+    <string name="d_horizontal">Waagerecht</string>
+    <string name="d_vertical">Senkrecht</string>
+    <string name="d_corner_help">Die Ecke unten rechts ist für die IROLUMA-Signatur reserviert. Ohne Signatur wird sie frei.</string>
 </resources>
