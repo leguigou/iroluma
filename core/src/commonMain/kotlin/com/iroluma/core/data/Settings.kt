@@ -218,6 +218,8 @@ interface PurchaseManager {
     fun refresh()
     fun purchase(offerId: String)
     fun restore()
+    /** Faux là où rien ne s'achète : ni prix, ni achats à restaurer. */
+    val store: Boolean get() = true
     /** Vrai uniquement dans les constructions de développement. */
     val canToggle: Boolean get() = false
     fun toggleForDevelopment() {}

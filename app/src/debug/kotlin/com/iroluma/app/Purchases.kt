@@ -16,11 +16,12 @@ private const val KEY = "premium_dev"
  * des paramètres après sept touches sur le numéro de version.
  */
 fun createPurchaseManager(app: Context, scope: CoroutineScope, activity: () -> Activity?): PurchaseManager = object : PurchaseManager {
-    private val play = PlayPurchaseManager(app, activity)
+    private val play = createStore(app, activity)
     private val prefs = app.getSharedPreferences("development", Context.MODE_PRIVATE)
     private val unlocked = MutableStateFlow(prefs.getBoolean(KEY, false))
     override val state: StateFlow<PurchaseState> = combine(play.state, unlocked) { s, u -> s.copy(premium = s.premium || u) }
         .stateIn(scope, SharingStarted.Eagerly, PurchaseState(premium = unlocked.value))
+    override val store = play.store
     override val canToggle = true
     override fun toggleForDevelopment() { unlocked.update { !it }; prefs.edit().putBoolean(KEY, unlocked.value).apply() }
     override fun refresh() = play.refresh()

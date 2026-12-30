@@ -49,6 +49,7 @@ fun PremiumScreen(model: AppModel) {
                     }
                 }
                 p.pending -> BasicText(stringResource(Res.string.p_pending), style = fonts.body.copy(color = skin.active))
+                !model.platform.purchases.store -> Unit
                 p.offers.isEmpty() -> BasicText(if (p.loading) "…" else stringResource(Res.string.p_unavailable), style = fonts.body.copy(color = skin.textMuted))
                 // Les prix affichés sont ceux renvoyés par la boutique, dans la devise de l'utilisateur.
                 else -> p.offers.sortedBy { it.period }.forEach { o ->
@@ -59,7 +60,7 @@ fun PremiumScreen(model: AppModel) {
                 }
             }
             if (model.platform.referral.supported) MetalButton(stringResource(if (referral.sponsor == null) Res.string.rf_open else Res.string.rf_title), Modifier.fillMaxWidth()) { model.openReferral() }
-            MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
+            if (model.platform.purchases.store) MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
         }
     }
 }
@@ -69,13 +70,13 @@ fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_pri
     Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + "\n\n" + stringResource(Res.string.rf_privacy) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
 }
 
+private val billing = "Google Play Billing Library — Google" to "Android Software Development Kit License"
 private val components = listOf(
     "Kotlin, kotlinx.coroutines, kotlinx.serialization — JetBrains" to "Apache License 2.0",
     "Compose Multiplatform — JetBrains" to "Apache License 2.0",
     "AndroidX (CameraX, Media3, DataStore, Activity, Core) — The Android Open Source Project" to "Apache License 2.0",
     "Okio — Square, Inc." to "Apache License 2.0",
     "ZXing core — The ZXing Authors" to "Apache License 2.0",
-    "Google Play Billing Library — Google" to "Android Software Development Kit License",
     "Barlow — The Barlow Project Authors" to "SIL Open Font License 1.1",
     "Yellowtail — Astigmatic (AOETI)" to "Apache License 2.0",
     "Freesound 253141, 234118, 520683, 444682, 569532, 676889, 409096" to "Creative Commons CC0 1.0",
@@ -86,7 +87,7 @@ fun LicensesScreen(model: AppModel) = Page(model, stringResource(Res.string.s_li
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Scroll {
         Column(Modifier.fillMaxWidth().cell(skin).padding(20.dp), Arrangement.spacedBy(16.dp)) {
-            components.forEach { (n, l) -> Column { BasicText(n, style = fonts.body.copy(color = skin.text)); BasicText(l, style = fonts.label.copy(color = skin.textMuted)) } }
+            (components + listOfNotNull(billing.takeIf { model.platform.purchases.store })).forEach { (n, l) -> Column { BasicText(n, style = fonts.body.copy(color = skin.text)); BasicText(l, style = fonts.label.copy(color = skin.textMuted)) } }
         }
     }
 }

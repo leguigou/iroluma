@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- La version du site n'embarque plus la bibliothèque d'achats de Google, qui envoyait des statistiques d'usage à Google depuis la première version. Aucun achat n'y était possible.
 - Corrige les photos avec date incrustée : la date prenait la place de l'image. Photobooth sortait noire, Instant Camera sombre et floue.
 - Corrige un appel absent d'Android 8.0 et 8.1 au démarrage de la caméra.
 - Parrainage : inviter des amis ouvre Premium par paliers (5, 10, 15 filleuls), et offre 7 jours au filleul. Compteur dans l'application et sur le site. Fermé tant qu'il n'est pas ouvert depuis l'administration.

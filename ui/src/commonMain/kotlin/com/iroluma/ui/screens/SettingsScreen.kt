@@ -126,7 +126,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Link(stringResource(Res.string.perm_settings), "") { model.platform.openSystemSettings() }
                     Link(stringResource(Res.string.s_privacy), "") { model.open(Screen.Privacy) }
                     Link(stringResource(Res.string.s_licenses), "") { model.open(Screen.Licenses) }
-                    Link(stringResource(Res.string.p_restore), "") { model.click(); model.platform.purchases.restore() }
+                    if (model.platform.purchases.store) Link(stringResource(Res.string.p_restore), "") { model.click(); model.platform.purchases.restore() }
                     Link(stringResource(Res.string.s_reset_all), "") { confirmReset = true }
                     Value(stringResource(Res.string.s_version), model.platform.version, Modifier.pointerInput(Unit) { detectTapGestures { model.tapVersion() } })
                     if (model.platform.updates.supported) {

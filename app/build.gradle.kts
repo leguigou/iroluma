@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Mises à jour intégrées pour l'APK du site, achats Google pour la version Google Play (-Piroluma.store=play).
+val channel = if (providers.gradleProperty("iroluma.store").orNull == "play") "play" else "site"
+
 // Numéro de version croissant fourni par la CI (GITHUB_RUN_NUMBER) : les APK successifs s'installent par-dessus.
 val buildNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").map { it.toInt() }.getOrElse(1)
 
@@ -48,8 +51,6 @@ android {
         }
     }
 
-    // Mises à jour intégrées pour l'APK du site, absentes de la version Google Play (-Piroluma.store=play).
-    val channel = if (providers.gradleProperty("iroluma.store").orNull == "play") "play" else "site"
     sourceSets["main"].kotlin.srcDir("src/$channel/kotlin")
     if (channel == "site") {
         sourceSets["main"].res.srcDir("src/site/res")
@@ -74,7 +75,8 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
-    implementation(libs.billing)
+    // Envoie d'elle-même des statistiques à Google : seulement là où l'on peut acheter.
+    if (channel == "play") implementation(libs.billing)
     implementation(libs.zxing)
 
     // Google Play Billing tire une version de Fragment trop ancienne pour les demandes d'autorisation.
