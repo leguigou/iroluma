@@ -129,6 +129,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun updateLandscape() = shot("23-mise-a-jour-paysage", AppSettings(language = "de", capture = CaptureConfig(format = AspectFormat.R16_9)), update = UpdateState.Ready(info))
     @Test fun body() = shot("06-boitier", fr, Panel.BODY)
     @Test fun recording() = shot("07-enregistrement", fr, recording = true)
+    @Test @Config(qualifiers = "w411dp-h2600dp-port-420dpi") fun settingsToTheEnd() = shot("71-parametres-entiers", fr, screen = Screen.Settings, premium = false)
     @Test fun settings() = shot("08-parametres", fr, screen = Screen.Settings)
     @Test fun gallery() = shot("09-planche-contact", fr, screen = Screen.Gallery)
     @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))

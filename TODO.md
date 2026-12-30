@@ -37,7 +37,7 @@
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). La file est perdue si l'application est fermée ; les originaux restent.
 
 ## Vérifié
-- Tests de `core`, tests du modèle, 69 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
+- Tests de `core`, tests du modèle, 70 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
 - Sur émulateur (10 tests sur 10 et 3 reprises caméra sur 3, build 28) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).

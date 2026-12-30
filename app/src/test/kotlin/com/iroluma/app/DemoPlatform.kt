@@ -110,7 +110,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override val batteryPercent = MutableStateFlow<Int?>(86)
     override val roll: Flow<Float> = flowOf(0f)
     override val reduceMotion = true
-    override val version = "test"
+    override val version = "0.1.0 (32)"
     override val isDebug = false
     var now = 1_760_900_000_000
     override fun nowMs() = now++

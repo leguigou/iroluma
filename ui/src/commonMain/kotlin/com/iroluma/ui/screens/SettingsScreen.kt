@@ -139,7 +139,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (model.platform.purchases.canToggle && (purchases.premium || developer)) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
                     if (model.platform.isDebug) { val d by model.diagnostics.collectAsState(); Switch(model, stringResource(Res.string.s_dev_diag), d) { model.diagnostics.value = it } }
                 }
-                if (query.isBlank()) IrolumaLogo(Color.White.copy(alpha = .55f), Modifier.padding(vertical = 18.dp), width = 150.dp)
+                if (query.isBlank()) Column(Modifier.padding(vertical = 18.dp).pointerInput(Unit) { detectTapGestures { model.tapVersion() } }, Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                    IrolumaLogo(Color.White.copy(alpha = .55f), width = 150.dp)
+                    BasicText("${stringResource(Res.string.s_version)} ${model.platform.version}", style = LocalFonts.current.label.copy(color = Color.White.copy(alpha = .55f)))
+                }
             } }
         }
         if (confirmReset) Confirm(stringResource(Res.string.s_reset_confirm), stringResource(Res.string.s_reset), { confirmReset = false }) { model.resetAll() }
