@@ -182,5 +182,5 @@
     <string name="up_see">表示</string>
     <string name="s_check_updates">更新を通知</string>
     <string name="s_check_now">更新を確認</string>
-    <string name="privacy_updates">更新：このバージョンは、新しいバージョンの有無を確認するため、1日最大2回 iroluma.deloffre.fr に接続します。識別子は送信しませんが、通常のウェブサイトと同様にサーバーにはIPアドレスが見えます。設定で無効にできます。</string>
+    <string name="privacy_updates">更新：このバージョンは、新しいバージョンの有無を確認するため、アプリを開いたときに iroluma.deloffre.fr に接続します。識別子は送信しませんが、通常のウェブサイトと同様にサーバーにはIPアドレスが見えます。設定で無効にできます。</string>
 </resources>

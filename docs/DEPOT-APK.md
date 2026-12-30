@@ -53,7 +53,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 ## Dans l'application
 
-- L'application lit `/apk/latest.json` à l'ouverture, deux fois par jour au plus (réglage « Signaler les mises à jour »), ou à la demande dans les paramètres.
+- L'application lit `/apk/latest.json` à l'ouverture, avec au moins 15 minutes entre deux lectures (réglage « Signaler les mises à jour »), ou à la demande dans les paramètres.
 - Si `versionCode` dépasse la version installée, une plaque apparaît dans le viseur, jamais pendant une prise. « Plus tard » la masque trois jours.
 - « Télécharger » prend `/apk/<file>`, vérifie taille et SHA-256, puis ouvre l'installateur d'Android. La première fois, Android demande d'autoriser IROLUMA à installer des applications.
 - Android refuse une mise à jour signée par une autre clé : garder la même clé d'un envoi à l'autre. La clé de debug actuelle est publique ; avant une diffusion large, passer à une clé privée (les testeurs devront alors réinstaller une fois).

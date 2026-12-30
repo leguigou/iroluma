@@ -13,4 +13,8 @@ adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
 adb pull /sdcard/Movies/IROLUMA capture-out/movies || true
 # `am instrument` renvoie 0 même si un test échoue : le verdict se lit dans sa sortie.
-grep -q "^OK (" capture-out/instrumentation.txt
+if ! grep -q "^OK (" capture-out/instrumentation.txt; then
+  echo "--- Journal utile"
+  grep -E "TestRunner: (started|failed|finished)|Abort message|Cmdline: .*camera|FATAL EXCEPTION|IrolumaGL|IrolumaCamera|CameraDevice\.on|public camera state|evicted" capture-out/logcat.txt | cut -c1-240 | tail -150
+  exit 1
+fi

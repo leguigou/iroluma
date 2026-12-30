@@ -182,5 +182,5 @@
     <string name="up_see">Ver</string>
     <string name="s_check_updates">Avisar de actualizaciones</string>
     <string name="s_check_now">Buscar actualizaciones</string>
-    <string name="privacy_updates">Actualizaciones: esta versión consulta iroluma.deloffre.fr para saber si hay una versión más reciente, como máximo dos veces al día. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.</string>
+    <string name="privacy_updates">Actualizaciones: esta versión consulta iroluma.deloffre.fr para saber si hay una versión más reciente al abrir la aplicación. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.</string>
 </resources>

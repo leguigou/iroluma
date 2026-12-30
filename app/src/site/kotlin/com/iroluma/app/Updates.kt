@@ -40,7 +40,7 @@ class SiteUpdateManager(
         if (job?.isActive == true) return
         val s = _state.value
         if (s is UpdateState.Ready || (!manual && s is UpdateState.Available)) return
-        // Une vérification automatique par demi-journée suffit.
+        // À chaque ouverture, sans répéter la requête lors d'allers-retours rapides.
         if (!manual && now() - prefs.getLong(CHECKED, 0) in 0 until CHECK_EVERY_MS) return
         if (manual) _state.value = UpdateState.Checking
         job = scope.launch {
@@ -123,7 +123,7 @@ class SiteUpdateManager(
         private const val TAG = "IrolumaUpdate"
         private const val BASE = "https://iroluma.deloffre.fr/apk/"
         private const val CHECKED = "checked"; private const val LATER = "later"; private const val LATER_AT = "laterAt"
-        const val CHECK_EVERY_MS = 12 * 3_600_000L
+        const val CHECK_EVERY_MS = 15 * 60_000L
         const val LATER_MS = 3 * 86_400_000L
 
         private fun openHttps(name: String): InputStream {
