@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "epoca-1930",
+  "name": "Epoca",
+  "speed": "1930",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Noir et blanc pâle, grain épais, lumière qui vacille.",
+      "en": "Pale black and white, heavy grain, flickering light.",
+      "es": "Blanco y negro pálido, grano grueso, luz que parpadea.",
+      "it": "Bianco e nero pallido, grana spessa, luce tremolante.",
+      "de": "Blasses Schwarzweiß, grobes Korn, flackerndes Licht.",
+      "ja": "淡いモノクローム、粗い粒子、ゆらぐ光。"
+    }
+  },
+  "cartridge": {
+    "base": "#B9B3A6",
+    "ink": "#1D1B18",
+    "stripes": [
+      "#1D1B18",
+      "#6E6A62"
+    ],
+    "kind": "CINE"
+  },
+  "look": {
+    "color": {
+      "monoMix": [
+        0.12,
+        0.5,
+        0.38
+      ],
+      "exposure": 0.5,
+      "contrast": -0.12,
+      "blackLift": 0.15,
+      "whitePoint": 0.93,
+      "shoulder": 0.7,
+      "shadowTint": [
+        0.008,
+        0.003,
+        -0.006
+      ],
+      "highlightTint": [
+        0.012,
+        0.006,
+        -0.012
+      ]
+    },
+    "grain": {
+      "amount": 0.56,
+      "size": 1.8
+    },
+    "bloom": 0.34,
+    "diffusion": 0.34,
+    "vignette": 0.6,
+    "sharpness": -0.55,
+    "dust": 0.85,
+    "scratches": 0.8,
+    "weave": 0.75,
+    "flicker": 0.85,
+    "visualFps": 16
+  },
+  "suggestedFormat": "R4_3"
+}

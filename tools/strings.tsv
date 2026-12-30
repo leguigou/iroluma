@@ -151,12 +151,12 @@ kind_imported	Imported	Importée	Importado	Importato	Importiert	読み込み
 e_trim_in	Start	Début	Inicio	Inizio	Anfang	開始
 e_trim_out	End	Fin	Fin	Fine	Ende	終了
 e_format_source	Source	Source	Origen	Sorgente	Quelle	元の比率
-e_export	Develop a copy	Développer une copie	Revelar una copia	Sviluppa una copia	Kopie entwickeln	コピーを現像
+e_export	Save copy	Enregistrer	Guardar copia	Salva copia	Kopie sichern	コピーを保存
 e_keep_original	The original file is never modified.	Le fichier original n'est jamais modifié.	El archivo original nunca se modifica.	Il file originale non viene mai modificato.	Die Originaldatei wird nie verändert.	元のファイルは変更されません。
 e_play	Play	Lecture	Reproducir	Riproduci	Abspielen	再生
 e_pause	Pause	Pause	Pausa	Pausa	Pause	一時停止
 p_title	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA Premium	IROLUMA プレミアム
-p_line_films	All fourteen films	Les quatorze pellicules	Las catorce películas	Tutte le quattordici pellicole	Alle vierzehn Filme	14種類すべてのフィルム
+p_line_films	All films, including the ten decades	Toutes les pellicules, dont les dix décennies	Todas las películas, incluidas las diez décadas	Tutte le pellicole, comprese le dieci decadi	Alle Filme, auch die zehn Jahrzehnte	10の時代を含むすべてのフィルム
 p_line_bodies	Graphite and Heritage bodies	Boîtiers Graphite et Heritage	Cuerpos Graphite y Heritage	Corpi Graphite e Heritage	Gehäuse Graphite und Heritage	GraphiteとHeritageのボディ
 p_line_4k	4K recording where the phone supports it	Enregistrement 4K si le téléphone le permet	Grabación 4K si el teléfono lo permite	Registrazione 4K se il telefono lo supporta	4K-Aufnahme, sofern das Telefon es kann	対応端末での4K録画
 p_line_tools	Recipes, LUT import, advanced controls	Recettes, import de LUT, réglages avancés	Recetas, importación de LUT, ajustes avanzados	Ricette, importazione LUT, regolazioni avanzate	Rezepte, LUT-Import, erweiterte Regler	レシピ、LUT読み込み、詳細設定

@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
+import android.content.ContentProvider
+import org.robolectric.Robolectric
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +27,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
 class ScreenshotTest {
     private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false) {
+        // Robolectric n'instancie pas le ContentProvider qui initialise les ressources Compose.
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
         val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
         val job = Job()
         val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording), content, CoroutineScope(Dispatchers.Unconfined + job))
@@ -41,6 +46,7 @@ class ScreenshotTest {
     @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
+    @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)
     @Test fun body() = shot("06-boitier", fr, Panel.BODY)
     @Test fun recording() = shot("07-enregistrement", fr, recording = true)
     @Test fun settings() = shot("08-parametres", fr, screen = Screen.Settings)

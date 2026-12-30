@@ -71,13 +71,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override suspend fun delete(id: String): Boolean { flow.update { l -> l.copy(entries = l.entries.filter { it.id != id }) }; return true }
         override suspend fun prune() = Unit
     }
-    override val exporter = object : ExportEngine {
-        override val state = MutableStateFlow<ExportState>(ExportState.Idle)
-        var last: ExportRequest? = null
-        override fun start(request: ExportRequest) { last = request }
-        override fun cancel() = Unit
-        override fun acknowledge() = Unit
-    }
+    override val exporter = DemoExporter()
     override val purchases = object : PurchaseManager {
         override val state = MutableStateFlow(PurchaseState(premium = premiumOwned))
         override fun refresh() = Unit
@@ -123,4 +117,12 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     @Composable override fun Viewfinder(modifier: Modifier) = Canvas(modifier) { demoScene() }
     @Composable override fun VideoSurface(player: PlayerController, modifier: Modifier) = Canvas(modifier) { demoScene() }
     @Composable override fun OnBack(enabled: Boolean, action: () -> Unit) = Unit
+}
+
+class DemoExporter : ExportEngine {
+    override val state = MutableStateFlow<ExportState>(ExportState.Idle)
+    var last: ExportRequest? = null
+    override fun start(request: ExportRequest) { last = request }
+    override fun cancel() = Unit
+    override fun acknowledge() = Unit
 }

@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "epoca-1990",
+  "name": "Epoca",
+  "speed": "1990",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Caméscope à bande : couleurs froides, léger flottement.",
+      "en": "Tape camcorder: cool colours, slight flutter.",
+      "es": "Videocámara de cinta: colores fríos, leve vibración.",
+      "it": "Videocamera a nastro: colori freddi, lieve tremolio.",
+      "de": "Band-Camcorder: kühle Farben, leichtes Flattern.",
+      "ja": "テープ式ビデオカメラ。冷たい色とわずかな揺れ。"
+    }
+  },
+  "cartridge": {
+    "base": "#2A2540",
+    "ink": "#F2F2F2",
+    "stripes": [
+      "#23A6A0",
+      "#E0457B"
+    ],
+    "kind": "TAPE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.1,
+      "temperature": -0.08,
+      "tint": 0.05,
+      "contrast": 0.02,
+      "blackLift": 0.075,
+      "whitePoint": 0.95,
+      "saturation": 0.98,
+      "highlightDesat": 0.25,
+      "shadowTint": [
+        0.006,
+        -0.006,
+        0.03
+      ],
+      "hueSat": [
+        1.15,
+        0.92,
+        0.86,
+        1,
+        1.12,
+        1.1
+      ],
+      "hueShift": [
+        -0.01,
+        0,
+        0.015,
+        0,
+        0,
+        0
+      ]
+    },
+    "bloom": 0.2,
+    "vignette": 0.1,
+    "sharpness": 0.25,
+    "analog": {
+      "amount": 1,
+      "lines": 330,
+      "chromaBleed": 0.62,
+      "chromaShift": 0.4,
+      "lineJitter": 0.22,
+      "noise": 0.42,
+      "headSwitch": 0.4,
+      "scanlines": 0.06
+    }
+  },
+  "suggestedFormat": "R4_3"
+}

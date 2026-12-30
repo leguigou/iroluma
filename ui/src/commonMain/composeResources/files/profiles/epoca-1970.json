@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "epoca-1970",
+  "name": "Epoca",
+  "speed": "1970",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Téléviseur couleur : teintes saturées qui débordent, balayage visible.",
+      "en": "Colour television: saturated hues spilling over, visible scan.",
+      "es": "Televisor en color: tonos saturados que desbordan, barrido visible.",
+      "it": "Televisore a colori: tinte sature che sbordano, scansione visibile.",
+      "de": "Farbfernseher: satte, auslaufende Töne, sichtbare Zeilen.",
+      "ja": "カラーテレビ。あふれる彩度と走査線。"
+    }
+  },
+  "cartridge": {
+    "base": "#C4682B",
+    "ink": "#FFF0D2",
+    "stripes": [
+      "#F0B63A",
+      "#4F6B3A"
+    ],
+    "kind": "TAPE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.72,
+      "temperature": 0.1,
+      "tint": -0.05,
+      "contrast": 0.12,
+      "blackLift": 0.05,
+      "whitePoint": 0.96,
+      "saturation": 1.34,
+      "highlightDesat": 0.12,
+      "shadowTint": [
+        -0.006,
+        0.01,
+        0.02
+      ],
+      "highlightTint": [
+        0.012,
+        0.01,
+        -0.02
+      ],
+      "hueSat": [
+        1.28,
+        1.1,
+        1.02,
+        1,
+        1.05,
+        1.15
+      ],
+      "hueShift": [
+        0.012,
+        -0.008,
+        0.012,
+        0,
+        0,
+        0
+      ]
+    },
+    "bloom": 0.38,
+    "diffusion": 0.1,
+    "vignette": 0.4,
+    "aberration": 0.6,
+    "flicker": 0.14,
+    "analog": {
+      "amount": 1,
+      "lines": 260,
+      "chromaBleed": 0.9,
+      "chromaShift": 0.85,
+      "lineJitter": 0.3,
+      "noise": 0.34,
+      "headSwitch": 0,
+      "scanlines": 0.36
+    }
+  },
+  "suggestedFormat": "R4_3"
+}

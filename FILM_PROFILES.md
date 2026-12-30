@@ -1,0 +1,39 @@
+# Pellicules
+
+Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, déclaré dans `index.json`. Ce sont des interprétations originales, pas des reproductions mesurées de films du commerce.
+
+## Passes GPU
+1. **Source** : image droite dans une texture ; tenue si `visualFps` > 0.
+2. **Hautes lumières** puis **flous** serré et large, en définition réduite.
+3. **Finition**, une seule passe : instabilité → optique (aberration, netteté, ou bande magnétique) → halation, bloom, diffusion, scintillement et vignettage en lumière quasi linéaire → LUT 3D → grain → fuites, poussières, rayures → date.
+
+## Couleur (`color`)
+`LutBaker` calcule une LUT 33³ : exposition et balance en linéaire, mélangeur noir et blanc, six teintes (rouge, jaune, vert, cyan, bleu, magenta : `hueSat`, `hueShift`, `hueLum`), courbe, noirs relevés, saturation selon la densité, virages. L'intensité mélange avec l'identité. La LUT utilisateur `.cube` (3D, 2 à 65) s'applique ensuite, puis exposition, contraste et saturation de l'utilisateur.
+
+## Effets (0 à 1 sauf mention)
+`grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust`, `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
+
+## Juger un profil sans téléphone
+```
+./gradlew -Piroluma.coreOnly=true :core:jvmTest --tests '*exportShaderLab*' -PshaderLabOut=$PWD/tools/shader-lab/out
+node tools/shader-lab/render.js photo.png planche.png all 1 540
+```
+L'atelier exécute les vrais shaders et les vraies LUT dans Chromium (LUT en 8 bits, contre 16 bits flottants sur téléphone).
+
+## Série « Epoca »
+Dix profils, un par décennie de 1930 à 2020, sur l'idée du sélecteur d'époques des caméras instantanées récentes (référence demandée : instax mini Evo Cinema). Le curseur Intensité joue le rôle de la molette de degré.
+
+| Décennie | Parti pris | Origine de l'indication |
+|---|---|---|
+| 1930 | noir et blanc pâle, gros grain, scintillement, 16 i/s | tons pâles et granuleux, scintillement (presse) |
+| 1940 | trichromie, rouges laqués, turquoise | procédé trois couleurs (presse japonaise) |
+| 1950 | téléviseur noir et blanc | **interprétation** |
+| 1960 | 8 mm, couleurs qui virent, cadre qui saute, 18 i/s | film 8 mm (presse) |
+| 1970 | téléviseur couleur, débordements, balayage | tube cathodique couleur (presse) |
+| 1980 | négatif couleur 35 mm | négatif 35 mm (presse) |
+| 1990 | caméscope à bande | **interprétation** |
+| 2000 | premiers appareils numériques | **interprétation** |
+| 2010 | application photo de smartphone | applications photo (presse) |
+| 2020 | net, riche, sans défaut | image nette et riche (presse) |
+
+Réglée à partir de descriptions écrites, sans comparaison image à image avec l'appareil. Aucune LUT ni ressource de l'appareil n'est utilisée.

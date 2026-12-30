@@ -49,7 +49,9 @@ class Skin(
         val out = ImageBitmap(texture.width, texture.height)
         val canvas = Canvas(out)
         canvas.drawRect(0f, 0f, texture.width.toFloat(), texture.height.toFloat(), Paint().apply { color = base })
-        canvas.drawImage(texture, androidx.compose.ui.geometry.Offset.Zero, Paint().apply { blendMode = BlendMode.Overlay })
+        // Destination explicite : drawImage() rééchelonne selon la densité et laisserait un raccord entre les tuiles.
+        val size = androidx.compose.ui.unit.IntSize(texture.width, texture.height)
+        canvas.drawImageRect(texture, srcSize = size, dstSize = size, paint = Paint().apply { blendMode = BlendMode.Overlay })
         val shader = ImageShader(out, TileMode.Repeated, TileMode.Repeated)
         return object : ShaderBrush() { override fun createShader(size: Size) = shader }
     }

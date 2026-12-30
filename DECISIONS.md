@@ -1,0 +1,14 @@
+# Décisions
+
+1. **Quatre modules au lieu de onze.** Les frontières utiles sont : partagé sans plateforme, interface, moteur natif, application. Galerie, éditeur et paramètres partagent trop d'éléments pour justifier un module chacun.
+2. **`core` cible la JVM, pas Android.** Android consomme l'artefact JVM. Le moteur se compile et se teste sans SDK.
+3. **Un seul `CameraEffect` partagé** plutôt que deux encodages ou une capture d'écran : c'est ce qui garantit la correspondance viseur/fichier.
+4. **LUT 3D calculée** à partir de paramètres lisibles plutôt que des fichiers LUT : profils versionnables, courts, sans question de droits.
+5. **PreviewView en TextureView** : suit exactement les animations du boîtier. Coût GPU légèrement supérieur, à mesurer sur Galaxy A54.
+6. **DataStore + JSON, sans Room.** L'index de la galerie est petit et lu en entier. À revoir au-delà de quelques milliers de vidéos.
+7. **Format 3:4 par défaut** : il remplit exactement le viseur en portrait, comme sur la maquette.
+8. **Clé de debug publique dans le dépôt** : les APK de la CI s'installent les uns sur les autres. Elle ne doit jamais signer une version publiée.
+9. **Achats sans serveur.** Les droits viennent de Google Play sur l'appareil. Un téléphone modifié peut tromper cette vérification ; une validation serveur serait plus sûre, mais contraire au cahier des charges.
+10. **Outil Premium de développement** placé dans `app/src/debug` : il est absent des sources de la version release.
+11. **Son mécanique du déclencheur à l'arrêt seulement** : au départ, le micro l'enregistrerait.
+12. **Série « Epoca » d'après descriptions.** La vidéo de référence n'a pas pu être visionnée depuis l'environnement de développement ; les réglages viennent des descriptions publiées et restent à comparer à l'œil.

@@ -62,7 +62,7 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { ViewfinderArea(model, s, e, quiet) }
                 if (!s.fullscreen) Box(Modifier.width(side).fillMaxHeight()) {
-                    val leather = if (panel == Panel.NONE) h - PLATE + 10.dp else 128.dp + bottomInset
+                    val leather = if (panel == Panel.NONE) h - PLATE + 10.dp else 140.dp + bottomInset
                     BodyColumn(model, s, e, panel, skins, quiet, leather, bottomInset, h - leather + 10.dp, Modifier.align(Alignment.BottomCenter), endInset = true)
                 }
             }
@@ -197,6 +197,9 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
         val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.ratio)
+        val gap = maxHeight.value - ih
+        // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
+        val zoomLift = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
                 Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),
@@ -205,10 +208,14 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
                 }
             e.status == EngineStatus.NO_CAMERA -> Message(stringResource(Res.string.no_camera), null, null) {}
             e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(s.capture) }
-            permissions.camera == Permission.GRANTED -> Box(Modifier.size(iw.dp, ih.dp).align(if (maxHeight.value - ih > 60) Alignment.Center else Alignment.TopCenter)) {
+            // Un petit reste de hauteur va sous la barre d'état ; l'image touche alors le boîtier.
+            permissions.camera == Permission.GRANTED -> Box(
+                if (gap > 72) Modifier.align(Alignment.Center).size(iw.dp, ih.dp)
+                else Modifier.align(Alignment.BottomCenter).size(iw.dp, ih.dp),
+            ) {
                 val label = stringResource(Res.string.a11y_viewfinder)
                 model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })
-                Overlays(model, s, e)
+                Overlays(model, s, e, zoomLift.dp)
             }
         }
         Hud(model, s, e, quiet)
@@ -234,7 +241,7 @@ private fun Message(title: String, text: String?, action: String?, onAction: () 
 }
 
 @Composable
-private fun Overlays(model: AppModel, s: AppSettings, e: EngineState) {
+private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, zoomLift: Dp) {
     val state by rememberUpdatedState(e)
     val motion = LocalMotion.current
     var focus by remember { mutableStateOf(Offset(.5f, .47f)) }
@@ -304,17 +311,17 @@ private fun Overlays(model: AppModel, s: AppSettings, e: EngineState) {
             },
     )
     if (s.level) LevelView(model, Modifier.fillMaxSize())
-    ZoomBadge(model, e)
+    ZoomBadge(model, e, zoomLift)
 }
 
 @Composable
-private fun BoxScope.ZoomBadge(model: AppModel, e: EngineState) {
+private fun BoxScope.ZoomBadge(model: AppModel, e: EngineState, lift: Dp) {
     val fonts = LocalFonts.current
     val caps = e.capabilities
     val text = formatZoom(e.zoom)
     val label = stringResource(Res.string.s_lens) + " " + text
     Box(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).sizeIn(minHeight = 48.dp, minWidth = 56.dp)
+        Modifier.align(Alignment.BottomCenter).padding(bottom = lift).sizeIn(minHeight = 48.dp, minWidth = 56.dp)
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
                 // Cycle sur les focales utiles réellement disponibles.
                 val stops = listOf(caps.zoomMin, 1f, 2f, 3f).filter { it in caps.zoomMin..caps.zoomMax }.distinct().sorted()

@@ -20,6 +20,7 @@ targetSdk = "36"
 minSdk = "26"
 
 [libraries]
+androidx-fragment = { module = "androidx.fragment:fragment", version = "1.8.9" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

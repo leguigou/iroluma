@@ -68,6 +68,8 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.billing)
 
+    // Google Play Billing tire une version de Fragment trop ancienne pour les demandes d'autorisation.
+    constraints { implementation(libs.androidx.fragment) }
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

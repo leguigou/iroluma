@@ -1,0 +1,10 @@
+# Journal
+
+## 0.1.0 — non publiée
+- Moteur argentique OpenGL ES 3 partagé par le viseur, l'enregistrement et l'export.
+- 24 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
+- Boîtiers Classic Silver, Graphite et Heritage.
+- Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.
+- Planche contact, lecture, développement différé.
+- Français, anglais, espagnol, italien, allemand, japonais.
+- APK, captures d'écran et test de capture sur émulateur par GitHub Actions.

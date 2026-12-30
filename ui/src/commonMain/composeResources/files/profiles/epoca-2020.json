@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "epoca-2020",
+  "name": "Epoca",
+  "speed": "2020",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Image d'aujourd'hui : nette, riche, sans défaut.",
+      "en": "Today's image: sharp, rich, flawless.",
+      "es": "Imagen de hoy: nítida, rica, sin defectos.",
+      "it": "Immagine di oggi: nitida, ricca, senza difetti.",
+      "de": "Das Bild von heute: scharf, satt, makellos.",
+      "ja": "現代の映像。鮮明で豊か、欠点のない画。"
+    }
+  },
+  "cartridge": {
+    "base": "#F4F4F2",
+    "ink": "#161616",
+    "stripes": [
+      "#E23D2E",
+      "#161616"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.04,
+      "contrast": 0.14,
+      "shoulder": 0.45,
+      "saturation": 1.1,
+      "highlightTint": [
+        0.006,
+        0.003,
+        -0.006
+      ],
+      "hueSat": [
+        1.02,
+        1.02,
+        1.04,
+        1.06,
+        1.08,
+        1.02
+      ]
+    },
+    "sharpness": 0.22
+  }
+}

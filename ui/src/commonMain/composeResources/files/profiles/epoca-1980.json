@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "epoca-1980",
+  "name": "Epoca",
+  "speed": "1980",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Négatif couleur 35 mm : teintes vives, lumière généreuse.",
+      "en": "35 mm colour negative: vivid hues, generous light.",
+      "es": "Negativo color de 35 mm: tonos vivos, luz generosa.",
+      "it": "Negativo colore 35 mm: tinte vive, luce generosa.",
+      "de": "35-mm-Farbnegativ: lebhafte Farben, großzügiges Licht.",
+      "ja": "35ミリカラーネガ。鮮やかな色と豊かな光。"
+    }
+  },
+  "cartridge": {
+    "base": "#2F6DA8",
+    "ink": "#FFFFFF",
+    "stripes": [
+      "#F0C33A",
+      "#D43A2F"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "temperature": 0.08,
+      "tint": 0.03,
+      "contrast": 0.22,
+      "blackLift": 0.03,
+      "whitePoint": 0.98,
+      "shoulder": 0.6,
+      "saturation": 1.18,
+      "shadowTint": [
+        -0.012,
+        0.008,
+        0.014
+      ],
+      "highlightTint": [
+        0.02,
+        0.01,
+        -0.028
+      ],
+      "hueSat": [
+        1.12,
+        1.1,
+        1.02,
+        1.08,
+        1.1,
+        1.05
+      ],
+      "hueShift": [
+        0.004,
+        -0.006,
+        -0.012,
+        -0.008,
+        -0.01,
+        0
+      ],
+      "hueLum": [
+        0.02,
+        0.03,
+        -0.03,
+        0,
+        -0.04,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.3,
+      "size": 1.2,
+      "color": 0.4
+    },
+    "halation": 0.3,
+    "bloom": 0.18,
+    "vignette": 0.18,
+    "sharpness": -0.08,
+    "dust": 0.08,
+    "weave": 0.08,
+    "flicker": 0.06
+  }
+}

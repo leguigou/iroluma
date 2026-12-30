@@ -153,12 +153,12 @@
     <string name="e_trim_in">Start</string>
     <string name="e_trim_out">End</string>
     <string name="e_format_source">Source</string>
-    <string name="e_export">Develop a copy</string>
+    <string name="e_export">Save copy</string>
     <string name="e_keep_original">The original file is never modified.</string>
     <string name="e_play">Play</string>
     <string name="e_pause">Pause</string>
     <string name="p_title">IROLUMA Premium</string>
-    <string name="p_line_films">All fourteen films</string>
+    <string name="p_line_films">All films, including the ten decades</string>
     <string name="p_line_bodies">Graphite and Heritage bodies</string>
     <string name="p_line_4k">4K recording where the phone supports it</string>
     <string name="p_line_tools">Recipes, LUT import, advanced controls</string>

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "epoca-2000",
+  "name": "Epoca",
+  "speed": "2000",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Premiers appareils numériques : blancs brûlés, bleu froid, bruit fin.",
+      "en": "Early digital cameras: blown whites, cold blue, fine noise.",
+      "es": "Primeras cámaras digitales: blancos quemados, azul frío, ruido fino.",
+      "it": "Prime fotocamere digitali: bianchi bruciati, blu freddo, rumore fine.",
+      "de": "Frühe Digitalkameras: ausgefressenes Weiß, kaltes Blau, feines Rauschen.",
+      "ja": "初期のデジタルカメラ。白飛び、冷たい青、細かなノイズ。"
+    }
+  },
+  "cartridge": {
+    "base": "#B4BEC8",
+    "ink": "#1A2430",
+    "stripes": [
+      "#2B5F9E",
+      "#F2F2F2"
+    ],
+    "kind": "TAPE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.22,
+      "temperature": -0.1,
+      "tint": -0.03,
+      "contrast": 0.4,
+      "whitePoint": 1,
+      "saturation": 1.16,
+      "highlightDesat": 0.55,
+      "shadowTint": [
+        -0.004,
+        0,
+        0.014
+      ],
+      "highlightTint": [
+        -0.004,
+        0.004,
+        0.01
+      ],
+      "hueSat": [
+        1.15,
+        1,
+        1.08,
+        1.1,
+        1.15,
+        1.05
+      ]
+    },
+    "sharpness": 0.7,
+    "bloom": 0.12,
+    "vignette": 0.04,
+    "analog": {
+      "amount": 0.8,
+      "lines": 420,
+      "chromaBleed": 0.22,
+      "chromaShift": 0.08,
+      "lineJitter": 0,
+      "noise": 0.4,
+      "headSwitch": 0,
+      "scanlines": 0
+    }
+  },
+  "suggestedFormat": "R4_3"
+}

@@ -153,12 +153,12 @@
     <string name="e_trim_in">Anfang</string>
     <string name="e_trim_out">Ende</string>
     <string name="e_format_source">Quelle</string>
-    <string name="e_export">Kopie entwickeln</string>
+    <string name="e_export">Kopie sichern</string>
     <string name="e_keep_original">Die Originaldatei wird nie verändert.</string>
     <string name="e_play">Abspielen</string>
     <string name="e_pause">Pause</string>
     <string name="p_title">IROLUMA Premium</string>
-    <string name="p_line_films">Alle vierzehn Filme</string>
+    <string name="p_line_films">Alle Filme, auch die zehn Jahrzehnte</string>
     <string name="p_line_bodies">Gehäuse Graphite und Heritage</string>
     <string name="p_line_4k">4K-Aufnahme, sofern das Telefon es kann</string>
     <string name="p_line_tools">Rezepte, LUT-Import, erweiterte Regler</string>

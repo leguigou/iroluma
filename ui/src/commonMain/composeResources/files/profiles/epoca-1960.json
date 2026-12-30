@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "id": "epoca-1960",
+  "name": "Epoca",
+  "speed": "1960",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Film 8 mm : couleurs qui virent, grain dansant, cadre qui saute.",
+      "en": "8 mm film: shifting colours, dancing grain, jumping frame.",
+      "es": "Película de 8 mm: colores virados, grano vivo, encuadre que salta.",
+      "it": "Pellicola 8 mm: colori virati, grana viva, quadro che salta.",
+      "de": "8-mm-Film: verschobene Farben, tanzendes Korn, springender Bildstand.",
+      "ja": "8ミリフィルム。色の転び、踊る粒子、揺れるコマ。"
+    }
+  },
+  "cartridge": {
+    "base": "#D9A441",
+    "ink": "#3A1C0E",
+    "stripes": [
+      "#A63A1E",
+      "#F6E3B4"
+    ],
+    "kind": "CINE"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.14,
+      "temperature": 0.15,
+      "tint": 0.1,
+      "contrast": 0.24,
+      "blackLift": 0.045,
+      "whitePoint": 0.96,
+      "saturation": 1.04,
+      "shadowDesat": 0.15,
+      "shoulder": 0.45,
+      "shadowTint": [
+        0.03,
+        -0.006,
+        0.012
+      ],
+      "highlightTint": [
+        0.034,
+        0.01,
+        -0.045
+      ],
+      "hueSat": [
+        1.2,
+        1.06,
+        0.72,
+        0.86,
+        0.92,
+        1.05
+      ],
+      "hueShift": [
+        -0.004,
+        -0.012,
+        -0.02,
+        -0.02,
+        -0.02,
+        0
+      ],
+      "hueLum": [
+        0,
+        0.02,
+        -0.04,
+        0,
+        -0.03,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.68,
+      "size": 2.2,
+      "color": 0.35
+    },
+    "halation": 0.34,
+    "bloom": 0.28,
+    "diffusion": 0.14,
+    "vignette": 0.5,
+    "aberration": 0.35,
+    "sharpness": -0.5,
+    "dust": 0.6,
+    "scratches": 0.4,
+    "lightLeaks": 0.3,
+    "weave": 1,
+    "flicker": 0.5,
+    "visualFps": 18
+  },
+  "suggestedFormat": "R4_3"
+}

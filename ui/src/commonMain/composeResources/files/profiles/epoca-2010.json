@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "epoca-2010",
+  "name": "Epoca",
+  "speed": "2010",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Applications photo : noirs délavés, vignette forte, tons croisés.",
+      "en": "Photo apps: washed blacks, strong vignette, crossed tones.",
+      "es": "Aplicaciones de fotos: negros lavados, viñeta fuerte, tonos cruzados.",
+      "it": "App fotografiche: neri slavati, vignettatura forte, toni incrociati.",
+      "de": "Foto-Apps: verwaschenes Schwarz, starke Vignette, gekreuzte Töne.",
+      "ja": "写真アプリ風。浅い黒、強い周辺減光、クロスした色調。"
+    }
+  },
+  "cartridge": {
+    "base": "#D8C3A0",
+    "ink": "#3B2F28",
+    "stripes": [
+      "#C9694F",
+      "#5C8A8A"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "temperature": 0.14,
+      "tint": 0.04,
+      "contrast": 0.26,
+      "blackLift": 0.1,
+      "whitePoint": 0.95,
+      "saturation": 0.86,
+      "shadowTint": [
+        -0.022,
+        0.006,
+        0.045
+      ],
+      "highlightTint": [
+        0.05,
+        0.026,
+        -0.05
+      ],
+      "hueSat": [
+        1.05,
+        1.05,
+        0.75,
+        0.95,
+        0.85,
+        1
+      ],
+      "hueShift": [
+        0.004,
+        -0.01,
+        -0.02,
+        -0.01,
+        -0.02,
+        0
+      ]
+    },
+    "grain": {
+      "amount": 0.08,
+      "size": 1
+    },
+    "bloom": 0.1,
+    "vignette": 0.55,
+    "lightLeaks": 0.16,
+    "sharpness": 0.25
+  },
+  "suggestedFormat": "R1_1"
+}

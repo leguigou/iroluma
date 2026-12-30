@@ -153,12 +153,12 @@
     <string name="e_trim_in">開始</string>
     <string name="e_trim_out">終了</string>
     <string name="e_format_source">元の比率</string>
-    <string name="e_export">コピーを現像</string>
+    <string name="e_export">コピーを保存</string>
     <string name="e_keep_original">元のファイルは変更されません。</string>
     <string name="e_play">再生</string>
     <string name="e_pause">一時停止</string>
     <string name="p_title">IROLUMA プレミアム</string>
-    <string name="p_line_films">14種類すべてのフィルム</string>
+    <string name="p_line_films">10の時代を含むすべてのフィルム</string>
     <string name="p_line_bodies">GraphiteとHeritageのボディ</string>
     <string name="p_line_4k">対応端末での4K録画</string>
     <string name="p_line_tools">レシピ、LUT読み込み、詳細設定</string>
