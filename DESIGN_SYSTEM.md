@@ -12,4 +12,4 @@ Références : `references/boitiers.jpg`, `menus.jpg`, `logo.jpg`. Objectifs de 
 - **Accessibilité** : cibles ≥ 44 dp (48 pour les commandes principales), libellés, réglettes ajustables au lecteur d'écran, animations coupées si le système le demande.
 
 Logo (mot IROLUMA) : `LogoPaths` (Compose), `branding/*.svg`.
-Icône : platine métal, cuir orange et déclencheur rouge. Image fournie `branding/icone-source.png`, déclinée par `python3 tools/gen_icon.py` ; version unie `ic_launcher_mono`.
+Icône : platine métal, cuir orange, déclencheur rouge et diaphragme blanc. Image fournie `branding/icone-source.png`, déclinée par `python3 tools/gen_icon.py` ; version unie `ic_launcher_mono`.
