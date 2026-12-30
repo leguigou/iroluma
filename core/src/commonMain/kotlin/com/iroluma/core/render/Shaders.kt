@@ -368,7 +368,9 @@ void main() {
   if (uMarkRect.z > 0.0) {
     vec2 s = (vScene - uMarkRect.xy) / uMarkRect.zw;
     if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) {
-      vec4 t = texture(uMark, vec2(s.x, 1.0 - s.y)) * 0.88;
+      // Niveau de réduction explicite : calculé par le GPU, il est faux sur le bord et y trace un liseré.
+      float lod = max(log2(float(textureSize(uMark, 0).x) / (uMarkRect.z * uRes.x)), 0.0);
+      vec4 t = textureLod(uMark, vec2(s.x, 1.0 - s.y), lod) * 0.88;
       col = clamp(col, 0.0, 1.0) * (1.0 - t.a) + t.rgb;
     }
   }

@@ -65,6 +65,11 @@ class RendererTest {
                 if (!corner) assertTrue(abs(r - 90) < 5, "pixel $x,$y modifié : $r")
                 if (corner && g > 180) bright++; if (corner && r > 160 && g < 90) red++
             }
+            // Pourtour du logo : l'ombre peut l'assombrir, rien ne doit l'éclaircir (liseré vu au build 21).
+            val left = (w * .74f).toInt(); val right = (w * .97f).toInt(); val low = (w * .03f).toInt()
+            fun value(x: Int, y: Int) = marked[(y * w + x) * 4].toInt() and 255
+            for (x in left..right) for (y in low - 2..low + 1) assertTrue(value(x, y) < 96, "liseré en $x,$y : ${value(x, y)}")
+            for (y in low..low + 20) for (x in right - 1..right + 1) assertTrue(value(x, y) < 96, "liseré en $x,$y : ${value(x, y)}")
             assertTrue(bright > 200, "lettres absentes ($bright)"); assertTrue(red > 60, "soleil absent ($red)")
             target.release(); renderer.release()
         } finally { egl.release() }
