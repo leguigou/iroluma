@@ -31,6 +31,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 
 ## Problèmes connus
 - Lecture d'un QR Code de près sur un écran d'ordinateur : panne vue sur téléphone en v42, reproduite et corrigée sur images simulées, à revérifier sur téléphone.
+- Écran de démarrage sans plaque blanche : à vérifier sur un téléphone Samsung.
 - Bruits de déclencheur (sept vrais enregistrements, la cabine photo synthétisée) : découpés d'après leur tracé, à écouter sur un vrai téléphone.
 - VHS, Surveillance, Peephole, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
 - Changement de caméra en pause, veille des QR Codes dans le viseur et son coût : à vérifier sur un vrai téléphone. Traductions du site (es, it, de, ja) non relues par des locuteurs.

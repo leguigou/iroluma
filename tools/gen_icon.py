@@ -24,3 +24,12 @@ mask = Image.new("L", big.size, 0)
 ImageDraw.Draw(mask).rounded_rectangle((0, 0, 1023, 1023), 230, fill=255)
 big.putalpha(mask)
 big.resize((192, 192), Image.LANCZOS).save(ROOT / "site/assets/icone.png", optimize=True)
+
+# Écran de démarrage (Android 12 et plus) : la même icône, entière, sans la plaque blanche que certains téléphones posent dessous.
+# Android n'en montre qu'un cercle de 192 dp sur 288 : 144 dp de côté y tiennent, coins arrondis compris.
+n = 432; y, x = np.mgrid[0:n * 4, 0:n * 4]; c = (n * 4 - 1) / 2
+shape = Image.fromarray(((np.abs((x - c) / c) ** 4 + np.abs((y - c) / c) ** 4 <= 1) * 255).astype("uint8")).resize((n, n), Image.LANCZOS)
+icon = art.resize((n, n), Image.LANCZOS); icon.putalpha(shape)
+splash = Image.new("RGBA", (864, 864), (0, 0, 0, 0)); splash.paste(icon, ((864 - n) // 2,) * 2)
+d = ROOT / "app/src/main/res/drawable-xxhdpi"; d.mkdir(exist_ok=True)
+splash.save(d / "splash_icon.webp", quality=92, method=6)
