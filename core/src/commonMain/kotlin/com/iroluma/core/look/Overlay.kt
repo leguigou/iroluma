@@ -69,7 +69,7 @@ object Osd {
             DisplayStyle.MINIDV -> miniDv(pen, s, w)
             DisplayStyle.DIGITAL -> digital(pen, s, w, h)
             DisplayStyle.SURVEILLANCE -> surveillance(pen, s, w)
-            else -> cine(pen, s, w, h)
+            else -> cine(pen, s, w, h, mark)
         }
         if (date && o.stamped) {
             val lines = stampLines(o, s.clock)
@@ -156,9 +156,11 @@ object Osd {
     // ------------------------------------------------------------ Affichages
 
     /** Viseur Super 8 : cadre, réserve de film sur une échelle à aiguille, voyant de défilement. */
-    private fun cine(p: Pen, s: OsdState, w: Float, h: Float) {
+    private fun cine(p: Pen, s: OsdState, w: Float, h: Float, mark: Boolean) {
         val a = 34f; val r = 26f
-        p.line("M${a + r} ${a}H${w - a - r}Q${w - a} $a ${w - a} ${a + r}V${h - a - r}Q${w - a} ${h - a} ${w - a - r} ${h - a}H${a + r}Q$a ${h - a} $a ${h - a - r}V${a + r}Q$a $a ${a + r} ${a}Z", 3f)
+        // Le cadre s'ouvre autour de la signature, dans le coin bas droit.
+        if (mark) p.line("M${w - 276f} ${h - a}H${a + r}Q$a ${h - a} $a ${h - a - r}V${a + r}Q$a $a ${a + r} ${a}H${w - a - r}Q${w - a} $a ${w - a} ${a + r}V${h - 90f}", 3f)
+        else p.line("M${a + r} ${a}H${w - a - r}Q${w - a} $a ${w - a} ${a + r}V${h - a - r}Q${w - a} ${h - a} ${w - a - r} ${h - a}H${a + r}Q$a ${h - a} $a ${h - a - r}V${a + r}Q$a $a ${a + r} ${a}Z", 3f)
         val x = 74f; val top = h * .3f; val span = h * .4f
         val ticks = StringBuilder()
         for (i in 0..15) { val y = top + span * i / 15f; ticks.append("M$x ${y}H${x + if (i % 5 == 0) 26f else 14f}") }

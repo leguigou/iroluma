@@ -262,7 +262,8 @@ class CaptureTest {
         // Glisser dans le bord blanc, sous l'image, change de pellicule.
         val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
         val y = at[1] + view.height + view.height / 12
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe ${at[0] + view.width * 4 / 5} $y ${at[0] + view.width / 5} $y 700").close()
+        // Lire la sortie jusqu'au bout : fermer le tuyau tout de suite peut arrêter la commande avant le geste.
+        withContext(Dispatchers.IO) { android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe ${at[0] + view.width * 4 / 5} $y ${at[0] + view.width / 5} $y 700")).use { it.readBytes() } }
         withTimeout(20_000) { m.settings.first { it!!.profileId != "instant-camera" } }
         // Une autre pellicule rend la vidéo.
         m.selectFilm(m.content.profile("soleil-200"))

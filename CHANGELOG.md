@@ -6,6 +6,7 @@
 - QR Code dans le viseur principal : seconde voie de lecture, comme sur « Filmer un QR Code », et un code déjà lu est de nouveau proposé quand on le vise plus tard.
 - Paramètres : la ligne Premium reste visible et dit si Premium est actif, avec sa formule ; un retrait de signature par QR Code y affiche sa date de fin.
 - Réglages rapides : toucher un réglage que l'objectif ne permet pas affiche « Non disponible sur cet objectif » dans le viseur ; il garde son cadenas même avec Premium.
+- Affichage ciné : le cadre orange s'ouvre autour de la signature au lieu de la toucher.
 - L'écran reste allumé tant que l'application est ouverte.
 - Flash à la place de l'icône de batterie : désactivé, automatique ou forcé en photo ; lampe allumée ou éteinte en vidéo, aussi pendant une prise. La batterie revient à 15 % et moins, ou si la caméra n'a pas de flash.
 - « Filmer un QR Code » lit l'image par deux voies indépendantes, montre l'image sans effets pendant la recherche et dit quand rien n'est trouvé.

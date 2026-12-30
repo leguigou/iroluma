@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlin.test.assertEquals
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.activity.compose.setContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,29 @@ class ScreenshotTest {
     }
 
     private val fr = AppSettings(language = "fr")
+
+    /** Glisser dans le bord blanc, sous l'image, change de pellicule ; un geste vertical ne change rien. */
+    @Test fun swipeOnThePaper() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false, profileId = "instant-camera")), content, CoroutineScope(Dispatchers.Unconfined + job))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        a.setContent { IrolumaApp(model) }
+        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
+        idle(); val v = a.window.decorView; val y = v.height * .6f
+        fun drag(x0: Float, y0: Float, x1: Float, y1: Float) {
+            val t = android.os.SystemClock.uptimeMillis()
+            fun send(action: Int, i: Int) { val e = android.view.MotionEvent.obtain(t, t + i * 16, action, v.width * (x0 + (x1 - x0) * i / 20), y0 + (y1 - y0) * i / 20, 0); v.dispatchTouchEvent(e); e.recycle(); idle() }
+            send(android.view.MotionEvent.ACTION_DOWN, 0); for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, i); send(android.view.MotionEvent.ACTION_UP, 20)
+        }
+        val film = { model.settings.value!!.profileId }
+        drag(.5f, y, .5f, y - 60); kotlin.test.assertEquals("instant-camera", film())
+        drag(.8f, y, .2f, y); kotlin.test.assertNotEquals("instant-camera", film(), "glissement ignoré à ${v.width}×${v.height}, y=$y")
+        job.cancel()
+    }
 
     @Test fun silver() = shot("01-classic", fr.copy(themeId = "classic-silver"))
     @Test fun graphite() = shot("02-graphite", fr.copy(themeId = "graphite"))
