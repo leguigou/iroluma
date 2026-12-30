@@ -55,7 +55,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 ## Vérifié
 - Tests de `core`, tests du modèle, 73 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
-- Sur émulateur (13 tests sur 13 et 3 reprises caméra sur 3, build 35, dont la lecture d’un QR Code sur le GPU) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Sur émulateur (22 tests sur 22 et 3 reprises caméra sur 3, build 47, dont la lecture d’un QR Code sur le GPU, l'Instant Camera et la feuille du Photobooth) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)

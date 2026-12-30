@@ -550,6 +550,7 @@ fun NoticeBar(model: AppModel, modifier: Modifier) {
 }
 
 private val Notice.text get() = when (this) {
+    Notice.UNSUPPORTED -> Res.string.unsupported
     Notice.SAVED -> Res.string.saved
     Notice.UNLOCKED -> Res.string.un_done
     Notice.UNLOCK_USED -> Res.string.un_used

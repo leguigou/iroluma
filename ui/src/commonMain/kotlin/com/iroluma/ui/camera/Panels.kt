@@ -148,7 +148,7 @@ fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState, settings: List<Q
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { c ->
                         val locked = c.setting.premium && !premium.premium
-                        ControlCell(c, c.setting == current.setting, locked, Modifier.weight(1f)) { model.tick(); selected = c.setting }
+                        ControlCell(c, c.setting == current.setting, locked, Modifier.weight(1f)) { model.tick(); selected = c.setting; if (!c.supported) model.say(Notice.UNSUPPORTED) }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -214,7 +214,8 @@ fun ControlCell(c: QuickControl, active: Boolean, locked: Boolean, modifier: Mod
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(c.label, style = fonts.label.copy(color = tint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted, Modifier.padding(start = 3.dp), size = 13.dp)
+            // Cadenas : réservé à Premium, ou fermé par l'objectif. Toucher la case dit lequel.
+            if (locked || !c.supported) GlyphIcon(Glyph.LOCK, skin.textMuted, Modifier.padding(start = 3.dp), size = 13.dp)
             // Point : la valeur n'est plus celle de la pellicule.
             if (c.changed) Box(Modifier.padding(start = 5.dp).size(5.dp).background(skin.active, androidx.compose.foundation.shape.CircleShape))
         }
@@ -234,7 +235,7 @@ fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: B
     }
     Box(Modifier.fillMaxWidth().height(62.dp), Alignment.Center) {
         if (message != null) {
-            BasicText(message, Modifier.then(if (locked && c.supported) Modifier.clickable { model.open(Screen.Premium) } else Modifier).padding(12.dp), style = fonts.label.copy(color = if (locked) skin.active else skin.textMuted, textAlign = TextAlign.Center))
+            BasicText(message, Modifier.then(if (locked && c.supported) Modifier.clickable { model.open(Screen.Premium) } else Modifier).padding(12.dp), style = fonts.label.copy(color = if (!c.supported) skin.text else if (locked) skin.active else skin.textMuted, textAlign = TextAlign.Center))
         } else DialRuler(c.options.size, c.index.coerceAtLeast(0), c.label, c.value, { model.tick(); c.select(it) }, Modifier.padding(horizontal = 4.dp), origin = c.origin)
     }
 }
