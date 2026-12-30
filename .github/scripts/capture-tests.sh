@@ -6,6 +6,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # Le lanceur, trop lent sur la CI, affiche sinon une alerte par-dessus l'application.
 adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
+adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox
 adb shell settings put global hide_error_dialogs 1
 # Au premier démarrage, Android recalcule ses couleurs et recrée les écrans ouverts : attendre qu'il ait fini.
 for _ in $(seq 12); do
@@ -13,6 +14,12 @@ for _ in $(seq 12); do
   B=$(adb shell dumpsys activity | grep -m1 mGlobalConfiguration | md5sum); [ "$A" = "$B" ] && break
 done
 sleep 20
+# Les services Google travaillent plusieurs minutes après le démarrage. Machine saturée, Android ferme l'application en pleine prise (« No response to onStartJob », charge 29).
+for _ in $(seq 24); do
+  LOAD=$(adb shell cat /proc/loadavg | cut -d. -f1); echo "Charge de la machine : $LOAD"
+  [ "${LOAD:-99}" -lt 3 ] && break
+  sleep 10
+done
 adb logcat -c
 adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
 
