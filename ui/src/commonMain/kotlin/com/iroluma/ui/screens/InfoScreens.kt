@@ -65,7 +65,7 @@ private val components = listOf(
     "Google Play Billing Library — Google" to "Android Software Development Kit License",
     "Barlow — The Barlow Project Authors" to "SIL Open Font License 1.1",
     "Yellowtail — Astigmatic (AOETI)" to "Apache License 2.0",
-    "Freesound 253141, 234118, 520683, 676387, 569532, 676889, 409096" to "Creative Commons CC0 1.0",
+    "Freesound 253141, 234118, 520683, 444682, 569532, 676889, 409096" to "Creative Commons CC0 1.0",
 )
 
 @Composable
