@@ -25,6 +25,9 @@
 - Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
 
 - CameraX 1.5.1 peut garder une liste de caméras vide après un redémarrage du service caméra : contourné par `recover()`. À revoir en changeant de version.
+- Reprise caméra : une image reçue fait foi, pas l'état publié par CameraX. Relance après 8 s sans image, ou tout de suite sur erreur grave.
+- Développement : Media3 abandonnait après 10 s sans image produite (vu sur émulateur, build 15) ; délai porté à 60 s.
+- « Original + effets » : une prise finie pendant le développement de la précédente n'est pas développée automatiquement (`AndroidExportEngine.start` ignore la demande). L'original est gardé. File d'attente à écrire.
 
 ## Vérifié
 - Tests de `core`, tests du modèle, 23 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).

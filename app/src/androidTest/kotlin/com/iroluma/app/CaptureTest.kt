@@ -120,7 +120,9 @@ class CaptureTest {
         val v = mean(assertNotNull(findPreview(app.platform)?.bitmap)); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
         val original = m.film(3); val raw = check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
         val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
-        val dev = m.library.first { l -> l.any { it.sourceId == original.id } }.first { it.sourceId == original.id }
+        val dev = combine(m.library, m.platform.exporter.state) { l, x ->
+            assertFalse(x is ExportState.Failed, "développement abandonné"); l.firstOrNull { it.sourceId == original.id }
+        }.filterNotNull().first()
         val c = mean(check(dev, .75f, "video-developpee")); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
     }
 

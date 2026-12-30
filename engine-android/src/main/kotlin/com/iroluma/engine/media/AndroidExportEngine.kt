@@ -73,6 +73,8 @@ class AndroidExportEngine(private val app: Context, private val scope: Coroutine
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             // Repli autorisé : un téléphone sans H.265 exporte en H.264 plutôt que d'échouer.
             .setEncoderFactory(DefaultEncoderFactory.Builder(app).setEnableFallback(true).setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build()).build())
+            // Media3 abandonne par défaut après 10 s sans image produite : trop court quand le GPU sert aussi le viseur.
+            .setMaxDelayBetweenMuxerSamplesMs(STALL_MS)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) { done.complete(Unit) }
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) { done.completeExceptionally(exportException) }
@@ -101,6 +103,8 @@ class AndroidExportEngine(private val app: Context, private val scope: Coroutine
         val duration = (r.endMs ?: r.source.durationMs) - r.startMs
         return MediaEntry("d$now", uri.toString(), now, duration, file.length(), size.width, size.height, MediaKind.DEVELOPED, r.look.profile.id, r.look.adjustments, sourceId = r.source.id)
     }
+
+    private companion object { const val STALL_MS = 60_000L }
 
     override fun cancel() { job?.cancel() }
     override fun acknowledge() { if (job?.isActive != true) _state.value = ExportState.Idle }
