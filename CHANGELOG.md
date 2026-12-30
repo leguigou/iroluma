@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Photo de la planche : on l'agrandit à deux doigts (jusqu'à 8 fois), on s'y déplace d'un doigt, un double appui s'approche ou revient.
 - Sauvegarde et transfert (Paramètres, Stockage) : préférences, recettes, boîtiers, incrustations et projets dans un seul fichier, rangé où l'on veut ou envoyé vers un autre téléphone. La restauration ajoute sans rien remplacer, passe ce qui est déjà là et reprend où elle s'était arrêtée. Un projet seul part depuis ses informations.
 - Développements interrompus : la demande est écrite sur le téléphone et repart au démarrage suivant avec ses réglages, son recadrage et sa coupe. Après trois départs sans arrivée, la planche propose « Reprendre » ou « Abandonner ».
 - Originaux au choix : « Garder l'original » dans la chambre noire, effacement après coup des originaux déjà développés dans Stockage et cache. L'original d'une photo est désormais compté et suivi.

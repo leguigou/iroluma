@@ -302,6 +302,31 @@ class ScreenshotTest {
         tap(.5f, .87f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), (model.platform as DemoPlatform).vault.written!!.items.map { it.entry.id })
         job.cancel()
     }
+    /** Deux doigts qui s'écartent agrandissent la photo ; un double appui revient à l'image entière. */
+    @Test fun pinchOnAPhoto() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job(); val p = DemoPlatform(fr.copy(animations = false)); val model = AppModel(p, content, CoroutineScope(Dispatchers.Unconfined + job)); model.open(Screen.Player("p1"))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get(); a.setContent { IrolumaApp(model) }
+        fun idle(ms: Long = 16) = org.robolectric.shadows.ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        idle(200); val v = a.window.decorView; val cx = v.width * .72f; val cy = v.height * .4f
+        val t = android.os.SystemClock.uptimeMillis(); var at = t
+        fun send(action: Int, vararg xs: Float) {
+            val props = Array(xs.size) { i -> android.view.MotionEvent.PointerProperties().apply { id = i; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+            val coords = Array(xs.size) { i -> android.view.MotionEvent.PointerCoords().apply { x = xs[i]; y = cy; pressure = 1f; size = 1f } }
+            at += 16; v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, at, action, xs.size, props, coords, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)); idle()
+        }
+        val second = 1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        send(android.view.MotionEvent.ACTION_DOWN, cx - 60); send(android.view.MotionEvent.ACTION_POINTER_DOWN or second, cx - 60, cx + 60)
+        for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, cx - 60 - i * 8, cx + 60 + i * 8)
+        send(android.view.MotionEvent.ACTION_POINTER_UP or second, cx - 220, cx + 220); send(android.view.MotionEvent.ACTION_UP, cx - 220); idle(400)
+        v.captureRoboImage("build/screens/151-photo-agrandie.png"); kotlin.test.assertEquals(listOf(2400, 4096), p.photoSides, "l'image fine arrive en s'approchant")
+        repeat(2) { val d = android.os.SystemClock.uptimeMillis(); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)); idle(20); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + 20, android.view.MotionEvent.ACTION_UP, cx, cy, 0)); idle(80) }
+        idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); job.cancel()
+    }
     @Test fun spareOriginals() = shot("149-originaux-inutiles", fr) { m -> kotlinx.coroutines.runBlocking { m.demo().media.edit { l -> l.copy(entries = l.entries.map { if (it.id == "p1") it.copy(original = "x", originalBytes = 9_400_000) else it }) } }; m.open(Screen.Cache) }
     @Test @Config(qualifiers = "w891dp-h411dp-land-420dpi") fun backupWide() = shot("150-sauvegarde-paysage", fr.copy(language = "ja")) { it.open(Screen.Backup) }
     @Test fun cache() = shot("87-cache", fr) { it.open(Screen.Cache) }

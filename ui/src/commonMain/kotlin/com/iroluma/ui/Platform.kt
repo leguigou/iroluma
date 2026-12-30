@@ -60,8 +60,8 @@ interface AppPlatform {
     fun shareText(text: String)
     /** Ouvre le navigateur du téléphone. L'application elle-même n'accède pas au réseau. */
     fun openLink(url: String)
-    /** Photo de la planche, à la taille d'un écran. */
-    suspend fun photo(uri: String): ImageBitmap?
+    /** Photo de la planche, dont le grand côté ne dépasse pas [side] points : la taille d'un écran, ou plus pour s'en approcher. */
+    suspend fun photo(uri: String, side: Int = 2400): ImageBitmap?
 
     /** Sélecteurs système : aucun accès global aux fichiers n'est demandé. */
     suspend fun pickVideo(): PickedVideo?

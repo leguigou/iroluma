@@ -205,7 +205,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         try { r.setDataSource(app, uri); return block(r) } finally { r.release() }
     }
 
-    override suspend fun photo(uri: String): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { Recipes.bitmap(app, uri.toUri(), 2400)?.asImageBitmap() }.getOrNull() }
+    override suspend fun photo(uri: String, side: Int): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { Recipes.bitmap(app, uri.toUri(), side)?.asImageBitmap() }.getOrNull() }
     private fun isImage(u: Uri) = u.scheme == "file" && u.path?.endsWith(".jpg") == true || app.contentResolver.getType(u)?.startsWith("image/") == true
 
     override fun player(uri: String, develop: Boolean): PlayerController = AndroidPlayer(app, uri, develop)

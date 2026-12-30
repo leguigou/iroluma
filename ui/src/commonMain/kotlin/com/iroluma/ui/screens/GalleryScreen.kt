@@ -18,6 +18,15 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import com.iroluma.core.render.PhotoZoom
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.iroluma.core.data.*
 import com.iroluma.core.render.Framing
 import com.iroluma.ui.*
@@ -151,12 +160,36 @@ fun PlayerScreen(model: AppModel, id: String) {
     }
 }
 
+/** Photo de la planche : deux doigts pour l'agrandir, un pour s'y déplacer, double appui pour s'approcher ou revenir. */
 @Composable
 private fun PhotoFrame(model: AppModel, m: MediaEntry) {
     val image by produceState<ImageBitmap?>(null, m.uri) { value = model.platform.photo(m.uri) }
-    val label = stringResource(Res.string.mode_photo)
-    image?.let { Image(it, label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+    var zoom by remember(m.uri) { mutableStateOf(PhotoZoom()) }
+    // Une image plus fine n'occupe la mémoire que si l'on s'approche.
+    val near = zoom.scale > 1.5f; var approached by remember(m.uri) { mutableStateOf(false) }
+    LaunchedEffect(near) { if (near) approached = true }
+    val fine by produceState<ImageBitmap?>(null, m.uri, approached) { if (approached) value = model.platform.photo(m.uri, FINE_SIDE) }
+    val label = stringResource(Res.string.mode_photo); val motion = LocalMotion.current; val scope = rememberCoroutineScope()
+    var glide by remember { mutableStateOf<Job?>(null) }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+        val vw = constraints.maxWidth.toFloat(); val vh = constraints.maxHeight.toFloat()
+        val (w, h) = Framing.fit(vw, vh, m.width.toFloat() / m.height.coerceAtLeast(1))
+        fun held(z: PhotoZoom) = z.within(w, h, vw, vh)
+        Box(Modifier.fillMaxSize()
+            .pointerInput(m.uri, vw, vh) { detectTransformGestures { c, pan, k, _ -> glide?.cancel(); zoom = held(zoom.by(k, c.x - vw / 2, c.y - vh / 2, pan.x, pan.y)) } }
+            .pointerInput(m.uri, vw, vh) {
+                detectTapGestures(onDoubleTap = { p ->
+                    val from = zoom; val to = held(from.toggled(p.x - vw / 2, p.y - vh / 2)); glide?.cancel()
+                    if (!motion) zoom = to else glide = scope.launch { animate(0f, 1f, animationSpec = tween(220)) { f, _ -> zoom = held(from.towards(to, f)) } }
+                })
+            }) {
+            // L'écran peut avoir tourné depuis le dernier geste : le cadre se vérifie à chaque dessin.
+            (fine ?: image)?.let { Image(it, label, Modifier.fillMaxSize().graphicsLayer { val z = held(zoom); scaleX = z.scale; scaleY = z.scale; translationX = z.x; translationY = z.y }, contentScale = ContentScale.Fit) }
+        }
+    }
 }
+
+private const val FINE_SIDE = 4096
 
 @Composable
 fun BoxScope.VideoFrame(model: AppModel, player: PlayerController, m: MediaEntry, cropRatio: Float?) {

@@ -168,7 +168,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun setLook(look: ResolvedLook?) = Unit
         override fun release() = Unit
     }
-    override suspend fun photo(uri: String) = thumbnail(uri)
+    val photoSides = mutableListOf<Int>()
+    override suspend fun photo(uri: String, side: Int) = thumbnail(uri).also { photoSides += side }
     override suspend fun thumbnail(uri: String): ImageBitmap {
         val b = ImageBitmap(240, 240)
         androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(240f, 240f)) { demoScene() }
