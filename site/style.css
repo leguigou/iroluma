@@ -33,7 +33,9 @@ main {
 
 .head { display: flex; flex-direction: column; align-items: center; gap: .75rem; text-align: center; }
 
-.logo { width: min(360px, 82vw); height: auto; display: block; }
+.logo { width: min(360px, 82vw); height: auto; display: block; border-radius: 14px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .tagline {
   margin: 0;
