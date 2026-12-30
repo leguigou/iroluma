@@ -181,4 +181,10 @@ class AppModelTest {
         assertTrue(model(DemoPlatform(AppSettings(fullscreen = true))).settings.value!!.fullscreen)
         assertEquals(listOf(QuickSetting.GRAIN), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
     }
+
+    @Test fun heritageReplacesTheFormerDefaultOnce() {
+        fun theme(version: Int, id: String) = model(DemoPlatform(AppSettings(version = version, themeId = id))).settings.value!!.themeId
+        assertEquals("heritage", theme(3, "classic-silver")); assertEquals("forest", theme(3, "forest"))
+        assertEquals("classic-silver", theme(AppSettings.VERSION, "classic-silver"))
+    }
 }

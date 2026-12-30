@@ -4,6 +4,7 @@
 - Moteur argentique OpenGL ES 3 partagé par le viseur, l'enregistrement et l'export.
 - 24 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
 - Huit boîtiers : Heritage (par défaut), Classic, Graphite, Sakura, Forest, Midnight, Burgundy, Titanium.
+- Les installations restées sur Classic, l'ancien boîtier par défaut, passent une fois à Heritage.
 - Neuf objectifs virtuels, choisis séparément de la pellicule et du boîtier, avec leur force : Classic 35, Portrait 50, Vintage 28, Dream 55, Cinema 40, Anamorphic, Toy Lens, Soft Mist, Swirl.
 - Signature IROLUMA en bas à droite des vidéos, retirable en Premium.
 - Recettes gratuites à créer et à partager, sans serveur : fiche, photo développée avec la recette, QR Code, fichier `.iroluma` (avec la LUT). Import par l'appareil photo du téléphone, une image ou un fichier.

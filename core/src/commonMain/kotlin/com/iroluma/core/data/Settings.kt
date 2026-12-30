@@ -71,6 +71,8 @@ data class AppSettings(
         if (version < 2) s = s.copy(quickSettings = quickSettings + (listOf(QuickSetting.TEMPERATURE) - quickSettings.toSet()))
         // Avant la version 3, un double appui involontaire masquait le boîtier, sans retour visible.
         if (version < 3) s = s.copy(fullscreen = false)
+        // Classic était le boîtier d'origine : ceux qui l'ont gardé passent une fois à Heritage. Les autres choix restent.
+        if (version < 4 && themeId == "classic-silver") s = s.copy(themeId = "heritage")
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -103,7 +105,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 3 }
+    companion object { const val VERSION = 4 }
 }
 
 @Serializable
