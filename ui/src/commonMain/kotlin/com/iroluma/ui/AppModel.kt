@@ -15,13 +15,16 @@ sealed interface Screen {
     data object Gallery : Screen
     data class Player(val id: String) : Screen
     data class Develop(val id: String) : Screen
+    data class RecipeCard(val id: String) : Screen
+    data object RecipeReceived : Screen
+    data object RecipeImport : Screen
     data object Premium : Screen
     data object Privacy : Screen
     data object Licenses : Screen
 }
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -56,6 +59,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     init {
         scope.launch {
+            if (stored.first().version < AppSettings.VERSION) platform.settings.update { it.migrated() }
             stored.first().let { s ->
                 val start = s.defaultProfileId
                 if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
@@ -140,7 +144,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     fun toggleFavorite(id: String) = edit { it.copy(favoriteProfiles = if (id in it.favoriteProfiles) it.favoriteProfiles - id else it.favoriteProfiles + id) }
     fun selectRecipe(r: Recipe) {
-        if (!requirePremium()) return
+        if (Entitlements.needsPremium(r, content) && !requirePremium()) return
         val lens = r.lens?.let { content.lens(it.id) }
         if (lens != null && formatLocked(lens)) return say(Notice.LOCKED)
         click(); edit { it.withRecipe(r, lens) }
@@ -157,10 +161,51 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (!requirePremium()) return
         val now = platform.nowMs()
         edit { s ->
+            // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
             s.copy(recipes = s.recipes + Recipe("r$now", name(n), s.profileId, s.adjustments, s.lens, now))
         }
-        say(Notice.RECIPE_SAVED)
+        // La fiche s'ouvre aussitôt : c'est là qu'on nomme et qu'on partage. Jamais par-dessus une prise en cours.
+        if (engine.value.recording.isBusy) say(Notice.RECIPE_SAVED) else open(Screen.RecipeCard("r$now"))
+    }
+    fun renameRecipe(id: String, name: String) = edit { s -> s.copy(recipes = s.recipes.map { if (it.id == id) it.copy(name = name) else it }) }
+
+    // --- Recettes reçues
+    private val _received = MutableStateFlow<SharedRecipe?>(null)
+    val received: StateFlow<SharedRecipe?> = _received
+
+    /** Lien, image ou fichier venu de l'extérieur : rien n'est appliqué sans un geste. */
+    fun receive(text: String) {
+        val r = RecipeCode.parse(text) ?: return say(Notice.RECIPE_UNREADABLE)
+        if (engine.value.recording.isBusy) return say(Notice.LOCKED)
+        if (content.profiles.none { it.id == r.filmId } || r.lens?.let { l -> content.lenses.none { it.id == l.id } } == true) return say(Notice.RECIPE_NEWER)
+        _received.value = r
+        _panel.value = Panel.NONE
+        _stack.update { st -> st.filterNot { it == Screen.RecipeReceived || it == Screen.RecipeImport } + Screen.RecipeReceived }
+    }
+    fun importRecipe(image: Boolean) { scope.launch { platform.pickRecipe(image)?.let(::receive) } }
+
+    /** Range la recette reçue, puis la charge si les droits le permettent. */
+    fun keepReceived() {
+        val r = _received.value ?: return
+        val recipe = Recipe("r${platform.nowMs()}", r.name, r.filmId, r.adjustments, r.lens)
+        if ((Entitlements.needsPremium(recipe, content) || r.lut != null) && !requirePremium()) return
+        scope.launch {
+            var kept = recipe
+            r.lut?.let { l ->
+                val id = "lut${platform.nowMs()}"
+                platform.saveLut(id, l.cube)
+                platform.settings.update { it.copy(luts = it.luts + LutRef(id, l.name)) }
+                kept = recipe.copy(adjustments = recipe.adjustments.copy(lutId = id))
+            }
+            platform.settings.update { s -> s.recipes.firstOrNull { it.copy(id = kept.id, createdAt = kept.createdAt) == kept }?.let { s } ?: s.copy(recipes = s.recipes + kept) }
+            _received.value = null
+            toCamera(); selectRecipe(kept)
+        }
+    }
+    suspend fun recipeFile(r: Recipe): String {
+        val lut = r.adjustments.lutId?.let { id -> platform.readLut(id)?.let { LutText(settings.value?.luts?.firstOrNull { it.id == id }?.name ?: "LUT", it) } }
+        return RecipeFile.write(r, lut)
     }
     fun deleteRecipe(id: String) = edit { s -> s.copy(recipes = s.recipes.filter { it.id != id }) }
 

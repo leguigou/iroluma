@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -42,6 +43,8 @@ import com.iroluma.engine.data.AndroidMediaRepository
 import com.iroluma.engine.data.AndroidSettingsRepository
 import com.iroluma.engine.media.AndroidExportEngine
 import com.iroluma.engine.media.AndroidPlayer
+import com.iroluma.engine.media.StillDeveloper
+import com.iroluma.core.look.ResolvedLook
 import com.iroluma.ui.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
@@ -68,6 +71,8 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     private var micRequest: ActivityResultLauncher<String>? = null
     private var videoPicker: ActivityResultLauncher<PickVisualMediaRequest>? = null
     private var lutPicker: ActivityResultLauncher<Array<String>>? = null
+    private var imagePicker: ActivityResultLauncher<PickVisualMediaRequest>? = null
+    private var pendingImage: CompletableDeferred<Uri?>? = null
     private var pendingVideo: CompletableDeferred<Uri?>? = null
     private var pendingLut: CompletableDeferred<Uri?>? = null
     private var cameraAsked = false
@@ -77,13 +82,14 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         cameraRequest = a.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { cameraAsked = true; refreshPermissions() }
         micRequest = a.registerForActivityResult(ActivityResultContracts.RequestPermission()) { micAnswered = true; refreshPermissions() }
         videoPicker = a.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { pendingVideo?.complete(it) }
+        imagePicker = a.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { pendingImage?.complete(it) }
         lutPicker = a.registerForActivityResult(ActivityResultContracts.OpenDocument()) { pendingLut?.complete(it) }
         refreshPermissions()
         // Le viseur est l'écran d'accueil : la demande système arrive immédiatement, sans page intermédiaire.
         if (permissions.value.camera == Permission.UNKNOWN) requestCamera()
     }
 
-    fun detach(a: ComponentActivity) { if (activity === a) { activity = null; pendingVideo?.complete(null); pendingLut?.complete(null) } }
+    fun detach(a: ComponentActivity) { if (activity === a) { activity = null; pendingVideo?.complete(null); pendingImage?.complete(null); pendingLut?.complete(null) } }
     fun onResume() = refreshPermissions()
     @Suppress("DEPRECATION") fun onRotation(a: ComponentActivity) { camera.setRotation(a.windowManager.defaultDisplay.rotation) }
 
@@ -209,13 +215,51 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         app.contentResolver.query(uri, arrayOf(column), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
 
-    override suspend fun pickLut(): Pair<String, String>? {
+    private suspend fun pickImage(): Uri? {
+        val launcher = imagePicker ?: return null
+        pendingImage?.complete(null)
+        val d = CompletableDeferred<Uri?>().also { pendingImage = it }
+        launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        return d.await()
+    }
+
+    /** Aucun type MIME officiel pour .cube ni .iroluma : le contenu est validé par l'analyseur. */
+    private suspend fun pickFile(): Uri? {
         val launcher = lutPicker ?: return null
         pendingLut?.complete(null)
         val d = CompletableDeferred<Uri?>().also { pendingLut = it }
-        // Aucun type MIME officiel pour .cube : le contenu est validé par l'analyseur.
         launcher.launch(arrayOf("*/*"))
-        val uri = d.await() ?: return null
+        return d.await()
+    }
+
+    // --- Recettes
+
+    override fun qr(text: String) = Recipes.qr(text)
+    override suspend fun pickRecipe(image: Boolean): String? {
+        val uri = (if (image) pickImage() else pickFile()) ?: return null
+        return withContext(Dispatchers.IO) { Recipes.read(app, uri) }
+    }
+    override suspend fun developPhoto(look: ResolvedLook, width: Int, height: Int): ImageBitmap? {
+        val uri = pickImage() ?: return null
+        return withContext(Dispatchers.IO) {
+            try { Recipes.photo(app, uri, width, height)?.let { StillDeveloper.develop(it, look).asImageBitmap() } } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        }
+    }
+    override fun shareImage(image: ImageBitmap, name: String) = send("image/png") { Recipes.shareable(app, "$name.png") { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    override suspend fun saveImage(image: ImageBitmap, name: String) = withContext(Dispatchers.IO) { Recipes.saveToGallery(app, image.asAndroidBitmap(), name) }
+    override fun shareRecipeFile(name: String, text: String) = send("application/x-iroluma") { Recipes.shareable(app, name) { it.write(text.encodeToByteArray()) } }
+
+    private fun send(type: String, file: () -> Uri) {
+        scope.launch {
+            val u = withContext(Dispatchers.IO) { runCatching(file).getOrNull() } ?: return@launch
+            val i = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            i.clipData = ClipData.newRawUri(null, u)
+            start(Intent.createChooser(i, null))
+        }
+    }
+
+    override suspend fun pickLut(): Pair<String, String>? {
+        val uri = pickFile() ?: return null
         return withContext(Dispatchers.IO) {
             val name = query(uri, OpenableColumns.DISPLAY_NAME)?.substringBeforeLast('.')?.take(40) ?: "LUT"
             val text = runCatching {

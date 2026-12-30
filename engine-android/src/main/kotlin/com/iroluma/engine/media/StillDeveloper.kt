@@ -1,0 +1,42 @@
+package com.iroluma.engine.media
+
+import android.graphics.Bitmap
+import android.opengl.GLES30.*
+import android.opengl.GLUtils
+import com.iroluma.core.look.ResolvedLook
+import com.iroluma.core.model.QualityTier
+import com.iroluma.engine.gl.Egl
+import com.iroluma.engine.gl.FilmRenderer
+import com.iroluma.engine.gl.LookSlot
+import java.nio.ByteBuffer
+
+/** Développe une photo avec le moteur de la caméra : même pellicule, même objectif, même grain. Appel bloquant, hors du fil principal. */
+object StillDeveloper {
+    /** Instant de la bande virtuelle : une image ordinaire, sans fuite de lumière en plein cadre. */
+    private const val FRAME_NS = 2_050_000_000L
+
+    fun develop(source: Bitmap, look: ResolvedLook): Bitmap {
+        val w = source.width; val h = source.height
+        val egl = Egl()
+        try {
+            val renderer = FilmRenderer(external = false, LookSlot().apply { setNow(look) }).apply { tier = QualityTier.HIGH }
+            val target = renderer.Target()
+            val input = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
+            GLUtils.texImage2D(GL_TEXTURE_2D, 0, source, 0)
+            val out = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
+            val fbo = IntArray(1); glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, out, 0)
+            // Une image Android commence en haut, une texture en bas : on lit à l'envers, à l'aller comme au retour.
+            renderer.draw(target, input, texMatrix = FLIP, framebuffer = fbo[0], width = w, height = h, timeNs = FRAME_NS, bypass = false)
+            check(glGetError() == GL_NO_ERROR) { "Développement de la photo refusé par le GPU" }
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
+            val px = ByteBuffer.allocateDirect(w * h * 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); px.position(0)
+            target.release(); renderer.release()
+            val raw = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(px) }
+            return Bitmap.createBitmap(raw, 0, 0, w, h, android.graphics.Matrix().apply { setScale(1f, -1f) }, false).also { if (it !== raw) raw.recycle() }
+        } finally { egl.release() }
+    }
+
+    private val FLIP = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f)
+}

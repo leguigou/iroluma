@@ -69,4 +69,26 @@ class RendererTest {
             target.release(); renderer.release()
         } finally { egl.release() }
     }
+
+    /** Une photo développée reste à l'endroit, et la signature tombe en bas à droite de l'image Android. */
+    @Test fun developedPhotoStaysUpright() {
+        val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
+        val src = android.graphics.Bitmap.createBitmap(400, 500, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(src).apply { drawColor(0xFF205080.toInt()); drawRect(0f, 0f, 200f, 250f, android.graphics.Paint().apply { color = 0xFFC04020.toInt() }) }
+        val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), watermark = true))
+        fun red(x: Int, y: Int) = android.graphics.Color.red(out.getPixel(x, y))
+        assertTrue(abs(red(60, 60) - 0xC0) < 8, "haut gauche ${red(60, 60)}"); assertTrue(abs(red(340, 60) - 0x20) < 8); assertTrue(abs(red(60, 440) - 0x20) < 8)
+        assertTrue((300 until 390).any { x -> (460 until 495).any { y -> red(x, y) > 200 } }, "signature absente en bas à droite")
+    }
+
+    /** Lien ouvert par l'appareil photo du téléphone : l'application en est bien une cible. */
+    @Test fun recipeLinkReachesTheApp() {
+        val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val link = RecipeCode.link(Recipe("", "Tokyo Rain", "night-800", LookAdjustments(grain = .32f)))
+        for (uri in listOf(link, "iroluma://recipe?" + link.substringAfter('#'))) {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addCategory(android.content.Intent.CATEGORY_BROWSABLE).setPackage(c.packageName)
+            assertNotNull(c.packageManager.resolveActivity(i, 0), uri)
+            assertEquals("Tokyo Rain", RecipeCode.parse(Recipes.fromIntent(c, i)!!)!!.name)
+        }
+    }
 }

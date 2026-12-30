@@ -2,6 +2,7 @@
 
 ## Fait
 - Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
+- Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
 - Moteur Android (CameraX, OpenGL ES 3, Media3), achats Google Play côté application.
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).
@@ -13,6 +14,8 @@
 ## Reste à faire
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
+- `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
+- Lecture d'un QR Code directement dans le viseur : non faite, l'appareil photo du téléphone s'en charge.
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
@@ -30,13 +33,15 @@
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). La file est perdue si l'application est fermée ; les originaux restent.
 
 ## Vérifié
-- Tests de `core`, tests du modèle, 23 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
+- Tests de `core`, tests du modèle, 38 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
-- Sur émulateur (6 tests sur 6, build 8) : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Sur émulateur (7 tests sur 7 et 3 reprises caméra sur 3, build 21) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
+- Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
+- Partage des images vers Instagram et du fichier `.iroluma` par message.
 - Signature lisible à l'endroit en caméra avant, viseur en miroir compris.
 - Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.
 - Passage répété entre « effets » et « original + effets », sans image noire.

@@ -25,6 +25,7 @@
     <string name="q_vignette">Vignette</string>
     <string name="q_halation">Halation</string>
     <string name="q_diffusion">Diffusion</string>
+    <string name="q_temperature">Farbton</string>
     <string name="q_imperfections">Defekte</string>
     <string name="v_auto">AUTO</string>
     <string name="v_film">Film</string>
@@ -193,4 +194,29 @@
     <string name="s_watermark_off">IROLUMA-Signatur entfernen</string>
     <string name="p_line_lenses">Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl</string>
     <string name="p_line_watermark">Videos ohne IROLUMA-Signatur</string>
+    <string name="recipe_word">Rezept</string>
+    <string name="recipe_open">Rezept teilen</string>
+    <string name="recipe_import">Rezept importieren</string>
+    <string name="recipe_received">Rezept erhalten</string>
+    <string name="recipe_use">Dieses Rezept verwenden</string>
+    <string name="recipe_name_label">Name</string>
+    <string name="recipe_scan">Mit der Telefonkamera scannen, um dieses Rezept zu erhalten</string>
+    <string name="recipe_unreadable">Kein IROLUMA-Rezept gefunden</string>
+    <string name="recipe_newer">Dieses Rezept benötigt eine neuere IROLUMA-Version</string>
+    <string name="recipe_needs_premium">Dieses Rezept nutzt Premium-Filme, -Objektive oder -Regler.</string>
+    <string name="recipe_lut_missing">Zum Rezept gehört auch eine importierte LUT, die nicht in einen QR-Code passt. Für den exakten Look die .iroluma-Datei anfordern.</string>
+    <string name="share_card">Karte</string>
+    <string name="share_photo">Foto</string>
+    <string name="share_code">QR</string>
+    <string name="share_file">Datei</string>
+    <string name="share_photo_help">Wähle ein Foto: Es wird mit diesem Rezept entwickelt und mit Name und QR-Code präsentiert.</string>
+    <string name="share_choose">Foto auswählen</string>
+    <string name="share_file_help">Eine kleine .iroluma-Datei zum Versenden per Nachricht oder E-Mail.</string>
+    <string name="share_file_lut">Eine .iroluma-Datei mit Rezept und LUT. Prüfe, ob du diese LUT weitergeben darfst.</string>
+    <string name="share_lut_note">Die importierte LUT ist nur in der .iroluma-Datei enthalten.</string>
+    <string name="share_save">Speichern</string>
+    <string name="image_saved">Bild in der Galerie gespeichert</string>
+    <string name="import_help">Um einen QR-Code zu scannen, öffne die Kamera-App des Telefons und richte sie auf den Code: IROLUMA öffnet sich mit dem Rezept. Ein Rezept als Bild oder .iroluma-Datei öffnest du hier.</string>
+    <string name="import_image">Bild lesen</string>
+    <string name="import_file">.iroluma-Datei öffnen</string>
 </resources>

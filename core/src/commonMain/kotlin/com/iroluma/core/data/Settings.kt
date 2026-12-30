@@ -20,15 +20,15 @@ import kotlinx.serialization.json.Json
 enum class QuickSetting {
     ISO, SHUTTER, WHITE_BALANCE, FPS, GRAIN, FORMAT,
     KELVIN, FOCUS, RESOLUTION, INTENSITY, STABILIZATION, EXPOSURE,
-    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS;
+    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS, TEMPERATURE;
 
     /** Réservés à la version premium (réglages créatifs avancés). */
-    val premium: Boolean get() = this in setOf(KELVIN, FOCUS, SHARPNESS, HALATION, DIFFUSION, CONTRAST, SATURATION)
+    val premium: Boolean get() = this in setOf(KELVIN, FOCUS, SHARPNESS, HALATION, DIFFUSION, CONTRAST, SATURATION, TEMPERATURE)
 }
 
 @Serializable
 data class AppSettings(
-    val version: Int = 1,
+    val version: Int = VERSION,
     val capture: CaptureConfig = CaptureConfig(),
     val audio: Boolean = true,
     val saveMode: SaveMode = SaveMode.EFFECTS,
@@ -65,6 +65,9 @@ data class AppSettings(
     val checkUpdates: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
 ) {
+    /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Q. */
+    fun migrated() = if (version >= VERSION) this else copy(version = VERSION, quickSettings = quickSettings + (listOf(QuickSetting.TEMPERATURE) - quickSettings.toSet()))
+
     /** Modifie la pellicule chargée et range aussitôt le résultat avec elle. */
     fun adjusted(t: (LookAdjustments) -> LookAdjustments) = t(adjustments).let { copy(adjustments = it, filmAdjustments = filmAdjustments + (profileId to it)) }
 
@@ -93,6 +96,8 @@ data class AppSettings(
     fun withLensIntensity(v: Float) = copy(lens = lens.copy(intensity = v), lensIntensity = lensIntensity + (lens.id to v))
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
+
+    companion object { const val VERSION = 2 }
 }
 
 @Serializable

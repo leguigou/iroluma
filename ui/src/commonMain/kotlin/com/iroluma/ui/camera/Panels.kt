@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.camera.EngineState
 import com.iroluma.core.data.AppSettings
+import com.iroluma.core.data.Entitlements
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensLook
@@ -202,25 +203,25 @@ fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: B
 @Composable
 fun FilmStrip(
     model: AppModel, profileId: String, adjustments: LookAdjustments, recipes: List<Recipe>, favorites: Set<String>,
-    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null,
+    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null, shareable: Boolean = false,
 ) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val films = remember(favorites) { model.content.profiles.sortedByDescending { it.id in favorites } }
     val activeRecipe = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
-    val state = rememberLazyListState(films.indexOfFirst { it.id == profileId }.coerceAtLeast(1) - 1)
+    val state = rememberLazyListState((recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(recipes, key = { "recipe-" + it.id }) { r ->
+            FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium && Entitlements.needsPremium(r, model.content), false, { model.click(); model.open(Screen.RecipeCard(r.id)) }.takeIf { shareable }, { onRecipe(r) })
+        }
         items(films, key = { it.id }) { p ->
             FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, null, { onFilm(p) })
-        }
-        items(recipes, key = { "recipe-" + it.id }) { r ->
-            FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium, false, { model.deleteRecipe(r.id) }, { onRecipe(r) })
         }
     }
 }
 
 @Composable
-private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onDelete: (() -> Unit)?, onClick: () -> Unit) {
+private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onShare: (() -> Unit)?, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val a11y = stringResource(Res.string.a11y_film, name)
     Column(
@@ -232,9 +233,11 @@ private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Bo
             CartridgeView(p, Modifier.alpha(if (locked) .62f else 1f), width = 80.dp)
             if (locked) Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .75f)).padding(3.dp)) { GlyphIcon(Glyph.LOCK, skin.text, size = 15.dp) }
             if (favorite) GlyphIcon(Glyph.STAR_ON, skin.active, Modifier.align(Alignment.TopStart), size = 17.dp)
-            if (onDelete != null) {
-                val del = stringResource(Res.string.recipe_delete)
-                Box(Modifier.align(Alignment.TopEnd).size(34.dp).clickable(onClick = onDelete).semantics { contentDescription = del }, Alignment.Center) { GlyphIcon(Glyph.TRASH, skin.text, size = 17.dp) }
+            if (onShare != null) {
+                val share = stringResource(Res.string.recipe_open)
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp).size(44.dp).clickable(onClick = onShare).semantics { contentDescription = share }, Alignment.Center) {
+                    Box(Modifier.size(28.dp).background(Color.Black.copy(alpha = .78f), RoundedCornerShape(7.dp)), Alignment.Center) { GlyphIcon(Glyph.SHARE, skin.text, size = 17.dp) }
+                }
             }
         }
         BasicText(name, Modifier.padding(top = 3.dp), style = fonts.label.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -247,13 +250,14 @@ fun FilmsPanel(model: AppModel, s: AppSettings) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val profile = model.content.profile(s.profileId)
     Column(Modifier.padding(top = 8.dp)) {
-        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f), s.lens)
+        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f), s.lens, shareable = true)
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
             CompareKey(model)
             DarkKey(if (s.profileId in s.favoriteProfiles) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite), s.profileId in s.favoriteProfiles) { model.tick(); model.toggleFavorite(s.profileId) }
             val scopeNames = rememberRecipeNames()
+            DarkKey(Glyph.IMPORT, stringResource(Res.string.recipe_import)) { model.click(); model.open(Screen.RecipeImport) }
             DarkKey(Glyph.SAVE, stringResource(Res.string.save_recipe)) { model.click(); model.saveRecipe(scopeNames) }
             BasicText("${(s.adjustments.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
         }

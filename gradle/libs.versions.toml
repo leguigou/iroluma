@@ -11,6 +11,7 @@ media3 = "1.8.0"
 activity = "1.11.0"
 core-ktx = "1.17.0"
 billing = "8.0.0"
+zxing = "3.5.3"
 robolectric = "4.16"
 roborazzi = "1.50.0"
 androidx-test = "1.7.0"
@@ -40,6 +41,7 @@ media3-transformer = { module = "androidx.media3:media3-transformer", version.re
 media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }

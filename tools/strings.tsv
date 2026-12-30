@@ -23,6 +23,7 @@ q_sharpness	Sharpness	Netteté	Nitidez	Nitidezza	Schärfe	シャープネス
 q_vignette	Vignette	Vignettage	Viñeteado	Vignettatura	Vignette	周辺減光
 q_halation	Halation	Halation	Halación	Alone	Halation	ハレーション
 q_diffusion	Diffusion	Diffusion	Difusión	Diffusione	Diffusion	ディフュージョン
+q_temperature	Tone	Teinte	Tono	Tonalità	Farbton	色調
 q_imperfections	Flaws	Imperfections	Defectos	Difetti	Defekte	劣化効果
 v_auto	AUTO	AUTO	AUTO	AUTO	AUTO	AUTO
 v_film	Film	Film	Film	Film	Film	標準
@@ -191,3 +192,28 @@ s_watermark	IROLUMA signature on videos	Signature IROLUMA sur les vidéos	Firma 
 s_watermark_off	Remove the IROLUMA signature	Retirer la signature IROLUMA	Quitar la firma IROLUMA	Rimuovi la firma IROLUMA	IROLUMA-Signatur entfernen	IROLUMAの署名を消す
 p_line_lenses	Six more virtual lenses, including Anamorphic and Swirl	Six objectifs virtuels de plus, dont Anamorphic et Swirl	Seis objetivos virtuales más, como Anamorphic y Swirl	Sei obiettivi virtuali in più, come Anamorphic e Swirl	Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl	AnamorphicやSwirlなど、さらに6本の仮想レンズ
 p_line_watermark	Videos without the IROLUMA signature	Vidéos sans la signature IROLUMA	Vídeos sin la firma IROLUMA	Video senza la firma IROLUMA	Videos ohne IROLUMA-Signatur	IROLUMAの署名なしの動画
+recipe_word	Recipe	Recette	Receta	Ricetta	Rezept	レシピ
+recipe_open	Share recipe	Partager la recette	Compartir receta	Condividi ricetta	Rezept teilen	レシピを共有
+recipe_import	Import recipe	Importer une recette	Importar receta	Importa ricetta	Rezept importieren	レシピを読み込む
+recipe_received	Recipe received	Recette reçue	Receta recibida	Ricetta ricevuta	Rezept erhalten	受け取ったレシピ
+recipe_use	Use this recipe	Utiliser cette recette	Usar esta receta	Usa questa ricetta	Dieses Rezept verwenden	このレシピを使う
+recipe_name_label	Name	Nom	Nombre	Nome	Name	名前
+recipe_scan	Scan with the phone camera to get this recipe	Scannez avec l'appareil photo du téléphone pour obtenir cette recette	Escanea con la cámara del teléfono para obtener esta receta	Inquadra con la fotocamera del telefono per ottenere questa ricetta	Mit der Telefonkamera scannen, um dieses Rezept zu erhalten	スマートフォンのカメラで読み取ると、このレシピを使えます
+recipe_unreadable	No IROLUMA recipe found	Aucune recette IROLUMA trouvée	No se encontró ninguna receta IROLUMA	Nessuna ricetta IROLUMA trovata	Kein IROLUMA-Rezept gefunden	IROLUMAのレシピが見つかりません
+recipe_newer	This recipe needs a newer version of IROLUMA	Cette recette demande une version plus récente d'IROLUMA	Esta receta necesita una versión más reciente de IROLUMA	Questa ricetta richiede una versione più recente di IROLUMA	Dieses Rezept benötigt eine neuere IROLUMA-Version	このレシピには新しいバージョンのIROLUMAが必要です
+recipe_needs_premium	This recipe uses Premium films, lenses or settings.	Cette recette utilise des pellicules, objectifs ou réglages Premium.	Esta receta usa películas, objetivos o ajustes Premium.	Questa ricetta usa pellicole, obiettivi o regolazioni Premium.	Dieses Rezept nutzt Premium-Filme, -Objektive oder -Regler.	このレシピはPremiumのフィルム、レンズ、設定を使用しています。
+recipe_lut_missing	Its author also used an imported LUT, which a QR code cannot carry. Ask for the .iroluma file to get the exact look.	Son auteur utilise aussi une LUT importée, trop lourde pour un QR Code. Demandez le fichier .iroluma pour le rendu exact.	Su autor también usa una LUT importada, demasiado grande para un código QR. Pide el archivo .iroluma para el aspecto exacto.	L'autore usa anche una LUT importata, troppo grande per un codice QR. Chiedi il file .iroluma per la resa esatta.	Zum Rezept gehört auch eine importierte LUT, die nicht in einen QR-Code passt. Für den exakten Look die .iroluma-Datei anfordern.	作者は読み込んだLUTも使用していますが、QRコードには収まりません。正確な仕上がりには .iroluma ファイルが必要です。
+share_card	Card	Fiche	Ficha	Scheda	Karte	カード
+share_photo	Photo	Photo	Foto	Foto	Foto	写真
+share_code	QR	QR	QR	QR	QR	QR
+share_file	File	Fichier	Archivo	File	Datei	ファイル
+share_photo_help	Pick a photo: it is developed with this recipe, then framed with its name and QR code.	Choisissez une photo : elle est développée avec cette recette, puis présentée avec son nom et son QR Code.	Elige una foto: se revela con esta receta y se presenta con su nombre y su código QR.	Scegli una foto: viene sviluppata con questa ricetta e presentata con nome e codice QR.	Wähle ein Foto: Es wird mit diesem Rezept entwickelt und mit Name und QR-Code präsentiert.	写真を選ぶと、このレシピで現像し、名前とQRコードを添えて仕上げます。
+share_choose	Choose a photo	Choisir une photo	Elegir una foto	Scegli una foto	Foto auswählen	写真を選ぶ
+share_file_help	A small .iroluma file, to send by message or e-mail.	Un petit fichier .iroluma, à envoyer par message ou par e-mail.	Un pequeño archivo .iroluma para enviar por mensaje o correo.	Un piccolo file .iroluma da inviare per messaggio o e-mail.	Eine kleine .iroluma-Datei zum Versenden per Nachricht oder E-Mail.	メッセージやメールで送れる小さな .iroluma ファイルです。
+share_file_lut	A .iroluma file containing the recipe and its LUT. Check that you are allowed to share this LUT.	Un fichier .iroluma avec la recette et sa LUT. Vérifiez que vous avez le droit de partager cette LUT.	Un archivo .iroluma con la receta y su LUT. Comprueba que tienes derecho a compartir esta LUT.	Un file .iroluma con la ricetta e la sua LUT. Verifica di avere il diritto di condividere questa LUT.	Eine .iroluma-Datei mit Rezept und LUT. Prüfe, ob du diese LUT weitergeben darfst.	レシピとLUTを含む .iroluma ファイルです。このLUTを共有する権利があるか確認してください。
+share_lut_note	The imported LUT only travels in the .iroluma file.	La LUT importée ne voyage que dans le fichier .iroluma.	La LUT importada solo viaja en el archivo .iroluma.	La LUT importata viaggia solo nel file .iroluma.	Die importierte LUT ist nur in der .iroluma-Datei enthalten.	読み込んだLUTは .iroluma ファイルにのみ含まれます。
+share_save	Save	Enregistrer	Guardar	Salva	Speichern	保存
+image_saved	Image saved to the gallery	Image enregistrée dans la galerie	Imagen guardada en la galería	Immagine salvata nella galleria	Bild in der Galerie gespeichert	画像をギャラリーに保存しました
+import_help	To scan a QR code, open the phone's camera app and point it at the code: IROLUMA opens with the recipe. If you received a recipe as a picture or a .iroluma file, open it here.	Pour scanner un QR Code, ouvrez l'appareil photo du téléphone et visez le code : IROLUMA s'ouvre avec la recette. Si vous avez reçu la recette en image ou en fichier .iroluma, ouvrez-la ici.	Para escanear un código QR, abre la cámara del teléfono y apunta al código: IROLUMA se abre con la receta. Si recibiste la receta como imagen o archivo .iroluma, ábrela aquí.	Per leggere un codice QR, apri la fotocamera del telefono e inquadralo: IROLUMA si apre con la ricetta. Se hai ricevuto la ricetta come immagine o file .iroluma, aprila qui.	Um einen QR-Code zu scannen, öffne die Kamera-App des Telefons und richte sie auf den Code: IROLUMA öffnet sich mit dem Rezept. Ein Rezept als Bild oder .iroluma-Datei öffnest du hier.	QRコードを読み取るには、スマートフォンのカメラアプリをコードに向けてください。IROLUMAがレシピを開きます。画像や .iroluma ファイルで受け取ったレシピは、ここから開けます。
+import_image	Read a picture	Lire une image	Leer una imagen	Leggi un'immagine	Bild lesen	画像から読み取る
+import_file	Open a .iroluma file	Ouvrir un fichier .iroluma	Abrir un archivo .iroluma	Apri un file .iroluma	.iroluma-Datei öffnen	.iroluma ファイルを開く

@@ -4,7 +4,15 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.*
-import com.iroluma.core.look.LensChoice
+import com.iroluma.core.look.*
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import kotlin.test.assertEquals
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.ui.*
@@ -27,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
 class ScreenshotTest {
-    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) {
+    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, act: (AppModel) -> Unit = {}) {
         // Robolectric n'instancie pas le ContentProvider qui initialise les ressources Compose.
         @Suppress("UNCHECKED_CAST")
         Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
@@ -36,6 +44,7 @@ class ScreenshotTest {
         val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update), content, CoroutineScope(Dispatchers.Unconfined + job))
         if (panel != Panel.NONE) model.toCamera(panel)
         screen?.let(model::open)
+        act(model)
         captureRoboImage("build/screens/$name.png") { IrolumaApp(model) }
         job.cancel()
     }
@@ -55,6 +64,39 @@ class ScreenshotTest {
     @Test fun lenses() = shot("31-objectifs", fr.copy(lens = LensChoice("anamorphic", .8f)), Panel.LENSES)
     @Test fun lensesFree() = shot("32-objectifs-gratuit", AppSettings(language = "de", themeId = "classic-silver"), Panel.LENSES, premium = false)
     @Test fun developLens() = shot("33-developper-pellicule", fr, screen = Screen.Develop("m2"))
+    private val tokyo = Recipe("t", "Tokyo Rain", "night-800", LookAdjustments(grain = .32f, halation = .45f, temperature = 3800, saturation = .88f, contrast = .08f, vignette = .24f), LensChoice("soft-mist"))
+    @Test fun recipe() = shot("34-recette", fr.copy(recipes = listOf(tokyo)), screen = Screen.RecipeCard("t"))
+    @Test fun recipeInStrip() = shot("35-recettes-tiroir", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!), Panel.FILMS)
+    @Test fun recipeImport() = shot("36-recette-import", fr.copy(themeId = "forest"), screen = Screen.RecipeImport)
+    @Test fun recipeReceived() = shot("37-recette-recue", AppSettings(language = "ja"), premium = false) { it.receive(RecipeCode.link(tokyo)) }
+
+    /** Les trois images partagées : le QR Code doit se relire dans chacune, même réduite comme sur un réseau social. */
+    @Test fun sharedImagesAreReadable() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val images = mutableMapOf<String, android.graphics.Bitmap>()
+        captureRoboImage("build/partage.png") {
+            val fonts = com.iroluma.ui.design.rememberFonts(); val skins = com.iroluma.ui.design.rememberSkins(content.themes); val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
+            androidx.compose.foundation.layout.Box(Modifier.size(20.dp).background(Color.Black))
+            if (skins.isNotEmpty()) {
+                val art = com.iroluma.ui.design.RecipeArt(resolver, fonts, skins.getValue("heritage"))
+                val lens = content.lens("soft-mist")
+                val rows = listOf("Grain" to "32 %", "Halation" to "45 %", "Vignettage" to "24 %", "Contraste" to "+8 %", "Saturation" to "−12 %", "Teinte" to "3800 K")
+                val sheet = com.iroluma.ui.design.RecipeSheet(tokyo.name, content.profile("night-800"), lens, lens.name, rows, Recipes.qr(RecipeCode.link(tokyo)), "Recette", "Scannez avec l'appareil photo du téléphone pour obtenir cette recette", "iroluma.deloffre.fr")
+                val photo = ImageBitmap(1080, 1350).also { androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(it), androidx.compose.ui.geometry.Size(1080f, 1350f)) { demoScene() } }
+                images["fiche"] = art.card(sheet).asAndroidBitmap(); images["photo"] = art.poster(sheet, photo).asAndroidBitmap(); images["qr"] = art.code(sheet).asAndroidBitmap()
+            }
+        }
+        assertEquals(3, images.size)
+        for ((name, b) in images) {
+            java.io.File("build/screens/partage-$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            for (w in listOf(1080, 720)) {
+                val small = if (w == 1080) b else android.graphics.Bitmap.createScaledBitmap(b, w, w * b.height / b.width, true)
+                assertEquals(RecipeCode.link(tokyo), Recipes.decode(small), "$name à $w px")
+            }
+        }
+    }
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
     @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)

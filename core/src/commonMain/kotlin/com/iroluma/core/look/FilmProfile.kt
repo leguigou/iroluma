@@ -113,9 +113,20 @@ data class LookAdjustments(
     val contrast: Float = 0f,
     val saturation: Float = 1f,
     val sharpness: Float = 0f,
+    /** Teinte du tirage en kelvins : bas = froid, haut = chaud, comme sur un boîtier. `null` = celle de la pellicule. */
+    val temperature: Int? = null,
     val lutId: String? = null,
     val dateStamp: Boolean = false,
-)
+) {
+    /** Modifie les couleurs, même sans pellicule. */
+    val altersColour get() = exposure != 0f || contrast != 0f || saturation != 1f || temperature != null
+
+    companion object {
+        val KELVIN = 2500..10000
+        /** Température qui ne change rien. */
+        const val NEUTRAL_KELVIN = 5500
+    }
+}
 
 @Serializable
 data class Recipe(
@@ -142,7 +153,7 @@ data class ResolvedLook(
     val watermark: Boolean = false,
 ) {
     val isNeutral: Boolean
-        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !adjustments.dateStamp && !watermark
+        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !adjustments.dateStamp && !adjustments.altersColour && !watermark
 }
 
 object LookResolver {

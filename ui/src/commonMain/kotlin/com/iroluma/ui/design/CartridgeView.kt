@@ -25,14 +25,17 @@ private val steel = listOf(0f to Color(0xFF4C4B4A), .10f to Color(0xFFB9B8B6), .
 fun CartridgeView(profile: FilmProfile, modifier: Modifier = Modifier, title: String = profile.name, width: Dp = 92.dp) {
     val fonts = LocalFonts.current
     val measurer = rememberTextMeasurer()
+    Canvas(modifier.size(width, width * 1.52f)) { cartridge(profile, title, fonts, measurer) }
+}
+
+/** Dessine la cartouche dans toute la zone courante (rapport 1 : 1,52). */
+fun DrawScope.cartridge(profile: FilmProfile, title: String, fonts: Fonts, measurer: TextMeasurer) {
     val c = profile.cartridge
-    Canvas(modifier.size(width, width * 1.52f)) {
-        val base = hex(c.base); val ink = hex(c.ink); val stripes = c.stripes.map(::hex)
-        when (c.kind) {
-            "TAPE" -> tape(base, ink, stripes, profile, title, fonts, measurer)
-            "CINE" -> cine(base, ink, stripes, profile, title, fonts, measurer)
-            else -> can(base, ink, stripes, profile, title, fonts, measurer)
-        }
+    val base = hex(c.base); val ink = hex(c.ink); val stripes = c.stripes.map(::hex)
+    when (c.kind) {
+        "TAPE" -> tape(base, ink, stripes, profile, title, fonts, measurer)
+        "CINE" -> cine(base, ink, stripes, profile, title, fonts, measurer)
+        else -> can(base, ink, stripes, profile, title, fonts, measurer)
     }
 }
 

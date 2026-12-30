@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
     implementation(libs.billing)
+    implementation(libs.zxing)
 
     // Google Play Billing tire une version de Fragment trop ancienne pour les demandes d'autorisation.
     constraints { implementation(libs.androidx.fragment) }

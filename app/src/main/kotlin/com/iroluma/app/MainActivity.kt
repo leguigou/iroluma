@@ -1,7 +1,10 @@
 package com.iroluma.app
 
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
@@ -25,6 +28,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val model by produceState<AppModel?>(null) { value = app.model.await() }
             model?.let { IrolumaApp(it) }
+        }
+        // Une rotation ou une recréation rejoue l'intention d'origine : elle n'est lue qu'une fois.
+        if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); receive(intent) }
+
+    private fun receive(i: Intent) {
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) { Recipes.fromIntent(this@MainActivity, i) } ?: return@launch
+            app.model.await().receive(text)
         }
     }
 

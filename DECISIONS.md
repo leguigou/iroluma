@@ -17,3 +17,6 @@
 15. **Heritage, boîtier par défaut et identité principale** (demande produit). Une installation existante garde le boîtier déjà enregistré.
 16. **Objectifs dans la même passe de finition que la pellicule** : pas de deuxième moteur ni de copie d'image, et le même résultat dans le viseur, l'enregistrement et le développement. Contrepartie : pas de profondeur de champ, qui demanderait une carte de profondeur.
 17. **Signature IROLUMA gravée par le moteur**, visible dès le viseur : pas de surprise dans le fichier. Offre gratuite : 5 pellicules, 2 boîtiers, 3 objectifs, signature toujours présente. Le Premium ouvre le reste et permet de la retirer.
+18. **Recettes dans le lien du QR Code, après le `#`** : les valeurs restent lisibles, une ancienne version ignore les clés inconnues, et le navigateur n'envoie jamais cette partie au serveur. Le site reçoit seulement une visite de `/r/`. Une LUT ne tient pas dans un QR Code : elle voyage dans le fichier `.iroluma`.
+19. **Recette reçue = données non fiables** : valeurs bornées, identifiants filtrés, rien d'appliqué sans un geste. Créer une recette est Premium ; en utiliser une l'est seulement si elle contient des éléments Premium.
+20. **ZXing core** pour écrire et relire les QR Codes : Java pur, hors ligne, licence Apache 2.0.

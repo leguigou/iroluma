@@ -32,8 +32,11 @@ class QuickControl(
     val value: String get() = options.getOrNull(index) ?: "—"
 }
 
-private fun percentSteps() = (0..20).map { "${it * 5} %" }
-private fun signedSteps() = (-10..10).map { if (it > 0) "+${it * 10}" else if (it < 0) "−${-it * 10}" else "0" }
+private fun percentSteps() = (0..100).map { "$it %" }
+/** De −100 à +100 % par pas de 2 : assez fin pour « +8 % », encore maniable au doigt. */
+private fun signedSteps() = (-50..50).map { signedPercent(it * 2) }
+fun signedPercent(v: Int) = if (v > 0) "+$v %" else if (v < 0) "−${-v} %" else "0"
+private val kelvins = (2500..6500 step 100) + (7000..10000 step 500)
 
 val QuickSetting.title: StringResource
     get() = when (this) {
@@ -56,6 +59,7 @@ val QuickSetting.title: StringResource
         QuickSetting.HALATION -> Res.string.q_halation
         QuickSetting.DIFFUSION -> Res.string.q_diffusion
         QuickSetting.IMPERFECTIONS -> Res.string.q_imperfections
+        QuickSetting.TEMPERATURE -> Res.string.q_temperature
     }
 
 val WhiteBalance.title: StringResource
@@ -77,25 +81,28 @@ fun lookControl(q: QuickSetting, a: LookAdjustments, profile: FilmProfile, chang
 
     // Premier cran = valeur d'origine de la pellicule, puis 0 à 100 %.
     fun overridable(value: Float?, set: (LookAdjustments, Float?) -> LookAdjustments) = QuickControl(
-        q, label, listOf(film) + percentSteps(), if (value == null) 0 else 1 + (value * 20).roundToInt().coerceIn(0, 20), automatic = value == null,
-    ) { i -> change { set(it, if (i == 0) null else (i - 1) / 20f) } }
+        q, label, listOf(film) + percentSteps(), if (value == null) 0 else 1 + (value * 100).roundToInt().coerceIn(0, 100), automatic = value == null,
+    ) { i -> change { set(it, if (i == 0) null else (i - 1) / 100f) } }
 
     fun signed(value: Float, set: (LookAdjustments, Float) -> LookAdjustments) =
-        QuickControl(q, label, signedSteps(), (value * 10).roundToInt().coerceIn(-10, 10) + 10) { i -> change { set(it, (i - 10) / 10f) } }
+        QuickControl(q, label, signedSteps(), (value * 50).roundToInt().coerceIn(-50, 50) + 50) { i -> change { set(it, (i - 50) / 50f) } }
 
     return when (q) {
         QuickSetting.GRAIN -> {
             // Valeur affichée : celle réellement appliquée, comme sur une bague graduée.
             val v = a.grain ?: (look.grain.amount * a.intensity)
-            QuickControl(q, label, percentSteps(), (v * 20).roundToInt().coerceIn(0, 20), automatic = a.grain == null) { i -> change { it.copy(grain = i / 20f) } }
+            QuickControl(q, label, percentSteps(), (v * 100).roundToInt().coerceIn(0, 100), automatic = a.grain == null) { i -> change { it.copy(grain = i / 100f) } }
         }
-        QuickSetting.INTENSITY -> QuickControl(q, label, percentSteps(), (a.intensity * 20).roundToInt()) { i -> change { it.copy(intensity = i / 20f) } }
+        QuickSetting.INTENSITY -> QuickControl(q, label, percentSteps(), (a.intensity * 100).roundToInt()) { i -> change { it.copy(intensity = i / 100f) } }
         QuickSetting.CONTRAST -> signed(a.contrast) { s, v -> s.copy(contrast = v) }
         QuickSetting.SATURATION -> signed(a.saturation - 1f) { s, v -> s.copy(saturation = 1f + v) }
         QuickSetting.SHARPNESS -> signed(a.sharpness) { s, v -> s.copy(sharpness = v) }
         QuickSetting.VIGNETTE -> overridable(a.vignette) { s, v -> s.copy(vignette = v) }
         QuickSetting.HALATION -> overridable(a.halation) { s, v -> s.copy(halation = v) }
         QuickSetting.DIFFUSION -> overridable(a.diffusion) { s, v -> s.copy(diffusion = v) }
+        QuickSetting.TEMPERATURE -> QuickControl(q, label, listOf(film) + kelvins.map { "$it K" }, a.temperature?.let { t -> 1 + kelvins.indices.minBy { kotlin.math.abs(kelvins[it] - t) } } ?: 0, automatic = a.temperature == null) { i ->
+            change { it.copy(temperature = if (i == 0) null else kelvins[i - 1]) }
+        }
         QuickSetting.IMPERFECTIONS -> QuickControl(q, label, (0..20).map { "${it * 10} %" }, (a.imperfections * 10).roundToInt().coerceIn(0, 20)) { i -> change { it.copy(imperfections = i / 10f) } }
         else -> null
     }

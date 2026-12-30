@@ -2,8 +2,7 @@ package com.iroluma.app
 
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
-import com.iroluma.core.look.LensChoice
-import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.*
 import com.iroluma.core.model.*
 import com.iroluma.ui.*
 import kotlinx.coroutines.*
@@ -123,5 +122,47 @@ class AppModelTest {
         val m = model(DemoPlatform(recording = true))
         m.selectLens(content.lens("anamorphic")); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("classic-35", m.settings.value!!.lens.id)
         m.selectLens(content.lens("soft-mist")); assertEquals("soft-mist", m.settings.value!!.lens.id)
+    }
+
+    private val tokyo = Recipe("t", "Tokyo Rain", "night-800", LookAdjustments(grain = .32f, halation = .45f, temperature = 3800, saturation = .88f, contrast = .08f, vignette = .24f), LensChoice("soft-mist"))
+
+    @Test fun receivedRecipeIsShownThenKept() {
+        val m = model(DemoPlatform()); fun s() = m.settings.value!!
+        m.receive(RecipeCode.link(tokyo))
+        // Rien ne change tant que la personne n'a pas accepté.
+        assertEquals(Screen.RecipeReceived, m.screen.value); assertEquals("soleil-200", s().profileId)
+        m.keepReceived()
+        assertEquals(Screen.Camera, m.screen.value); assertEquals("night-800", s().profileId); assertEquals(3800, s().adjustments.temperature)
+        assertEquals("soft-mist", s().lens.id); assertEquals(listOf("Tokyo Rain"), s().recipes.map { it.name })
+        m.receive(RecipeCode.link(tokyo)); m.keepReceived(); assertEquals(1, s().recipes.size)
+    }
+
+    @Test fun wrongOrFutureRecipeChangesNothing() {
+        val m = model(DemoPlatform())
+        m.receive("https://example.com"); assertEquals(Notice.RECIPE_UNREADABLE, m.notice.value?.second)
+        m.receive(RecipeCode.link(tokyo.copy(profileId = "pellicule-2031"))); assertEquals(Notice.RECIPE_NEWER, m.notice.value?.second)
+        assertEquals(Screen.Camera, m.screen.value)
+        val busy = model(DemoPlatform(recording = true)); busy.receive(RecipeCode.link(tokyo)); assertEquals(Screen.Camera, busy.screen.value)
+    }
+
+    @Test fun freeRecipeOpensWithoutPremium() {
+        val m = model(DemoPlatform(premiumOwned = false))
+        m.receive(RecipeCode.link(Recipe("", "Été", "soleil-200", LookAdjustments(grain = .5f), LensChoice("vintage-28")))); m.keepReceived()
+        assertEquals(.5f, m.settings.value!!.adjustments.grain); assertEquals("vintage-28", m.settings.value!!.lens.id)
+        m.receive(RecipeCode.link(tokyo)); m.keepReceived(); assertEquals(Screen.Premium, m.screen.value); assertEquals(1, m.settings.value!!.recipes.size)
+    }
+
+    @Test fun recipeFileBringsItsLut() = runBlocking {
+        val cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n"
+        val a = DemoPlatform(AppSettings(luts = listOf(LutRef("l1", "Ma LUT")))).apply { luts["l1"] = cube }
+        val file = model(a).recipeFile(tokyo.copy(adjustments = tokyo.adjustments.copy(lutId = "l1")))
+        val p = DemoPlatform().apply { picked = file }; val m = model(p); m.importRecipe(false); m.keepReceived()
+        val s = m.settings.value!!
+        assertEquals("Ma LUT", s.luts.single().name); assertEquals(cube, p.luts[s.adjustments.lutId]); assertEquals(s.luts.single().id, s.recipes.single().adjustments.lutId)
+    }
+
+    @Test fun olderSettingsGainTheNewControl() {
+        val m = model(DemoPlatform(AppSettings(version = 1, quickSettings = listOf(QuickSetting.GRAIN))))
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE), m.settings.value!!.quickSettings)
     }
 }

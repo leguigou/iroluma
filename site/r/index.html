@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Recette IROLUMA</title>
+  <meta name="description" content="Une recette de rendu argentique à ouvrir dans IROLUMA.">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .fiche { margin: 2rem auto 0; max-width: 26rem; padding: 1.5rem 1.5rem 1.25rem; border-radius: 16px; background: #f2e7d1; color: #2b1a10; box-shadow: 0 0 0 12px #8a3d12, 0 18px 40px rgba(0,0,0,.5); }
+    .fiche h1 { margin: 0 0 .25rem; color: #c8100e; font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
+    .fiche .kit { margin: 0 0 1rem; font-weight: 600; }
+    .fiche dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
+    .fiche dd { margin: 0; font-weight: 600; text-align: right; }
+    .fiche .note { margin: 1rem 0 0; font-size: .9rem; color: #5a4030; font-family: inherit; }
+    .actions { margin-top: 2.75rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <article class="fiche" id="fiche" hidden>
+      <h1 id="nom"></h1>
+      <p class="kit" id="kit"></p>
+      <dl id="valeurs"></dl>
+      <p class="note" id="lut" hidden data-t="lut"></p>
+    </article>
+    <p class="lead" id="vide" hidden data-t="vide"></p>
+    <div class="actions">
+      <a class="btn primary" id="ouvrir" hidden data-t="ouvrir"></a>
+      <a class="btn" href="/apk/latest.apk" download data-t="telecharger"></a>
+    </div>
+    <p class="lead" data-t="aide"></p>
+    <noscript><p class="lead">Activez JavaScript pour lire la recette. / Enable JavaScript to read the recipe.</p></noscript>
+  </main>
+  <script>
+    // La recette est lue ici, dans le navigateur : ce qui suit le # n'est jamais envoyé au serveur.
+    (function () {
+      var T = {
+        fr: { ouvrir: 'Ouvrir dans IROLUMA', telecharger: "Télécharger l'APK Android", vide: 'Ce lien ne contient pas de recette lisible.', lut: "L'auteur utilise aussi une LUT importée : demandez-lui le fichier .iroluma pour le rendu exact.", aide: 'Pas encore IROLUMA ? Installez l\'application, puis scannez à nouveau le QR Code.', v: { g: 'Grain', h: 'Halation', d: 'Diffusion', vg: 'Vignettage', ct: 'Contraste', st: 'Saturation', sh: 'Netteté', k: 'Teinte', i: 'Intensité', im: 'Imperfections' } },
+        en: { ouvrir: 'Open in IROLUMA', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable recipe.', lut: 'The author also uses an imported LUT: ask for the .iroluma file to get the exact look.', aide: 'No IROLUMA yet? Install the app, then scan the QR code again.', v: { g: 'Grain', h: 'Halation', d: 'Diffusion', vg: 'Vignette', ct: 'Contrast', st: 'Saturation', sh: 'Sharpness', k: 'Tone', i: 'Film strength', im: 'Flaws' } }
+      };
+      var lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en', t = T[lang];
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t[e.dataset.t]; });
+      var $ = function (id) { return document.getElementById(id); };
+      function titre(id) { return id.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
+      function lire() {
+        var body = location.hash.slice(1), p = new URLSearchParams(body), id = /^[a-z0-9-]{1,40}$/;
+        var ok = body.length <= 2000 && +p.get('v') >= 1 && id.test(p.get('f') || '');
+        $('fiche').hidden = !ok; $('ouvrir').hidden = !ok; $('vide').hidden = ok;
+        if (!ok) return;
+        $('nom').textContent = (p.get('n') || titre(p.get('f'))).slice(0, 32);
+        var kit = titre(p.get('f'));
+        if (id.test(p.get('l') || '')) kit += ' · ' + titre(p.get('l')) + (/^\d{1,3}$/.test(p.get('lf') || '') ? ' ' + p.get('lf') + ' %' : '');
+        $('kit').textContent = kit;
+        var dl = $('valeurs'); dl.textContent = '';
+        Object.keys(t.v).forEach(function (k) {
+          var v = p.get(k); if (!/^-?\d{1,5}$/.test(v || '')) return;
+          var s = k === 'k' ? v + ' K' : (/^(ct|st|sh)$/.test(k) && +v > 0 ? '+' : '') + v.replace('-', '−') + ' %';
+          var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t.v[k]; b.textContent = s; dl.append(a, b);
+        });
+        $('lut').hidden = p.get('u') !== '1';
+        $('ouvrir').href = /Android/i.test(navigator.userAgent) ? 'intent://recipe?' + p.toString() + '#Intent;scheme=iroluma;end' : 'iroluma://recipe?' + p.toString();
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

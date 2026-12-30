@@ -136,6 +136,13 @@ object LutBaker {
         }
         val a = look.adjustments
         if (a.exposure != 0f) gainLinear(rgb, 2f.pow(a.exposure), 1f, 1f, 1f)
+        a.temperature?.let { k ->
+            // Écart en mireds : à écart égal, l'œil voit le même changement en bas et en haut de l'échelle.
+            val t = (1e6f / LookAdjustments.NEUTRAL_KELVIN - 1e6f / k) / 100f
+            // Luminance conservée : on change la teinte, pas l'exposition.
+            val r = 1f + .30f * t; val b = 1f - .42f * t; val n = 1f / (.2126f * r + .7152f + .0722f * b)
+            gainLinear(rgb, n, r, 1f, b)
+        }
         if (a.contrast != 0f) for (i in 0..2) rgb[i] = sCurve(rgb[i].coerceIn(0f, 1f), a.contrast)
         if (a.saturation != 1f) saturate(rgb, a.saturation)
         for (i in 0..2) rgb[i] = rgb[i].coerceIn(0f, 1f)

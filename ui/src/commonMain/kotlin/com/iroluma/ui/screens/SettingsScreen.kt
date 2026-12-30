@@ -71,6 +71,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
                     Link(stringResource(Res.string.lens_virtual), model.content.lens(s.lens.id).name) { model.click(); model.toCamera(Panel.LENSES) }
+                    Link(stringResource(Res.string.recipe_import), "") { model.click(); model.open(Screen.RecipeImport) }
                     Link(stringResource(Res.string.s_import_lut), "", locked = !purchases.premium) { model.importLut() }
                     Link(stringResource(Res.string.s_reset_film), "") { model.click(); model.adjust { LookAdjustments(dateStamp = it.dateStamp, lutId = it.lutId) } }
                 }

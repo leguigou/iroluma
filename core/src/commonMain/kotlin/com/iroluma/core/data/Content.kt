@@ -4,6 +4,7 @@ import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensLook
 import com.iroluma.core.look.LensProfile
+import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.BodyTheme
 import kotlinx.serialization.Serializable
 
@@ -109,6 +110,13 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
 object Entitlements {
     const val FREE_THEME = "heritage"
 
+    /** Une recette faite uniquement d'éléments gratuits s'ouvre à tous, d'où qu'elle vienne. */
+    fun needsPremium(r: Recipe, content: Content): Boolean {
+        val a = r.adjustments
+        return content.profile(r.profileId).premium || r.lens?.let { content.lens(it.id).premium } == true || a.lutId != null || a.halation != null ||
+            a.diffusion != null || a.contrast != 0f || a.saturation != 1f || a.sharpness != 0f || a.temperature != null
+    }
+
     /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
     fun enforce(s: AppSettings, content: Content, premium: Boolean): AppSettings {
         if (premium) return s
@@ -122,7 +130,7 @@ object Entitlements {
                 s.capture.copy(resolution = com.iroluma.core.model.VideoResolution.FHD1080) else s.capture,
             adjustments = s.adjustments.copy(
                 lutId = null, halation = d.halation, diffusion = d.diffusion,
-                contrast = d.contrast, saturation = d.saturation, sharpness = d.sharpness,
+                contrast = d.contrast, saturation = d.saturation, sharpness = d.sharpness, temperature = d.temperature,
             ),
         )
     }

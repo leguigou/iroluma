@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import com.iroluma.core.camera.CameraEngine
 import com.iroluma.core.data.*
+import com.iroluma.core.look.QrMatrix
+import com.iroluma.core.look.ResolvedLook
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -50,6 +52,16 @@ interface AppPlatform {
     suspend fun pickLut(): Pair<String, String>?
     suspend fun saveLut(id: String, text: String)
     suspend fun readLut(id: String): String?
+
+    // --- Recettes : tout se passe sur l'appareil.
+    fun qr(text: String): QrMatrix
+    /** Lit une image ou un fichier choisi. `null` = abandon, texte vide = rien de lisible. */
+    suspend fun pickRecipe(image: Boolean): String?
+    /** Photo choisie, recadrée puis développée par le moteur de rendu. */
+    suspend fun developPhoto(look: ResolvedLook, width: Int, height: Int): ImageBitmap?
+    fun shareImage(image: ImageBitmap, name: String)
+    suspend fun saveImage(image: ImageBitmap, name: String): Boolean
+    fun shareRecipeFile(name: String, text: String)
 
     /** Empêche la rotation et la mise en veille pendant l'enregistrement. */
     fun holdDisplay(recording: Boolean)

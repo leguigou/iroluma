@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.iroluma.camera.debug",
+    "sha256_cert_fingerprints": ["30:97:51:83:51:AB:5D:04:49:15:B5:28:44:A7:3F:60:C3:50:C3:B1:D0:CC:32:A1:E3:C0:2D:ED:05:8E:3E:7A"]
+  }
+}]

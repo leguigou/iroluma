@@ -422,6 +422,9 @@ private val Notice.text get() = when (this) {
     Notice.HEAT -> Res.string.warn_heat
     Notice.AUDIO_LOST -> Res.string.warn_audio
     Notice.MIC_DENIED -> Res.string.mic_denied
+    Notice.RECIPE_UNREADABLE -> Res.string.recipe_unreadable
+    Notice.RECIPE_NEWER -> Res.string.recipe_newer
+    Notice.IMAGE_SAVED -> Res.string.image_saved
     Notice.RECIPE_SAVED -> Res.string.recipe_saved
     Notice.LOCKED -> Res.string.locked_recording
     Notice.DELETE_FAILED -> Res.string.g_delete_failed

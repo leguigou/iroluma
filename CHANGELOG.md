@@ -6,6 +6,8 @@
 - Huit boîtiers : Heritage (par défaut), Classic, Graphite, Sakura, Forest, Midnight, Burgundy, Titanium.
 - Neuf objectifs virtuels, choisis séparément de la pellicule et du boîtier, avec leur force : Classic 35, Portrait 50, Vintage 28, Dream 55, Cinema 40, Anamorphic, Toy Lens, Soft Mist, Swirl.
 - Signature IROLUMA en bas à droite des vidéos, retirable en Premium.
+- Recettes à partager sans serveur : fiche, photo développée avec la recette, QR Code, fichier `.iroluma` (avec la LUT). Import par l'appareil photo du téléphone, une image ou un fichier.
+- Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.
 - Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.
 - Planche contact, lecture, développement différé.
 - Français, anglais, espagnol, italien, allemand, japonais.

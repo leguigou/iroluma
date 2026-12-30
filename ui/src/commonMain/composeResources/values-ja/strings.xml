@@ -25,6 +25,7 @@
     <string name="q_vignette">周辺減光</string>
     <string name="q_halation">ハレーション</string>
     <string name="q_diffusion">ディフュージョン</string>
+    <string name="q_temperature">色調</string>
     <string name="q_imperfections">劣化効果</string>
     <string name="v_auto">AUTO</string>
     <string name="v_film">標準</string>
@@ -193,4 +194,29 @@
     <string name="s_watermark_off">IROLUMAの署名を消す</string>
     <string name="p_line_lenses">AnamorphicやSwirlなど、さらに6本の仮想レンズ</string>
     <string name="p_line_watermark">IROLUMAの署名なしの動画</string>
+    <string name="recipe_word">レシピ</string>
+    <string name="recipe_open">レシピを共有</string>
+    <string name="recipe_import">レシピを読み込む</string>
+    <string name="recipe_received">受け取ったレシピ</string>
+    <string name="recipe_use">このレシピを使う</string>
+    <string name="recipe_name_label">名前</string>
+    <string name="recipe_scan">スマートフォンのカメラで読み取ると、このレシピを使えます</string>
+    <string name="recipe_unreadable">IROLUMAのレシピが見つかりません</string>
+    <string name="recipe_newer">このレシピには新しいバージョンのIROLUMAが必要です</string>
+    <string name="recipe_needs_premium">このレシピはPremiumのフィルム、レンズ、設定を使用しています。</string>
+    <string name="recipe_lut_missing">作者は読み込んだLUTも使用していますが、QRコードには収まりません。正確な仕上がりには .iroluma ファイルが必要です。</string>
+    <string name="share_card">カード</string>
+    <string name="share_photo">写真</string>
+    <string name="share_code">QR</string>
+    <string name="share_file">ファイル</string>
+    <string name="share_photo_help">写真を選ぶと、このレシピで現像し、名前とQRコードを添えて仕上げます。</string>
+    <string name="share_choose">写真を選ぶ</string>
+    <string name="share_file_help">メッセージやメールで送れる小さな .iroluma ファイルです。</string>
+    <string name="share_file_lut">レシピとLUTを含む .iroluma ファイルです。このLUTを共有する権利があるか確認してください。</string>
+    <string name="share_lut_note">読み込んだLUTは .iroluma ファイルにのみ含まれます。</string>
+    <string name="share_save">保存</string>
+    <string name="image_saved">画像をギャラリーに保存しました</string>
+    <string name="import_help">QRコードを読み取るには、スマートフォンのカメラアプリをコードに向けてください。IROLUMAがレシピを開きます。画像や .iroluma ファイルで受け取ったレシピは、ここから開けます。</string>
+    <string name="import_image">画像から読み取る</string>
+    <string name="import_file">.iroluma ファイルを開く</string>
 </resources>
