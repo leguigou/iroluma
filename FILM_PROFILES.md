@@ -11,7 +11,7 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 `LutBaker` calcule une LUT 33³ : exposition et balance en linéaire, mélangeur noir et blanc, six teintes (rouge, jaune, vert, cyan, bleu, magenta : `hueSat`, `hueShift`, `hueLum`), courbe, noirs relevés, saturation selon la densité, virages. L'intensité mélange avec l'identité. La LUT utilisateur `.cube` (3D, 2 à 65) s'applique ensuite, puis exposition, contraste et saturation de l'utilisateur.
 
 ## Effets (0 à 1 sauf mention)
-`grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust`, `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
+`grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust` (saletés, taches, poils, densité inégale), `sparkle` (éclats d'argent), `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
 
 ## Juger un profil sans téléphone
 ```

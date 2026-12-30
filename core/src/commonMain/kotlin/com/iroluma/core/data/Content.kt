@@ -41,7 +41,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
             val l = p.look
             val unit = mapOf(
                 "halation" to l.halation, "bloom" to l.bloom, "diffusion" to l.diffusion, "vignette" to l.vignette,
-                "aberration" to l.aberration, "dust" to l.dust, "scratches" to l.scratches, "lightLeaks" to l.lightLeaks,
+                "aberration" to l.aberration, "dust" to l.dust, "sparkle" to l.sparkle, "scratches" to l.scratches, "lightLeaks" to l.lightLeaks,
                 "weave" to l.weave, "flicker" to l.flicker, "grain.amount" to l.grain.amount, "grain.color" to l.grain.color,
                 "analog.amount" to l.analog.amount,
             )

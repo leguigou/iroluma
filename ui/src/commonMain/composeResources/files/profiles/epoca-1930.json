@@ -54,8 +54,9 @@
     "diffusion": 0.34,
     "vignette": 0.6,
     "sharpness": -0.55,
-    "dust": 0.85,
-    "scratches": 0.8,
+    "dust": 0.9,
+    "sparkle": 0.75,
+    "scratches": 0.85,
     "weave": 0.75,
     "flicker": 0.85,
     "visualFps": 16

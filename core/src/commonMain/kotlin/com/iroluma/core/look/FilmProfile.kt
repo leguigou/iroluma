@@ -41,6 +41,8 @@ data class FilmLook(
     /** -1 (optique très douce) … +1 (accentuation numérique). */
     val sharpness: Float = 0f,
     val dust: Float = 0f,
+    /** Éclats d'argent : points brillants qui s'allument au hasard d'une image à l'autre. */
+    val sparkle: Float = 0f,
     val scratches: Float = 0f,
     val lightLeaks: Float = 0f,
     val weave: Float = 0f,
@@ -157,6 +159,7 @@ object LookResolver {
                 aberration = l.aberration * k,
                 sharpness = (l.sharpness * k + a.sharpness).coerceIn(-1f, 1f),
                 dust = l.dust * imp,
+                sparkle = l.sparkle * imp,
                 scratches = l.scratches * imp,
                 lightLeaks = l.lightLeaks * imp,
                 weave = l.weave * imp,

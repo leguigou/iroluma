@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Atelier de shaders : exécute les vrais shaders GLSL ES 3.00 et les vraies LUT du moteur en WebGL2 (Chromium headless).
  *   ./gradlew -Piroluma.coreOnly=true :core:jvmTest --tests '*exportShaderLab*' -PshaderLabOut=$PWD/tools/shader-lab/out
- *   node tools/shader-lab/render.js photo.png sortie.png [profil,profil…] [image 0-4] [largeur]                                   */
+ *   node tools/shader-lab/render.js photo.png sortie.png [profil,profil…] [image 0-4, puis 5-76 : suite à 18 i/s] [largeur]                                   */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const [,, input, output, ids, frame = '1', width = '540'] = process.argv;

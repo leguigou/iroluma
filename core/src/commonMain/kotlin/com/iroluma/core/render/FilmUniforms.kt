@@ -18,6 +18,8 @@ class FilmUniforms {
     val analogA = FloatArray(4)
     val analogB = FloatArray(4)
     var dust = FloatArray(FrameDynamics.MAX_DUST * 4); private set
+    val wear = FloatArray(4)
+    var hair = FloatArray(FrameDynamics.MAX_HAIR * 4); private set
     var scratch = FloatArray(FrameDynamics.MAX_SCRATCH * 4); private set
 
     fun update(look: ResolvedLook, d: FrameDynamics) {
@@ -32,13 +34,14 @@ class FilmUniforms {
         val a = e.analog
         set(analogA, a.amount, if (a.lines > 0) a.lines.toFloat() else 480f, a.chromaBleed, a.chromaShift)
         set(analogB, a.lineJitter, a.noise, a.headSwitch, a.scanlines)
-        dust = d.dust; scratch = d.scratches
+        set(wear, d.dirt, e.sparkle, e.dust, d.wearSeed)
+        dust = d.dust; hair = d.hairs; scratch = d.scratches
     }
 
     fun entries(): List<Pair<String, FloatArray>> = listOf(
         "uSeconds" to seconds, "uSeed" to seed, "uWeave" to weave, "uGlow" to glow, "uOptics" to optics,
         "uGrainA" to grainA, "uGrainB" to grainB, "uLeak" to leak, "uAnalogA" to analogA, "uAnalogB" to analogB,
-        "uDust" to dust, "uScratch" to scratch,
+        "uDust" to dust, "uScratch" to scratch, "uWear" to wear, "uHair" to hair,
     )
 
     private fun set(t: FloatArray, a: Float, b: Float, c: Float, d: Float) { t[0] = a; t[1] = b; t[2] = c; t[3] = d }

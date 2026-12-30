@@ -9,3 +9,4 @@
 - Français, anglais, espagnol, italien, allemand, japonais.
 - APK, captures d'écran et test de capture sur émulateur par GitHub Actions.
 - Mises à jour signalées et téléchargées dans l'application.
+- Usure de la copie : éclats brillants, saletés par bouffées, poils, rayures claires et sombres, densité inégale ; grain sans trame visible.

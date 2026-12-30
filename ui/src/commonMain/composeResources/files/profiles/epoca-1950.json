@@ -51,6 +51,9 @@
     "vignette": 0.5,
     "sharpness": 0.2,
     "flicker": 0.22,
+    "dust": 0.35,
+    "sparkle": 0.2,
+    "scratches": 0.25,
     "analog": {
       "amount": 1,
       "lines": 220,

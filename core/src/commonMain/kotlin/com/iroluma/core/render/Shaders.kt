@@ -91,7 +91,9 @@ uniform vec4 uGrainA;      // quantité, taille, couleur, inversion
 uniform vec2 uGrainB;      // décalage de la tuile
 uniform vec4 uLeak;        // côté, position, largeur, teinte
 uniform vec4 uDust[6];
-uniform vec4 uScratch[2];
+uniform vec4 uScratch[4];
+uniform vec4 uHair[2];
+uniform vec4 uWear;        // saletés, éclats, densité inégale, tirage de l'image
 uniform vec4 uAnalogA;     // quantité, lignes, bavure chroma, décalage chroma
 uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibles
 uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
@@ -113,6 +115,20 @@ vec3 develop(vec3 c) {
 }
 
 vec3 src(vec2 uv) { return texture(uSrc, uv).rgb; }
+
+// Particules semées au hasard : une au plus par case, donc un coût fixe quel que soit leur nombre.
+// Rend l'opacité (x) et un tirage propre à la particule (y).
+vec2 seeds(vec2 p, float cells, float density, float small, float large, float soft) {
+  p = p * cells + vec2(uWear.w * 173.0, uWear.w * 291.0);
+  vec2 cell = floor(p);
+  vec2 k = cell * 0.0173 + uWear.w * 3.17 + cells * 0.01;
+  if (hash(k) > density) return vec2(0.0);
+  float a = hash(k.yx + 1.37), b = hash(k + 5.71), c = hash(k.yx + 9.13);
+  vec2 v = (p - cell - 0.25 - 0.5 * vec2(a, b)) / cells;
+  v *= mat2(0.8 + 0.5 * a, 0.35 - 0.7 * c, 0.0, 0.8 + 0.5 * b);
+  float r = mix(small, large, c * c * c);
+  return vec2(1.0 - smoothstep(r * (1.0 - soft), r * (1.0 + soft), length(v)), fract(a * 7.0 + c));
+}
 
 vec3 toYuv(vec3 c) {
   float y = dot(c, LUMA);
@@ -209,8 +225,9 @@ void main() {
   float y = dot(col, LUMA);
   if (uGrainA.x > 0.0) {
     vec2 g = vScene * uRes / (256.0 * uUnit * uGrainA.y) + uGrainB;
-    vec4 a = texture(uGrain, vec2(g.x * uGrainA.w, g.y));
-    vec4 b = texture(uGrain, g.yx * 0.61 + uGrainB.yx);
+    // Deux couches tournées d'angles différents : sans cela, l'interpolation dessine une trame de tissu.
+    vec4 a = texture(uGrain, mat2(0.891, 0.454, -0.454, 0.891) * vec2(g.x * uGrainA.w, g.y));
+    vec4 b = texture(uGrain, mat2(0.454, -0.891, 0.891, 0.454) * g * 0.67 + uGrainB.yx);
     vec3 n = (a.rgb * 0.75 + b.gbr * 0.55 - 0.65) + (b.a - 0.5) * 0.5;
     n = mix(vec3(n.r), n, uGrainA.z);
     float resp = smoothstep(0.0, 0.22, y) * (1.0 - smoothstep(0.45, 1.05, y) * 0.86) + 0.12;
@@ -218,6 +235,22 @@ void main() {
   }
 
   // --- Défauts de la copie
+  vec2 iso = vScene * uRes / min(uRes.x, uRes.y);
+  if (uWear.z > 0.0) {
+    // Densité inégale : l'émulsion respire par larges plages.
+    float m = texture(uGrain, vScene * 0.011 + uGrainB).a + texture(uGrain, vScene.yx * 0.006 + uGrainB.yx).r - 1.0;
+    col *= 1.0 + m * uWear.z * 0.22;
+  }
+  if (uWear.y > 0.0) {
+    // Éclats d'argent : points nets entourés d'un léger halo, surtout visibles hors des blancs.
+    vec2 e = seeds(iso, 38.0, uWear.y * 0.085, 0.0009, 0.0030, 0.45);
+    vec2 h = seeds(iso, 38.0, uWear.y * 0.085, 0.0030, 0.0075, 0.98);
+    col += (e.x * (0.45 + 0.55 * e.y) + h.x * 0.16) * vec3(1.0, 0.97, 0.90);
+  }
+  if (uWear.x > 0.0) {
+    vec2 s = seeds(iso, 17.0, uWear.x * 0.085, 0.0014, 0.0062, 0.3);
+    col = mix(col, s.y > 0.42 ? vec3(0.05, 0.045, 0.04) : vec3(0.95, 0.92, 0.86), s.x * 0.85);
+  }
   if (uOptics.w > 0.0) {
     float side = uLeak.x > 0.5 ? 1.0 - vScene.x : vScene.x;
     float wob = 0.10 * sin(vScene.y * 5.0 + uSeconds * 1.3) + 0.05 * sin(vScene.y * 11.0 - uSeconds * 0.9);
@@ -232,17 +265,35 @@ void main() {
     vec4 q = uDust[i];
     if (q.w == 0.0) continue;
     vec2 v = (vScene - q.xy) * uRes / min(uRes.x, uRes.y);
-    float ang = atan(v.y, v.x);
-    float shape = q.z * (1.0 + 0.35 * sin(ang * 3.0 + q.x * 40.0) + 0.22 * sin(ang * 7.0 + q.y * 60.0));
-    float m = (1.0 - smoothstep(shape * 0.65, shape * 1.15, length(v))) * abs(q.w);
+    if (dot(v, v) > q.z * q.z * 6.0) continue;
+    // Contour déchiqueté par le bruit, allongement au hasard : aucune tache n'a la même forme.
+    vec2 e = vec2(cos(q.x * 31.0), sin(q.x * 31.0));
+    vec2 w = vec2(dot(v, e) * (0.6 + 0.8 * q.y), dot(v, vec2(-e.y, e.x)) * 1.25);
+    float rough = texture(uGrain, v / q.z * 0.0085 + q.xy).a - 0.5;
+    float m = (1.0 - smoothstep(0.75, 1.0, length(w) / q.z + rough * 1.5)) * abs(q.w);
     col = mix(col, q.w > 0.0 ? vec3(0.93, 0.90, 0.84) : vec3(0.05, 0.045, 0.04), m);
   }
   for (int i = 0; i < 2; i++) {
+    vec4 q = uHair[i];
+    float len = abs(q.w);
+    if (len == 0.0) continue;
+    vec2 v = iso - q.xy * uRes / min(uRes.x, uRes.y);
+    if (dot(v, v) > len * len * 2.0) continue;
+    v = vec2(cos(q.z) * v.x + sin(q.z) * v.y, cos(q.z) * v.y - sin(q.z) * v.x);
+    float t = v.x / len;
+    float bend = len * ((0.75 * sin(q.z * 5.0)) * (t * t - 0.35) + 0.16 * sin(t * 5.0 + q.z * 9.0));
+    float m = (1.0 - smoothstep(0.0007, 0.0021, abs(v.y - bend))) * (1.0 - smoothstep(0.85, 1.0, abs(t)));
+    col = mix(col, q.w > 0.0 ? vec3(0.95, 0.92, 0.86) : vec3(0.05, 0.045, 0.04), m * 0.85);
+  }
+  for (int i = 0; i < 4; i++) {
     vec4 q = uScratch[i];
     if (q.z <= 0.0) continue;
+    float w = abs(q.y);
     float x = abs(vScene.x - q.x - 0.0015 * sin(vScene.y * 6.0 + q.w * 6.28)) * uRes.x / min(uRes.x, uRes.y);
-    float m = (1.0 - smoothstep(q.y * 0.4, q.y * 1.4, x)) * q.z * (0.55 + 0.45 * step(0.3, hash(vec2(floor(vScene.y * 60.0), q.w))));
-    col = mix(col, vec3(0.90, 0.93, 0.86), m);
+    // La rayure s'éclaircit et s'interrompt sur la hauteur.
+    float gap = smoothstep(0.25, 0.55, texture(uGrain, vec2(q.w, vScene.y * 0.045 + uSeconds * 0.13)).a);
+    float m = (1.0 - smoothstep(w * 0.4, w * 1.4, x)) * q.z * gap;
+    col = mix(col, q.y > 0.0 ? vec3(0.93, 0.94, 0.88) : vec3(0.06, 0.05, 0.05), m);
   }
   if (uAnalogA.x > 0.0 && uAnalogB.w > 0.0) {
     col *= 1.0 - uAnalogA.x * uAnalogB.w * (0.5 - 0.5 * cos(vScene.y * uAnalogA.y * 6.2831853));

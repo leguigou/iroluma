@@ -31,7 +31,12 @@ class FrameDynamics {
     var seed = 0f; private set
     /** MAX_DUST × (x, y, rayon, densité signée). Rayon en fraction du petit côté. */
     val dust = FloatArray(MAX_DUST * 4)
-    /** MAX_SCRATCH × (x, largeur, opacité, phase). */
+    /** Densité des petites saletés, avec des bouffées : une vieille copie n'est jamais sale régulièrement. */
+    var dirt = 0f; private set
+    var wearSeed = 0f; private set
+    /** MAX_HAIR × (x, y, angle, demi-longueur signée ; positif = clair, 0 = absent). */
+    val hairs = FloatArray(MAX_HAIR * 4)
+    /** MAX_SCRATCH × (x, largeur signée ; négatif = rayure sombre, opacité, phase). */
     val scratches = FloatArray(MAX_SCRATCH * 4)
 
     fun update(timeNs: Long, look: FilmLook) {
@@ -76,29 +81,48 @@ class FrameDynamics {
             }
         }
 
+        val burst = (t * 2.2).toLong()
+        val gust = if (rnd(burst, 30) < 0.2f) 1.6f + rnd(burst, 31) else 0.55f + 0.7f * rnd(s, 32)
+        dirt = look.dust * gust
+        wearSeed = rnd(s, 33)
+
         for (i in 0 until MAX_DUST) {
             val o = i * 4
-            val on = rnd(s, 40 + i) < look.dust * (if (i < 3) 0.42f else 0.16f)
+            val on = rnd(s, 40 + i) < look.dust * (if (i < 3) 0.5f else 0.2f) * gust
             dust[o] = rnd(s, 50 + i); dust[o + 1] = rnd(s, 60 + i)
             val big = rnd(s, 70 + i)
-            dust[o + 2] = 0.0016f + 0.0065f * big * big * big
-            dust[o + 3] = if (!on) 0f else (if (rnd(s, 80 + i) > 0.35f) -1f else 1f) * (0.45f + 0.5f * rnd(s, 90 + i))
+            dust[o + 2] = 0.0028f + 0.012f * big * big * big
+            dust[o + 3] = if (!on) 0f else (if (rnd(s, 80 + i) > 0.45f) -1f else 1f) * (0.55f + 0.4f * rnd(s, 90 + i))
         }
+
+        // Fibre volante : une seule image. Poil coincé dans la fenêtre : reste au bord et frémit.
+        val fly = rnd(s, 150) < look.dust * 0.3f
+        hairs[0] = rnd(s, 151); hairs[1] = rnd(s, 152); hairs[2] = rnd(s, 153) * 6.2832f
+        hairs[3] = if (fly) (0.018f + 0.05f * rnd(s, 154)) * (if (rnd(s, 155) > 0.5f) 1f else -1f) else 0f
+        val gate = (t / 3.7).toLong()
+        val stuck = rnd(gate, 160) < look.dust * 0.45f
+        hairs[4] = 0.1f + 0.8f * rnd(gate, 161)
+        hairs[5] = (if (rnd(gate, 162) > 0.5f) 0.975f else 0.025f) + 0.003f * (rnd(s, 163) - 0.5f)
+        hairs[6] = 0.5f + 2.1f * rnd(gate, 164) + 0.12f * (rnd(s, 165) - 0.5f)
+        hairs[7] = if (stuck) -(0.03f + 0.04f * rnd(gate, 166)) else 0f
+
         for (i in 0 until MAX_SCRATCH) {
             val o = i * 4
-            // Une rayure vit quelques secondes et dérive lentement.
-            val life = (t / 2.6 + i * 0.5).toLong()
-            val on = rnd(life, 100 + i) < look.scratches * 0.6f
-            scratches[o] = 0.06f + 0.88f * rnd(life, 110 + i) + 0.004f * wave(t, 1.3, i * 2.0)
-            scratches[o + 1] = 0.0007f + 0.0009f * rnd(life, 120 + i)
-            scratches[o + 2] = if (on) (0.18f + 0.3f * rnd(s, 130 + i)) * look.scratches else 0f
-            scratches[o + 3] = rnd(s, 140 + i)
+            // Une rayure vit une à trois secondes, dérive, et s'interrompt par instants.
+            val life = (t / (1.3 + i * 0.6) + i * 0.5).toLong()
+            val on = rnd(life, 100 + i) < look.scratches * 0.7f && rnd(s, 170 + i) > 0.18f
+            scratches[o] = 0.04f + 0.92f * rnd(life, 110 + i) + 0.005f * wave(t, 1.3, i * 2.0) + 0.0012f * (rnd(s, 180 + i) - 0.5f)
+            val width = 0.0008f + 0.0013f * rnd(life, 120 + i)
+            scratches[o + 1] = if (rnd(life, 190 + i) > 0.7f) -width else width
+            scratches[o + 2] = if (on) (0.35f + 0.45f * rnd(s, 130 + i)) * (0.4f + 0.6f * look.scratches).coerceAtMost(1f) else 0f
+            scratches[o + 3] = rnd(life, 140 + i)
         }
     }
 
     companion object {
         const val MAX_DUST = 6
-        const val MAX_SCRATCH = 2
+        const val MAX_HAIR = 2
+        const val MAX_SCRATCH = 4
         /** Le grain change au plus 24 fois par seconde, même en capture 60 i/s. */
         const val GRAIN_FPS = 24
         const val LEAK_WINDOW = 5.0

@@ -84,3 +84,22 @@ class RenderTest {
         assertEquals(PixelSize(1080, 608).height, Framing.outputSize(1080, 1920, AspectFormat.R16_9).height)
     }
 }
+
+class WearTest {
+    private fun at(ms: Long, look: FilmLook) = FrameDynamics().also { it.update(ms * 1_000_000, look) }
+
+    @Test fun wearChangesFromFrameToFrameButReplaysIdentically() {
+        val worn = FilmLook(dust = 1f, sparkle = 1f, scratches = 1f, visualFps = 18)
+        val seeds = (0 until 60).map { at(1_010L + it * 1000 / 18, worn).wearSeed }
+        assertTrue(seeds.toSet().size > 55, "les particules se répètent")
+        assertContentEquals(at(5_000, worn).hairs, at(5_000, worn).hairs)
+        val frames = (0 until 600).map { at(it * 56L, worn) }
+        assertTrue(frames.any { it.hairs[3] != 0f } && frames.any { it.hairs[7] != 0f } && frames.any { it.hairs[3] == 0f })
+        // Des bouffées de saleté, pas un brouillard constant.
+        assertTrue(frames.maxOf { it.dirt } > frames.minOf { it.dirt } * 2.5f)
+    }
+
+    @Test fun cleanFilmStaysClean() {
+        for (ms in 0L..20_000L step 137) { val d = at(ms, FilmLook()); assertEquals(0f, d.dirt); assertEquals(0f, d.hairs[3]); assertEquals(0f, d.hairs[7]); assertEquals(0f, d.scratches[2]) }
+    }
+}

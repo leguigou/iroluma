@@ -113,7 +113,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uOptics"], 1, u.optics, 0); glUniform4fv(finish["uGrainA"], 1, u.grainA, 0)
         glUniform2fv(finish["uGrainB"], 1, u.grainB, 0); glUniform4fv(finish["uLeak"], 1, u.leak, 0)
         glUniform4fv(finish["uAnalogA"], 1, u.analogA, 0); glUniform4fv(finish["uAnalogB"], 1, u.analogB, 0)
-        glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
+        glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
+        glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
         if (look.adjustments.dateStamp) {
             stamp()
             val hh = 0.052f * minOf(sw, sh) / sh; val ww = hh * sh * stampRatio / sw

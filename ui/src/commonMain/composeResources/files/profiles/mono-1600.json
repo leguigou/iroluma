@@ -41,6 +41,7 @@
     "bloom": 0.18,
     "vignette": 0.32,
     "sharpness": 0.16,
-    "dust": 0.08
+    "dust": 0.12,
+    "sparkle": 0.3
   }
 }

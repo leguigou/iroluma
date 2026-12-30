@@ -80,8 +80,9 @@
     "vignette": 0.3,
     "aberration": 0.55,
     "sharpness": -0.22,
-    "dust": 0.35,
-    "scratches": 0.25,
+    "dust": 0.45,
+    "sparkle": 0.4,
+    "scratches": 0.4,
     "weave": 0.3,
     "flicker": 0.28,
     "visualFps": 24

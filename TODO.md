@@ -31,6 +31,7 @@
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
+- Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.
 - Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.
 - 1080p et 4K, cadences, tenue sur 10 minutes, chauffe, son synchronisé.

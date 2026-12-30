@@ -77,7 +77,8 @@
     "bloom": 0.18,
     "vignette": 0.18,
     "sharpness": -0.08,
-    "dust": 0.08,
+    "dust": 0.1,
+    "sparkle": 0.12,
     "weave": 0.08,
     "flicker": 0.06
   }
