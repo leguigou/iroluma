@@ -47,6 +47,9 @@ interface AppPlatform {
     fun player(uri: String, develop: Boolean = false): PlayerController
     suspend fun thumbnail(uri: String): ImageBitmap?
     fun share(uri: String)
+    fun shareText(text: String)
+    /** Ouvre le navigateur du téléphone. L'application elle-même n'accède pas au réseau. */
+    fun openLink(url: String)
     /** Photo de la planche, à la taille d'un écran. */
     suspend fun photo(uri: String): ImageBitmap?
 

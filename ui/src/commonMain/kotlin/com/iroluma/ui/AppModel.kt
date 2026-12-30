@@ -21,6 +21,9 @@ sealed interface Screen {
     data class RecipeCard(val id: String) : Screen
     data object RecipeReceived : Screen
     data object RecipeImport : Screen
+    /** Boîtier reçu, ou installé s'il a un identifiant. */
+    data class Body(val id: String?) : Screen
+    data object BodyAdd : Screen
     data object Display : Screen
     data object Premium : Screen
     data object Privacy : Screen
@@ -28,7 +31,7 @@ sealed interface Screen {
 }
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED }
+enum class Notice { SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -163,7 +166,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     fun setManual(t: (ManualControls) -> ManualControls) { _manual.update(t); camera.setManual(_manual.value) }
     fun resetAll() {
-        edit { s -> AppSettings(recipes = s.recipes, luts = s.luts, favoriteProfiles = s.favoriteProfiles) }
+        edit { s -> AppSettings(recipes = s.recipes, bodies = s.bodies, luts = s.luts, favoriteProfiles = s.favoriteProfiles) }
         setManual { ManualControls() }
     }
 
@@ -247,6 +250,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun receive(text: String) {
         val token = UnlockCode.parse(text)
         if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
+        BodyCode.parse(text)?.let { b ->
+            if (engine.value.recording.isBusy) return say(Notice.LOCKED)
+            _body.value = b; _panel.value = Panel.NONE
+            _stack.update { st -> st.filterNot { it is Screen.Body || it == Screen.BodyAdd } + Screen.Body(null) }
+            return
+        }
         val r = RecipeCode.parse(text) ?: return say(Notice.RECIPE_UNREADABLE)
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         if (content.profiles.none { it.id == r.filmId } || r.lens?.let { l -> content.lenses.none { it.id == l.id } } == true) return say(Notice.RECIPE_NEWER)
@@ -254,6 +263,22 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         _panel.value = Panel.NONE
         _stack.update { st -> st.filterNot { it == Screen.RecipeReceived || it == Screen.RecipeImport } + Screen.RecipeReceived }
     }
+    private val _body = MutableStateFlow<CustomBody?>(null)
+    val receivedBody: StateFlow<CustomBody?> = _body
+
+    /** Installe le boîtier reçu et l'enfile. Un même boîtier filmé deux fois n'est rangé qu'une fois. */
+    fun keepBody() {
+        val b = _body.value ?: return; val s = settings.value ?: return
+        if (b.code !in s.bodies && s.bodies.size >= BodyCode.MAX) return say(Notice.BODIES_FULL)
+        edit { it.copy(bodies = if (b.code in it.bodies) it.bodies else it.bodies + b.code, themeId = b.id) }
+        toCamera()
+    }
+    fun deleteBody(b: CustomBody) {
+        edit { it.copy(bodies = it.bodies - b.code, themeId = if (it.themeId == b.id) Entitlements.FREE_THEME else it.themeId) }
+        toCamera(Panel.BODY)
+    }
+    fun bodyName(s: AppSettings) = s.customBodies.firstOrNull { it.id == s.themeId }?.name ?: content.theme(s.themeId).name
+
     private var versionTaps = 0
     private val _developer = MutableStateFlow(false)
     /** L'interrupteur Premium de développement ne se montre qu'après sept touches sur la version. */
@@ -288,7 +313,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     /** Les codes étrangers à IROLUMA sont ignorés : la recherche continue. */
     private fun onCode(text: String) {
-        if (!_scanning.value || (UnlockCode.parse(text) == null || !platform.unlock.supported) && RecipeCode.parse(text) == null) return
+        if (!_scanning.value || (UnlockCode.parse(text) == null || !platform.unlock.supported) && RecipeCode.parse(text) == null && BodyCode.parse(text) == null) return
         scan(false); click(); receive(text)
     }
     fun importRecipe(image: Boolean) { scope.launch { platform.pickRecipe(image)?.let(::receive) } }
@@ -357,7 +382,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                     // Le viseur passe encore d'un mode à l'autre.
                     if (e.active.mode != CaptureMode.PHOTO) return
                     shutterFeedback(); _panel.value = Panel.NONE
-                    return camera.takePhoto(PhotoRequest(developed = s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS))
+                    return camera.takePhoto(PhotoRequest(developed = s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS, note = photoNote(s, e)))
                 }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
@@ -368,6 +393,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             }
             else -> Unit
         }
+    }
+    private fun photoNote(s: AppSettings, e: EngineState): PhotoNote {
+        val film = content.profile(s.profileId)
+        val name = s.recipe?.takeIf { !s.recipeModified }?.name ?: film.name
+        return PhotoNote.of(Recipe("", name, s.profileId, s.adjustments, s.lens), film, content.lens(s.lens.id), s.luts.firstOrNull { it.id == s.adjustments.lutId }?.name, s.overlay.date, e, _manual.value)
     }
     private fun haptic() { if (settings.value?.haptics == true) platform.haptics.shutter() }
     private fun pause() { haptic(); camera.pauseRecording() }

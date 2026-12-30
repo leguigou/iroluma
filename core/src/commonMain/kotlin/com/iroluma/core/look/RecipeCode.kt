@@ -84,7 +84,7 @@ object RecipeCode {
 
     private fun pct(v: Float) = (v * 100).roundToInt()
 
-    private fun escape(s: String) = buildString {
+    internal fun escape(s: String) = buildString {
         for (b in s.encodeToByteArray()) {
             val c = b.toInt() and 255; val ch = c.toChar()
             if (ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch in "-_.~") append(ch)
@@ -92,7 +92,7 @@ object RecipeCode {
         }
     }
 
-    private fun unescape(s: String): String {
+    internal fun unescape(s: String): String {
         val out = ArrayList<Byte>(s.length); var i = 0
         while (i < s.length) {
             val hex = if (s[i] == '%' && i + 2 < s.length) s.substring(i + 1, i + 3).toIntOrNull(16) else null

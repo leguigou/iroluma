@@ -210,7 +210,7 @@
     <string name="recipe_use">このレシピを使う</string>
     <string name="recipe_name_label">名前</string>
     <string name="recipe_scan">スマートフォンのカメラで読み取ると、このレシピを使えます</string>
-    <string name="recipe_unreadable">IROLUMAのレシピが見つかりません</string>
+    <string name="recipe_unreadable">IROLUMAのレシピもボディも見つかりません</string>
     <string name="recipe_newer">このレシピには新しいバージョンのIROLUMAが必要です</string>
     <string name="recipe_needs_premium">このレシピはPremiumのフィルム、レンズ、設定を使用しています。</string>
     <string name="recipe_lut_missing">作者は読み込んだLUTも使用していますが、QRコードには収まりません。正確な仕上がりには .iroluma ファイルが必要です。</string>
@@ -273,7 +273,7 @@
     <string name="d_vertical">縦向き</string>
     <string name="d_corner_help">右下はIROLUMAのサイン用です。サインを外すと選べます。</string>
     <string name="scan_title">QRコードを撮る</string>
-    <string name="scan_help">QRコードを枠内に入れてください（サインの解除、レシピ）。</string>
+    <string name="scan_help">QRコードを枠内に入れてください：レシピ、ボディ、サインの解除。</string>
     <string name="scan_cancel">キャンセル</string>
     <string name="un_until">サイン解除の期限</string>
     <string name="un_done">サインを外しました</string>
@@ -290,4 +290,15 @@
     <string name="done">完了</string>
     <string name="a11y_pause">録画を一時停止</string>
     <string name="a11y_resume">録画を再開</string>
+    <string name="body_add">ボディを作る・追加する</string>
+    <string name="body_custom">カスタムボディ</string>
+    <string name="body_received">受け取ったボディ</string>
+    <string name="body_use">このボディを使う</string>
+    <string name="body_more">%1$s のオプション</string>
+    <string name="body_qr">%1$s のQRコード</string>
+    <string name="body_qr_help">IROLUMAでこのQRコードを撮ると、このボディが追加されます。</string>
+    <string name="body_delete">ボディ「%1$s」を削除しますか？</string>
+    <string name="body_full">ボディは20個までです。先に1つ削除してください</string>
+    <string name="body_help">iroluma.deloffre.fr のアトリエで革、金属、シャッターを選び、表示されたQRコードか友だちのQRコードを撮ってください。</string>
+    <string name="body_workshop">アトリエを開く</string>
 </resources>

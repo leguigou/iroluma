@@ -35,6 +35,7 @@ import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.Recipe
 import com.iroluma.ui.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.screens.MetalButton
 import com.iroluma.ui.res.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -389,6 +390,24 @@ fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
     val premium by model.premium.collectAsState()
     val lang = stringResource(Res.string.lang)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetalButton(stringResource(Res.string.body_add), Modifier.fillMaxWidth()) { model.click(); model.open(Screen.BodyAdd) }
+        s.customBodies.asReversed().forEach { b ->
+            val on = b.id == s.themeId
+            Row(
+                Modifier.fillMaxWidth().height(70.dp).cell(skin).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { model.click(); model.edit { it.copy(themeId = b.id) } }
+                    .semantics(mergeDescendants = true) { selected = on }.padding(start = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                skins[b.id]?.let { BodySwatch(it) }
+                Column(Modifier.weight(1f).padding(start = 16.dp, end = 6.dp)) {
+                    BasicText(b.name, style = fonts.title.copy(color = skin.text, fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(stringResource(Res.string.body_custom), style = fonts.label.copy(color = skin.textMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                SelectMark(on)
+                val more = stringResource(Res.string.body_more, b.name)
+                Box(Modifier.size(48.dp).clickable(role = Role.Button) { model.click(); model.open(Screen.Body(b.id)) }.semantics { contentDescription = more }, Alignment.Center) { GlyphIcon(Glyph.MORE, skin.textMuted, size = 24.dp) }
+            }
+        }
         model.content.themes.forEach { t ->
             val on = t.id == s.themeId
             val locked = t.premium && !premium.premium

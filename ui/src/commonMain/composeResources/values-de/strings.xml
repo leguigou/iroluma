@@ -210,7 +210,7 @@
     <string name="recipe_use">Dieses Rezept verwenden</string>
     <string name="recipe_name_label">Name</string>
     <string name="recipe_scan">Mit der Telefonkamera scannen, um dieses Rezept zu erhalten</string>
-    <string name="recipe_unreadable">Kein IROLUMA-Rezept gefunden</string>
+    <string name="recipe_unreadable">Kein IROLUMA-Rezept oder -Gehäuse gefunden</string>
     <string name="recipe_newer">Dieses Rezept benötigt eine neuere IROLUMA-Version</string>
     <string name="recipe_needs_premium">Dieses Rezept nutzt Premium-Filme, -Objektive oder -Regler.</string>
     <string name="recipe_lut_missing">Zum Rezept gehört auch eine importierte LUT, die nicht in einen QR-Code passt. Für den exakten Look die .iroluma-Datei anfordern.</string>
@@ -273,7 +273,7 @@
     <string name="d_vertical">Senkrecht</string>
     <string name="d_corner_help">Die Ecke unten rechts ist für die IROLUMA-Signatur reserviert. Ohne Signatur wird sie frei.</string>
     <string name="scan_title">QR-Code filmen</string>
-    <string name="scan_help">QR-Code in den Rahmen halten: Signatur entfernen oder Rezept.</string>
+    <string name="scan_help">QR-Code in den Rahmen halten: Rezept, Gehäuse oder Entfernen der Signatur.</string>
     <string name="scan_cancel">Abbrechen</string>
     <string name="un_until">Signatur entfernt bis</string>
     <string name="un_done">Signatur entfernt</string>
@@ -290,4 +290,15 @@
     <string name="done">Fertig</string>
     <string name="a11y_pause">Aufnahme pausieren</string>
     <string name="a11y_resume">Aufnahme fortsetzen</string>
+    <string name="body_add">Gehäuse gestalten oder hinzufügen</string>
+    <string name="body_custom">Eigenes Gehäuse</string>
+    <string name="body_received">Gehäuse erhalten</string>
+    <string name="body_use">Dieses Gehäuse installieren</string>
+    <string name="body_more">Optionen für %1$s</string>
+    <string name="body_qr">QR-Code von %1$s</string>
+    <string name="body_qr_help">Wer diesen QR-Code mit IROLUMA filmt, installiert dieses Gehäuse.</string>
+    <string name="body_delete">Gehäuse %1$s löschen?</string>
+    <string name="body_full">Höchstens 20 Gehäuse: zuerst eines löschen</string>
+    <string name="body_help">Wähle Leder, Metall und Auslöser in der Werkstatt auf iroluma.deloffre.fr. Filme danach den QR-Code oder den eines Freundes.</string>
+    <string name="body_workshop">Werkstatt öffnen</string>
 </resources>

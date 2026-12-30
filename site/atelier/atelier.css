@@ -1,0 +1,44 @@
+/* Atelier : établi sombre, compartiments de cuir, touches de métal. */
+@font-face { font-family: "Barlow"; src: url(/assets/barlow.ttf) format("truetype"); font-weight: 400 700; font-display: swap; }
+.atelier { max-width: 66rem; }
+.atelier h1 { margin: 1.5rem 0 .25rem; font-size: 1.9rem; text-align: center; }
+.etabli { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 2.5rem; margin-top: 2rem; align-items: start; }
+.apercu { position: sticky; top: 1rem; }
+.apercu canvas { display: block; width: 100%; max-width: 24rem; height: auto; margin: 0 auto; border-radius: 26px; box-shadow: 0 0 0 1px #000, 0 20px 50px rgba(0,0,0,.6); }
+fieldset { margin: 0 0 1rem; padding: 1rem 1.1rem 1.1rem; border: 1px solid #4a3224; border-radius: 12px; background: #20140d; min-width: 0; }
+legend { padding: 0 .4rem; color: #cdb8a4; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.rang { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.rang + .rang { margin-top: .9rem; }
+.rang > span { flex: 0 0 100%; color: #cdb8a4; font-size: .9rem; }
+.modeles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: .6rem; }
+.modeles button { padding: 4px; }
+.modeles canvas { display: block; width: 100%; border-radius: 5px; }
+.modeles span { display: block; padding: .25rem 0 .1rem; font-size: .8rem; }
+.atelier button, .atelier .btn { font: inherit; font-weight: 600; cursor: pointer; }
+.choix, .modeles button { min-height: 44px; border: 1px solid #5c3d2a; border-radius: 9px; background: #342218; color: #f9f0e4; }
+.choix { padding: .4rem .85rem; }
+.teinte { width: 44px; height: 44px; padding: 0; border: 2px solid #20140d; border-radius: 50%; box-shadow: 0 0 0 1px #7a5a45, inset 0 2px 4px rgba(255,255,255,.25), inset 0 -4px 6px rgba(0,0,0,.35); }
+[aria-pressed=true].choix, .modeles [aria-pressed=true] { border-color: #f59a2c; box-shadow: 0 0 0 1px #f59a2c; }
+[aria-pressed=true].teinte { box-shadow: 0 0 0 3px #f59a2c, inset 0 2px 4px rgba(255,255,255,.25); }
+.atelier :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.libre { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .8rem; gap: .5rem; border: 1px dashed #7a5a45; border-radius: 9px; font-size: .9rem; cursor: pointer; }
+.libre input { width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
+input[type=text] { width: 100%; min-height: 46px; padding: .5rem .8rem; border: 1px solid #5c3d2a; border-radius: 9px; background: #0f0906; color: #f9f0e4; font: inherit; font-size: 1.1rem; }
+input[type=range] { flex: 1 1 10rem; min-height: 44px; accent-color: #e8740c; }
+.remise { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: 1.25rem; border-radius: 14px; background: #f2e7d1; color: #2b1a10; }
+.remise canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; }
+.remise h2 { margin: 0 0 .4rem; color: #b10e0c; font-size: 1.35rem; }
+.remise p { margin: 0 0 1rem; }
+.remise .btn { border-color: #8a6a50; color: #2b1a10; background: #fbf5e8; }
+.remise .btn.primary { background: #b93018; border-color: #b93018; color: #fff; }
+.remise .rang { margin: 0; }
+@media (max-width: 820px) {
+  .etabli { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  /* L'aperçu reste visible pendant les choix : la moitié basse, là où sont les matières. */
+  .apercu { top: 0; z-index: 2; margin: 0 -1.25rem; padding: .75rem 0; background: linear-gradient(#0b0d12 88%, transparent); }
+  .apercu.colle { height: 15.5rem; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+  .apercu.colle canvas { width: 18rem; flex: none; margin: 0; }
+  .remise { grid-template-columns: 1fr; justify-items: center; }
+  .remise canvas { max-width: 18rem; }
+}
+[hidden] { display: none !important; }

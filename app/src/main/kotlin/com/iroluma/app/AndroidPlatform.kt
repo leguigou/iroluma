@@ -194,6 +194,9 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
 
     override fun player(uri: String, develop: Boolean): PlayerController = AndroidPlayer(app, uri, develop)
 
+    override fun shareText(text: String) = start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    override fun openLink(url: String) { try { start(Intent(Intent.ACTION_VIEW, url.toUri())) } catch (e: android.content.ActivityNotFoundException) { shareText(url) } }
+
     override fun share(uri: String) {
         val u = uri.toUri()
         val i = Intent(Intent.ACTION_SEND).setType(if (isImage(u)) "image/jpeg" else "video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

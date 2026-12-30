@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Boîtier IROLUMA</title>
+  <meta name="description" content="Un boîtier à installer dans IROLUMA.">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/atelier/atelier.css">
+</head>
+<body>
+  <main class="atelier">
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <h1 id="nom"></h1>
+    <p class="lead" id="vide" hidden data-t="vide"></p>
+    <canvas id="vue" role="img" width="360" height="520" hidden style="display:block;width:min(20rem,82vw);height:auto;margin:1.5rem auto 0;border-radius:23px"></canvas>
+    <div class="actions">
+      <a class="btn primary" id="ouvrir" hidden data-t="ouvrir"></a>
+      <a class="btn" id="modifier" href="/atelier/" data-t="modifier"></a>
+      <a class="btn" href="/apk/latest.apk" download data-t="telecharger"></a>
+    </div>
+    <p class="lead" data-t="aide"></p>
+    <noscript><p class="lead">Activez JavaScript pour voir le boîtier. / Enable JavaScript to see the body.</p></noscript>
+  </main>
+  <script src="/atelier/boitier.js"></script>
+  <script src="/atelier/appareil.js"></script>
+  <script>
+    // Le boîtier est lu ici, dans le navigateur : ce qui suit le # n'est jamais envoyé au serveur.
+    (function () {
+      var T = {
+        fr: { ouvrir: 'Ouvrir dans IROLUMA', modifier: 'Modifier dans l\'atelier', telecharger: "Télécharger l'APK Android", vide: 'Ce lien ne contient pas de boîtier lisible.', aide: 'Pas encore IROLUMA ? Installez l\'application, puis filmez à nouveau le QR Code.' },
+        en: { ouvrir: 'Open in IROLUMA', modifier: 'Edit in the workshop', telecharger: 'Download the Android APK', vide: 'This link does not contain a readable body.', aide: 'No IROLUMA yet? Install the app, then film the QR Code again.' }
+      };
+      var lang = /^fr/i.test(navigator.language || '') ? 'fr' : 'en', $ = function (id) { return document.getElementById(id); };
+      document.documentElement.lang = lang; if (lang === 'en') document.title = 'IROLUMA body';
+      document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = T[lang][e.dataset.t]; });
+      function lire() {
+        var b = Boitier.decode(location.hash.slice(1));
+        $('vide').hidden = !!b; $('ouvrir').hidden = !b; $('nom').textContent = b ? b.n : ''; $('modifier').href = '/atelier/' + (b ? '#' + Boitier.encode(b) : ''); $('vue').hidden = true;
+        if (!b) return;
+        $('ouvrir').href = Appareil.open(b);
+        Appareil.ready.then(function () { Appareil.draw($('vue'), b); $('vue').setAttribute('aria-label', b.n); $('vue').hidden = false; });
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

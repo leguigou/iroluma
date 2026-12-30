@@ -144,9 +144,14 @@ class CaptureTest {
     @Test fun pausedTimeIsNotInTheFile() = run { m ->
         m.ready("soleil-200", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
+        val start = android.os.SystemClock.elapsedRealtime()
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2000 } == true }
-        m.shutter(); assertTrue(take().paused); delay(1500); val held = take().elapsedMs
-        screenshot("ecran-pause"); delay(5000); assertTrue(take().paused && take().elapsedMs - held < 300, "le compteur avance en pause")
+        m.shutter(); assertTrue(take().paused); val filmed = android.os.SystemClock.elapsedRealtime() - start
+        // L'encodeur logiciel de l'émulateur finit d'abord d'écrire ce qui précède la pause. Ensuite, plus rien n'avance.
+        val seen = mutableListOf(take().elapsedMs)
+        while (seen.size < 25 && (seen.size < 4 || seen.takeLast(4).distinct().size > 1)) { delay(1000); seen += take().elapsedMs }
+        val held = seen.last(); assertTrue(held <= filmed + 300, "la pause est comptée : $filmed ms filmées, compteur $seen")
+        screenshot("ecran-pause"); delay(5000); assertTrue(take().paused); assertEquals(held, take().elapsedMs, "le compteur avance en pause : $seen")
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 2000 } == true }
         val total = take().elapsedMs; m.finish()
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
@@ -174,6 +179,9 @@ class CaptureTest {
             assertEquals(e.width to e.height, b.width to b.height); assertEquals(.75f, b.width.toFloat() / b.height, .02f, "${b.width}×${b.height}")
             save(Bitmap.createScaledBitmap(b, 720, 960, true), "photo-" + kind.name.lowercase()); b
         }
+        // La photo dit d'où elle vient, et redonne sa recette ; l'original n'a pas de pellicule.
+        assertEquals("mono-1600", com.iroluma.core.look.RecipeCode.parse(Recipes.read(app, Uri.parse(shot.uri)))?.filmId)
+        app.contentResolver.openInputStream(original)!!.use { androidx.exifinterface.media.ExifInterface(it) }.let { assertTrue(it.getAttribute("Software")!!.startsWith("IROLUMA")); assertNull(it.getAttribute("UserComment")) }
         val dev = open(MediaKind.DEVELOPED); val raw = open(MediaKind.ORIGINAL)
         val c = mean(dev); assertTrue(c.sum() > 20 && abs(c[0] - c[2]) < 4, "photo non développée ${c.toList()}")
         val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")

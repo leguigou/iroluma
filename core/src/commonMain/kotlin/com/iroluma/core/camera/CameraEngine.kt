@@ -51,7 +51,7 @@ data class RecordingRequest(
 )
 
 /** Au moins un des deux : la photo développée, le cliché tel que la caméra l'a donné. */
-data class PhotoRequest(val developed: Boolean, val original: Boolean)
+data class PhotoRequest(val developed: Boolean, val original: Boolean, /** Écrit dans la photo développée ; l'original, lui, n'a ni pellicule ni recette. */ val note: com.iroluma.core.look.PhotoNote? = null)
 
 enum class EngineStatus { IDLE, STARTING, RUNNING, NO_CAMERA, ERROR }
 

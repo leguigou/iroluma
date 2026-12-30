@@ -22,8 +22,8 @@ expect object AppLocale {
 fun IrolumaApp(model: AppModel) {
     val settings by model.settings.collectAsState()
     val fonts = rememberFonts()
-    val skins = rememberSkins(model.content.themes)
     val s = settings
+    val skins = rememberSkins(remember(s?.bodies) { model.content.themes + s?.customBodies.orEmpty().map { it.theme } })
     if (s == null || skins.isEmpty()) {
         // Quelques images au plus, le temps de décoder les textures.
         Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0C)), Alignment.Center) { IrolumaLogo(Color(0xFFF1F0EE)) }
@@ -32,7 +32,7 @@ fun IrolumaApp(model: AppModel) {
     CompositionLocalProvider(AppLocale provides s.language) {
         key(s.language) {
             val motion = s.animations && !model.platform.reduceMotion
-            CompositionLocalProvider(LocalFonts provides fonts, LocalSkin provides skins.getValue(s.themeId), LocalMotion provides motion) {
+            CompositionLocalProvider(LocalFonts provides fonts, LocalSkin provides (skins[s.themeId] ?: skins.getValue(com.iroluma.core.data.Entitlements.FREE_THEME)), LocalMotion provides motion) {
                 val screen by model.screen.collectAsState()
                 Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0C))) {
                     AnimatedContent(screen, transitionSpec = {
@@ -47,6 +47,8 @@ fun IrolumaApp(model: AppModel) {
                             is Screen.Develop -> DevelopScreen(model, s, target.id)
                             is Screen.RecipeCard -> RecipeScreen(model, s, skins, target.id)
                             Screen.RecipeReceived -> ReceivedRecipeScreen(model, s, skins)
+                            is Screen.Body -> BodyScreen(model, s, target.id)
+                            Screen.BodyAdd -> BodyAddScreen(model)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
                             Screen.Display -> DisplayScreen(model, s)
                             Screen.Premium -> PremiumScreen(model)

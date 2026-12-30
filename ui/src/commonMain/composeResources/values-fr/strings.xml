@@ -210,7 +210,7 @@
     <string name="recipe_use">Utiliser cette recette</string>
     <string name="recipe_name_label">Nom</string>
     <string name="recipe_scan">Scannez avec l'appareil photo du téléphone pour obtenir cette recette</string>
-    <string name="recipe_unreadable">Aucune recette IROLUMA trouvée</string>
+    <string name="recipe_unreadable">Aucune recette ni boîtier IROLUMA trouvé</string>
     <string name="recipe_newer">Cette recette demande une version plus récente d'IROLUMA</string>
     <string name="recipe_needs_premium">Cette recette utilise des pellicules, objectifs ou réglages Premium.</string>
     <string name="recipe_lut_missing">Son auteur utilise aussi une LUT importée, trop lourde pour un QR Code. Demandez le fichier .iroluma pour le rendu exact.</string>
@@ -273,7 +273,7 @@
     <string name="d_vertical">Vertical</string>
     <string name="d_corner_help">Le coin en bas à droite est réservé à la signature IROLUMA. Il se libère quand elle est retirée.</string>
     <string name="scan_title">Filmer un QR Code</string>
-    <string name="scan_help">Placez le QR Code dans le cadre : retrait de la signature ou recette.</string>
+    <string name="scan_help">Placez le QR Code dans le cadre : recette, boîtier ou retrait de la signature.</string>
     <string name="scan_cancel">Annuler</string>
     <string name="un_until">Signature retirée jusqu'au</string>
     <string name="un_done">Signature retirée</string>
@@ -290,4 +290,15 @@
     <string name="done">Terminé</string>
     <string name="a11y_pause">Mettre en pause</string>
     <string name="a11y_resume">Reprendre l'enregistrement</string>
+    <string name="body_add">Créer ou ajouter un boîtier</string>
+    <string name="body_custom">Boîtier personnel</string>
+    <string name="body_received">Boîtier reçu</string>
+    <string name="body_use">Installer ce boîtier</string>
+    <string name="body_more">Options de %1$s</string>
+    <string name="body_qr">QR Code de %1$s</string>
+    <string name="body_qr_help">Toute personne qui filme ce QR Code avec IROLUMA installe ce boîtier.</string>
+    <string name="body_delete">Supprimer le boîtier %1$s ?</string>
+    <string name="body_full">20 boîtiers au plus : supprimez-en un d'abord</string>
+    <string name="body_help">Choisissez le cuir, le métal et le déclencheur dans l'atelier, sur le site iroluma.deloffre.fr. Filmez ensuite le QR Code obtenu, ou celui d'un ami.</string>
+    <string name="body_workshop">Ouvrir l'atelier</string>
 </resources>

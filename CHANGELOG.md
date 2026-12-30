@@ -1,6 +1,9 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Atelier de boîtiers sur iroluma.deloffre.fr/atelier : cuir, métal, déclencheur, touches, aperçu en direct. Le QR Code obtenu, filmé dans l'application, installe le boîtier. Un boîtier installé se partage de la même façon.
+- Photos développées : les informations du fichier (EXIF) indiquent IROLUMA, la date, la pellicule, l'objectif, tous les réglages, le format et le lien de la recette. Rouvrir une telle photo dans l'application redonne la recette.
+- Symboles du curseur film/photo recentrés.
 - Moteur argentique OpenGL ES 3 partagé par le viseur, l'enregistrement et l'export.
 - Prise suspendue et reprise dans le même fichier : appui long, on filme tant que le doigt reste posé ; appui bref, la prise continue seule jusqu'au suivant. Touche « Terminé » pour clore la vidéo.
 - Derniers réglages retrouvés à l'ouverture : zoom, exposition et réglages manuels s'ajoutent à la pellicule, l'objectif, le format et le mode.

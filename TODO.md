@@ -22,14 +22,16 @@
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
 - Mode gaucher.
 
-## Projet : boîtiers personnalisés et galerie communautaire (demande produit, rien de commencé)
+## Projet : boîtiers personnalisés et galerie communautaire (demande produit, étape 1 faite)
 Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets compressé) : il tient dans un QR Code.
-1. Atelier sur le site : modèle de départ, cuir, métal, déclencheur, gravures, aperçu en direct. Le boîtier part dans le QR Code lui-même, sans serveur ni compte ; l'application le lit hors ligne, le valide (couleurs, contraste, tailles) et l'ajoute à sa liste.
+1. FAIT, jamais essayé sur un vrai téléphone. Atelier sur le site : modèle de départ, cuir, métal, déclencheur, gravures, aperçu en direct. Le boîtier part dans le QR Code lui-même, sans serveur ni compte ; l'application le lit hors ligne, le valide (couleurs, contraste, tailles) et l'ajoute à sa liste.
 2. Galerie choisie : les propositions sont relues avant publication sur le site.
 3. Communauté ouverte (votes, profils, envois directs) : demande comptes, modération, signalement, mentions légales et RGPD. Contredit la règle « pas de backend ni de compte » de CLAUDE.md : à trancher avant de commencer.
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
+- Photos : beaucoup de réseaux sociaux et de messageries effacent les informations EXIF, donc la recette. Une LUT importée n'y est que nommée.
+- Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.
 - Quart de tour du téléphone : le viseur se reconstruit, à vérifier en conditions réelles (durée du noir, rotation automatique coupée).
 - Lecture d'un QR Code dans le viseur : vérifiée sur images de synthèse, jamais encore sur un vrai téléphone.
 - Réinstaller l'application fait perdre le retrait de la signature : il faut un nouveau QR Code.

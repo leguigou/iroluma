@@ -100,9 +100,12 @@ fun rememberSkins(themes: List<BodyTheme>): Map<String, Skin> {
     val images = textures.mapValues { imageResource(it.value) }
     // Pendant le chargement asynchrone, imageResource renvoie un bitmap 1×1 : on attend les vraies textures.
     val ready = images.values.all { it.width > 1 }
+    // Installer un boîtier ne reteinte pas les autres.
+    val made = remember { HashMap<BodyTheme, Skin>() }
     return remember(ready, themes) {
+        made.keys.retainAll(themes.toSet())
         if (!ready) emptyMap() else themes.associate { t ->
-            t.id to Skin(t, images[t.metal.texture] ?: images.getValue("metal_brushed"), images[t.leather.texture] ?: images.getValue("leather"))
+            t.id to made.getOrPut(t) { Skin(t, images[t.metal.texture] ?: images.getValue("metal_brushed"), images[t.leather.texture] ?: images.getValue("leather")) }
         }
     }
 }

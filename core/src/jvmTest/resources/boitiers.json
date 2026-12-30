@@ -1,0 +1,3062 @@
+[
+ {
+  "code": "v=1&n=Azur&m=0527e9&t=0&c=cfdaee&g=2&s=f647f6&l=6b183a&a=9d9271&b=905d56&k=23&h=107",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#0527E9",
+    "edgeLight": "#5B72F1",
+    "edgeDark": "#031475",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#CFDAEE",
+    "stitch": "#F647F6"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#AEB5EA",
+   "accent": "#9D9271",
+   "button": {
+    "top": "#986862",
+    "bottom": "#8C5B54",
+    "rim": "#4F332F",
+    "brushed": true,
+    "ink": "#FFFFFF",
+    "corner": 0.23
+   },
+   "shutter": {
+    "lacquer": "#6B183A",
+    "lacquerDark": "#360C1D",
+    "highlight": "#B58C9D",
+    "crownLight": "#6B7FF2",
+    "crownDark": "#02105D",
+    "knurls": 107
+   },
+   "panel": {
+    "background": "#292A2C",
+    "cell": "#404247",
+    "cellEdge": "#656972",
+    "text": "#F7F2EA",
+    "textMuted": "#C0BDB9",
+    "active": "#B6AD95"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=1c000c&t=2&c=5f2920&g=3&l=76c725&a=988364&b=af8aee&k=22&h=123",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#1C000C",
+    "edgeLight": "#56414A",
+    "edgeDark": "#0E0006",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#5F2920",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#B5A9A7",
+   "accent": "#988364",
+   "button": {
+    "top": "#DBCAF7",
+    "bottom": "#8C6EBE",
+    "rim": "#604C83",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.22
+   },
+   "shutter": {
+    "lacquer": "#76C725",
+    "lacquerDark": "#3B6413",
+    "highlight": "#BBE392",
+    "crownLight": "#6C5A62",
+    "crownDark": "#0B0005",
+    "knurls": 123
+   },
+   "panel": {
+    "background": "#19110F",
+    "cell": "#231411",
+    "cellEdge": "#321A15",
+    "text": "#F7F2EA",
+    "textMuted": "#B7AFA9",
+    "active": "#988364"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=bdd5a9&t=2&c=163c65&g=2&l=953197&a=c1b432&b=88610b&k=8&h=41",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#BDD5A9",
+    "edgeLight": "#F8FBF6",
+    "edgeDark": "#5F6B55",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#163C65",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#494D3D",
+   "accent": "#C1B432",
+   "button": {
+    "top": "#906C1C",
+    "bottom": "#855F0B",
+    "rim": "#4B3506",
+    "brushed": false,
+    "ink": "#FFFFFF",
+    "corner": 0.08
+   },
+   "shutter": {
+    "lacquer": "#953197",
+    "lacquerDark": "#4B194C",
+    "highlight": "#CA98CB",
+    "crownLight": "#EFF5EA",
+    "crownDark": "#4C5544",
+    "knurls": 41
+   },
+   "panel": {
+    "background": "#0F1418",
+    "cell": "#101923",
+    "cellEdge": "#122234",
+    "text": "#F7F2EA",
+    "textMuted": "#B2B1AE",
+    "active": "#C1B432"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=8583ce&t=1&c=581335&g=3&l=787f20&a=ab1e3e&b=cc0559&k=34&h=48",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#8583CE",
+    "edgeLight": "#CCCBEB",
+    "edgeDark": "#434267",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#581335",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#28273E",
+   "accent": "#AB1E3E",
+   "button": {
+    "top": "#D32770",
+    "bottom": "#C20555",
+    "rim": "#700331",
+    "brushed": false,
+    "ink": "#FFFFFF",
+    "corner": 0.34
+   },
+   "shutter": {
+    "lacquer": "#787F20",
+    "lacquerDark": "#3C4010",
+    "highlight": "#BCBF90",
+    "crownLight": "#C9C8E9",
+    "crownDark": "#353452",
+    "knurls": 48
+   },
+   "panel": {
+    "background": "#180E12",
+    "cell": "#210F17",
+    "cellEdge": "#2F101E",
+    "text": "#F7F2EA",
+    "textMuted": "#B7AEAB",
+    "active": "#C5647A"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=4df5fd&t=1&c=0e137c&g=3&l=358575&a=e7d6f1&b=5a4d4c&k=50&h=87",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#4DF5FD",
+    "edgeLight": "#EDFEFF",
+    "edgeDark": "#277B7F",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#0E137C",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#275656",
+   "accent": "#E7D6F1",
+   "button": {
+    "top": "#716565",
+    "bottom": "#564948",
+    "rim": "#322A2A",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.5
+   },
+   "shutter": {
+    "lacquer": "#358575",
+    "lacquerDark": "#1B433B",
+    "highlight": "#9AC2BA",
+    "crownLight": "#D3FDFF",
+    "crownDark": "#1F6265",
+    "knurls": 87
+   },
+   "panel": {
+    "background": "#0E0E1C",
+    "cell": "#0E0F29",
+    "cellEdge": "#0E103E",
+    "text": "#F7F2EA",
+    "textMuted": "#B1AEB0",
+    "active": "#E7D6F1"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=7bc605&t=1&c=e92919&g=3&s=34277f&l=23617f&a=5d609b&b=1b0ee1&k=33&h=102",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#7BC605",
+    "edgeLight": "#E9F5D4",
+    "edgeDark": "#3E6303",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#E92919",
+    "stitch": "#34277F"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#35480B",
+   "accent": "#5D609B",
+   "button": {
+    "top": "#5A50E9",
+    "bottom": "#180DCB",
+    "rim": "#0F087C",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.33
+   },
+   "shutter": {
+    "lacquer": "#23617F",
+    "lacquerDark": "#123140",
+    "highlight": "#91B0BF",
+    "crownLight": "#D8EEB6",
+    "crownDark": "#314F02",
+    "knurls": 102
+   },
+   "panel": {
+    "background": "#2D110E",
+    "cell": "#47140F",
+    "cellEdge": "#711A12",
+    "text": "#F7F2EA",
+    "textMuted": "#C2AFA8",
+    "active": "#8688B4"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=e01595&t=1&c=61900f&g=2&l=5f9662&a=d5228a&b=6bb484&k=34&h=79",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#E01595",
+    "edgeLight": "#EF88C9",
+    "edgeDark": "#700B4B",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#61900F",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#43062D",
+   "accent": "#D5228A",
+   "button": {
+    "top": "#BCDDC8",
+    "bottom": "#56906A",
+    "rim": "#3B6349",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.34
+   },
+   "shutter": {
+    "lacquer": "#5F9662",
+    "lacquerDark": "#304B31",
+    "highlight": "#AFCBB1",
+    "crownLight": "#EF8ACA",
+    "crownDark": "#5A083C",
+    "knurls": 79
+   },
+   "panel": {
+    "background": "#1A1F0C",
+    "cell": "#242F0D",
+    "cellEdge": "#33480D",
+    "text": "#F7F2EA",
+    "textMuted": "#B8B8A8",
+    "active": "#E267AF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=cc56f6&t=1&c=b25b6b&g=3&l=3ebff2&a=03798a&b=327b73&k=24&h=118",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#CC56F6",
+    "edgeLight": "#EABAFB",
+    "edgeDark": "#662B7B",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#B25B6B",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#3D1A4A",
+   "accent": "#03798A",
+   "button": {
+    "top": "#327B73",
+    "bottom": "#327B73",
+    "rim": "#1C443F",
+    "brushed": false,
+    "ink": "#FFFFFF",
+    "corner": 0.24
+   },
+   "shutter": {
+    "lacquer": "#3EBFF2",
+    "lacquerDark": "#1F6079",
+    "highlight": "#9FDFF9",
+    "crownLight": "#E9B5FB",
+    "crownDark": "#522262",
+    "knurls": 118
+   },
+   "panel": {
+    "background": "#251819",
+    "cell": "#392125",
+    "cellEdge": "#583037",
+    "text": "#F7F2EA",
+    "textMuted": "#BEB3AF",
+    "active": "#429BA7"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=c0f6e1&t=2&c=896b7c&g=4&s=95a02d&l=359a9f&a=7e2d6f&b=d9790a&k=21&h=104",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#C0F6E1",
+    "edgeLight": "#F9FEFC",
+    "edgeDark": "#607B71",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#896B7C",
+    "stitch": "#95A02D"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#4A564D",
+   "accent": "#7E2D6F",
+   "button": {
+    "top": "#EEC391",
+    "bottom": "#AE6108",
+    "rim": "#774306",
+    "brushed": false,
+    "ink": "#000000",
+    "corner": 0.21
+   },
+   "shutter": {
+    "lacquer": "#359A9F",
+    "lacquerDark": "#1B4D50",
+    "highlight": "#9ACDCF",
+    "crownLight": "#EFFDF8",
+    "crownDark": "#4D625A",
+    "knurls": 104
+   },
+   "panel": {
+    "background": "#1F1A1C",
+    "cell": "#2E2529",
+    "cellEdge": "#45373E",
+    "text": "#F7F2EA",
+    "textMuted": "#BBB5B0",
+    "active": "#B689AE"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=760e2f&t=0&c=59e350&g=4&l=aec5a4&a=c53bc9&b=1451f5&k=37&h=149",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#760E2F",
+    "edgeLight": "#A0586F",
+    "edgeDark": "#3B0718",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#59E350",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#D0AEB2",
+   "accent": "#C53BC9",
+   "button": {
+    "top": "#3469F6",
+    "bottom": "#134DE9",
+    "rim": "#0B2D87",
+    "brushed": true,
+    "ink": "#FFFFFF",
+    "corner": 0.37
+   },
+   "shutter": {
+    "lacquer": "#AEC5A4",
+    "lacquerDark": "#576352",
+    "highlight": "#D7E2D2",
+    "crownLight": "#AB6B7F",
+    "crownDark": "#2F0613",
+    "knurls": 149
+   },
+   "panel": {
+    "background": "#192B16",
+    "cell": "#22451E",
+    "cellEdge": "#306D2B",
+    "text": "#F7F2EA",
+    "textMuted": "#B7BEAD",
+    "active": "#DE91E1"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=2e4791&t=1&c=2c64bc&g=0&l=26f6e7&a=15d8ea&b=803373&k=39&h=65",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#2E4791",
+    "edgeLight": "#7686B7",
+    "edgeDark": "#172449",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#2C64BC",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#BBBFCF",
+   "accent": "#15D8EA",
+   "button": {
+    "top": "#914F86",
+    "bottom": "#7A306D",
+    "rim": "#461C3F",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.39
+   },
+   "shutter": {
+    "lacquer": "#26F6E7",
+    "lacquerDark": "#137B74",
+    "highlight": "#93FBF3",
+    "crownLight": "#8392BE",
+    "crownDark": "#121C3A",
+    "knurls": 65
+   },
+   "panel": {
+    "background": "#121925",
+    "cell": "#16243A",
+    "cellEdge": "#1C345B",
+    "text": "#F7F2EA",
+    "textMuted": "#B4B4B5",
+    "active": "#15D8EA"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=0cc3f9&t=0&c=b1b6b4&g=2&s=a710a9&l=8eeff1&a=0d7eb6&b=97a63f&k=5&h=86",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#0CC3F9",
+    "edgeLight": "#DAF6FE",
+    "edgeDark": "#06627D",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#B1B6B4",
+    "stitch": "#A710A9"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#144755",
+   "accent": "#0D7EB6",
+   "button": {
+    "top": "#D0D7A9",
+    "bottom": "#798532",
+    "rim": "#535B23",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.05
+   },
+   "shutter": {
+    "lacquer": "#8EEFF1",
+    "lacquerDark": "#477879",
+    "highlight": "#C7F7F8",
+    "crownLight": "#BAEEFD",
+    "crownDark": "#054E64",
+    "knurls": 86
+   },
+   "panel": {
+    "background": "#252524",
+    "cell": "#383938",
+    "cellEdge": "#575958",
+    "text": "#F7F2EA",
+    "textMuted": "#BEBBB5",
+    "active": "#68AED1"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=77d4ae&t=0&c=e0d608&g=1&l=de402e&a=47cdb1&b=2a788a&k=19&h=51",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#77D4AE",
+    "edgeLight": "#F1FBF7",
+    "edgeDark": "#3C6A57",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#E0D608",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#344C3E",
+   "accent": "#47CDB1",
+   "button": {
+    "top": "#2A788A",
+    "bottom": "#2A788A",
+    "rim": "#17424C",
+    "brushed": true,
+    "ink": "#FFFFFF",
+    "corner": 0.19
+   },
+   "shutter": {
+    "lacquer": "#DE402E",
+    "lacquerDark": "#6F2017",
+    "highlight": "#EFA097",
+    "crownLight": "#DDF4EB",
+    "crownDark": "#305546",
+    "knurls": 51
+   },
+   "panel": {
+    "background": "#2B290B",
+    "cell": "#45410B",
+    "cellEdge": "#6C670A",
+    "text": "#F7F2EA",
+    "textMuted": "#C2BDA7",
+    "active": "#47CDB1"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=7636b0&t=2&c=615cec&g=4&s=c3f7f7&l=9150b1&a=6e0fb5&b=03be86&k=28&h=51",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#7636B0",
+    "edgeLight": "#A981CE",
+    "edgeDark": "#3B1B58",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#615CEC",
+    "stitch": "#C3F7F7"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#D0BAD9",
+   "accent": "#6E0FB5",
+   "button": {
+    "top": "#8EE2C9",
+    "bottom": "#02986B",
+    "rim": "#02694A",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.28
+   },
+   "shutter": {
+    "lacquer": "#9150B1",
+    "lacquerDark": "#492859",
+    "highlight": "#C8A8D8",
+    "crownLight": "#B08CD2",
+    "crownDark": "#2F1646",
+    "knurls": 51
+   },
+   "panel": {
+    "background": "#1A182B",
+    "cell": "#242246",
+    "cellEdge": "#333171",
+    "text": "#F7F2EA",
+    "textMuted": "#B8B4B9",
+    "active": "#AD78D5"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=da1740&t=2&c=aff775&g=4&s=a75cfc&l=c64870&a=f4d6a3&b=640193&k=12&h=108",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#DA1740",
+    "edgeLight": "#EB8197",
+    "edgeDark": "#6D0C20",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#AFF775",
+    "stitch": "#A75CFC"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#F4B9C6",
+   "accent": "#F4D6A3",
+   "button": {
+    "top": "#8F47B1",
+    "bottom": "#5A0184",
+    "rim": "#370151",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.12
+   },
+   "shutter": {
+    "lacquer": "#C64870",
+    "lacquerDark": "#632438",
+    "highlight": "#E3A4B8",
+    "crownLight": "#EC869B",
+    "crownDark": "#57091A",
+    "knurls": 108
+   },
+   "panel": {
+    "background": "#252E1B",
+    "cell": "#384A27",
+    "cellEdge": "#56763B",
+    "text": "#F7F2EA",
+    "textMuted": "#BEC0B0",
+    "active": "#F4D6A3"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=1a5a22&t=2&c=f4ea67&g=0&s=5cdc0d&l=78c173&a=84fe33&b=f7e628&k=12&h=64",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#1A5A22",
+    "edgeLight": "#6A946F",
+    "edgeDark": "#0D2D11",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#F4EA67",
+    "stitch": "#5CDC0D"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#B5C4AE",
+   "accent": "#84FE33",
+   "button": {
+    "top": "#FBF49E",
+    "bottom": "#C6B820",
+    "rim": "#887F16",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.12
+   },
+   "shutter": {
+    "lacquer": "#78C173",
+    "lacquerDark": "#3C613A",
+    "highlight": "#BCE0B9",
+    "crownLight": "#789E7D",
+    "crownDark": "#0A240E",
+    "knurls": 64
+   },
+   "panel": {
+    "background": "#2E2C19",
+    "cell": "#4A4624",
+    "cellEdge": "#757035",
+    "text": "#F7F2EA",
+    "textMuted": "#C3BEAF",
+    "active": "#84FE33"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=c08789&t=2&c=dd27e1&g=2&s=6285a4&l=2d8ff8&a=2e17bd&b=2e3dfa&k=35&h=152",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#C08789",
+    "edgeLight": "#E9D4D5",
+    "edgeDark": "#604445",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#DD27E1",
+    "stitch": "#6285A4"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#4A3533",
+   "accent": "#2E17BD",
+   "button": {
+    "top": "#4B58FB",
+    "bottom": "#2C3AEE",
+    "rim": "#19228A",
+    "brushed": false,
+    "ink": "#FFFFFF",
+    "corner": 0.35
+   },
+   "shutter": {
+    "lacquer": "#2D8FF8",
+    "lacquerDark": "#17487C",
+    "highlight": "#96C7FC",
+    "crownLight": "#E5CECF",
+    "crownDark": "#4D3637",
+    "knurls": 152
+   },
+   "panel": {
+    "background": "#2B112A",
+    "cell": "#441443",
+    "cellEdge": "#6B196C",
+    "text": "#F7F2EA",
+    "textMuted": "#C1AFB8",
+    "active": "#978BDE"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=559170&t=1&c=b86a69&g=2&l=a33561&a=5e28a3&b=70cbc3&k=6&h=44",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#559170",
+    "edgeLight": "#B3CEBF",
+    "edgeDark": "#2B4938",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#B86A69",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#1A2C22",
+   "accent": "#5E28A3",
+   "button": {
+    "top": "#BFE8E4",
+    "bottom": "#5AA29C",
+    "rim": "#3E706B",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.06
+   },
+   "shutter": {
+    "lacquer": "#A33561",
+    "lacquerDark": "#521B31",
+    "highlight": "#D19AB0",
+    "crownLight": "#B0CCBD",
+    "crownDark": "#223A2D",
+    "knurls": 44
+   },
+   "panel": {
+    "background": "#261A19",
+    "cell": "#3A2524",
+    "cellEdge": "#5A3736",
+    "text": "#F7F2EA",
+    "textMuted": "#BEB5AF",
+    "active": "#A486CB"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=2a89d9&t=2&c=af6c4a&g=2&s=381912&l=bfb989&a=59dcc7&b=55183f&k=42&h=99",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#2A89D9",
+    "edgeLight": "#A0CAEE",
+    "edgeDark": "#15456D",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#AF6C4A",
+    "stitch": "#381912"
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#0D2941",
+   "accent": "#59DCC7",
+   "button": {
+    "top": "#845874",
+    "bottom": "#4D1639",
+    "rim": "#2F0D23",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.42
+   },
+   "shutter": {
+    "lacquer": "#BFB989",
+    "lacquerDark": "#605D45",
+    "highlight": "#DFDCC4",
+    "crownLight": "#9CC8ED",
+    "crownDark": "#113757",
+    "knurls": 99
+   },
+   "panel": {
+    "background": "#251A15",
+    "cell": "#38261C",
+    "cellEdge": "#563828",
+    "text": "#F7F2EA",
+    "textMuted": "#BEB5AC",
+    "active": "#59DCC7"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=1b68e1&t=0&c=aa5c72&g=0&s=5145e4&l=b9b5c0&a=35d3eb&b=b271cb&k=48&h=135",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#1B68E1",
+    "edgeLight": "#82ACEF",
+    "edgeDark": "#0E3471",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#AA5C72",
+    "stitch": "#5145E4"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#BBD2F6",
+   "accent": "#35D3EB",
+   "button": {
+    "top": "#D2ACE0",
+    "bottom": "#9760AD",
+    "rim": "#623E70",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.48
+   },
+   "shutter": {
+    "lacquer": "#B9B5C0",
+    "lacquerDark": "#5D5B60",
+    "highlight": "#DCDAE0",
+    "crownLight": "#87B0EF",
+    "crownDark": "#0B2A5A",
+    "knurls": 135
+   },
+   "panel": {
+    "background": "#24181A",
+    "cell": "#372227",
+    "cellEdge": "#54313A",
+    "text": "#F7F2EA",
+    "textMuted": "#BDB4B0",
+    "active": "#35D3EB"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=af4931&t=1&c=77004b&g=3&l=d66165&a=4749d8&b=0d0950&k=18&h=56",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#AF4931",
+    "edgeLight": "#D2988A",
+    "edgeDark": "#582519",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#77004B",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#E7C8C1",
+   "accent": "#4749D8",
+   "button": {
+    "top": "#605E8C",
+    "bottom": "#0B0846",
+    "rim": "#07052C",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.18
+   },
+   "shutter": {
+    "lacquer": "#D66165",
+    "lacquerDark": "#6B3133",
+    "highlight": "#EBB0B2",
+    "crownLight": "#D49D90",
+    "crownDark": "#461D14",
+    "knurls": 56
+   },
+   "panel": {
+    "background": "#1D0B15",
+    "cell": "#290A1C",
+    "cellEdge": "#3D0728",
+    "text": "#F7F2EA",
+    "textMuted": "#B9ACAC",
+    "active": "#7577E2"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=63080f&t=0&c=b02896&g=0&l=b84071&a=3f9270&b=0d53a3&k=28&h=118",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#63080F",
+    "edgeLight": "#904F54",
+    "edgeDark": "#320408",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#B02896",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#CBACA8",
+   "accent": "#3F9270",
+   "button": {
+    "top": "#2E6BB0",
+    "bottom": "#0C4F9B",
+    "rim": "#072E5A",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.28
+   },
+   "shutter": {
+    "lacquer": "#B84071",
+    "lacquerDark": "#5C2039",
+    "highlight": "#DCA0B8",
+    "crownLight": "#9D6468",
+    "crownDark": "#280306",
+    "knurls": 118
+   },
+   "panel": {
+    "background": "#25111F",
+    "cell": "#381430",
+    "cellEdge": "#57194A",
+    "text": "#F7F2EA",
+    "textMuted": "#BEAFB2",
+    "active": "#4B9979"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=64bdb8&t=2&c=4e6cd5&g=2&l=71593f&a=db91bf&b=aec394&k=32&h=155",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#64BDB8",
+    "edgeLight": "#E1F2F1",
+    "edgeDark": "#325F5C",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#4E6CD5",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#2E4541",
+   "accent": "#DB91BF",
+   "button": {
+    "top": "#DBE4CF",
+    "bottom": "#8B9C76",
+    "rim": "#606B51",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.32
+   },
+   "shutter": {
+    "lacquer": "#71593F",
+    "lacquerDark": "#392D20",
+    "highlight": "#B8AC9F",
+    "crownLight": "#CFEBE9",
+    "crownDark": "#284C4A",
+    "knurls": 155
+   },
+   "panel": {
+    "background": "#171A28",
+    "cell": "#1F2640",
+    "cellEdge": "#2B3866",
+    "text": "#F7F2EA",
+    "textMuted": "#B6B5B7",
+    "active": "#DB91BF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=72e76b&t=2&c=b06ba6&g=3&l=1717d5&a=67640c&b=39fa01&k=22&h=78",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#72E76B",
+    "edgeLight": "#F1FDF0",
+    "edgeDark": "#397436",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#B06BA6",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#32522A",
+   "accent": "#67640C",
+   "button": {
+    "top": "#A6FD8D",
+    "bottom": "#2EC801",
+    "rim": "#1F8A01",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.22
+   },
+   "shutter": {
+    "lacquer": "#1717D5",
+    "lacquerDark": "#0C0C6B",
+    "highlight": "#8B8BEA",
+    "crownLight": "#DCF9DA",
+    "crownDark": "#2E5C2B",
+    "knurls": 78
+   },
+   "panel": {
+    "background": "#251A22",
+    "cell": "#382534",
+    "cellEdge": "#573751",
+    "text": "#F7F2EA",
+    "textMuted": "#BEB5B3",
+    "active": "#979458"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=cbf3a0&t=1&c=123ec8&g=0&l=eddb0a&a=b8c136&b=17e8b8&k=38&h=41",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#CBF3A0",
+    "edgeLight": "#FAFEF6",
+    "edgeDark": "#667A50",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#123EC8",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#4D563A",
+   "accent": "#B8C136",
+   "button": {
+    "top": "#97F5DF",
+    "bottom": "#12BA93",
+    "rim": "#0D8065",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.38
+   },
+   "shutter": {
+    "lacquer": "#EDDB0A",
+    "lacquerDark": "#776E05",
+    "highlight": "#F6ED85",
+    "crownLight": "#F2FCE7",
+    "crownDark": "#516140",
+    "knurls": 41
+   },
+   "panel": {
+    "background": "#0F1426",
+    "cell": "#0F1A3D",
+    "cellEdge": "#102361",
+    "text": "#F7F2EA",
+    "textMuted": "#B1B1B6",
+    "active": "#B8C136"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=ab4bbf&t=1&c=a890ad&g=3&l=c1b4b1&a=e69272&b=57f57d&k=47&h=100",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#AB4BBF",
+    "edgeLight": "#D3A1DE",
+    "edgeDark": "#562660",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#A890AD",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#E6C9EC",
+   "accent": "#E69272",
+   "button": {
+    "top": "#B3FBC5",
+    "bottom": "#46C464",
+    "rim": "#308745",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.47
+   },
+   "shutter": {
+    "lacquer": "#C1B4B1",
+    "lacquerDark": "#615A59",
+    "highlight": "#E0DAD8",
+    "crownLight": "#D4A3DE",
+    "crownDark": "#441E4C",
+    "knurls": 100
+   },
+   "panel": {
+    "background": "#241F23",
+    "cell": "#362F36",
+    "cellEdge": "#534854",
+    "text": "#F7F2EA",
+    "textMuted": "#BDB8B4",
+    "active": "#E69272"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=d8180e&t=2&c=f1bf77&g=4&s=3947a3&l=9ab9da&a=ea4678&b=9db7d4&k=34&h=125",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#D8180E",
+    "edgeLight": "#E9807A",
+    "edgeDark": "#6C0C07",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#F1BF77",
+    "stitch": "#3947A3"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#F3BAB7",
+   "accent": "#EA4678",
+   "button": {
+    "top": "#D3DFEC",
+    "bottom": "#7E92AA",
+    "rim": "#566575",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.34
+   },
+   "shutter": {
+    "lacquer": "#9AB9DA",
+    "lacquerDark": "#4D5D6D",
+    "highlight": "#CDDCED",
+    "crownLight": "#EA8580",
+    "crownDark": "#560A06",
+    "knurls": 125
+   },
+   "panel": {
+    "background": "#2E261B",
+    "cell": "#493B28",
+    "cellEdge": "#745D3C",
+    "text": "#F7F2EA",
+    "textMuted": "#C3BBB0",
+    "active": "#F28BAB"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=471b56&t=2&c=0267cb&g=4&l=9edffb&a=3c0fbe&b=1cc07d&k=47&h=124",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#471B56",
+    "edgeLight": "#7C5C86",
+    "edgeDark": "#240E2B",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#0267CB",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#C2B2BE",
+   "accent": "#3C0FBE",
+   "button": {
+    "top": "#99E3C5",
+    "bottom": "#169A64",
+    "rim": "#0F6A45",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.47
+   },
+   "shutter": {
+    "lacquer": "#9EDFFB",
+    "lacquerDark": "#4F707E",
+    "highlight": "#CFEFFD",
+    "crownLight": "#8C7095",
+    "crownDark": "#1C0B22",
+    "knurls": 124
+   },
+   "panel": {
+    "background": "#0C1A27",
+    "cell": "#0B243E",
+    "cellEdge": "#093562",
+    "text": "#F7F2EA",
+    "textMuted": "#B0B4B6",
+    "active": "#9E87DF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=3f0a12&t=1&c=db4541&g=1&l=bc76ab&a=6c3ce2&b=2c126f&k=20&h=147",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#3F0A12",
+    "edgeLight": "#724B51",
+    "edgeDark": "#200509",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#DB4541",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#C0ACA9",
+   "accent": "#6C3CE2",
+   "button": {
+    "top": "#7563A1",
+    "bottom": "#271061",
+    "rim": "#180A3D",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.2
+   },
+   "shutter": {
+    "lacquer": "#BC76AB",
+    "lacquerDark": "#5E3B56",
+    "highlight": "#DEBBD5",
+    "crownLight": "#846267",
+    "crownDark": "#190407",
+    "knurls": 147
+   },
+   "panel": {
+    "background": "#2B1513",
+    "cell": "#431C1A",
+    "cellEdge": "#6A2624",
+    "text": "#F7F2EA",
+    "textMuted": "#C1B2AC",
+    "active": "#A385ED"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=01c817&t=0&c=7e3521&g=1&s=7c8214&l=13af54&a=c0c7cf&b=6bbf33&k=41&h=92",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#01C817",
+    "edgeLight": "#C9F3CE",
+    "edgeDark": "#01640C",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#7E3521",
+    "stitch": "#7C8214"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#104911",
+   "accent": "#C0C7CF",
+   "button": {
+    "top": "#BCE2A3",
+    "bottom": "#569929",
+    "rim": "#3B691C",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.41
+   },
+   "shutter": {
+    "lacquer": "#13AF54",
+    "lacquerDark": "#0A582A",
+    "highlight": "#89D7AA",
+    "crownLight": "#AEEDB5",
+    "crownDark": "#005009",
+    "knurls": 92
+   },
+   "panel": {
+    "background": "#1E130F",
+    "cell": "#2B1711",
+    "cellEdge": "#401F15",
+    "text": "#F7F2EA",
+    "textMuted": "#BAB0A9",
+    "active": "#C0C7CF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=bafe6f&t=0&c=572803&g=0&l=9a8df0&a=91f404&b=ba53b2&k=9&h=107",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#BAFE6F",
+    "edgeLight": "#F8FFF1",
+    "edgeDark": "#5D7F38",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#572803",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#48592B",
+   "accent": "#91F404",
+   "button": {
+    "top": "#C36BBD",
+    "bottom": "#B14FA9",
+    "rim": "#662E62",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.09
+   },
+   "shutter": {
+    "lacquer": "#9A8DF0",
+    "lacquerDark": "#4D4778",
+    "highlight": "#CDC6F8",
+    "crownLight": "#EEFFDB",
+    "crownDark": "#4A662C",
+    "knurls": 107
+   },
+   "panel": {
+    "background": "#18110B",
+    "cell": "#21140A",
+    "cellEdge": "#2F1908",
+    "text": "#F7F2EA",
+    "textMuted": "#B7AFA7",
+    "active": "#91F404"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=f7150b&t=0&c=cae93e&g=4&l=bd1fbc&a=f2fa3e&b=7f92d9&k=48&h=52",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#F7150B",
+    "edgeLight": "#FB8D89",
+    "edgeDark": "#7C0B06",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#CAE93E",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#4A0603",
+   "accent": "#F2FA3E",
+   "button": {
+    "top": "#B4BFE9",
+    "bottom": "#6C7CB8",
+    "rim": "#465077",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.48
+   },
+   "shutter": {
+    "lacquer": "#BD1FBC",
+    "lacquerDark": "#5F105E",
+    "highlight": "#DE8FDE",
+    "crownLight": "#FB8D88",
+    "crownDark": "#630804",
+    "knurls": 52
+   },
+   "panel": {
+    "background": "#282C13",
+    "cell": "#3F4619",
+    "cellEdge": "#637023",
+    "text": "#F7F2EA",
+    "textMuted": "#C0BEAB",
+    "active": "#F2FA3E"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=a58e81&t=2&c=99b5ff&g=1&l=e20e97&a=fd6582&b=174910&k=23&h=109",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#A58E81",
+    "edgeLight": "#DDD5D0",
+    "edgeDark": "#534741",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#99B5FF",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#423731",
+   "accent": "#FD6582",
+   "button": {
+    "top": "#476F41",
+    "bottom": "#15440F",
+    "rim": "#0D2809",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.23
+   },
+   "shutter": {
+    "lacquer": "#E20E97",
+    "lacquerDark": "#71074C",
+    "highlight": "#F187CB",
+    "crownLight": "#D9D0CA",
+    "crownDark": "#423934",
+    "knurls": 109
+   },
+   "panel": {
+    "background": "#21252E",
+    "cell": "#32394B",
+    "cellEdge": "#4D5979",
+    "text": "#F7F2EA",
+    "textMuted": "#BCBBBA",
+    "active": "#FD7892"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=eb6cf5&t=2&c=049a86&g=1&l=8f872a&a=700896&b=e33b24&k=21&h=112",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#EB6CF5",
+    "edgeLight": "#F9D4FC",
+    "edgeDark": "#76367B",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#049A86",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#572D53",
+   "accent": "#700896",
+   "button": {
+    "top": "#E75642",
+    "bottom": "#D83822",
+    "rim": "#7D2014",
+    "brushed": false,
+    "ink": "#000000",
+    "corner": 0.21
+   },
+   "shutter": {
+    "lacquer": "#8F872A",
+    "lacquerDark": "#484415",
+    "highlight": "#C7C395",
+    "crownLight": "#F8C9FB",
+    "crownDark": "#5E2B62",
+    "knurls": 112
+   },
+   "panel": {
+    "background": "#0D211D",
+    "cell": "#0B322C",
+    "cellEdge": "#0A4C43",
+    "text": "#F7F2EA",
+    "textMuted": "#B0B8B1",
+    "active": "#B884CB"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=5ba9bc&t=1&c=946b59&g=1&l=1e85d8&a=57f2b9&b=60afb7&k=40&h=123",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#5BA9BC",
+    "edgeLight": "#CDE5EB",
+    "edgeDark": "#2E555E",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#946B59",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#2B3F42",
+   "accent": "#57F2B9",
+   "button": {
+    "top": "#B7DBDF",
+    "bottom": "#4D8C92",
+    "rim": "#356065",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.4
+   },
+   "shutter": {
+    "lacquer": "#1E85D8",
+    "lacquerDark": "#0F436C",
+    "highlight": "#8FC2EC",
+    "crownLight": "#C1DFE6",
+    "crownDark": "#24444B",
+    "knurls": 123
+   },
+   "panel": {
+    "background": "#211A17",
+    "cell": "#312520",
+    "cellEdge": "#4A372F",
+    "text": "#F7F2EA",
+    "textMuted": "#BCB5AD",
+    "active": "#57F2B9"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=9f1273&t=0&c=5ae27a&g=0&l=0d6e8d&a=b0a6b2&b=1885bf&k=16&h=133",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#9F1273",
+    "edgeLight": "#C269A6",
+    "edgeDark": "#50093A",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#5AE27A",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#DDAFC6",
+   "accent": "#B0A6B2",
+   "button": {
+    "top": "#489ECC",
+    "bottom": "#167BB1",
+    "rim": "#0D4969",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.16
+   },
+   "shutter": {
+    "lacquer": "#0D6E8D",
+    "lacquerDark": "#073747",
+    "highlight": "#86B7C6",
+    "crownLight": "#C876AE",
+    "crownDark": "#40072E",
+    "knurls": 133
+   },
+   "panel": {
+    "background": "#192B1B",
+    "cell": "#224429",
+    "cellEdge": "#306D3D",
+    "text": "#F7F2EA",
+    "textMuted": "#B7BEB0",
+    "active": "#B0A6B2"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=f743bd&t=0&c=e5342d&g=2&l=83e74e&a=8c1af3&b=0e21a4&k=50&h=106",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#F743BD",
+    "edgeLight": "#FCB5E5",
+    "edgeDark": "#7C225F",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#E5342D",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#4A1439",
+   "accent": "#8C1AF3",
+   "button": {
+    "top": "#505EBD",
+    "bottom": "#0D1E94",
+    "rim": "#08125A",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.5
+   },
+   "shutter": {
+    "lacquer": "#83E74E",
+    "lacquerDark": "#427427",
+    "highlight": "#C1F3A7",
+    "crownLight": "#FCAEE3",
+    "crownDark": "#631B4C",
+    "knurls": 106
+   },
+   "panel": {
+    "background": "#2C1211",
+    "cell": "#461715",
+    "cellEdge": "#6F1F1B",
+    "text": "#F7F2EA",
+    "textMuted": "#C2B0AA",
+    "active": "#B770F8"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=183bc9&t=1&c=7500c6&g=2&s=406922&l=2fc9ee&a=fd231c&b=2fbcfd&k=38&h=84",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#183BC9",
+    "edgeLight": "#687FDC",
+    "edgeDark": "#0C1E65",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#7500C6",
+    "stitch": "#406922"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#B4BBE0",
+   "accent": "#FD231C",
+   "button": {
+    "top": "#A1E1FE",
+    "bottom": "#2696CA",
+    "rim": "#1A678B",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.38
+   },
+   "shutter": {
+    "lacquer": "#2FC9EE",
+    "lacquerDark": "#186577",
+    "highlight": "#97E4F7",
+    "crownLight": "#778BDF",
+    "crownDark": "#0A1850",
+    "knurls": 84
+   },
+   "panel": {
+    "background": "#1C0B26",
+    "cell": "#290A3C",
+    "cellEdge": "#3C0760",
+    "text": "#F7F2EA",
+    "textMuted": "#B9ACB6",
+    "active": "#FD231C"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=94319c&t=0&c=6e4dad&g=4&l=8e27db&a=ad1f83&b=d98a41&k=50&h=48",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#94319C",
+    "edgeLight": "#BE82C3",
+    "edgeDark": "#4A194E",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#6E4DAD",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#DFC1E1",
+   "accent": "#AD1F83",
+   "button": {
+    "top": "#EBC29C",
+    "bottom": "#B37236",
+    "rim": "#774C24",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.5
+   },
+   "shutter": {
+    "lacquer": "#8E27DB",
+    "lacquerDark": "#47146E",
+    "highlight": "#C793ED",
+    "crownLight": "#C38BC7",
+    "crownDark": "#3B143E",
+    "knurls": 48
+   },
+   "panel": {
+    "background": "#1B1623",
+    "cell": "#271E36",
+    "cellEdge": "#392A54",
+    "text": "#F7F2EA",
+    "textMuted": "#B9B2B4",
+    "active": "#CC73B2"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=b74298&t=2&c=fa1a7f&g=0&s=f0d79a&l=ddabc3&a=f69728&b=c024ba&k=32&h=48",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#B74298",
+    "edgeLight": "#D899C7",
+    "edgeDark": "#5C214C",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#FA1A7F",
+    "stitch": "#F0D79A"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#E9C6E0",
+   "accent": "#F69728",
+   "button": {
+    "top": "#C433BF",
+    "bottom": "#BB23B5",
+    "rim": "#6A1466",
+    "brushed": false,
+    "ink": "#FFFFFF",
+    "corner": 0.32
+   },
+   "shutter": {
+    "lacquer": "#DDABC3",
+    "lacquerDark": "#6F5662",
+    "highlight": "#EED5E1",
+    "crownLight": "#DA9DC9",
+    "crownDark": "#491A3D",
+    "knurls": 48
+   },
+   "panel": {
+    "background": "#2F0F1C",
+    "cell": "#4B102A",
+    "cellEdge": "#781340",
+    "text": "#F7F2EA",
+    "textMuted": "#C3AEB0",
+    "active": "#F69728"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=e9b7b4&t=0&c=c28d0d&g=1&s=fe8ba3&l=bc3a18&a=ce75b7&b=c627e2&k=40&h=50",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#E9B7B4",
+    "edgeLight": "#FDF8F8",
+    "edgeDark": "#755C5A",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#C28D0D",
+    "stitch": "#FE8BA3"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#564440",
+   "accent": "#CE75B7",
+   "button": {
+    "top": "#CA36E4",
+    "bottom": "#C126DC",
+    "rim": "#6D157C",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.4
+   },
+   "shutter": {
+    "lacquer": "#BC3A18",
+    "lacquerDark": "#5E1D0C",
+    "highlight": "#DE9D8C",
+    "crownLight": "#FAEDEC",
+    "crownDark": "#5D4948",
+    "knurls": 50
+   },
+   "panel": {
+    "background": "#271F0C",
+    "cell": "#3D2E0C",
+    "cellEdge": "#5F470C",
+    "text": "#F7F2EA",
+    "textMuted": "#BFB7A7",
+    "active": "#D17EBC"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=8ab6f5&t=2&c=11c856&g=3&l=1517c7&a=3f0403&b=258c8d&k=23&h=119",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#8AB6F5",
+    "edgeLight": "#ECF3FD",
+    "edgeDark": "#455B7B",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#11C856",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#3A4353",
+   "accent": "#3F0403",
+   "button": {
+    "top": "#52A4A5",
+    "bottom": "#228282",
+    "rim": "#144D4E",
+    "brushed": false,
+    "ink": "#000000",
+    "corner": 0.23
+   },
+   "shutter": {
+    "lacquer": "#1517C7",
+    "lacquerDark": "#0B0C64",
+    "highlight": "#8A8BE3",
+    "crownLight": "#DDEAFC",
+    "crownDark": "#374962",
+    "knurls": 119
+   },
+   "panel": {
+    "background": "#0E2716",
+    "cell": "#0F3E1F",
+    "cellEdge": "#0F612D",
+    "text": "#F7F2EA",
+    "textMuted": "#B1BCAD",
+    "active": "#B7A1A1"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=aea368&t=0&c=eedaa5&g=1&l=60d039&a=fe30d0&b=d6bad7&k=37&h=111",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#AEA368",
+    "edgeLight": "#E8E5D5",
+    "edgeDark": "#575234",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#EEDAA5",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#443E29",
+   "accent": "#FE30D0",
+   "button": {
+    "top": "#EDE0ED",
+    "bottom": "#AB95AC",
+    "rim": "#766676",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.37
+   },
+   "shutter": {
+    "lacquer": "#60D039",
+    "lacquerDark": "#30681D",
+    "highlight": "#B0E89C",
+    "crownLight": "#E2DEC9",
+    "crownDark": "#46412A",
+    "knurls": 111
+   },
+   "panel": {
+    "background": "#2D2A21",
+    "cell": "#484234",
+    "cellEdge": "#736951",
+    "text": "#F7F2EA",
+    "textMuted": "#C3BDB3",
+    "active": "#FE8BE5"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=1d5786&t=2&c=c2a7ad&g=3&l=54e626&a=710df9&b=69adaf&k=8&h=113",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#1D5786",
+    "edgeLight": "#6F94B2",
+    "edgeDark": "#0F2C43",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#C2A7AD",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#B6C4CC",
+   "accent": "#710DF9",
+   "button": {
+    "top": "#BCDADB",
+    "bottom": "#548A8C",
+    "rim": "#3A5F60",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.08
+   },
+   "shutter": {
+    "lacquer": "#54E626",
+    "lacquerDark": "#2A7313",
+    "highlight": "#AAF393",
+    "crownLight": "#7C9EB9",
+    "crownDark": "#0C2336",
+    "knurls": 113
+   },
+   "panel": {
+    "background": "#272323",
+    "cell": "#3D3536",
+    "cellEdge": "#5F5254",
+    "text": "#F7F2EA",
+    "textMuted": "#BFB9B4",
+    "active": "#C195FC"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=ece9d8&t=0&c=83330e&g=0&l=e1a153&a=82c4e8&b=a6c6ef&k=43&h=89",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#ECE9D8",
+    "edgeLight": "#FDFDFB",
+    "edgeDark": "#76756C",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#83330E",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#57534B",
+   "accent": "#82C4E8",
+   "button": {
+    "top": "#D7E5F8",
+    "bottom": "#859EBF",
+    "rim": "#5B6D83",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.43
+   },
+   "shutter": {
+    "lacquer": "#E1A153",
+    "lacquerDark": "#71512A",
+    "highlight": "#F0D0A9",
+    "crownLight": "#FAFAF5",
+    "crownDark": "#5E5D56",
+    "knurls": 89
+   },
+   "panel": {
+    "background": "#1E120C",
+    "cell": "#2C170D",
+    "cellEdge": "#431E0D",
+    "text": "#F7F2EA",
+    "textMuted": "#BAB0A8",
+    "active": "#82C4E8"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=ea12de&t=0&c=3c6f13&g=3&l=4b331d&a=8b0ea9&b=720849&k=13&h=118",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#EA12DE",
+    "edgeLight": "#F695F0",
+    "edgeDark": "#75096F",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#3C6F13",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#460543",
+   "accent": "#8B0EA9",
+   "button": {
+    "top": "#994C7B",
+    "bottom": "#670742",
+    "rim": "#3F0428",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.13
+   },
+   "shutter": {
+    "lacquer": "#4B331D",
+    "lacquerDark": "#261A0F",
+    "highlight": "#A5998E",
+    "crownLight": "#F591F0",
+    "crownDark": "#5E0759",
+    "knurls": 118
+   },
+   "panel": {
+    "background": "#141B0D",
+    "cell": "#1A260E",
+    "cellEdge": "#23390F",
+    "text": "#F7F2EA",
+    "textMuted": "#B5B5A8",
+    "active": "#BE77CF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=61ae8a&t=0&c=20fc6f&g=0&l=537cc8&a=45b78d&b=bdaa6b&k=16&h=100",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#61AE8A",
+    "edgeLight": "#D0E7DC",
+    "edgeDark": "#315745",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#20FC6F",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#2D4133",
+   "accent": "#45B78D",
+   "button": {
+    "top": "#E1D9BC",
+    "bottom": "#978856",
+    "rim": "#685E3B",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.16
+   },
+   "shutter": {
+    "lacquer": "#537CC8",
+    "lacquerDark": "#2A3E64",
+    "highlight": "#A9BEE4",
+    "crownLight": "#C4E1D3",
+    "crownDark": "#274637",
+    "knurls": 100
+   },
+   "panel": {
+    "background": "#112E1A",
+    "cell": "#134B26",
+    "cellEdge": "#167939",
+    "text": "#F7F2EA",
+    "textMuted": "#B3C0AF",
+    "active": "#5CC09B"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=ee26dd&t=0&c=6accae&g=0&s=c3ee1d&l=4fdfb1&a=e404f4&b=022d96&k=10&h=138",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#EE26DD",
+    "edgeLight": "#F8A2F0",
+    "edgeDark": "#77136F",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#6ACCAE",
+    "stitch": "#C3EE1D"
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#470B42",
+   "accent": "#E404F4",
+   "button": {
+    "top": "#4867B3",
+    "bottom": "#022987",
+    "rim": "#011953",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.1
+   },
+   "shutter": {
+    "lacquer": "#4FDFB1",
+    "lacquerDark": "#287059",
+    "highlight": "#A7EFD8",
+    "crownLight": "#F79DF0",
+    "crownDark": "#5F0F58",
+    "knurls": 138
+   },
+   "panel": {
+    "background": "#1B2823",
+    "cell": "#263F36",
+    "cellEdge": "#376355",
+    "text": "#F7F2EA",
+    "textMuted": "#B8BCB4",
+    "active": "#F072F9"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=148551&t=2&c=f52f72&g=3&s=9e6591&l=11e9ae&a=9d9b6d&b=2e228e&k=47&h=159",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#148551",
+    "edgeLight": "#84BFA4",
+    "edgeDark": "#0A4329",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#F52F72",
+    "stitch": "#9E6591"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#B9DACB",
+   "accent": "#9D9B6D",
+   "button": {
+    "top": "#675FAD",
+    "bottom": "#291F80",
+    "rim": "#19134E",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.47
+   },
+   "shutter": {
+    "lacquer": "#11E9AE",
+    "lacquerDark": "#097557",
+    "highlight": "#88F4D7",
+    "crownLight": "#87C1A6",
+    "crownDark": "#083520",
+    "knurls": 159
+   },
+   "panel": {
+    "background": "#2E121A",
+    "cell": "#4A1627",
+    "cellEdge": "#761C3A",
+    "text": "#F7F2EA",
+    "textMuted": "#C3B0B0",
+    "active": "#9D9B6D"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=5284ba&t=1&c=cc1bce&g=4&l=d79743&a=830629&b=b6a9a5&k=34&h=132",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#5284BA",
+    "edgeLight": "#AEC6DF",
+    "edgeDark": "#29425D",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "metal_matte",
+    "base": "#CC1BCE",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#192838",
+   "accent": "#830629",
+   "button": {
+    "top": "#DED8D7",
+    "bottom": "#928784",
+    "rim": "#645D5B",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.34
+   },
+   "shutter": {
+    "lacquer": "#D79743",
+    "lacquerDark": "#6C4C22",
+    "highlight": "#EBCBA1",
+    "crownLight": "#ADC5DE",
+    "crownDark": "#21354A",
+    "knurls": 132
+   },
+   "panel": {
+    "background": "#290F27",
+    "cell": "#3F113E",
+    "cellEdge": "#631363",
+    "text": "#F7F2EA",
+    "textMuted": "#C0AFB6",
+    "active": "#C18394"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=7299af&t=2&c=a141e1&g=3&s=1a1238&l=f1e529&a=6977ae&b=cde809&k=7&h=97",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#7299AF",
+    "edgeLight": "#CBDAE2",
+    "edgeDark": "#394D58",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#A141E1",
+    "stitch": "#1A1238"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#323B3E",
+   "accent": "#6977AE",
+   "button": {
+    "top": "#E9F590",
+    "bottom": "#A4BA07",
+    "rim": "#718005",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.07
+   },
+   "shutter": {
+    "lacquer": "#F1E529",
+    "lacquerDark": "#797315",
+    "highlight": "#F8F294",
+    "crownLight": "#C5D5DE",
+    "crownDark": "#2E3D46",
+    "knurls": 97
+   },
+   "panel": {
+    "background": "#23142A",
+    "cell": "#341B43",
+    "cellEdge": "#50246C",
+    "text": "#F7F2EA",
+    "textMuted": "#BDB2B8",
+    "active": "#8591BD"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=63651a&t=1&c=e5e545&g=0&l=16dd63&a=5ac706&b=dd94df&k=25&h=92",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#63651A",
+    "edgeLight": "#A2A477",
+    "edgeDark": "#32330D",
+    "sheen": 0.3,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#E5E545",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#D0D1BA",
+   "accent": "#5AC706",
+   "button": {
+    "top": "#F0CFF1",
+    "bottom": "#B176B2",
+    "rim": "#7A517B",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.25
+   },
+   "shutter": {
+    "lacquer": "#16DD63",
+    "lacquerDark": "#0B6F32",
+    "highlight": "#8BEEB1",
+    "crownLight": "#A9AA80",
+    "crownDark": "#28280A",
+    "knurls": 92
+   },
+   "panel": {
+    "background": "#2C2B14",
+    "cell": "#46451B",
+    "cellEdge": "#6F6E26",
+    "text": "#F7F2EA",
+    "textMuted": "#C2BEAC",
+    "active": "#5AC706"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=5d041a&t=0&c=2ff406&g=2&s=7ee740&l=b6b67a&a=1224d2&b=2d4c84&k=38&h=107",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#5D041A",
+    "edgeLight": "#8B4B5B",
+    "edgeDark": "#2F020D",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_pebble",
+    "base": "#2FF406",
+    "stitch": "#7EE740"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#C9ABAC",
+   "accent": "#1224D2",
+   "button": {
+    "top": "#4A6595",
+    "bottom": "#2B487D",
+    "rim": "#192A49",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.38
+   },
+   "shutter": {
+    "lacquer": "#B6B67A",
+    "lacquerDark": "#5B5B3D",
+    "highlight": "#DBDBBD",
+    "crownLight": "#99616F",
+    "crownDark": "#25020A",
+    "knurls": 107
+   },
+   "panel": {
+    "background": "#132D0B",
+    "cell": "#17490A",
+    "cellEdge": "#1D7509",
+    "text": "#F7F2EA",
+    "textMuted": "#B4BFA7",
+    "active": "#A6ADEE"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=2d1293&t=2&c=60b013&g=1&s=c72ef4&l=bee5b6&a=541447&b=dbb48a&k=18&h=62",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#2D1293",
+    "edgeLight": "#6A57B2",
+    "edgeDark": "#17094A",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#60B013",
+    "stitch": "#C72EF4"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#BAAFD0",
+   "accent": "#541447",
+   "button": {
+    "top": "#EFDDCA",
+    "bottom": "#AF906E",
+    "rim": "#78634C",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.18
+   },
+   "shutter": {
+    "lacquer": "#BEE5B6",
+    "lacquerDark": "#5F735B",
+    "highlight": "#DFF2DB",
+    "crownLight": "#7C6BBB",
+    "crownDark": "#12073B",
+    "knurls": 62
+   },
+   "panel": {
+    "background": "#19240D",
+    "cell": "#23370E",
+    "cellEdge": "#33560F",
+    "text": "#F7F2EA",
+    "textMuted": "#B7BAA8",
+    "active": "#B498AF"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Azur&m=31af0f&t=0&c=503b81&g=0&s=535b81&l=c2e0e7&a=058cdd&b=8c800f&k=29&h=106",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#31AF0F",
+    "edgeLight": "#B8E4AD",
+    "edgeDark": "#195808",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#503B81",
+    "stitch": "#535B81"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#1F410E",
+   "accent": "#058CDD",
+   "button": {
+    "top": "#A49A41",
+    "bottom": "#82760E",
+    "rim": "#4D4608",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.29
+   },
+   "shutter": {
+    "lacquer": "#C2E0E7",
+    "lacquerDark": "#617074",
+    "highlight": "#E1F0F3",
+    "crownLight": "#ADDF9F",
+    "crownDark": "#144606",
+    "knurls": 106
+   },
+   "panel": {
+    "background": "#17131C",
+    "cell": "#1F192A",
+    "cellEdge": "#2C2241",
+    "text": "#F7F2EA",
+    "textMuted": "#B6B1B0",
+    "active": "#058CDD"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=L%27%C3%A9t%C3%A9%20%C3%A0%20Nice%20%281978%29&m=2b6111&t=2&c=536089&g=1&s=db658e&l=220af2&a=0e68af&b=eda15a&k=13&h=43",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#2B6111",
+    "edgeLight": "#799B69",
+    "edgeDark": "#163109",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_fine",
+    "base": "#536089",
+    "stitch": "#DB658E"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#BAC7A9",
+   "accent": "#0E68AF",
+   "button": {
+    "top": "#F7D5B5",
+    "bottom": "#BE8148",
+    "rim": "#825932",
+    "brushed": false,
+    "ink": "#17120E",
+    "corner": 0.13
+   },
+   "shutter": {
+    "lacquer": "#220AF2",
+    "lacquerDark": "#110579",
+    "highlight": "#9185F9",
+    "crownLight": "#85A476",
+    "crownDark": "#112707",
+    "knurls": 43
+   },
+   "panel": {
+    "background": "#18191E",
+    "cell": "#20232D",
+    "cellEdge": "#2D3244",
+    "text": "#F7F2EA",
+    "textMuted": "#B7B4B1",
+    "active": "#5997C8"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%E6%A1%9C%E3%81%AE%E5%A4%9C&m=0d5bfd&t=2&c=7e341e&g=3&s=84dced&l=75c1c0&a=10d421&b=2f3645&k=10&h=144",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#0D5BFD",
+    "edgeLight": "#78A3FE",
+    "edgeDark": "#072E7F",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#7E341E",
+    "stitch": "#84DCED"
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#B6CEFE",
+   "accent": "#10D421",
+   "button": {
+    "top": "#686D78",
+    "bottom": "#2A313E",
+    "rim": "#1A1E26",
+    "brushed": false,
+    "ink": "#F7F2EA",
+    "corner": 0.1
+   },
+   "shutter": {
+    "lacquer": "#75C1C0",
+    "lacquerDark": "#3B6160",
+    "highlight": "#BAE0E0",
+    "crownLight": "#7EA8FE",
+    "crownDark": "#052465",
+    "knurls": 144
+   },
+   "panel": {
+    "background": "#1E120F",
+    "cell": "#2B1711",
+    "cellEdge": "#401F14",
+    "text": "#F7F2EA",
+    "textMuted": "#BAB0A9",
+    "active": "#10D421"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=%C3%89mile%20%26%20Zo%C3%A9%20100%20%25&m=6a3bc4&t=2&c=532977&g=0&s=8f7285&l=3ae768&a=d811ea&b=da438b&k=22&h=103",
+  "theme": {
+   "metal": {
+    "texture": "metal_matte",
+    "base": "#6A3BC4",
+    "edgeLight": "#A386DB",
+    "edgeDark": "#351E62",
+    "sheen": 0.7,
+    "polished": true
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#532977",
+    "stitch": "#8F7285"
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#CDBBDF",
+   "accent": "#D811EA",
+   "button": {
+    "top": "#E26AA3",
+    "bottom": "#CA3E81",
+    "rim": "#78254C",
+    "brushed": false,
+    "ink": "#000000",
+    "corner": 0.22
+   },
+   "shutter": {
+    "lacquer": "#3AE768",
+    "lacquerDark": "#1D7434",
+    "highlight": "#9DF3B4",
+    "crownLight": "#AA90DD",
+    "crownDark": "#2A184E",
+    "knurls": 103
+   },
+   "panel": {
+    "background": "#18111B",
+    "cell": "#201428",
+    "cellEdge": "#2D1A3C",
+    "text": "#F7F2EA",
+    "textMuted": "#B7AFB0",
+    "active": "#DA20EB"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=IROLUMA&m=7a5cf8&t=0&c=92a69b&g=0&l=7118b8&a=5482be&b=38cd04&k=49&h=82",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#7A5CF8",
+    "edgeLight": "#BBACFB",
+    "edgeDark": "#3D2E7C",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#92A69B",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#251C4A",
+   "accent": "#5482BE",
+   "button": {
+    "top": "#A5E98E",
+    "bottom": "#2DA403",
+    "rim": "#1F7102",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.49
+   },
+   "shutter": {
+    "lacquer": "#7118B8",
+    "lacquerDark": "#390C5C",
+    "highlight": "#B88CDC",
+    "crownLight": "#BCADFB",
+    "crownDark": "#312563",
+    "knurls": 82
+   },
+   "panel": {
+    "background": "#202220",
+    "cell": "#303531",
+    "cellEdge": "#49524C",
+    "text": "#F7F2EA",
+    "textMuted": "#BBB9B3",
+    "active": "#7FA1CE"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Un%20nom%20vraiment%20beaucoup%20trop%20lo&m=3ba8a8&t=0&c=a821ba&g=3&s=ed7530&l=b44612&a=287c07&b=b2708f&k=49&h=43",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#3BA8A8",
+    "edgeLight": "#BDE2E2",
+    "edgeDark": "#1E5454",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather_saffiano",
+    "base": "#A821BA",
+    "stitch": "#ED7530"
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#223F3C",
+   "accent": "#287C07",
+   "button": {
+    "top": "#C797AE",
+    "bottom": "#A06581",
+    "rim": "#623E4F",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.49
+   },
+   "shutter": {
+    "lacquer": "#B44612",
+    "lacquerDark": "#5A2309",
+    "highlight": "#DAA389",
+    "crownLight": "#B1DDDD",
+    "crownDark": "#184343",
+    "knurls": 43
+   },
+   "panel": {
+    "background": "#241024",
+    "cell": "#361239",
+    "cellEdge": "#53165A",
+    "text": "#F7F2EA",
+    "textMuted": "#BDAFB5",
+    "active": "#5E9D45"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=000000&t=0&c=000000&g=0&l=000000&a=000000&b=000000&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#000000",
+    "edgeLight": "#404040",
+    "edgeDark": "#000000",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#000000",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#ADA9A4",
+   "accent": "#000000",
+   "button": {
+    "top": "#696969",
+    "bottom": "#000000",
+    "rim": "#000000",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#000000",
+    "lacquerDark": "#000000",
+    "highlight": "#808080",
+    "crownLight": "#595959",
+    "crownDark": "#000000",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#0C0B0A",
+    "cell": "#0A0A09",
+    "cellEdge": "#080707",
+    "text": "#F7F2EA",
+    "textMuted": "#B0ACA7",
+    "active": "#808080"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=333333&t=0&c=333333&g=0&l=333333&a=333333&b=333333&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#333333",
+    "edgeLight": "#6F6F6F",
+    "edgeDark": "#1A1A1A",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#333333",
+    "stitch": null
+   },
+   "engraving": "#F7F2EA",
+   "engravingMuted": "#BCB9B3",
+   "accent": "#333333",
+   "button": {
+    "top": "#6B6B6B",
+    "bottom": "#2E2E2E",
+    "rim": "#1C1C1C",
+    "brushed": true,
+    "ink": "#F7F2EA",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#333333",
+    "lacquerDark": "#1A1A1A",
+    "highlight": "#999999",
+    "crownLight": "#808080",
+    "crownDark": "#141414",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#131211",
+    "cell": "#181716",
+    "cellEdge": "#1F1E1E",
+    "text": "#F7F2EA",
+    "textMuted": "#B4B0AA",
+    "active": "#808080"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=6b6b6b&t=0&c=6b6b6b&g=0&l=6b6b6b&a=6b6b6b&b=6b6b6b&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#6B6B6B",
+    "edgeLight": "#ACACAC",
+    "edgeDark": "#363636",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#6B6B6B",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#D3D3D3",
+   "accent": "#6B6B6B",
+   "button": {
+    "top": "#757575",
+    "bottom": "#686868",
+    "rim": "#3B3B3B",
+    "brushed": true,
+    "ink": "#FFFFFF",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#6B6B6B",
+    "lacquerDark": "#363636",
+    "highlight": "#B5B5B5",
+    "crownLight": "#B0B0B0",
+    "crownDark": "#2B2B2B",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#1B1A19",
+    "cell": "#262525",
+    "cellEdge": "#383737",
+    "text": "#F7F2EA",
+    "textMuted": "#B8B5AF",
+    "active": "#909090"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=757575&t=0&c=757575&g=0&l=757575&a=757575&b=757575&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#757575",
+    "edgeLight": "#B7B7B7",
+    "edgeDark": "#3B3B3B",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#757575",
+    "stitch": null
+   },
+   "engraving": "#FFFFFF",
+   "engravingMuted": "#D6D6D6",
+   "accent": "#757575",
+   "button": {
+    "top": "#757575",
+    "bottom": "#757575",
+    "rim": "#404040",
+    "brushed": true,
+    "ink": "#FFFFFF",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#757575",
+    "lacquerDark": "#3B3B3B",
+    "highlight": "#BABABA",
+    "crownLight": "#B9B9B9",
+    "crownDark": "#2F2F2F",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#1C1C1B",
+    "cell": "#292827",
+    "cellEdge": "#3C3C3B",
+    "text": "#F7F2EA",
+    "textMuted": "#B9B5B0",
+    "active": "#8F8F8F"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=777777&t=0&c=777777&g=0&l=777777&a=777777&b=777777&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#777777",
+    "edgeLight": "#BABABA",
+    "edgeDark": "#3C3C3C",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#777777",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#242424",
+   "accent": "#777777",
+   "button": {
+    "top": "#777777",
+    "bottom": "#777777",
+    "rim": "#414141",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#777777",
+    "lacquerDark": "#3C3C3C",
+    "highlight": "#BBBBBB",
+    "crownLight": "#BBBBBB",
+    "crownDark": "#303030",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#1D1C1B",
+    "cell": "#292928",
+    "cellEdge": "#3D3D3C",
+    "text": "#F7F2EA",
+    "textMuted": "#B9B6B0",
+    "active": "#919191"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=808080&t=0&c=808080&g=0&l=808080&a=808080&b=808080&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#808080",
+    "edgeLight": "#C3C3C3",
+    "edgeDark": "#404040",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#808080",
+    "stitch": null
+   },
+   "engraving": "#000000",
+   "engravingMuted": "#262626",
+   "accent": "#808080",
+   "button": {
+    "top": "#9A9A9A",
+    "bottom": "#767676",
+    "rim": "#464646",
+    "brushed": true,
+    "ink": "#000000",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#808080",
+    "lacquerDark": "#404040",
+    "highlight": "#C0C0C0",
+    "crownLight": "#C2C2C2",
+    "crownDark": "#333333",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#1E1D1C",
+    "cell": "#2C2B2A",
+    "cellEdge": "#414140",
+    "text": "#F7F2EA",
+    "textMuted": "#BAB6B0",
+    "active": "#989898"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=a0a0a0&t=0&c=a0a0a0&g=0&l=a0a0a0&a=a0a0a0&b=a0a0a0&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#A0A0A0",
+    "edgeLight": "#E3E3E3",
+    "edgeDark": "#505050",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#A0A0A0",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#403D3A",
+   "accent": "#A0A0A0",
+   "button": {
+    "top": "#D4D4D4",
+    "bottom": "#808080",
+    "rim": "#585858",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#A0A0A0",
+    "lacquerDark": "#505050",
+    "highlight": "#D0D0D0",
+    "crownLight": "#DCDCDC",
+    "crownDark": "#404040",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#222221",
+    "cell": "#343332",
+    "cellEdge": "#504F4F",
+    "text": "#F7F2EA",
+    "textMuted": "#BDB9B3",
+    "active": "#A0A0A0"
+   }
+  }
+ },
+ {
+  "code": "v=1&n=Gris&m=ffffff&t=0&c=ffffff&g=0&l=ffffff&a=ffffff&b=ffffff&k=17&h=110",
+  "theme": {
+   "metal": {
+    "texture": "metal_brushed",
+    "base": "#FFFFFF",
+    "edgeLight": "#FFFFFF",
+    "edgeDark": "#808080",
+    "sheen": 0.55,
+    "polished": false
+   },
+   "leather": {
+    "texture": "leather",
+    "base": "#FFFFFF",
+    "stitch": null
+   },
+   "engraving": "#17120E",
+   "engravingMuted": "#5D5956",
+   "accent": "#FFFFFF",
+   "button": {
+    "top": "#FFFFFF",
+    "bottom": "#CCCCCC",
+    "rim": "#8C8C8C",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.17
+   },
+   "shutter": {
+    "lacquer": "#FFFFFF",
+    "lacquerDark": "#808080",
+    "highlight": "#FFFFFF",
+    "crownLight": "#FFFFFF",
+    "crownDark": "#666666",
+    "knurls": 110
+   },
+   "panel": {
+    "background": "#302F2E",
+    "cell": "#4D4C4B",
+    "cellEdge": "#7A7A79",
+    "text": "#F7F2EA",
+    "textMuted": "#C4C0BA",
+    "active": "#FFFFFF"
+   }
+  }
+ }
+]

@@ -18,6 +18,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     api(project(":core"))
     implementation(libs.androidx.core)
+    api(libs.exifinterface)
     implementation(libs.coroutines.android)
     implementation(libs.okio)
     implementation(libs.zxing)

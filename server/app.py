@@ -714,6 +714,10 @@ class Handler(BaseHTTPRequestHandler):
         full = os.path.normpath(os.path.join(SITE_DIR, rel))
         root = os.path.normpath(SITE_DIR)
         if not full.startswith(root + os.sep) or ext not in SITE_TYPES or not os.path.isfile(full):
+            # /atelier sans barre finale : les liens relatifs repartiraient de la racine.
+            if not ext and full.startswith(root + os.sep) and os.path.isfile(os.path.join(full, "index.html")):
+                self.reply_html(308, "", {"Location": "/" + os.path.relpath(full, root) + "/"})
+                return
             self.serve_not_found()
             return
         with open(full, "rb") as f:

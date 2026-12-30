@@ -485,8 +485,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 try {
                     val time = image.imageInfo.timestamp
                     val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
-                    if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true), false)
-                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false), true)
+                    if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true, null), false)
+                    if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false, request.note), true)
                 } catch (e: Throwable) {
                     // La mémoire peut manquer sur un petit téléphone : la prise échoue, l'application continue.
                     if (e !is Exception && e !is OutOfMemoryError) throw e

@@ -21,6 +21,19 @@ class AppModelTest {
         m.finish(); assertEquals(RecordingState.Idle, m.engine.value.recording)
     }
 
+    @Test fun filmedBodyIsInstalledOnceThenDeleted() = runBlocking {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p); val code = BodyCode.LINK + "v=1&n=Azur&m=cfcdca&c=204a70"
+        repeat(2) {
+            m.scan(true); p.camera.events.emit(EngineEvent.CodeRead(code))
+            assertEquals(Screen.Body(null), m.screen.value); m.keepBody(); assertEquals(Screen.Camera, m.screen.value)
+        }
+        val b = m.settings.value!!.customBodies.single(); assertEquals(b.id, m.settings.value!!.themeId); assertEquals("Azur", m.bodyName(m.settings.value!!))
+        // Remettre les réglages à zéro ne fait pas perdre un boîtier.
+        m.resetAll(); assertEquals(1, m.settings.value!!.bodies.size)
+        m.edit { it.copy(themeId = b.id) }; m.deleteBody(b)
+        assertTrue(m.settings.value!!.bodies.isEmpty()); assertEquals("heritage", m.settings.value!!.themeId)
+    }
+
     @Test fun holdingFilmsAndLettingGoPauses() {
         val m = model(DemoPlatform()); fun paused() = (m.engine.value.recording as RecordingState.Active).paused
         m.press(); assertFalse(paused()); m.release(2_000); assertTrue(paused())
@@ -76,7 +89,8 @@ class AppModelTest {
         val p = DemoPlatform(AppSettings(profileId = "jade-400")); val m = model(p)
         val before = p.media.library.first().entries.size
         m.setMode(CaptureMode.PHOTO); m.shutter()
-        assertEquals(listOf(PhotoRequest(developed = true, original = true)), p.camera.photos.toList()); assertEquals(RecordingState.Idle, m.engine.value.recording)
+        val asked = p.camera.photos.single(); assertEquals(PhotoRequest(developed = true, original = true), asked.copy(note = null))
+        assertEquals("jade-400", RecipeCode.parse(PhotoNote.link(asked.note?.text)!!)?.filmId); assertEquals(RecordingState.Idle, m.engine.value.recording)
         val shot = CapturedMedia("x:1", 0, 10, 3000, 4000, photo = true)
         p.camera.events.emit(EngineEvent.Saved(shot, applyEffects = false)); p.camera.events.emit(EngineEvent.Saved(shot.copy(uri = "x:2"), applyEffects = true))
         val l = p.media.library.first().entries; assertEquals(before + 1, l.size, "l'original reste dans la galerie du téléphone")

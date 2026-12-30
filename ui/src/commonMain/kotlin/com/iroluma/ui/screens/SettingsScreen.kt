@@ -97,7 +97,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
 
                 Group(stringResource(Res.string.s_body)) {
                     // Le choix se fait sur le boîtier lui-même, pour juger la matière en situation.
-                    Link(stringResource(Res.string.s_theme), model.content.theme(s.themeId).name) { model.click(); model.toCamera(Panel.BODY) }
+                    Link(stringResource(Res.string.s_theme), model.bodyName(s)) { model.click(); model.toCamera(Panel.BODY) }
                     Switch(model, stringResource(Res.string.s_haptics), s.haptics) { v -> model.edit { it.copy(haptics = v) } }
                     Switch(model, stringResource(Res.string.s_sounds), s.sounds) { v -> model.edit { it.copy(sounds = v) } }
                     Switch(model, stringResource(Res.string.s_animations), s.animations) { v -> model.edit { it.copy(animations = v) } }

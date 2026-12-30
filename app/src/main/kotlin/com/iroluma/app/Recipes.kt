@@ -49,7 +49,9 @@ object Recipes {
 
     /** Image ou fichier → texte de la recette, ou texte vide. Le contenu décide, pas l'extension ni le type annoncé. */
     fun read(context: Context, uri: Uri): String = try {
-        bitmap(context, uri, 2400)?.let { decode(it).orEmpty() } ?: text(context, uri)
+        // Une photo prise avec IROLUMA porte sa recette ; à défaut, on cherche un QR Code dans l'image.
+        val carried = runCatching { context.contentResolver.openInputStream(uri)?.use(com.iroluma.engine.media.PhotoLab::recipeLink) }.getOrNull()
+        carried ?: bitmap(context, uri, 2400)?.let { decode(it).orEmpty() } ?: text(context, uri)
     } catch (e: Exception) { "" }
 
     private fun text(context: Context, uri: Uri): String {
@@ -111,7 +113,7 @@ object Recipes {
             Intent.ACTION_VIEW -> when (data?.scheme) { "https", "iroluma" -> data.toString(); "content" -> read(context, data); else -> null }
             Intent.ACTION_SEND -> stream(i)?.let { read(context, it) } ?: i.getStringExtra(Intent.EXTRA_TEXT)?.let { t ->
                 // Un message partagé contient souvent autre chose que le lien.
-                t.split(Regex("\\s+")).firstOrNull { it.startsWith("https://iroluma") || it.startsWith(RecipeCode.SCHEME) } ?: ""
+                t.split(Regex("\\s+")).firstOrNull { it.startsWith("https://iroluma") || it.startsWith("iroluma://") } ?: ""
             }
             else -> null
         }

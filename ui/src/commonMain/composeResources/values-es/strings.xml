@@ -210,7 +210,7 @@
     <string name="recipe_use">Usar esta receta</string>
     <string name="recipe_name_label">Nombre</string>
     <string name="recipe_scan">Escanea con la cámara del teléfono para obtener esta receta</string>
-    <string name="recipe_unreadable">No se encontró ninguna receta IROLUMA</string>
+    <string name="recipe_unreadable">No se encontró ninguna receta ni cuerpo IROLUMA</string>
     <string name="recipe_newer">Esta receta necesita una versión más reciente de IROLUMA</string>
     <string name="recipe_needs_premium">Esta receta usa películas, objetivos o ajustes Premium.</string>
     <string name="recipe_lut_missing">Su autor también usa una LUT importada, demasiado grande para un código QR. Pide el archivo .iroluma para el aspecto exacto.</string>
@@ -273,7 +273,7 @@
     <string name="d_vertical">Vertical</string>
     <string name="d_corner_help">La esquina inferior derecha se reserva para la firma IROLUMA. Queda libre al quitarla.</string>
     <string name="scan_title">Filmar un código QR</string>
-    <string name="scan_help">Coloca el código QR en el marco: retirada de la firma o receta.</string>
+    <string name="scan_help">Coloca el código QR en el marco: receta, cuerpo o retirada de la firma.</string>
     <string name="scan_cancel">Cancelar</string>
     <string name="un_until">Firma retirada hasta el</string>
     <string name="un_done">Firma eliminada</string>
@@ -290,4 +290,15 @@
     <string name="done">Listo</string>
     <string name="a11y_pause">Pausar la grabación</string>
     <string name="a11y_resume">Reanudar la grabación</string>
+    <string name="body_add">Crear o añadir un cuerpo</string>
+    <string name="body_custom">Cuerpo personalizado</string>
+    <string name="body_received">Cuerpo recibido</string>
+    <string name="body_use">Instalar este cuerpo</string>
+    <string name="body_more">Opciones de %1$s</string>
+    <string name="body_qr">Código QR de %1$s</string>
+    <string name="body_qr_help">Quien filme este código QR con IROLUMA instala este cuerpo.</string>
+    <string name="body_delete">¿Eliminar el cuerpo %1$s?</string>
+    <string name="body_full">20 cuerpos como máximo: elimina uno antes</string>
+    <string name="body_help">Elige el cuero, el metal y el disparador en el taller, en el sitio iroluma.deloffre.fr. Después filma el código QR obtenido, o el de un amigo.</string>
+    <string name="body_workshop">Abrir el taller</string>
 </resources>

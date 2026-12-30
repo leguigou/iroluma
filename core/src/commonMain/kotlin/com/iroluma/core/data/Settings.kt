@@ -60,6 +60,8 @@ data class AppSettings(
     val recipeId: String? = null,
     val luts: List<LutRef> = emptyList(),
     val themeId: String = "heritage",
+    /** Boîtiers installés par QR Code, sous leur forme écrite ([BodyCode]). */
+    val bodies: List<String> = emptyList(),
     /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
     val watermark: Boolean = true,
     /** Date et affichage d'appareil d'époque. */
@@ -99,6 +101,8 @@ data class AppSettings(
         if (version < 8) s = s.copy(capture = s.capture.copy(format = s.capture.format.oriented(false)), formatBeforeLens = s.formatBeforeLens?.oriented(false))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
+
+    val customBodies: List<CustomBody> get() = bodies.mapNotNull(BodyCode::decode)
 
     val recipe: Recipe? get() = recipes.firstOrNull { it.id == recipeId }
     /** Le rendu en place ne correspond plus à la recette enregistrée. */

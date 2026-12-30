@@ -142,6 +142,13 @@ class ScreenshotTest {
     @Test fun searchHour() = search("63-recherche-heure", "heure")
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun wideWithoutChoosing() = shot("73-large-automatique", fr)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun fullscreenWide() = shot("74-plein-ecran-large", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    private val azur = BodyCode.decode("v=1&n=Azur&m=c9ced6&t=2&c=1f5673&g=2&s=e8d9b0&l=e07a1f&a=e07a1f&b=e9e2d2&k=40&h=70")!!
+    private val worn = fr.copy(bodies = listOf(azur.code), themeId = azur.id)
+    @Test fun customBody() = shot("81-boitier-personnel", worn)
+    @Test fun customBodyList() = shot("82-boitier-liste", worn, Panel.BODY)
+    @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.receive(azur.link) }
+    @Test fun customBodyShared() = shot("84-boitier-partage", worn, screen = Screen.Body(azur.id))
+    @Test fun customBodyAdd() = shot("85-boitier-ajout", fr, screen = Screen.BodyAdd)
     @Test fun paused() = shot("79-pause", fr, recording = true) { it.camera.pauseRecording() }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun recordingWide() = shot("80-enregistrement-large", fr.copy(themeId = "midnight"), recording = true)
     @Test fun photoMode() = shot("75-photo", fr.copy(themeId = "heritage", capture = CaptureConfig(mode = CaptureMode.PHOTO)))

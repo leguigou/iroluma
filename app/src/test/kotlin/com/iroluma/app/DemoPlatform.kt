@@ -140,6 +140,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         return b
     }
     override fun share(uri: String) = Unit
+    override fun shareText(text: String) = Unit
+    override fun openLink(url: String) = Unit
     override suspend fun pickVideo(): PickedVideo? = null
     override suspend fun pickLut(): Pair<String, String>? = null
     val luts = HashMap<String, String>()

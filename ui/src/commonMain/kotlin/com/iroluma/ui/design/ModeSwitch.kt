@@ -46,9 +46,10 @@ fun ModeSwitch(photo: Boolean, label: String, value: String, enabled: Boolean, o
         Alignment.Center,
     ) {
         val off = Color(0xFFF1EFEA).copy(alpha = .62f)
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            GlyphIcon(Glyph.FILM_CAMERA, lerp(skin.buttonInk, off, slide), size = 19.dp)
-            GlyphIcon(Glyph.BODY, lerp(off, skin.buttonInk, slide), size = 19.dp)
+        // Mêmes 2 dp de marge que le curseur : chaque symbole est au centre exact de sa position.
+        Row(Modifier.fillMaxSize().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), Alignment.Center) { GlyphIcon(Glyph.FILM_CAMERA, lerp(skin.buttonInk, off, slide), size = 19.dp) }
+            Box(Modifier.weight(1f), Alignment.Center) { GlyphIcon(Glyph.BODY, lerp(off, skin.buttonInk, slide), size = 19.dp) }
         }
     }
 }
