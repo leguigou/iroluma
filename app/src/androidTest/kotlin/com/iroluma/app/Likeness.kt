@@ -43,8 +43,15 @@ class Likeness(a: Bitmap, b: Bitmap, scene: List<Bitmap> = emptyList()) {
 
     /** Les cases qui ne changent pas d'une vue à l'autre, sans celles qui touchent un endroit mobile. */
     private fun still(views: List<IntArray>): BooleanArray {
-        val moved = BooleanArray(w * h) { k -> views.any { v -> intArrayOf(16, 8, 0).any { s -> abs((x[k] shr s and 255) - (v[k] shr s and 255)) > MOVED } } }
+        val moved = BooleanArray(w * h) { k -> views.any { v -> intArrayOf(16, 8, 0).any { s -> abs(around(x, k, s) - around(v, k, s)) > MOVED } } }
         return BooleanArray(w * h) { k -> (-AROUND..AROUND).none { j -> (-AROUND..AROUND).any { i -> val cx = k % w + i; val cy = k / w + j; cx in 0 until w && cy in 0 until h && moved[cy * w + cx] } } }
+    }
+
+    /** Une case avec ses voisines : le gros grain d'une pellicule rapide ne passe pas pour un mouvement. */
+    private fun around(p: IntArray, k: Int, s: Int): Float {
+        var m = 0f; var n = 0
+        for (j in -1..1) for (i in -1..1) { val cx = k % w + i; val cy = k / w + j; if (cx in 0 until w && cy in 0 until h) { n++; m += p[cy * w + cx] shr s and 255 } }
+        return m / n
     }
 
     /** Moyenne de tous les pixels de chaque case, pour ne pas confondre le grain avec un écart. */
@@ -70,7 +77,7 @@ class Likeness(a: Bitmap, b: Bitmap, scene: List<Bitmap> = emptyList()) {
 
     companion object {
         private const val CELL = 8
-        private const val MOVED = 30
+        private const val MOVED = 25f
         private const val AROUND = 2
         /** En dessous, trop de choses bougent pour conclure : le test échoue au lieu de passer sans rien avoir vérifié. */
         private const val ENOUGH = .5f

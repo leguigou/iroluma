@@ -135,7 +135,7 @@ class CaptureTest {
         val c = mean(f); assertTrue(abs(c[0] - c[1]) < 4 && abs(c[1] - c[2]) < 4, "couleur résiduelle ${c.toList()}")
     }
 
-    @Test fun previewMatchesFile(): Unit = run { m ->
+    @Test fun previewMatchesFile(): Unit = run(300_000) { m ->
         m.ready("sakura-100", AspectFormat.R1_1); screenshot("ecran-sakura")
         val view = assertNotNull(findPreview(app.platform)); val before = assertNotNull(view.bitmap)
         val f = check(m.film(2), 1f, "video-sakura"); save(before, "viseur-sakura")

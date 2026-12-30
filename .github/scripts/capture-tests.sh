@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Installe l'application, filme avec la caméra de l'émulateur et rapatrie les preuves, même en cas d'échec.
+# camera : tout ce qui filme, puis la panne du service caméra. moteur : tous les autres essais, puis la fermeture en plein développement.
 set -u
+SUITE=${1:?camera ou moteur}
+CAMERA_TESTS=com.iroluma.app.CaptureTest
+# `notClass` : une nouvelle classe d'essais est prise sans avoir à la nommer ici.
+case $SUITE in camera) FILTER="-e class $CAMERA_TESTS";; moteur) FILTER="-e notClass $CAMERA_TESTS";; *) echo "Suite inconnue : $SUITE"; exit 2;; esac
 mkdir -p capture-out
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -21,15 +26,16 @@ for _ in $(seq 24); do
   sleep 10
 done
 adb logcat -c
-adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
+adb shell am instrument -w -r $FILTER com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
 
-# Panne réelle : on tue le service caméra pendant que le viseur tourne, l'application doit reprendre seule.
-PKG=com.iroluma.camera.debug
-active() { adb shell dumpsys media.camera | sed -n '/Active Camera Clients/,/Allowed user/p' | grep -q "$PKG"; }
-wait_active() { for _ in $(seq 30); do active && return 0; sleep 2; done; return 1; }
-RECOVERY=échec; PASSED=0
+PKG=com.iroluma.camera.debug; VERDICT=échec
 adb root >/dev/null; adb wait-for-device; sleep 2
 adb shell pm grant $PKG android.permission.CAMERA; adb shell pm grant $PKG android.permission.RECORD_AUDIO
+if [ $SUITE = camera ]; then
+# Panne réelle : on tue le service caméra pendant que le viseur tourne, l'application doit reprendre seule.
+active() { adb shell dumpsys media.camera | sed -n '/Active Camera Clients/,/Allowed user/p' | grep -q "$PKG"; }
+wait_active() { for _ in $(seq 30); do active && return 0; sleep 2; done; return 1; }
+PASSED=0
 adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
 # Plusieurs coupures : l'annonce de la panne est une course, un seul succès ne prouve rien.
 for N in 1 2 3; do
@@ -38,13 +44,13 @@ for N in 1 2 3; do
   NEW=$(adb shell pidof cameraserver)
   if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then PASSED=$N; else break; fi
 done
-[ $PASSED = 3 ] && RECOVERY=ok
+[ $PASSED = 3 ] && VERDICT=ok
 sleep 8; adb exec-out screencap -p > capture-out/reprise.png
-RECOVERY_DETAIL="$PASSED sur 3"
-echo "REPRISE APRÈS PANNE CAMÉRA : $RECOVERY ($RECOVERY_DETAIL)" | tee capture-out/reprise.txt
+echo "REPRISE APRÈS PANNE CAMÉRA : $VERDICT ($PASSED sur 3)" | tee capture-out/reprise.txt
 
+else
 # Fermeture réelle en plein développement : la demande doit repartir seule au lancement suivant et aller au bout.
-RESUME=échec; LIB=/data/data/$PKG/files/library.json
+LIB=/data/data/$PKG/files/library.json
 library() { adb shell cat $LIB 2>/dev/null; }
 until_library() { for _ in $(seq "$2"); do library | grep -q "$1" && return 0; sleep 1; done; return 1; }
 adb shell am force-stop $PKG
@@ -54,15 +60,16 @@ if until_library '"tries":1' 90; then
   sleep 1; adb shell am force-stop $PKG; sleep 2; library > capture-out/reprise-avant.json
   if grep -q '"id":"j-reprise"' capture-out/reprise-avant.json && ! grep -q '"sourceId":"reprise","photo"' capture-out/reprise-avant.json; then
     adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
-    until_library '"jobs":\[\]' 180 && library > capture-out/reprise-apres.json && grep -q '"sourceId":"reprise","photo"' capture-out/reprise-apres.json && RESUME=ok
+    until_library '"jobs":\[\]' 180 && library > capture-out/reprise-apres.json && grep -q '"sourceId":"reprise","photo"' capture-out/reprise-apres.json && VERDICT=ok
   fi
 fi
-echo "REPRISE D'UN DÉVELOPPEMENT INTERROMPU : $RESUME" | tee -a capture-out/reprise.txt
+echo "REPRISE D'UN DÉVELOPPEMENT INTERROMPU : $VERDICT" | tee capture-out/reprise.txt
+fi
 adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
 adb pull /sdcard/DCIM/IROLUMA capture-out/movies || true
 # `am instrument` renvoie 0 même si un test échoue : le verdict se lit dans sa sortie.
-if ! grep -q "^OK (" capture-out/instrumentation.txt || [ "$RECOVERY" != ok ] || [ "$RESUME" != ok ]; then
+if ! grep -q "^OK (" capture-out/instrumentation.txt || [ "$VERDICT" != ok ]; then
   echo "--- Journal utile"
   grep -E "TestRunner: (started|failed|finished)|Abort message|Cmdline: .*camera|FATAL EXCEPTION|IrolumaGL|IrolumaCamera|IrolumaExport|IrolumaBackup|CameraDevice\.on|public camera state|evicted" capture-out/logcat.txt | cut -c1-240 | tail -150
   exit 1
