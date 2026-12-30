@@ -17,71 +17,79 @@
 <body>
   <main>
     <header class="head">
-      <h1 class="sr-only">IROLUMA — caméra vidéo argentique pour Android</h1>
+      <h1 class="sr-only" data-t="titre">IROLUMA — caméra vidéo argentique pour Android</h1>
       <img class="logo" src="assets/logo.svg" alt="IROLUMA" width="360" height="96">
-      <p class="tagline">La couleur des souvenirs</p>
+      <p class="tagline" data-t="devise">La couleur des souvenirs</p>
     </header>
 
-    <p class="lead">
+    <p class="lead" data-t="intro">
       Caméra vidéo argentique pour Android. Les pellicules sont appliquées en direct sur le GPU,
       et le fichier enregistré contient ce que montre le viseur. Tout se passe sur le téléphone :
       ni compte, ni serveur, ni télémétrie.
     </p>
 
     <div class="actions">
-      <a class="btn primary" href="/apk/latest.apk" download>Télécharger l'APK</a>
-      <a class="btn" href="/atelier/">Créer son boîtier</a>
-      <a class="btn" href="/apk/">Toutes les versions</a>
+      <a class="btn primary" href="/apk/latest.apk" download data-t="telecharger">Télécharger l'APK</a>
+      <a class="btn" href="/atelier/" id="atelier" data-t="atelier">Créer son boîtier</a>
+      <a class="btn" href="/apk/" data-t="toutes">Toutes les versions</a>
     </div>
 
     <section class="versions" aria-labelledby="titre-versions">
-      <h2 id="titre-versions">Dernières versions</h2>
+      <h2 id="titre-versions" data-t="dernieres">Dernières versions</h2>
       <ul id="liste">
-        <li class="vide">Chargement…</li>
+        <li class="vide" data-t="attente">Chargement…</li>
       </ul>
-      <p class="hint">Les 4 dernières versions sont conservées, la plus récente en premier.</p>
+      <p class="hint" data-t="garde">Les 4 dernières versions sont conservées, la plus récente en premier.</p>
     </section>
 
     <footer>
-      <p>Code source : <a href="https://github.com/leguigou/iroluma">github.com/leguigou/iroluma</a></p>
-      <p class="small">APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.</p>
+      <p><span data-t="source">Code source :</span> <a href="https://github.com/leguigou/iroluma">github.com/leguigou/iroluma</a></p>
+      <p class="small" data-t="cle">APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.</p>
     </footer>
   </main>
 
+  <script src="/assets/langue.js"></script>
   <script>
     (function () {
+      var t = Langue.choisir({
+        fr: { titre: 'IROLUMA — caméra vidéo argentique pour Android', devise: 'La couleur des souvenirs', intro: 'Caméra vidéo argentique pour Android. Les pellicules sont appliquées en direct sur le GPU, et le fichier enregistré contient ce que montre le viseur. Tout se passe sur le téléphone : ni compte, ni serveur, ni télémétrie.', telecharger: "Télécharger l'APK", atelier: 'Créer son boîtier', toutes: 'Toutes les versions', dernieres: 'Dernières versions', attente: 'Chargement…', garde: 'Les 4 dernières versions sont conservées, la plus récente en premier.', source: 'Code source :', cle: "APK de test, signés avec la clé de développement : les versions successives s'installent par-dessus les précédentes.", aucun: 'Aucun APK pour le moment.', prendre: 'Télécharger', panne: 'Liste indisponible pour le moment.', depot: 'Ouvrir le dépôt' },
+        en: { titre: 'IROLUMA — film-look video camera for Android', devise: 'The Color of Memory', intro: 'Film-look video camera for Android. Film stocks are applied live on the GPU, and the recorded file contains what the viewfinder shows. Everything happens on the phone: no account, no server, no telemetry.', telecharger: 'Download the APK', atelier: 'Create your body', toutes: 'All versions', dernieres: 'Latest versions', attente: 'Loading…', garde: 'The last 4 versions are kept, newest first.', source: 'Source code:', cle: 'Test APKs, signed with the development key: each version installs over the previous one.', aucun: 'No APK at the moment.', prendre: 'Download', panne: 'The list is not available at the moment.', depot: 'Open the repository' },
+        es: { titre: 'IROLUMA — cámara de vídeo con aspecto de película para Android', devise: 'El color de los recuerdos', intro: 'Cámara de vídeo con aspecto de película para Android. Las películas se aplican en directo en la GPU y el archivo grabado contiene lo que muestra el visor. Todo ocurre en el teléfono: sin cuenta, sin servidor y sin telemetría.', telecharger: 'Descargar el APK', atelier: 'Crear tu cuerpo', toutes: 'Todas las versiones', dernieres: 'Últimas versiones', attente: 'Cargando…', garde: 'Se conservan las 4 últimas versiones, la más reciente primero.', source: 'Código fuente:', cle: 'APK de prueba, firmados con la clave de desarrollo: cada versión se instala sobre la anterior.', aucun: 'No hay ningún APK por ahora.', prendre: 'Descargar', panne: 'La lista no está disponible por ahora.', depot: 'Abrir el repositorio' },
+        it: { titre: 'IROLUMA — videocamera con resa analogica per Android', devise: 'Il colore dei ricordi', intro: 'Videocamera con resa analogica per Android. Le pellicole sono applicate in diretta sulla GPU e il file registrato contiene ciò che mostra il mirino. Tutto avviene sul telefono: nessun account, nessun server, nessuna telemetria.', telecharger: "Scarica l'APK", atelier: 'Crea il tuo corpo macchina', toutes: 'Tutte le versioni', dernieres: 'Ultime versioni', attente: 'Caricamento…', garde: 'Sono conservate le ultime 4 versioni, la più recente per prima.', source: 'Codice sorgente:', cle: 'APK di prova, firmati con la chiave di sviluppo: ogni versione si installa sopra la precedente.', aucun: 'Nessun APK al momento.', prendre: 'Scarica', panne: "L'elenco non è disponibile al momento.", depot: "Apri l'archivio" },
+        de: { titre: 'IROLUMA — Videokamera mit Filmlook für Android', devise: 'Die Farbe der Erinnerung', intro: 'Videokamera mit Filmlook für Android. Die Filme werden live auf der GPU angewendet, und die aufgenommene Datei enthält, was der Sucher zeigt. Alles geschieht auf dem Telefon: kein Konto, kein Server, keine Telemetrie.', telecharger: 'APK herunterladen', atelier: 'Eigenes Gehäuse gestalten', toutes: 'Alle Versionen', dernieres: 'Neueste Versionen', attente: 'Wird geladen…', garde: 'Die letzten 4 Versionen bleiben erhalten, die neueste zuerst.', source: 'Quellcode:', cle: 'Test-APKs, mit dem Entwicklungsschlüssel signiert: Jede Version wird über die vorherige installiert.', aucun: 'Zurzeit kein APK vorhanden.', prendre: 'Herunterladen', panne: 'Die Liste ist zurzeit nicht verfügbar.', depot: 'Archiv öffnen' },
+        ja: { titre: 'IROLUMA — Android用フィルムビデオカメラ', devise: '記憶の色', intro: 'Android用のフィルムビデオカメラです。フィルムの効果はGPUでリアルタイムに適用され、ファインダーに映るものがそのまま記録されます。すべて端末内で処理され、アカウントもサーバーもテレメトリもありません。', telecharger: 'APKをダウンロード', atelier: 'ボディを作る', toutes: 'すべてのバージョン', dernieres: '最新バージョン', attente: '読み込み中…', garde: '最新の4バージョンを新しい順に保存しています。', source: 'ソースコード：', cle: '開発用の鍵で署名したテスト版APKです。新しいバージョンは以前のものに上書きインストールできます。', aucun: '現在APKはありません。', prendre: 'ダウンロード', panne: '現在、一覧を表示できません。', depot: '保管場所を開く' }
+      });
+      document.title = t.titre;
+      document.getElementById('atelier').href = '/atelier/' + Langue.suite();
       var liste = document.getElementById('liste');
       function humain(n) {
         if (!n) return '';
-        if (n >= 1048576) return (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
-        if (n >= 1024) return Math.round(n / 1024) + ' ko';
-        return n + ' o';
+        var f = n >= 1048576 ? [n / 1048576, 'megabyte', 1] : n >= 1024 ? [n / 1024, 'kilobyte', 0] : [n, 'byte', 0];
+        return new Intl.NumberFormat(t.code, { style: 'unit', unit: f[1], maximumFractionDigits: f[2] }).format(f[0]);
       }
-      function dateFR(iso) {
+      function quand(iso) {
         var d = new Date(iso);
-        if (isNaN(d)) return '';
-        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) +
-          ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        return isNaN(d) ? '' : d.toLocaleString(t.code, { dateStyle: 'long', timeStyle: 'short' });
       }
       fetch('/apk/index.json', { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (data) {
           var items = (data && data.items) || [];
-          if (!items.length) { liste.innerHTML = '<li class="vide">Aucun APK pour le moment.</li>'; return; }
+          if (!items.length) { liste.innerHTML = '<li class="vide">' + esc(t.aucun) + '</li>'; return; }
           liste.innerHTML = items.map(function (it) {
             var nom = it.file || '';
             return '<li class="item">' +
               '<div class="infos">' +
                 '<div class="ver">' + esc(it.version || nom) + '</div>' +
-                '<div class="meta">' + esc(humain(it.size)) + ' · ' + esc(dateFR(it.uploadedAt)) + '</div>' +
+                '<div class="meta">' + esc(humain(it.size)) + ' · ' + esc(quand(it.uploadedAt)) + '</div>' +
                 (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
               '</div>' +
-              '<a class="btn small" href="/apk/' + encodeURIComponent(nom) + '">Télécharger</a>' +
+              '<a class="btn small" href="/apk/' + encodeURIComponent(nom) + '">' + esc(t.prendre) + '</a>' +
             '</li>';
           }).join('');
         })
         .catch(function () {
-          liste.innerHTML = '<li class="vide">Liste indisponible pour le moment — <a href="/apk/">ouvrir le dépôt</a>.</li>';
+          liste.innerHTML = '<li class="vide">' + esc(t.panne) + ' <a href="/apk/">' + esc(t.depot) + '</a></li>';
         });
       function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) {
