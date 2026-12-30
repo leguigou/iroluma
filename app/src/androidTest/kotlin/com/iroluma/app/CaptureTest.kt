@@ -120,9 +120,11 @@ class CaptureTest {
     }
 
     /** Le viseur et le fichier montrent-ils la même chose ? La caméra avant de l'émulateur tremble exprès : si la caméra arrière simulée est tombée en panne, on l'écrit au lieu de comparer deux instants différents. */
-    private fun AppModel.same(seen: Bitmap, file: Bitmap, name: String, mean: Float = 8f, p95: Float = 12f) {
+    private suspend fun AppModel.same(seen: Bitmap, file: Bitmap, name: String, mean: Float = 8f, p95: Float = 12f, live: Boolean = true) {
         if (engine.value.active.facing == LensFacing.FRONT) return File(out, "correspondance.txt").appendText("$name : NON COMPARÉ, la caméra arrière simulée ne répond plus\n")
-        Likeness.check(seen, file, name, out, mean = mean, p95 = p95)
+        // Le viseur revu plusieurs fois après la prise montre ce qui bouge dans la pièce.
+        val scene = if (live) List(4) { delay(700); findPreview(app.platform)?.bitmap }.filterNotNull() else emptyList()
+        Likeness.check(seen, file, name, out, mean = mean, p95 = p95, scene = scene)
     }
     private fun Bitmap.grey() = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).drawBitmap(copy(Bitmap.Config.ARGB_8888, false), 0f, 0f, android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }) }
 
@@ -154,7 +156,7 @@ class CaptureTest {
         val dev = combine(m.library, m.platform.exporter.state) { l, x ->
             assertFalse(x is ExportState.Failed, "développement abandonné"); l.firstOrNull { it.sourceId == original.id }
         }.filterNotNull().first()
-        val late = check(dev, .75f, "video-developpee"); m.same(seen, late, "développement mono-80"); m.same(raw.grey(), late.grey(), "cadrage du développement", mean = 60f, p95 = 120f)
+        val late = check(dev, .75f, "video-developpee"); m.same(seen, late, "développement mono-80"); m.same(raw.grey(), late.grey(), "cadrage du développement", mean = 60f, p95 = 120f, live = false)
         val c = mean(late); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
     }
 

@@ -148,5 +148,11 @@ class SameImageTest {
         refused(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(a, 30f, 0f, null) }, "décalée")
         val tint = Paint().apply { colorFilter = ColorMatrixColorFilter(floatArrayOf(1f, 0f, 0f, 0f, 25f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, -25f, 0f, 0f, 0f, 1f, 0f)) }
         refused(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(a, 0f, 0f, tint) }, "réchauffée")
+        // Un écran qui change dans la pièce ne compte pas ; un cadrage faux autour de lui compte toujours.
+        fun room(color: Int, dx: Float = 0f) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Canvas(it).run { drawBitmap(a, 0f, 0f, null); drawRect(w * .4f, h * .3f, w * .8f, h * .6f, Paint().apply { this.color = color }); if (dx != 0f) drawBitmap(it.copy(Bitmap.Config.ARGB_8888, false), dx, 0f, null) } }
+        val seen = room(android.graphics.Color.RED); val later = listOf(room(android.graphics.Color.BLUE)); val proofs = File(out, "contre-epreuves")
+        assertFailsWith<AssertionError>("écran allumé") { Likeness.check(seen, room(android.graphics.Color.GREEN), "contre-épreuve écran", proofs) }
+        Likeness.check(seen, room(android.graphics.Color.GREEN), "écran qui change", out, alike = .98f, mean = 2f, p95 = 5f, scene = later)
+        assertFailsWith<AssertionError>("décalée autour d'un écran") { Likeness.check(seen, room(android.graphics.Color.GREEN, 30f), "contre-épreuve écran décalé", proofs, scene = later) }
     }
 }
