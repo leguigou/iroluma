@@ -9,7 +9,7 @@
 7. **Format 3:4 par défaut** : il remplit exactement le viseur en portrait, comme sur la maquette.
 8. **Clé de debug publique dans le dépôt** : les APK de la CI s'installent les uns sur les autres. Elle ne doit jamais signer une version publiée.
 9. **Achats sans serveur.** Les droits viennent de Google Play sur l'appareil. Un téléphone modifié peut tromper cette vérification ; une validation serveur serait plus sûre, mais contraire au cahier des charges.
-10. **Outil Premium de développement** placé dans `app/src/debug` : il est absent des sources de la version release.
+10. **Outil Premium de développement** placé dans `app/src/debug` : il est absent des sources de la version release. L'APK du site étant une version debug, Premium y est verrouillé par défaut et l'interrupteur caché (demande produit).
 11. **Son mécanique du déclencheur à l'arrêt seulement** : au départ, le micro l'enregistrerait.
 12. **Série « Epoca » d'après descriptions.** La vidéo de référence n'a pas pu être visionnée depuis l'environnement de développement ; les réglages viennent des descriptions publiées et restent à comparer à l'œil.
 13. **LUT rangée dans une texture 2D (RGB10_A2).** Le premier essai, une texture 3D flottante, donnait une image noire sur l'émulateur. Deux lectures bilinéaires remplacent la lecture 3D, avec un résultat vérifié contre le calcul (`RendererTest`).

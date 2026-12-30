@@ -16,7 +16,7 @@ Sinon :
 2. Télécharger l'artefact **iroluma-debug-apk** et décompresser le zip.
 3. Copier l'APK sur le téléphone et l'ouvrir (autoriser l'installation depuis cette source).
 
-Les APK successifs s'installent par-dessus les précédents. Dans la version de test, Premium est déverrouillé ; l'interrupteur est en bas des paramètres.
+Les APK successifs s'installent par-dessus les précédents. Premium est verrouillé par défaut. Pour les essais, sept touches sur le numéro de version, dans les paramètres, font apparaître un interrupteur Premium en bas de page.
 
 ## Compiler sous Windows
 

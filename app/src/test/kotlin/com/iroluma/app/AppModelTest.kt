@@ -256,4 +256,9 @@ class AppModelTest {
         val p = DemoPlatform(); val m = model(p); m.scan(true)
         p.camera.events.emit(EngineEvent.CodeRead(RecipeCode.link(tokyo))); assertEquals(Screen.RecipeReceived, m.screen.value)
     }
+
+    @Test fun developerSwitchStaysHidden() {
+        val m = model(DemoPlatform(premiumOwned = false))
+        repeat(6) { m.tapVersion() }; assertFalse(m.developer.value); m.tapVersion(); assertTrue(m.developer.value)
+    }
 }

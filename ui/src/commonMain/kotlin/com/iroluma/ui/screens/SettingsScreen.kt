@@ -1,5 +1,7 @@
 package com.iroluma.ui.screens
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
@@ -38,6 +40,7 @@ private val languages = listOf("fr" to "Français", "en" to "English", "es" to "
 fun SettingsScreen(model: AppModel, s: AppSettings) {
     val e by model.engine.collectAsState()
     val purchases by model.premium.collectAsState()
+    val developer by model.developer.collectAsState()
     val until by model.platform.unlock.until.collectAsState()
     val caps = e.capabilities
     val c = s.capture
@@ -117,7 +120,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Link(stringResource(Res.string.s_licenses), "") { model.open(Screen.Licenses) }
                     Link(stringResource(Res.string.p_restore), "") { model.click(); model.platform.purchases.restore() }
                     Link(stringResource(Res.string.s_reset_all), "") { confirmReset = true }
-                    Value(stringResource(Res.string.s_version), model.platform.version)
+                    Value(stringResource(Res.string.s_version), model.platform.version, Modifier.pointerInput(Unit) { detectTapGestures { model.tapVersion() } })
                     if (model.platform.updates.supported) {
                         val up by model.platform.updates.state.collectAsState()
                         Switch(model, stringResource(Res.string.s_check_updates), s.checkUpdates) { v -> model.edit { it.copy(checkUpdates = v) } }
@@ -133,7 +136,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                             if (up is UpdateState.Available || up is UpdateState.Ready || up is UpdateState.Failed || up is UpdateState.Downloading) model.toCamera() else model.platform.updates.check()
                         }
                     }
-                    if (model.platform.purchases.canToggle) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
+                    if (model.platform.purchases.canToggle && (purchases.premium || developer)) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
                     if (model.platform.isDebug) { val d by model.diagnostics.collectAsState(); Switch(model, stringResource(Res.string.s_dev_diag), d) { model.diagnostics.value = it } }
                 }
                 if (query.isBlank()) IrolumaLogo(Color.White.copy(alpha = .55f), Modifier.padding(vertical = 18.dp), width = 150.dp)
@@ -214,7 +217,7 @@ private fun Label(text: String, modifier: Modifier = Modifier, color: Color = Lo
 internal fun Note(text: String) { if (found(text)) BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted)) }
 
 @Composable
-private fun Value(label: String, value: String) { if (found(label)) Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Value(label: String, value: String, modifier: Modifier = Modifier) { if (found(label)) Row(modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
     Label(label, Modifier.weight(1f)); Label(value, color = LocalSkin.current.textMuted)
 } }
 

@@ -225,6 +225,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         _panel.value = Panel.NONE
         _stack.update { st -> st.filterNot { it == Screen.RecipeReceived || it == Screen.RecipeImport } + Screen.RecipeReceived }
     }
+    private var versionTaps = 0
+    private val _developer = MutableStateFlow(false)
+    /** L'interrupteur Premium de développement ne se montre qu'après sept touches sur la version. */
+    val developer: StateFlow<Boolean> = _developer
+    fun tapVersion() { if (platform.purchases.canToggle && ++versionTaps == 7) { _developer.value = true; click() } }
+
     private var redeeming = false
     private fun redeem(token: String) {
         if (redeeming) return

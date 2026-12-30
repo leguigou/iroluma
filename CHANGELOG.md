@@ -13,6 +13,7 @@
 - Le changement de caméra est une molette crantée.
 - Date et affichage d'époque : quatre affichages (ciné 1960-70, caméscope 1980-90, MiniDV 2000, numérique 2010), choisis à la main ou selon la pellicule. Date horizontale ou verticale, à la place propre à chaque appareil, sans jamais couvrir la signature ; heure, ordre, position, couleur et année réglables ; REC, compteur et batterie dans le viseur seul ou aussi dans la vidéo.
 - Signature retirable par un QR Code à usage unique (1, 3, 6, 9 mois ou 1 an), créé sur iroluma.deloffre.fr/admin et filmé dans l'application (absent de la version Play).
+- Premium verrouillé par défaut dans l'APK du site.
 - « Filmer un QR Code » : le viseur lit aussi les recettes, sans quitter l'application.
 - Recherche dans les paramètres, sans tenir compte des accents ni de l'ordre des mots.
 - Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.

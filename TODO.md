@@ -25,9 +25,9 @@
 ## Problèmes connus
 - Lecture d'un QR Code dans le viseur : vérifiée sur images de synthèse, jamais encore sur un vrai téléphone.
 - Réinstaller l'application fait perdre le retrait de la signature : il faut un nouveau QR Code.
-- L'APK du site est une version de test : Premium y est déverrouillé d'origine, donc chacun peut déjà retirer la signature. Le retrait par QR Code ne prend son sens qu'une fois Premium verrouillé par défaut.
+- L'APK du site verrouille Premium, mais un interrupteur de test caché y reste (sept touches sur la version) et le dépôt est public : à retirer avant une diffusion large.
 - Aucune mesure de fluidité ni de chauffe : PERFORMANCE.md ne contient pas de chiffres d'appareil.
-- Boutique injoignable tant que les produits n'existent pas ; Premium est déverrouillé dans l'APK de debug.
+- Boutique injoignable tant que les produits n'existent pas : dans l'APK du site, personne ne peut acheter Premium.
 
 - Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
 

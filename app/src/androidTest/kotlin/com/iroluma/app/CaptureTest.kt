@@ -36,7 +36,7 @@ class CaptureTest {
     private fun screenshot(name: String) = instrumentation.uiAutomation.takeScreenshot()?.let { save(it.copy(Bitmap.Config.ARGB_8888, false), name) }
 
     private fun <T> run(block: suspend CoroutineScope.(AppModel) -> T): T = ActivityScenario.launch(MainActivity::class.java).use {
-        runBlocking { withTimeout(150_000) { val m = app.model.await(); withContext(Dispatchers.Main) { block(m) } } }
+        runBlocking { withTimeout(150_000) { val m = app.model.await(); withContext(Dispatchers.Main) { m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
     }
 
     private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS): EngineState {

@@ -79,6 +79,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override val exporter = DemoExporter()
     override val purchases = object : PurchaseManager {
         override val state = MutableStateFlow(PurchaseState(premium = premiumOwned))
+        override val canToggle = true
         override fun refresh() = Unit
         override fun purchase(offerId: String) = Unit
         override fun restore() = Unit
