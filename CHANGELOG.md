@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- L'écran reste allumé tant que l'application est ouverte.
 - Flash à la place de l'icône de batterie : désactivé, automatique ou forcé en photo ; lampe allumée ou éteinte en vidéo, aussi pendant une prise. La batterie revient à 15 % et moins, ou si la caméra n'a pas de flash.
 - « Filmer un QR Code » lit l'image par deux voies indépendantes, montre l'image sans effets pendant la recherche et dit quand rien n'est trouvé.
 - Écran de démarrage : l'icône entière sur fond noir, sans la plaque blanche posée par certains téléphones.

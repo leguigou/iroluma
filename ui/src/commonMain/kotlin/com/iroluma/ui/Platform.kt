@@ -79,7 +79,7 @@ interface AppPlatform {
     suspend fun saveImage(image: ImageBitmap, name: String): Boolean
     fun shareRecipeFile(name: String, text: String)
 
-    /** Au viseur, l'écran tourne avec le téléphone ; pendant l'enregistrement, il ne tourne plus et ne se met pas en veille. */
+    /** Au viseur, l'écran tourne avec le téléphone ; pendant l'enregistrement, il ne tourne plus. */
     fun holdDisplay(viewfinder: Boolean, recording: Boolean)
 
     @Composable fun Viewfinder(modifier: Modifier)

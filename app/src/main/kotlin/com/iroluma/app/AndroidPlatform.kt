@@ -19,7 +19,6 @@ import android.provider.Settings
 import android.text.format.DateUtils
 import android.util.LruCache
 import android.view.TextureView
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
@@ -180,7 +179,6 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         orientation = when { recording -> ActivityInfo.SCREEN_ORIENTATION_LOCKED; viewfinder -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR; else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         val a = activity ?: return
         a.requestedOrientation = orientation
-        if (recording) a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     // --- Médias

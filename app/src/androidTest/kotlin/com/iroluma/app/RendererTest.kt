@@ -142,6 +142,10 @@ class RendererTest {
         } finally { egl.release() }
     }
 
+    @Test fun screenStaysOn() {
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { s -> s.onActivity { a -> assertTrue(a.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0) } }
+    }
+
     @Test fun unlockLinkReachesTheApp() {
         val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val token = "A1b2C3".repeat(4) + "xyz"
