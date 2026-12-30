@@ -55,6 +55,8 @@ fun IrolumaApp(model: AppModel) {
                             is Screen.OverlayCard -> OverlayCardScreen(model, s, target.id)
                             Screen.OverlayAdd -> OverlayAddScreen(model)
                             Screen.Cache -> CacheScreen(model)
+                            Screen.Backup -> BackupScreen(model, s)
+                            Screen.Restore -> RestoreScreen(model)
                             Screen.Premium -> PremiumScreen(model)
                             Screen.Referral -> ReferralScreen(model)
                             is Screen.Invite -> InviteScreen(model, target.code)

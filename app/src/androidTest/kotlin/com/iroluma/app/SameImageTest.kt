@@ -28,6 +28,16 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.*
 
+/** Vidéo faite d'une image fixe. */
+internal suspend fun still(app: android.content.Context, image: File, to: File, ms: Long) = withContext(Dispatchers.Main) {
+    val done = CompletableDeferred<Unit>()
+    Transformer.Builder(app).setVideoMimeType(MimeTypes.VIDEO_H264).addListener(object : Transformer.Listener {
+        override fun onCompleted(composition: Composition, exportResult: ExportResult) { done.complete(Unit) }
+        override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) { done.completeExceptionally(exportException) }
+    }).build().start(EditedMediaItem.Builder(MediaItem.Builder().setUri(Uri.fromFile(image)).setImageDurationMs(ms).build()).setFrameRate(24).build(), to.path)
+    withTimeout(90_000) { done.await() }
+}
+
 /**
  * Un seul moteur, une seule image : la même mire suit le chemin du viseur, de la photo et du développement différé.
  * On compare les fichiers produits, relus depuis la galerie, à ce que montre le viseur. L'enregistrement en direct se vérifie
@@ -99,14 +109,7 @@ class SameImageTest {
     @Test fun lateDevelopmentGivesTheSameVideoAsTheViewfinder() = runBlocking {
         val png = File(app.cacheDir, "mire.png"); val original = File(app.cacheDir, "mire.mp4"); val report = Report()
         chart(720, 960).let { b -> png.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        withContext(Dispatchers.Main) {
-            val done = CompletableDeferred<Unit>()
-            Transformer.Builder(app).setVideoMimeType(MimeTypes.VIDEO_H264).addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, exportResult: ExportResult) { done.complete(Unit) }
-                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) { done.completeExceptionally(exportException) }
-            }).build().start(EditedMediaItem.Builder(MediaItem.Builder().setUri(Uri.fromFile(png)).setImageDurationMs(1500).build()).setFrameRate(24).build(), original.path)
-            withTimeout(60_000) { done.await() }
-        }
+        still(app, png, original, 1500)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val exporter = AndroidExportEngine.create(app, scope)
         fun frame(open: (MediaMetadataRetriever) -> Unit) = MediaMetadataRetriever().run { try { open(this); assertNotNull(getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST)).copy(Bitmap.Config.ARGB_8888, false) } finally { release() } }
         val raw = frame { it.setDataSource(original.path) }

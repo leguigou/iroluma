@@ -32,6 +32,7 @@ interface AppPlatform {
     val referral: ReferralManager get() = NoReferral
     val haptics: HapticFeedbackManager
     val sounds: SoundManager
+    val vault: BackupVault
 
     val permissions: StateFlow<PermissionState>
     fun requestCamera()

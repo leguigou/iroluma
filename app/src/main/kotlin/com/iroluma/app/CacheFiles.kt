@@ -16,6 +16,15 @@ class CacheFiles(private val dir: File) {
 
     fun sizes(): Map<CacheKind, Long> = CacheKind.entries.associateWith { k -> dir.listFiles().orEmpty().filter { kind(it) == k }.sumOf(::size) }
 
+    /** À l'ouverture : développements laissés par une fermeture, partages de la veille. */
+    fun sweep(opened: Long) = dir.listFiles().orEmpty().forEach { f ->
+        when (kind(f)) {
+            CacheKind.EXPORTS -> if (f.lastModified() < opened - 1000) f.delete()
+            CacheKind.SHARED -> f.listFiles { s -> opened - s.lastModified() > 86_400_000 }?.forEach { it.delete() }
+            else -> Unit
+        }
+    }
+
     /** @param keep natures de fichiers en cours d'utilisation */
     fun clear(keep: Set<CacheKind>, now: Long = System.currentTimeMillis()): Long {
         val before = sizes().values.sum()

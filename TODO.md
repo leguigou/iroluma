@@ -11,17 +11,14 @@
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).
 - Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
 - Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
+- Originaux au choix, développements repris après une fermeture, sauvegarde, restauration et transfert (`.iroluma`).
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
 ## En cours
 - Essais sur téléphone.
 
-## Prochaine version (demandé)
-- Garder ou non les originaux, au choix.
-- Reprise des exports interrompus.
-- Sauvegarde et restauration des projets ; export des préférences et des recettes ; transfert entre deux téléphones.
-
 ## Reste à faire
+- Développement qui continue application fermée : demanderait un service et une notification Android. À décider.
 - Page `/debloquer/` : développer l'achat (demande produit, plus tard).
 - `site/assets/films`, `ecrans` : confirmer le droit de publier la scène de démonstration, tirée des images fournies.
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
@@ -78,6 +75,8 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Date, témoins et signature à l'endroit en caméra avant, viseur et fichier, téléphone debout et couché ; date VHS entière avec Portrait 50.
 - Fluidité de VHS et Surveillance avec un objectif qui déforme (une passe de rendu de plus).
 - Formats hauts : rien d'écrit sous la barre d'état.
+- Transfert entre deux téléphones par le partage à proximité, puis ouverture du fichier reçu depuis la notification ; sauvegarde de plusieurs gigaoctets.
+- Développement long interrompu en fermant l'application, puis en la laissant en arrière-plan.
 - Modèle d'incrustation : filmer le QR Code de l'atelier, puis « Ouvrir ».
 - Éditeur d'incrustations : confort du glissement, lisibilité des couleurs choisies, bordures dans une vraie vidéo et une vraie photo.
 - Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.

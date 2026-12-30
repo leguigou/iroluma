@@ -66,6 +66,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override val referral: ReferralManager = createReferralManager(app, scope, unlock)
     override val haptics = AndroidHaptics(app)
     override val sounds = AndroidSounds(app)
+    override val vault = AndroidBackupVault(app, ::lutFile, ::placeFile, ::pickFile) { send("application/octet-stream") { it } }
 
     // --- Activité
 
@@ -74,6 +75,8 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     private var videoPicker: ActivityResultLauncher<PickVisualMediaRequest>? = null
     private var lutPicker: ActivityResultLauncher<Array<String>>? = null
     private var imagePicker: ActivityResultLauncher<PickVisualMediaRequest>? = null
+    private var placer: ActivityResultLauncher<String>? = null
+    private var pendingPlace: CompletableDeferred<Uri?>? = null
     private var pendingImage: CompletableDeferred<Uri?>? = null
     private var pendingVideo: CompletableDeferred<Uri?>? = null
     private var pendingLut: CompletableDeferred<Uri?>? = null
@@ -87,12 +90,13 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         videoPicker = a.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { pendingVideo?.complete(it) }
         imagePicker = a.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { pendingImage?.complete(it) }
         lutPicker = a.registerForActivityResult(ActivityResultContracts.OpenDocument()) { pendingLut?.complete(it) }
+        placer = a.registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { pendingPlace?.complete(it) }
         refreshPermissions()
         // Le viseur est l'écran d'accueil : la demande système arrive immédiatement, sans page intermédiaire.
         if (permissions.value.camera == Permission.UNKNOWN) requestCamera()
     }
 
-    fun detach(a: ComponentActivity) { if (activity === a) { activity = null; pendingVideo?.complete(null); pendingImage?.complete(null); pendingLut?.complete(null) } }
+    fun detach(a: ComponentActivity) { if (activity === a) { activity = null; pendingVideo?.complete(null); pendingImage?.complete(null); pendingLut?.complete(null); pendingPlace?.complete(null) } }
     fun onResume() = refreshPermissions()
     @Suppress("DEPRECATION") fun onRotation(a: ComponentActivity) { camera.setRotation(a.windowManager.defaultDisplay.rotation, landscape(a)) }
     private fun landscape(a: ComponentActivity) = a.resources.configuration.let { it.screenWidthDp > it.screenHeightDp }
@@ -163,7 +167,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override fun nowMs() = System.currentTimeMillis()
     override fun formatDate(ms: Long): String = DateUtils.formatDateTime(activity ?: app, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
     @Suppress("DEPRECATION") override fun freeSpaceBytes() = StatFs(Environment.getExternalStorageDirectory().path).availableBytes
-    private val cache = CacheFiles(app.cacheDir)
+    private val cache = CacheFiles(app.cacheDir).also { c -> val opened = System.currentTimeMillis(); storeScope.launch { c.sweep(opened) } }
     @Suppress("DEPRECATION")
     override suspend fun storage() = withContext(Dispatchers.IO) { StatFs(Environment.getExternalStorageDirectory().path).let { StorageInfo(it.availableBytes, it.totalBytes, cache.sizes()) } }
     override suspend fun clearCache(): Long {
@@ -171,6 +175,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         val keep = buildSet {
             if (exporter.state.value is ExportState.Running) add(CacheKind.EXPORTS)
             if (!updates.forget()) add(CacheKind.UPDATES)
+            if (vault.sending) add(CacheKind.SHARED)
         }
         return withContext(Dispatchers.IO) { cache.clear(keep) }
     }
@@ -253,6 +258,15 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         pendingLut?.complete(null)
         val d = CompletableDeferred<Uri?>().also { pendingLut = it }
         launcher.launch(arrayOf("*/*"))
+        return d.await()
+    }
+
+    /** La personne choisit l'endroit : téléphone, carte, clé USB ou service qu'elle a installé. */
+    private suspend fun placeFile(name: String): Uri? {
+        val launcher = placer ?: return null
+        pendingPlace?.complete(null)
+        val d = CompletableDeferred<Uri?>().also { pendingPlace = it }
+        launcher.launch(name)
         return d.await()
     }
 

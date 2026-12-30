@@ -51,19 +51,32 @@ class AndroidMediaRepository(private val app: Context, scope: CoroutineScope) : 
     override suspend fun add(entry: MediaEntry) { store.updateData { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry) } }
     override suspend fun update(id: String, transform: (MediaEntry) -> MediaEntry) { store.updateData { l -> l.copy(entries = l.entries.map { if (it.id == id) transform(it) else it }) } }
 
+    override suspend fun edit(transform: (Library) -> Library) { store.updateData { transform(it) } }
+
+    override suspend fun deleteOriginal(id: String): Boolean {
+        val u = store.data.first().entries.firstOrNull { it.id == id }?.original ?: return true
+        val ok = withContext(Dispatchers.IO) { try { app.contentResolver.delete(Uri.parse(u), null, null) > 0 || !exists(u) } catch (x: SecurityException) { false } }
+        if (ok) update(id) { it.copy(original = null, originalBytes = 0) }
+        return ok
+    }
+
     override suspend fun delete(id: String): Boolean {
         val e = store.data.first().entries.firstOrNull { it.id == id } ?: return true
         // Une vidéo importée n'appartient pas à l'application : on oublie sa référence, sans toucher au fichier.
         val ok = e.kind == MediaKind.IMPORTED || withContext(Dispatchers.IO) {
             try { app.contentResolver.delete(Uri.parse(e.uri), null, null) > 0 || !exists(e.uri) } catch (x: SecurityException) { false }
         }
-        if (ok) store.updateData { l -> l.copy(entries = l.entries.filter { it.id != id }) }
+        if (ok) store.updateData { l -> l.copy(entries = l.entries.filter { it.id != id }, jobs = l.jobs.filter { it.sourceId != id }) }
         return ok
     }
 
     override suspend fun prune() {
-        val gone = withContext(Dispatchers.IO) { store.data.first().entries.filter { !exists(it.uri) }.map { it.id }.toSet() }
-        if (gone.isNotEmpty()) store.updateData { l -> l.copy(entries = l.entries.filter { it.id !in gone }) }
+        val all = store.data.first().entries
+        val gone = withContext(Dispatchers.IO) { all.filter { !exists(it.uri) }.map { it.id }.toSet() }
+        val lone = withContext(Dispatchers.IO) { all.filter { it.id !in gone && it.original?.let(::exists) == false }.map { it.id }.toSet() }
+        if (gone.isNotEmpty() || lone.isNotEmpty()) store.updateData { l ->
+            l.copy(entries = l.entries.filter { it.id !in gone }.map { if (it.id in lone) it.copy(original = null, originalBytes = 0) else it }, jobs = l.jobs.filter { it.sourceId !in gone })
+        }
     }
 
     /** Seule une absence certaine compte : un accès refusé ne doit pas effacer l'entrée. */

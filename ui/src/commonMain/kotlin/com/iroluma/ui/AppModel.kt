@@ -30,6 +30,9 @@ sealed interface Screen {
     data class OverlayCard(val id: String?) : Screen
     data object OverlayAdd : Screen
     data object Cache : Screen
+    data object Backup : Screen
+    /** Sauvegarde ouverte, à restaurer. */
+    data object Restore : Screen
     data object Premium : Screen
     data object Referral : Screen
     /** Invitation reçue, à accepter. */
@@ -44,7 +47,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED }
+enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -120,14 +123,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { camera.events.collect(::onEvent) }
         scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
         scope.launch {
-            platform.exporter.results.collect {
-                settle(it)
-                when (it) {
-                    is ExportState.Done -> { platform.media.add(it.entry); say(Notice.SAVED) }
-                    is ExportState.Failed -> say(Notice.EXPORT_FAILED)
-                    else -> Unit
-                }
-            }
+            platform.exporter.results.collect(::settle)
         }
     }
 
@@ -139,19 +135,73 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
     }
 
-    /** Une application fermée trop tôt laisse un original sans sa version développée. Un seul nouvel essai, pour ne pas échouer à chaque démarrage. */
+    // --- Développements. Chaque demande est écrite avant de partir : une application fermée trop tôt la retrouve au démarrage suivant.
+    /** Demandes en attente, en cours ou arrêtées. */
+    val jobs: StateFlow<List<DevelopJob>> = platform.media.library.map { it.jobs }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    fun develop(job: DevelopJob) { scope.launch { platform.media.edit { it.with(job) }; launchJob(job) } }
+    fun newJob(source: MediaEntry, s: AppSettings, profileId: String, a: LookAdjustments, lens: LensChoice) =
+        DevelopJob("j${platform.nowMs()}-${source.id}", source.id, profileId, a, lens, s.watermark, if (source.photo) s.overlay.still else s.overlay, source.createdAt - source.durationMs, codec = s.exportCodec, quality = s.exportQuality)
+    private suspend fun launchJob(j: DevelopJob) {
+        val source = platform.media.library.first().entries.firstOrNull { it.id == j.sourceId } ?: return
+        val look = resolve(j.profileId, j.adjustments, j.lens, j.watermark, j.overlay, j.shotAt)
+        platform.exporter.start(ExportRequest(source, look, j.format, j.startMs, j.endMs, j.codec, j.quality, j.id))
+    }
     private suspend fun resumeDevelopments() {
         val s = settings.filterNotNull().first()
-        for (e in platform.media.library.first().entries.filter { it.pending }) {
-            platform.media.update(e.id) { it.copy(pending = false) }
-            val look = resolve(e.profileId ?: continue, e.adjustments ?: LookAdjustments(), e.lens ?: LensChoice(), s.watermark, if (e.photo) s.overlay.still else s.overlay, e.createdAt - e.durationMs)
-            platform.exporter.start(ExportRequest(e, look, codec = s.exportCodec, quality = s.exportQuality))
+        platform.media.edit { l ->
+            // Une version précédente marquait l'original, sans garder les réglages demandés.
+            val old = l.entries.filter { it.pending && it.profileId != null }.map { newJob(it, s, it.profileId!!, it.adjustments ?: LookAdjustments(), it.lens ?: LensChoice()) }
+            l.copy(entries = l.entries.map { if (it.pending) it.copy(pending = false) else it }, jobs = l.jobs + old).reopened()
         }
+        for (j in platform.media.library.first().jobs) if (!j.stopped) launchJob(j)
+        // Compté au départ réel, pas à la mise en file : une panne n'accuse que la demande en cours.
+        platform.exporter.state.map { (it as? ExportState.Running)?.jobId.orEmpty() }.distinctUntilChanged().collect { id -> if (id.isNotEmpty()) platform.media.edit { it.started(id) } }
+    }
+    /** Reprend une demande arrêtée, avec ses réglages d'origine. */
+    fun resumeJobs() {
+        click()
+        scope.launch { for (j in platform.media.library.first().jobs.filter { it.stopped }) j.copy(stopped = false, tries = 0).let { n -> platform.media.edit { it.with(n) }; launchJob(n) } }
+    }
+    fun dropStoppedJobs() { click(); scope.launch { platform.media.edit { l -> l.copy(jobs = l.jobs.filterNot { it.stopped }) } } }
+    /** Arrête le développement en cours et l'oublie ; l'original reste. */
+    fun cancelDevelopment() {
+        val id = (platform.exporter.state.value as? ExportState.Running)?.jobId
+        scope.launch { if (!id.isNullOrEmpty()) platform.media.edit { it.without(id) }; platform.exporter.cancel() }
     }
     private suspend fun settle(r: ExportState) {
-        val id = when (r) { is ExportState.Done -> r.entry.sourceId; is ExportState.Failed -> r.sourceId; else -> null } ?: return
-        platform.media.update(id) { it.copy(pending = false) }
+        when (r) {
+            is ExportState.Done -> {
+                var spare: String? = null
+                platform.media.edit { l -> l.finished(r.jobId, r.entry).also { spare = it.second }.first }
+                say(Notice.SAVED)
+                spare?.let { id ->
+                    // L'écran ouvert sur l'original passe à la vidéo qui le remplace.
+                    _stack.update { st -> st.filterNot { it == Screen.Develop(id) }.map { if (it == Screen.Player(id)) Screen.Player(r.entry.id) else it } }
+                    if (!platform.media.delete(id)) say(Notice.DELETE_FAILED)
+                }
+            }
+            is ExportState.Failed -> {
+                // Prise supprimée pendant l'attente : la demande est partie avec elle.
+                val expected = r.jobId.isEmpty() || platform.media.library.first().job(r.jobId) != null
+                platform.media.edit { it.stopped(r.jobId) }
+                if (expected) say(Notice.EXPORT_FAILED)
+            }
+            else -> Unit
+        }
     }
+
+    /** Efface les originaux dont la version développée est rangée. */
+    fun deleteSpareOriginals() {
+        scope.launch {
+            var refused = false
+            for (e in platform.media.library.first().spareOriginals) if (!(if (e.original != null) platform.media.deleteOriginal(e.id) else platform.media.delete(e.id))) refused = true
+            say(if (refused) Notice.DELETE_FAILED else Notice.ORIGINALS_DELETED); readStorage()
+        }
+    }
+
+    // --- Sauvegarde et transfert
+    val backups = Backups(this, scope)
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
@@ -214,6 +264,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** Place dans la liste, retrouvée au retour d'un écran de détail. */
     var settingsScroll = 0
     fun open(s: Screen) { if (s == Screen.Settings) { settingsQuery = ""; settingsScroll = 0 }; _menu.value = null; _panel.value = Panel.NONE; _stack.update { it + s } }
+    /** Ouvre un écran reçu de l'extérieur, une seule fois dans la pile. */
+    fun show(s: Screen) { _menu.value = null; _panel.value = Panel.NONE; _stack.update { st -> st.filterNot { it == s } + s } }
     fun back() {
         if (_menu.value != null) _menu.value = null
         else if (_panel.value != Panel.NONE) _panel.value = Panel.NONE else _stack.update { if (it.size > 1) it.dropLast(1) else it }
@@ -338,6 +390,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /** Lien, image ou fichier venu de l'extérieur : rien n'est appliqué sans un geste. */
     fun receive(text: String) {
+        if (text.startsWith(Backups.PREFIX)) return backups.open(text.removePrefix(Backups.PREFIX))
         val token = UnlockCode.parse(text)
         if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
         if (platform.referral.supported) {
@@ -629,22 +682,26 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         edit { s -> s.withCapture { it.copy(facing = if (it.facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK, lensId = null) } }
     }
 
+    private var rawPhoto: CapturedMedia? = null
     private suspend fun onEvent(e: EngineEvent) {
         when (e) {
             is EngineEvent.CodeRead -> onCode(e.text)
             is EngineEvent.Saved -> {
                 val s = settings.value ?: return
                 val m = e.media
-                // L'original d'une photo rejoint la galerie du téléphone ; la planche ne montre que la photo développée.
-                if (m.photo && !e.applyEffects && s.photoSaveMode == SaveMode.BOTH) return
+                // L'original d'une photo rejoint la galerie du téléphone ; la planche ne montre que la photo développée, qui suit et s'en souvient.
+                if (m.photo && !e.applyEffects && s.photoSaveMode == SaveMode.BOTH) { rawPhoto = m; return }
+                // La cabine réunit quatre poses : aucune n'est « l'original » de la feuille.
+                val raw = rawPhoto?.takeIf { m.photo && content.profile(s.profileId).frame != PrintFrame.BOOTH }; rawPhoto = null
+                val both = s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo
                 val now = platform.nowMs()
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
-                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo, pending = s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo)
-                platform.media.add(entry)
+                    if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo, original = raw?.uri, originalBytes = raw?.sizeBytes ?: 0)
+                // La prise et sa demande de développement s'écrivent d'un bloc.
+                val job = if (both) newJob(entry, s, s.profileId, s.adjustments, s.lens) else null
+                platform.media.edit { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry, jobs = l.jobs + listOfNotNull(job)) }
                 say(Notice.SAVED)
-                if (s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo) _look.value?.let {
-                    platform.exporter.start(ExportRequest(entry, it.copy(shotAt = now - m.durationMs), codec = s.exportCodec, quality = s.exportQuality))
-                }
+                job?.let { launchJob(it) }
             }
             is EngineEvent.Failed -> say(when (e.error) {
                 RecordError.NO_SPACE -> Notice.NO_SPACE

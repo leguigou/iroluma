@@ -38,7 +38,7 @@ class DevelopQueue(
     }
 
     override fun start(request: ExportRequest) {
-        if (_state.value !is ExportState.Running) _state.value = ExportState.Running(request.source.id, 0f)
+        if (_state.value !is ExportState.Running) _state.value = ExportState.Running(request.source.id, 0f, request.jobId)
         waiting.trySend(request)
     }
 
@@ -53,16 +53,16 @@ class DevelopQueue(
 
     private suspend fun attempt(r: ExportRequest): ExportState {
         for (pause in RETRY_MS + null) {
-            _state.value = ExportState.Running(r.source.id, 0f)
+            _state.value = ExportState.Running(r.source.id, 0f, r.jobId)
             try {
-                return ExportState.Done(develop(r) { _state.value = ExportState.Running(r.source.id, it) })
+                return ExportState.Done(develop(r) { _state.value = ExportState.Running(r.source.id, it, r.jobId) }, r.jobId)
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 onError(e)
                 if (pause == null || !retryable(e)) break
                 delay(pause)
             }
         }
-        return ExportState.Failed(r.source.id)
+        return ExportState.Failed(r.source.id, r.jobId)
     }
 
     private companion object { val RETRY_MS = listOf<Long?>(1_500, 5_000) }

@@ -130,6 +130,62 @@ class AppModelTest {
         assertFalse(p.media.library.first().entries.first { it.id == "lost" }.pending)
     }
 
+    /** L'application se ferme en plein développement : la demande revient entière, avec recadrage et coupe. */
+    @Test fun interruptedExportComesBackAsItWasAsked() = runBlocking {
+        val p = DemoPlatform(AppSettings(exportQuality = ExportQuality.entries.last())); val m = model(p); val s = m.settings.value!!
+        val e = p.media.library.first().entries.first { it.kind == MediaKind.ORIGINAL }
+        m.develop(m.newJob(e, s, "epoca-1980", LookAdjustments(intensity = .4f), LensChoice()).copy(format = AspectFormat.entries.last(), startMs = 1000, endMs = 3000))
+        val asked = p.exporter.last!!; assertEquals(s.exportQuality, asked.quality)
+        p.exporter.state.value = ExportState.Running(e.id, .4f, asked.jobId); assertEquals(1, p.media.library.first().jobs.single().tries)
+        p.exporter.last = null; p.exporter.state.value = ExportState.Idle; model(p)
+        assertEquals(asked.copy(look = p.exporter.last!!.look), p.exporter.last); assertEquals("epoca-1980", p.exporter.last!!.look.profile.id); assertEquals(.4f, p.exporter.last!!.look.adjustments.intensity)
+    }
+
+    @Test fun stoppedExportWaitsForADecision() = runBlocking {
+        val p = DemoPlatform(); val m = model(p); val e = p.media.library.first().entries.first { it.kind == MediaKind.ORIGINAL }
+        m.develop(m.newJob(e, m.settings.value!!, "jade-400", LookAdjustments(), LensChoice())); val id = p.exporter.last!!.jobId
+        p.exporter.results.emit(ExportState.Failed(e.id, id)); assertEquals(Notice.EXPORT_FAILED, m.notice.value?.second); assertTrue(m.jobs.value.single().stopped)
+        p.exporter.last = null; model(p); assertNull(p.exporter.last, "un échec ne repart pas tout seul")
+        m.resumeJobs(); assertEquals(id, p.exporter.last?.jobId); assertFalse(m.jobs.value.single().stopped)
+        p.exporter.state.value = ExportState.Running(e.id, .1f, id); m.cancelDevelopment(); assertTrue(m.jobs.value.isEmpty()); assertEquals(1, p.exporter.cancelled)
+    }
+
+    @Test fun originalLeavesOnlyAfterTheNewVideoIsStored() = runBlocking {
+        val p = DemoPlatform(); val m = model(p); val e = p.media.library.first().entries.first { it.kind == MediaKind.ORIGINAL }
+        m.open(Screen.Player(e.id)); m.open(Screen.Develop(e.id))
+        fun has() = m.library.value.any { it.id == e.id }
+        m.develop(m.newJob(e, m.settings.value!!, "jade-400", LookAdjustments(), LensChoice()).copy(dropOriginal = true)); val id = p.exporter.last!!.jobId
+        p.exporter.results.emit(ExportState.Failed(e.id, id)); assertTrue(has(), "un échec garde l'original")
+        m.resumeJobs(); p.exporter.results.emit(ExportState.Done(e.copy(id = "new", uri = "x:new", kind = MediaKind.DEVELOPED, sourceId = e.id), id))
+        assertFalse(has()); assertEquals(Screen.Player("new"), m.screen.value, "l'écran ne reste pas sur une vidéo disparue")
+    }
+
+    @Test fun backupTravelsToAnotherPhone() = runBlocking {
+        val recipe = Recipe("r1", "Été", "jade-400", LookAdjustments(intensity = .5f))
+        val p = DemoPlatform(AppSettings(recipes = listOf(recipe), haptics = false)); val m = model(p)
+        m.backups.save(m.backups.plan(m.settings.value!!, m.library.value, BackupChoice(projects = BackupScope.ALL)))
+        assertEquals(Backups.Report(false, BackupResult(BackupEnd.DONE, 8)), m.backups.report.value); assertTrue(p.vault.name.endsWith(".iroluma"))
+        // L'autre téléphone a déjà sa recette et une prise.
+        val q = DemoPlatform(AppSettings(recipes = listOf(recipe.copy(id = "z", name = "Mienne")))); val n = model(q)
+        q.media.edit { l -> l.copy(entries = l.entries.take(1)) }; q.vault.file = p.vault.file
+        n.receive(Backups.PREFIX + "content://x/1"); assertEquals(Screen.Restore, n.screen.value)
+        q.vault.stop = 3; n.backups.restore(preferences = false, collection = true, projects = true)
+        assertEquals(BackupResult(BackupEnd.DONE, 3, 4), n.backups.report.value?.result); assertTrue(n.settings.value!!.haptics, "préférences non demandées")
+        assertEquals(listOf("Mienne", "Été"), n.settings.value!!.recipes.map { it.name })
+        // Reprise : seuls les manquants arrivent.
+        q.vault.stop = 99; n.backups.open("x"); n.backups.restore(true, true, true)
+        assertEquals(BackupResult(BackupEnd.DONE, 4, 0), n.backups.report.value?.result); assertEquals(8, n.library.value.size); assertFalse(n.settings.value!!.haptics); assertEquals(2, n.settings.value!!.recipes.size)
+        n.shutter(); n.receive(Backups.PREFIX + "content://x/1"); assertEquals(Notice.LOCKED, n.notice.value?.second)
+    }
+
+    @Test fun leftoversGoAtTheNextStart() {
+        val dir = java.nio.file.Files.createTempDirectory("cache").toFile(); val now = System.currentTimeMillis()
+        fun file(name: String, age: Long) = java.io.File(dir, name).apply { parentFile.mkdirs(); writeBytes(ByteArray(3)); setLastModified(now - age) }
+        file("develop-1.mp4", 60_000); file("develop-2.mp4", 0); file("share/a.iroluma", 90_000_000); file("share/b.png", 60_000); file("updates/x.apk", 90_000_000)
+        CacheFiles(dir).sweep(now); assertEquals(listOf("a", "b").drop(1), java.io.File(dir, "share").list()!!.map { it.substringBefore('.') }); assertEquals(listOf("develop-2.mp4", "share", "updates"), dir.list()!!.sorted())
+        dir.deleteRecursively()
+    }
+
     @Test fun refusesToRecordWithoutSpace() {
         val p = DemoPlatform().apply { free = 1000 }; val m = model(p)
         m.shutter()
@@ -210,6 +266,7 @@ class AppModelTest {
         p.camera.events.emit(EngineEvent.Saved(shot, applyEffects = false)); p.camera.events.emit(EngineEvent.Saved(shot.copy(uri = "x:2"), applyEffects = true))
         val l = p.media.library.first().entries; assertEquals(before + 1, l.size, "l'original reste dans la galerie du téléphone")
         assertTrue(l.last().photo); assertEquals("x:2" to MediaKind.DEVELOPED, l.last().uri to l.last().kind)
+        assertEquals("x:1", l.last().original); m.deleteSpareOriginals(); assertNull(m.library.value.first { it.uri == "x:2" }.original)
         // La photo est déjà développée : rien ne part au laboratoire vidéo.
         assertNull(p.exporter.last)
         m.setMode(CaptureMode.VIDEO); m.shutter(); assertTrue(m.engine.value.recording is RecordingState.Active)

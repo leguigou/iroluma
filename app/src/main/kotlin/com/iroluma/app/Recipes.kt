@@ -22,6 +22,7 @@ import com.google.zxing.qrcode.encoder.Encoder
 import com.iroluma.core.look.QrMatrix
 import com.iroluma.core.look.RecipeCode
 import java.io.ByteArrayOutputStream
+import com.iroluma.ui.Backups
 import java.io.File
 
 /** QR Codes, images et fichiers de recettes. Rien ne quitte le téléphone sans un partage explicite. */
@@ -49,10 +50,17 @@ object Recipes {
 
     /** Image ou fichier → texte de la recette, ou texte vide. Le contenu décide, pas l'extension ni le type annoncé. */
     fun read(context: Context, uri: Uri): String = try {
+        // Une sauvegarde se reconnaît à ses premiers octets ; elle peut peser des gigaoctets et ne se lit pas ici.
+        if (archive(context, uri)) Backups.PREFIX + uri else content(context, uri)
+    } catch (e: Exception) { "" }
+
+    private fun content(context: Context, uri: Uri): String {
         // Une photo prise avec IROLUMA porte sa recette ; à défaut, on cherche un QR Code dans l'image.
         val carried = runCatching { context.contentResolver.openInputStream(uri)?.use(com.iroluma.engine.media.PhotoLab::recipeLink) }.getOrNull()
-        carried ?: bitmap(context, uri, 2400)?.let { decode(it).orEmpty() } ?: text(context, uri)
-    } catch (e: Exception) { "" }
+        return (carried ?: bitmap(context, uri, 2400)?.let { decode(it).orEmpty() } ?: text(context, uri)).takeUnless { it.startsWith(Backups.PREFIX) }.orEmpty()
+    }
+
+    private fun archive(context: Context, uri: Uri) = context.contentResolver.openInputStream(uri)?.use { s -> s.read() == 'P'.code && s.read() == 'K'.code && s.read() == 3 } == true
 
     private fun text(context: Context, uri: Uri): String {
         val out = ByteArrayOutputStream(); val buf = ByteArray(64 * 1024)

@@ -17,6 +17,7 @@ import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
 import com.iroluma.core.render.PixelSize
 import com.iroluma.ui.*
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.*
 
 /** Scène dessinée réservée aux tests visuels. Absente de l'application, elle ne peut pas remplacer la caméra. */
@@ -94,10 +95,13 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override val library: Flow<Library> = flow
         override suspend fun add(entry: MediaEntry) = flow.update { it.copy(entries = it.entries + entry) }
         override suspend fun update(id: String, transform: (MediaEntry) -> MediaEntry) = flow.update { l -> l.copy(entries = l.entries.map { if (it.id == id) transform(it) else it }) }
-        override suspend fun delete(id: String): Boolean { flow.update { l -> l.copy(entries = l.entries.filter { it.id != id }) }; return true }
+        override suspend fun delete(id: String): Boolean { flow.update { l -> l.copy(entries = l.entries.filter { it.id != id }, jobs = l.jobs.filter { it.sourceId != id }) }; return true }
         override suspend fun prune() = Unit
+        override suspend fun edit(transform: (Library) -> Library) = flow.update(transform)
+        override suspend fun deleteOriginal(id: String): Boolean { update(id) { it.copy(original = null, originalBytes = 0) }; return true }
     }
     override val exporter = DemoExporter()
+    override val vault = DemoVault()
     override val purchases = object : PurchaseManager {
         override val state = MutableStateFlow(PurchaseState(premium = premiumOwned))
         override val canToggle = true
@@ -203,5 +207,23 @@ class DemoExporter : ExportEngine {
     override val results = MutableSharedFlow<ExportState>()
     var last: ExportRequest? = null
     override fun start(request: ExportRequest) { last = request }
-    override fun cancel() = Unit
+    var cancelled = 0
+    override fun cancel() { cancelled++; state.value = ExportState.Idle }
+}
+
+/** Archive en mémoire : ce qui a été écrit se relit. */
+class DemoVault : BackupVault {
+    var written: BackupManifest? = null; var name = ""; var answer = BackupResult(BackupEnd.DONE); var file: BackupRead = BackupRead.Unreadable; var stop = Int.MAX_VALUE
+    /** Laisse le travail en cours, pour le voir à l'écran. */
+    var hold: Float? = null
+    private suspend fun put(m: BackupManifest, n: String, p: (Float) -> Unit): BackupResult { hold?.let { p(it); awaitCancellation() }; written = m; name = n; file = BackupRead.Ok(m, true); p(1f); return answer.copy(count = m.items.size) }
+    override suspend fun save(m: BackupManifest, name: String, progress: (Float) -> Unit) = put(m, name, progress)
+    override suspend fun send(m: BackupManifest, name: String, progress: (Float) -> Unit) = put(m, name, progress)
+    override suspend fun pick(): String? = "demo:archive"
+    override suspend fun read(uri: String) = file
+    override suspend fun restore(uri: String, items: List<BackupItem>, luts: List<LutRef>, progress: (Float) -> Unit, added: suspend (MediaEntry) -> Unit): BackupResult {
+        hold?.let { progress(it); awaitCancellation() }
+        val done = items.take(stop); done.forEach { added(it.entry.copy(uri = "demo:" + it.file)) }
+        return BackupResult(BackupEnd.DONE, done.size, items.size - done.size)
+    }
 }

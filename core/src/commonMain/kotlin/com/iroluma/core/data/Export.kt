@@ -16,13 +16,15 @@ data class ExportRequest(
     val endMs: Long? = null,
     val codec: ExportCodec = ExportCodec.H264,
     val quality: ExportQuality = ExportQuality.STANDARD,
+    /** [DevelopJob] à l'origine de la demande. */
+    val jobId: String = "",
 )
 
 sealed interface ExportState {
     data object Idle : ExportState
-    data class Running(val sourceId: String, val progress: Float) : ExportState
-    data class Done(val entry: MediaEntry) : ExportState
-    data class Failed(val sourceId: String) : ExportState
+    data class Running(val sourceId: String, val progress: Float, val jobId: String = "") : ExportState
+    data class Done(val entry: MediaEntry, val jobId: String = "") : ExportState
+    data class Failed(val sourceId: String, val jobId: String = "") : ExportState
 }
 
 /** Développement différé. Produit toujours un nouveau fichier ; la source n'est jamais ouverte en écriture. */

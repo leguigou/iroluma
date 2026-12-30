@@ -41,6 +41,7 @@ fun GalleryScreen(model: AppModel) {
         PhysicalKey({ model.click(); favorites = !favorites }, stringResource(if (favorites) Res.string.g_all else Res.string.g_favorites), size = 40.dp) { GlyphIcon(if (favorites) Glyph.STAR_ON else Glyph.STAR, skin.buttonInk, size = 22.dp) }
         PhysicalKey({ model.click(); model.importVideo() }, stringResource(Res.string.g_import), size = 40.dp) { GlyphIcon(Glyph.IMPORT, skin.buttonInk, size = 22.dp) }
     }) {
+        DevelopBand(model)
         Box(Modifier.fillMaxSize().background(Color(0xFFE9E6DF))) {
             if (shown.isEmpty()) BasicText(stringResource(Res.string.g_empty), Modifier.align(Alignment.Center).padding(44.dp), style = fonts.body.copy(color = Color(0xFF3A3630), textAlign = TextAlign.Center))
             BoxWithConstraints {
@@ -50,7 +51,33 @@ fun GalleryScreen(model: AppModel) {
                     itemsIndexed(rows) { r, row -> Strip(model, row, r * columns, shown.size, columns) }
                 }
             }
-            NoticeBar(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp).navigationBarsPadding())
+            NoticeBar(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp).navigationBarsPadding(), progress = false)
+        }
+    }
+}
+
+/** Développements en cours ou arrêtés. Rien ne s'affiche quand tout est rangé. */
+@Composable
+private fun DevelopBand(model: AppModel) {
+    val jobs by model.jobs.collectAsState(); val export by model.platform.exporter.state.collectAsState()
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val running = export as? ExportState.Running; val stopped = jobs.count { it.stopped }
+    if (running == null && stopped == 0) return
+    Column(Modifier.fillMaxWidth().background(skin.panel).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
+        if (running != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(Res.string.dev_running, "${(running.progress * 100).roundToInt()} %"), style = fonts.body.copy(color = skin.text))
+                val waiting = jobs.count { !it.stopped && it.id != running.jobId }
+                if (waiting > 0) BasicText(stringResource(Res.string.dev_waiting, "$waiting"), style = fonts.label.copy(color = skin.textMuted))
+            }
+            MetalButton(stringResource(Res.string.cancel)) { model.click(); model.cancelDevelopment() }
+        }
+        if (stopped > 0) {
+            BasicText(stringResource(Res.string.dev_stopped, "$stopped"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = skin.text))
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                MetalButton(stringResource(Res.string.dev_drop), Modifier.weight(1f)) { model.dropStoppedJobs() }
+                MetalButton(stringResource(Res.string.dev_resume), Modifier.weight(1f)) { model.resumeJobs() }
+            }
         }
     }
 }
@@ -171,9 +198,11 @@ private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
         add(stringResource(Res.string.i_date) to model.platform.formatDate(m.createdAt)); add(stringResource(Res.string.i_kind) to kind)
         m.profileId?.let { add(stringResource(Res.string.i_film) to model.content.profile(it).fullName + (m.adjustments?.let { a -> "  ${(a.intensity * 100).roundToInt()} %" } ?: "")) }
         if (!m.photo) add(stringResource(Res.string.i_duration) to formatDuration(m.durationMs))
+        m.original?.let { add(stringResource(Res.string.kind_original) to formatBytes(m.originalBytes)) }
         add(stringResource(Res.string.i_dimensions) to "${m.width} × ${m.height}"); add(stringResource(Res.string.i_size) to formatBytes(m.sizeBytes))
     }
     Column(modifier.fillMaxWidth().padding(12.dp).cell(skin).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         rows.forEach { (k, v) -> Row { BasicText(k, Modifier.weight(.4f), style = fonts.label.copy(color = skin.textMuted)); BasicText(v, Modifier.weight(.6f), style = fonts.label.copy(color = skin.text)) } }
+        MetalButton(stringResource(Res.string.bk_send_one), Modifier.fillMaxWidth()) { model.backups.sendProject(m.id) }
     }
 }

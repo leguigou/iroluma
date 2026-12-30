@@ -1,6 +1,9 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Sauvegarde et transfert (Paramètres, Stockage) : préférences, recettes, boîtiers, incrustations et projets dans un seul fichier, rangé où l'on veut ou envoyé vers un autre téléphone. La restauration ajoute sans rien remplacer, passe ce qui est déjà là et reprend où elle s'était arrêtée. Un projet seul part depuis ses informations.
+- Développements interrompus : la demande est écrite sur le téléphone et repart au démarrage suivant avec ses réglages, son recadrage et sa coupe. Après trois départs sans arrivée, la planche propose « Reprendre » ou « Abandonner ».
+- Originaux au choix : « Garder l'original » dans la chambre noire, effacement après coup des originaux déjà développés dans Stockage et cache. L'original d'une photo est désormais compté et suivi.
 - Plaque du viseur : une recette choisie y affiche son nom ; sa pellicule et l'objectif passent à la ligne du dessous.
 - Signature IROLUMA : l'interrupteur est toujours visible dans les paramètres. Activé et grisé sans Premium, il se coupe à la main avec Premium. Ouvrir Premium ne la retire plus tout seul.
 - Modèles d'incrustation : atelier sur le site, QR Code à filmer, jusqu'à 30 modèles nommés et partageables. Trois textes libres au plus par modèle.

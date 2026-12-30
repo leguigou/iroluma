@@ -51,6 +51,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     var end by remember { mutableStateOf(m.durationMs) }
     var selected by remember { mutableStateOf<Any>(QuickSetting.INTENSITY) }
     var compare by remember { mutableStateOf(false) }
+    var keep by remember { mutableStateOf(true) }
     val profile = model.content.profile(profileId)
     val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark, s.overlay) { value = model.resolve(profileId, adjustments, lens, s.watermark, if (m.photo) s.overlay.still else s.overlay, m.createdAt - m.durationMs) }
     LaunchedEffect(look, compare) { look?.let { player.setLook(if (compare) null else it) } }
@@ -59,13 +60,13 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     Page(model, stringResource(Res.string.develop_title), trailing = {
         MetalButton(if (running != null) "${(running.progress * 100).roundToInt()} %" else stringResource(Res.string.e_export), enabled = running == null && look != null) {
             model.click(); player.pause()
-            look?.let { model.platform.exporter.start(ExportRequest(m, it, format, start, end.takeIf { e -> e < m.durationMs }, s.exportCodec, s.exportQuality)) }
+            model.develop(model.newJob(m, s, profileId, adjustments, lens).copy(format = format, startMs = start, endMs = end.takeIf { e -> e < m.durationMs }, dropOriginal = m.kind == MediaKind.ORIGINAL && !keep))
         }
     }) {
         Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
             VideoFrame(model, player, m, format?.ratio)
             NoticeBar(model, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
-            if (running != null) MetalButton(stringResource(Res.string.cancel), Modifier.align(Alignment.Center)) { model.platform.exporter.cancel() }
+            if (running != null) MetalButton(stringResource(Res.string.cancel), Modifier.align(Alignment.Center)) { model.click(); model.cancelDevelopment() }
         }
         Column(Modifier.background(skin.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -115,7 +116,11 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
                     }
                 }
             }
-            BasicText(stringResource(Res.string.e_keep_original), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center))
+            // Une prise d'IROLUMA peut céder la place à sa version développée ; un fichier importé n'est jamais touché.
+            if (m.kind == MediaKind.ORIGINAL) {
+                Switch(model, stringResource(Res.string.keep_original), keep) { keep = it }
+                if (!keep) BasicText(stringResource(Res.string.keep_original_off), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), style = fonts.label.copy(color = skin.active))
+            } else BasicText(stringResource(Res.string.e_keep_original), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center))
         }
     }
 }

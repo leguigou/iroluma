@@ -187,12 +187,15 @@ data class MediaEntry(
     /** Original dont est issu ce développement. */
     val sourceId: String? = null,
     val photo: Boolean = false,
-    /** Développement demandé et pas encore terminé : repris au prochain démarrage. */
+    /** Ancienne marque d'un développement inachevé, remplacée par [DevelopJob]. Lue une dernière fois à l'ouverture. */
     val pending: Boolean = false,
+    /** Photo sans pellicule gardée à côté de celle-ci. */
+    val original: String? = null,
+    val originalBytes: Long = 0,
 )
 
 @Serializable
-data class Library(val version: Int = 1, val entries: List<MediaEntry> = emptyList())
+data class Library(val version: Int = 1, val entries: List<MediaEntry> = emptyList(), /** Développements demandés et pas encore rangés. */ val jobs: List<DevelopJob> = emptyList())
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>
@@ -203,7 +206,7 @@ interface SettingsRepository {
 data class MediaUsage(val count: Int = 0, val bytes: Long = 0, val durationMs: Long = 0) {
     companion object {
         fun of(entries: List<MediaEntry>, keep: (MediaEntry) -> Boolean): MediaUsage =
-            entries.filter { it.kind != MediaKind.IMPORTED && keep(it) }.let { l -> MediaUsage(l.size, l.sumOf { it.sizeBytes }, l.sumOf { it.durationMs }) }
+            entries.filter { it.kind != MediaKind.IMPORTED && keep(it) }.let { l -> MediaUsage(l.size, l.sumOf { it.sizeBytes + it.originalBytes }, l.sumOf { it.durationMs }) }
     }
 }
 
@@ -211,8 +214,12 @@ interface MediaRepository {
     val library: Flow<Library>
     suspend fun add(entry: MediaEntry)
     suspend fun update(id: String, transform: (MediaEntry) -> MediaEntry)
+    /** Modifie la bibliothèque d'un bloc. */
+    suspend fun edit(transform: (Library) -> Library)
     /** Supprime le fichier puis l'entrée. Renvoie faux si le système a refusé. */
     suspend fun delete(id: String): Boolean
+    /** Efface la photo sans pellicule gardée à côté, et elle seule. */
+    suspend fun deleteOriginal(id: String): Boolean
     /** Retire les entrées dont le fichier a disparu (supprimé depuis une autre application). */
     suspend fun prune()
 }

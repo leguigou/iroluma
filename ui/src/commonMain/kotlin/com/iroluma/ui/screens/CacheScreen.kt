@@ -14,8 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.iroluma.core.data.MediaKind
-import com.iroluma.core.data.MediaUsage
+import com.iroluma.core.data.*
 import com.iroluma.ui.*
 import com.iroluma.ui.camera.NoticeBar
 import com.iroluma.ui.design.*
@@ -27,7 +26,9 @@ import org.jetbrains.compose.resources.stringResource
 fun CacheScreen(model: AppModel) {
     val info by model.storage.collectAsState(); val library by model.library.collectAsState()
     LaunchedEffect(Unit) { model.readStorage() }
-    var confirm by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }; var confirmOriginals by remember { mutableStateOf(false) }
+    val jobs by model.jobs.collectAsState(); val spare = remember(library, jobs) { Library(entries = library, jobs = jobs).spareOriginals }
+    val spareBytes = spare.sumOf { if (it.original != null) it.originalBytes else it.sizeBytes }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Box(Modifier.fillMaxSize()) {
         Page(model, stringResource(Res.string.cache_title)) {
@@ -37,7 +38,7 @@ fun CacheScreen(model: AppModel) {
             ) {
                 val i = info ?: return@Column
                 val photos = remember(library) { MediaUsage.of(library) { it.photo } }; val videos = remember(library) { MediaUsage.of(library) { !it.photo } }
-                val originals = remember(library) { MediaUsage.of(library) { it.kind == MediaKind.ORIGINAL } }
+                val originals = remember(library) { MediaUsage.of(library) { it.kind == MediaKind.ORIGINAL }.let { o -> val p = library.filter { it.original != null }; o.copy(count = o.count + p.size, bytes = o.bytes + p.sumOf { it.originalBytes }) } }
                 val app = photos.bytes + videos.bytes + i.used
                 Plate {
                     Total(stringResource(Res.string.sto_app), app)
@@ -46,6 +47,7 @@ fun CacheScreen(model: AppModel) {
                     Line(stringResource(Res.string.sto_videos), videos.bytes, VIDEOS, if (videos.count > 0) "${videos.count} · ${formatLongDuration(videos.durationMs)}" else "0")
                     if (originals.count > 0) Line(stringResource(Res.string.sto_originals), originals.bytes, null, "${originals.count}")
                     Line(stringResource(Res.string.sto_cache), i.used, TEMPORARY)
+                    if (spare.isNotEmpty()) MetalButton(stringResource(Res.string.org_free, formatBytes(spareBytes)), Modifier.padding(top = 10.dp).fillMaxWidth()) { model.click(); confirmOriginals = true }
                 }
                 Plate {
                     Total(stringResource(Res.string.cache_disk), i.total)
@@ -66,12 +68,13 @@ fun CacheScreen(model: AppModel) {
             }
         }
         NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+        if (confirmOriginals) Confirm(stringResource(Res.string.org_confirm, "${spare.size}", formatBytes(spareBytes)), stringResource(Res.string.delete), { confirmOriginals = false }) { model.deleteSpareOriginals() }
         if (confirm) Confirm(stringResource(Res.string.cache_confirm), stringResource(Res.string.delete), { confirm = false }) { model.clearCache() }
     }
 }
 
 @Composable
-private fun Plate(content: @Composable ColumnScope.() -> Unit) {
+internal fun Plate(content: @Composable ColumnScope.() -> Unit) {
     val skin = LocalSkin.current; val shape = RoundedCornerShape(12.dp)
     Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(shape).background(skin.panel).border(1.dp, skin.cellEdge, shape).padding(16.dp), content = content)
 }

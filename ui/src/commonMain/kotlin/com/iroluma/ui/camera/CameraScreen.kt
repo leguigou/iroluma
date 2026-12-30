@@ -550,13 +550,13 @@ private fun BatteryView(percent: Int, charging: Boolean, modifier: Modifier) = R
 }
 
 @Composable
-fun NoticeBar(model: AppModel, modifier: Modifier) {
+fun NoticeBar(model: AppModel, modifier: Modifier, /** Faux là où l'avancement s'affiche déjà. */ progress: Boolean = true) {
     val notice by model.notice.collectAsState()
     val export by model.platform.exporter.state.collectAsState()
     val fonts = LocalFonts.current; val skin = LocalSkin.current
     LaunchedEffect(notice?.first) { notice?.let { delay(3200); model.dismissNotice(it.first) } }
     val running = export as? com.iroluma.core.data.ExportState.Running
-    val text = notice?.second?.let { stringResource(it.text) } ?: running?.let { stringResource(Res.string.developing) + " ${(it.progress * 100).roundToInt()} %" } ?: return
+    val text = notice?.second?.let { stringResource(it.text) } ?: running?.takeIf { progress }?.let { stringResource(Res.string.developing) + " ${(it.progress * 100).roundToInt()} %" } ?: return
     Box(modifier.padding(horizontal = 28.dp).background(skin.panel.copy(alpha = .93f), RoundedCornerShape(7.dp)).border(1.dp, skin.cellEdge, RoundedCornerShape(7.dp)).padding(horizontal = 15.dp, vertical = 9.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         BasicText(text, style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
     }
@@ -601,6 +601,7 @@ private val Notice.text get() = when (this) {
     Notice.LAMP_ON -> Res.string.lamp_on
     Notice.LOCKED -> Res.string.locked_recording
     Notice.DELETE_FAILED -> Res.string.g_delete_failed
+    Notice.ORIGINALS_DELETED -> Res.string.org_done
 }
 
 /** Mesures réelles du moteur, disponibles en construction de développement. */

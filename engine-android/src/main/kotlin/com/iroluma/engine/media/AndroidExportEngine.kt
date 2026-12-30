@@ -34,6 +34,8 @@ class AndroidExportEngine private constructor(private val app: Context) {
         private val TRANSIENT = setOf(
             ExportException.ERROR_CODE_DECODER_INIT_FAILED, ExportException.ERROR_CODE_DECODING_FAILED,
             ExportException.ERROR_CODE_ENCODER_INIT_FAILED, ExportException.ERROR_CODE_ENCODING_FAILED,
+            // Android gèle une application laissée en arrière-plan : au retour, Media3 croit l'écriture bloquée.
+            ExportException.ERROR_CODE_MUXING_TIMEOUT,
         )
 
         fun create(app: Context, scope: CoroutineScope): ExportEngine {

@@ -275,6 +275,35 @@ class ScreenshotTest {
     @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.receive(azur.link) }
     @Test fun customBodyShared() = shot("84-boitier-partage", worn, screen = Screen.Body(azur.id))
     @Test fun premiumCodeInViewfinder() = shot("88-recette-premium", fr, premium = false) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(RecipeCode.link(tokyo))) } }
+    private fun AppModel.demo() = platform as DemoPlatform
+    @Test fun backup() = shot("141-sauvegarde", fr) { it.open(Screen.Backup) }
+    @Test fun backupRunning() = shot("142-sauvegarde-en-cours", fr) { it.demo().vault.hold = .42f; it.open(Screen.Backup); it.backups.save(it.backups.plan(it.settings.value!!, it.library.value, BackupChoice())) }
+    private fun other(m: AppModel) { m.demo().vault.file = BackupRead.Ok(Backup.plan(1_760_000_000_000, "", fr.copy(recipes = listOf(tokyo)), Library(entries = m.library.value.map { if (it.id == "m1") it else it.copy(createdAt = it.createdAt + 5) }), BackupChoice(projects = BackupScope.ALL)), true) }
+    @Test fun restore() = shot("143-restauration", fr) { other(it); it.backups.open("x") }
+    @Test fun restored() = shot("144-restauration-finie", fr) { other(it); it.demo().vault.stop = 5; it.backups.open("x"); it.backups.restore(true, true, true) }
+    @Test fun restoreNewer() = shot("145-sauvegarde-recente", fr.copy(language = "de")) { it.demo().vault.file = BackupRead.Newer; it.backups.open("x") }
+    @Test fun galleryDeveloping() = shot("146-planche-developpements", fr, screen = Screen.Gallery) { m ->
+        val job = DevelopJob("a", "m2", "jade-400"); kotlinx.coroutines.runBlocking { m.demo().media.edit { it.copy(jobs = listOf(job, job.copy(id = "b"), job.copy(id = "c", stopped = true))) } }
+        m.demo().exporter.state.value = ExportState.Running("m2", .37f, "a")
+    }
+    @Test fun developKeepsOriginal() = shot("147-original-garde", fr, screen = Screen.Develop("m2"))
+    /** Informations d'une prise, ouvertes d'un appui, avec l'envoi du projet. */
+    @Test fun projectInfo() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false)), content, CoroutineScope(Dispatchers.Unconfined + job)); model.open(Screen.Player("p1"))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get(); a.setContent { IrolumaApp(model) }
+        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
+        fun tap(x: Float, y: Float) { val v = a.window.decorView; val t = android.os.SystemClock.uptimeMillis(); for ((i, k) in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).withIndex()) { v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + i * 40, k, v.width * x, v.height * y, 0)); idle() } }
+        idle(); tap(.615f, .955f); a.window.decorView.captureRoboImage("build/screens/148-projet-infos.png")
+        tap(.5f, .87f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), (model.platform as DemoPlatform).vault.written!!.items.map { it.entry.id })
+        job.cancel()
+    }
+    @Test fun spareOriginals() = shot("149-originaux-inutiles", fr) { m -> kotlinx.coroutines.runBlocking { m.demo().media.edit { l -> l.copy(entries = l.entries.map { if (it.id == "p1") it.copy(original = "x", originalBytes = 9_400_000) else it }) } }; m.open(Screen.Cache) }
+    @Test @Config(qualifiers = "w891dp-h411dp-land-420dpi") fun backupWide() = shot("150-sauvegarde-paysage", fr.copy(language = "ja")) { it.open(Screen.Backup) }
     @Test fun cache() = shot("87-cache", fr) { it.open(Screen.Cache) }
     @Test fun codeInViewfinder() = shot("86-code-dans-le-viseur", fr) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(azur.link)) } }
     @Test fun customBodyAdd() = shot("85-boitier-ajout", fr, screen = Screen.BodyAdd)
