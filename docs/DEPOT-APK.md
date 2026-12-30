@@ -15,6 +15,9 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui ouvre Premium |
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
+| `https://iroluma.deloffre.fr/adminluma/parrains/` | page protégée : paliers, ouverture et suivi du parrainage |
+| `https://iroluma.deloffre.fr/p/` | conditions du parrainage, et page du parrain avec sa clé |
+| `https://iroluma.deloffre.fr/i/` | invitation à envoyer aux filleuls |
 | `https://iroluma.deloffre.fr/health` | état du service |
 
 ## Envoi automatique (CI)
@@ -69,6 +72,26 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - Ce n'est pas un verrou inviolable : une application modifiée peut s'en passer.
 - Absent de la version Google Play.
 - Tests : `python3 -B -m unittest server/test_app.py`.
+
+## Parrainage
+
+**Fermé tant que la case « Ouvrir le parrainage à tous » n'est pas cochée** dans `/adminluma/parrains/`. Fermé, personne ne devient parrain ; les inscrits et leurs filleuls continuent.
+
+1. Le parrain : Premium, « Débloquer gratuitement », « Obtenir mon lien ». Il partage le lien ou son QR Code (`/p/`).
+2. Le filleul ouvre le lien, installe l'application, revient toucher « Activer l'invitation ». Il reçoit 7 jours de Premium.
+3. Il compte après sa première photo ou vidéo. Paliers de départ : 5 filleuls = 1 mois, 10 = 6 mois, 15 = 1 an, en totaux.
+
+- Les mois gagnés commencent quand l'application du parrain les reçoit, à la suite du Premium en cours (QR Code compris). Elle relit son compteur à chaque ouverture.
+- Baisser un palier récompense aussitôt ceux qui l'ont déjà. Le relever ne reprend rien.
+- « Où s'arrêtent les parrains » : beaucoup de monde juste sous un palier veut dire qu'il est trop haut.
+- Bloquer un parrain retire le Premium gagné par parrainage à l'ouverture suivante de l'application, et ferme son lien.
+- Changer de téléphone : QR Code de secours sur `/p/`, une fois tous les 30 jours. Réinstaller sur le même téléphone suffit à tout retrouver.
+- Limites : un téléphone n'est filleul qu'une fois, jamais s'il est parrain ou installé depuis plus de 30 jours ; 5 filleuls par jour, par adresse Internet et par parrain (en mémoire : un redémarrage du service remet à zéro).
+- Un tricheur habile peut quand même simuler des téléphones. Le signe : une rafale « depuis 24 h » dans la liste des parrains.
+- Données : `/data/referral.db` (SQLite) ne contient que des empreintes de clés et de téléphones, des codes d'invitation, des dates et des compteurs. Le journal du service garde les adresses IP, comme pour le reste du site.
+- Changer la clé de signature de l'application change l'empreinte des téléphones : le faire avant l'ouverture, sinon les parrains doivent passer par leur QR Code de secours.
+- À faire relire par un professionnel avant l'ouverture : règlement, information RGPD, durée de conservation.
+- Code : `server/referral.py`, `app/src/site/.../Referral.kt`. Absent de la version Google Play.
 
 ## Dans l'application
 

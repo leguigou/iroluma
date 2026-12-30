@@ -204,6 +204,13 @@ class ScreenshotTest {
     @Test fun premiumInSettings() = shot("114-premium-parametres", fr, screen = Screen.Settings, act = plan(OfferPeriod.LIFETIME, true))
     @Test fun premiumByCode() = shot("115-premium-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
     @Test fun premiumByCodePage() = shot("116-premium-code-page", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
+    private fun sponsor(m: AppModel, s: Sponsorship = DEMO_SPONSOR) { (m.platform.referral.state as kotlinx.coroutines.flow.MutableStateFlow).value = ReferralState(sponsor = s) }
+    @Test fun referralStart() = shot("118-parrainage-accord", fr, screen = Screen.Referral, premium = false)
+    @Test fun referralClosed() = shot("119-parrainage-ferme", fr.copy(language = "de"), screen = Screen.Referral, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.CLOSED; it.becomeSponsor() }
+    @Test fun referralCount() = shot("120-parrainage-compteur", fr, screen = Screen.Referral, premium = false) { sponsor(it) }
+    @Test fun referralReached() = shot("121-parrainage-palier", AppSettings(language = "ja"), screen = Screen.Referral) { sponsor(it, DEMO_SPONSOR.copy(guests = 11, months = 6, until = 4_000_000_000_000)) }
+    @Test fun invitation() = shot("122-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false)
+    @Test fun sponsorMove() = shot("123-parrainage-deplacer", fr, screen = Screen.SponsorMove("Z".repeat(27)), premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.TOO_SOON; it.moveSponsor("Z".repeat(27)) }
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
     private fun search(name: String, q: String, s: AppSettings = fr) = shot(name, s, screen = Screen.Settings) { it.settingsQuery = q }

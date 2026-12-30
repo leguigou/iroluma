@@ -146,6 +146,16 @@ class RendererTest {
         androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { s -> s.onActivity { a -> assertTrue(a.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0) } }
     }
 
+    @Test fun referralLinksReachTheApp() {
+        val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val invite = "Ab3_-Ab3_-xy"; val key = "A1b2C3".repeat(4) + "xyz"
+        for (uri in listOf(com.iroluma.core.data.InviteCode.LINK + invite, "iroluma://invite?$invite", "iroluma://sponsor?$key")) {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addCategory(android.content.Intent.CATEGORY_BROWSABLE).setPackage(c.packageName)
+            assertNotNull(c.packageManager.resolveActivity(i, 0), uri); val text = Recipes.fromIntent(c, i)!!
+            assertTrue(com.iroluma.core.data.InviteCode.parse(text) == invite || com.iroluma.core.data.SponsorKey.parse(text) == key, uri)
+        }
+    }
+
     @Test fun unlockLinkReachesTheApp() {
         val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val token = "A1b2C3".repeat(4) + "xyz"

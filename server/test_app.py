@@ -161,5 +161,219 @@ class Unlocks(unittest.TestCase):
         self.assertEqual(404, self.call("GET", "/apk/latest.json")[0])
 
 
+class Sponsoring(unittest.TestCase):
+    """Le parrainage, à travers le vrai service. Le temps avance à la demande."""
+    setUpClass, tearDownClass = classmethod(Unlocks.setUpClass.__func__), classmethod(Unlocks.tearDownClass.__func__)
+    call, login = Unlocks.call, Unlocks.login
+
+    def setUp(self):
+        app.ADMIN_TRIES.clear()
+        app.REFERRAL_TRIES.clear()
+        for f in (app.UNLOCKS_FILE, app.REFERRALS.path):
+            if os.path.exists(f):
+                os.unlink(f)
+        self.time = 1_800_000_000
+        app.REFERRALS.clock = lambda: self.time
+        self.rules()
+
+    def rules(self, tiers=((5, 1), (10, 6), (15, 12)), days=7, is_open=True):
+        app.REFERRALS.set_rules(tiers, days, is_open)
+
+    def ask(self, action, **data):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("POST", f"/apk/referral/{action}", json.dumps(data))
+        r = c.getresponse()
+        answer = json.loads(r.read())
+        c.close()
+        return r.status, answer
+
+    KEY, PHONE = "K" * 27, "a" * 32
+
+    def sponsor(self, key=KEY, phone=PHONE):
+        status, answer = self.ask("open", key=key, device=phone)
+        self.assertEqual(200, status)
+        return answer
+
+    def bring(self, invite, count, start=0, valid=True):
+        for i in range(start, start + count):
+            app.REFERRAL_TRIES.clear()
+            self.assertEqual(200, self.ask("join", invite=invite, device=f"{i:032x}")[0])
+            if valid:
+                self.assertEqual(200, self.ask("valid", device=f"{i:032x}")[0])
+
+    def after(self, months, start=None):
+        return app.add_months_ts(start or self.time, months)
+
+    def test_tiers_open_premium_up_to_one_year(self):
+        me = self.sponsor()
+        self.assertEqual((0, 0, 0), (me["guests"], me["months"], me["until"]))
+        self.bring(me["invite"], 4)
+        self.assertEqual((4, 0), (self.sponsor()["guests"], self.sponsor()["until"]))
+        self.bring(me["invite"], 1, 4)
+        first = self.sponsor()
+        self.assertEqual((5, 1, self.after(1)), (first["guests"], first["months"], first["until"]))
+        self.assertEqual(first, self.sponsor(), "relire ne donne rien de plus")
+        self.bring(me["invite"], 5, 5)
+        self.assertEqual(self.after(5, first["until"]), self.sponsor()["until"])
+        self.bring(me["invite"], 15, 10)
+        end = self.sponsor()
+        self.assertEqual((25, 12), (end["guests"], end["months"]))
+        self.assertAlmostEqual(self.after(12), end["until"], delta=3 * 86400)
+
+    def test_reward_waits_for_the_sponsor(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        self.time += 40 * 86400
+        self.assertEqual(self.after(1), self.sponsor()["until"])
+
+    def test_guest_counts_after_a_first_take_and_once(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 3, valid=False)
+        self.assertEqual((0, 3), (self.sponsor()["guests"], self.sponsor()["pending"]))
+        for _ in range(3):
+            self.ask("valid", device=f"{0:032x}")
+        self.assertEqual((1, 2), (self.sponsor()["guests"], self.sponsor()["pending"]))
+        status, gift = self.ask("join", invite=me["invite"], device=f"{0:032x}")
+        self.assertEqual((200, self.time + 7 * 86400, True), (status, gift["until"], gift["valid"]))
+        self.time += 30 * 86400
+        self.assertEqual(gift, self.ask("join", invite=me["invite"], device=f"{0:032x}")[1], "réinstaller ne redonne pas de semaine")
+        other = self.sponsor("L" * 27, "b" * 32)
+        self.assertEqual(409, self.ask("join", invite=other["invite"], device=f"{0:032x}")[0])
+        self.assertEqual(404, self.ask("valid", device="9" * 32)[0])
+
+    def test_sponsors_cannot_be_guests(self):
+        me, other = self.sponsor(), self.sponsor("L" * 27, "b" * 32)
+        self.assertEqual(410, self.ask("join", invite=me["invite"], device=self.PHONE)[0])
+        self.assertEqual(410, self.ask("join", invite=other["invite"], device=self.PHONE)[0])
+        self.bring(me["invite"], 1)
+        # Un filleul, lui, peut devenir parrain à son tour.
+        self.assertNotEqual(me["invite"], self.sponsor("M" * 27, f"{0:032x}")["invite"])
+
+    def test_lower_tier_rewards_and_higher_takes_nothing_back(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 4)
+        self.rules(((3, 1), (10, 6)))
+        self.assertEqual(1, self.sponsor()["months"])
+        other = self.sponsor("L" * 27, "b" * 32)
+        self.bring(other["invite"], 3, 100)
+        self.rules(((8, 1), (10, 6)))
+        self.assertEqual(1, self.sponsor("L" * 27, "b" * 32)["months"], "gagné avant le changement, pas encore reçu")
+        self.assertGreater(self.sponsor()["until"], self.time)
+
+    def test_reinstalled_phone_finds_its_guests(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 2)
+        again = self.sponsor("N" * 27)
+        self.assertEqual((me["invite"], 2), (again["invite"], again["guests"]))
+        self.assertEqual(200, self.ask("state", key=self.KEY)[0], "le QR Code de secours imprimé sert toujours")
+
+    def test_rescue_code_moves_everything_once(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        until = self.sponsor()["until"]
+        self.sponsor("L" * 27, "b" * 32)
+        status, moved = self.ask("move", key=self.KEY, device="b" * 32)
+        self.assertEqual((200, until, me["invite"]), (status, moved["until"], moved["invite"]))
+        self.assertEqual(409, self.ask("open", key=self.KEY, device=self.PHONE)[0])
+        self.assertEqual(429, self.ask("move", key=self.KEY, device="c" * 32)[0])
+        self.time += 31 * 86400
+        self.assertEqual(200, self.ask("move", key=self.KEY, device="c" * 32)[0])
+        self.assertEqual(404, self.ask("move", key="Z" * 27, device="d" * 32)[0])
+        busy = self.sponsor("P" * 27, "e" * 32)
+        self.bring(busy["invite"], 1, 50)
+        self.time += 31 * 86400
+        self.assertEqual(409, self.ask("move", key=self.KEY, device="e" * 32)[0], "ses propres filleuls seraient perdus")
+
+    def test_time_adds_to_a_site_code_both_ways(self):
+        app.REFERRALS.clock = lambda: int(app.time.time())
+        install = "f" * 32
+        code_end = app.redeem(app.create_unlock(3, ""), install)[1]["until"]
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        until = self.ask("open", key=self.KEY, device=self.PHONE, install=install)[1]["until"]
+        self.assertEqual(self.after(1, code_end), until)
+        self.assertEqual(self.after(1, until), app.redeem(app.create_unlock(1, ""), "1" * 32, self.PHONE)[1]["until"])
+
+    def test_closed_by_default(self):
+        os.unlink(app.REFERRALS.path)
+        self.assertEqual(403, self.ask("open", key=self.KEY, device=self.PHONE)[0])
+        self.assertFalse(json.loads(self.call("GET", "/apk/referral/rules")[1])["open"])
+        self.rules()
+        me = self.sponsor()
+        self.rules(is_open=False)
+        self.assertEqual(200, self.ask("open", key=self.KEY, device=self.PHONE)[0], "les inscrits continuent")
+        self.bring(me["invite"], 1)
+
+    def test_blocked_sponsor_loses_it_all(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        self.sponsor()
+        cookie = self.login()
+        self.assertEqual(200, self.call("POST", "/adminluma/parrains/block", {"id": me["invite"]}, cookie)[0])
+        s = self.sponsor()
+        self.assertEqual((True, 0), (s["blocked"], s["until"]))
+        self.assertEqual(404, self.ask("join", invite=me["invite"], device="9" * 32)[0])
+        self.assertTrue(self.sponsor("N" * 27)["blocked"], "réinstaller ne débloque pas")
+        self.call("POST", "/adminluma/parrains/unblock", {"id": me["invite"]}, cookie)
+        self.assertGreater(self.sponsor()["until"], self.time)
+        self.assertEqual(400, self.call("POST", "/adminluma/parrains/block", {"id": "x"}, cookie)[0])
+
+    def test_one_network_cannot_bring_a_crowd(self):
+        me = self.sponsor()
+        answers = [self.ask("join", invite=me["invite"], device=f"{i:032x}")[0] for i in range(7)]
+        self.assertEqual([200] * 5 + [429] * 2, answers)
+        self.assertEqual(200, self.ask("join", invite=self.sponsor("L" * 27, "b" * 32)["invite"], device="9" * 32)[0])
+
+    def test_refuses_invalid_requests(self):
+        for action, data in (("open", {}), ("open", {"key": "x", "device": self.PHONE}), ("open", {"key": self.KEY, "device": 3}), ("join", {"invite": "' OR 1=1 --", "device": self.PHONE}),
+                             ("valid", {"device": None}), ("state", {"key": ["K"]}), ("open", {"key": self.KEY, "device": self.PHONE, "install": "x"})):
+            self.assertEqual(400, self.ask(action, **data)[0], (action, data))
+        self.assertEqual(404, self.ask("nothing", key=self.KEY)[0])
+        self.assertEqual(404, self.ask("state", key="Z" * 27)[0])
+        self.assertEqual(404, self.ask("join", invite="A" * 12, device=self.PHONE)[0])
+
+    def test_nothing_readable_is_stored(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 1)
+        with open(app.REFERRALS.path, "rb") as f:
+            data = f.read()
+        for secret in (self.KEY, self.PHONE, f"{0:032x}", "127.0.0.1"):
+            self.assertNotIn(secret.encode(), data)
+
+    def test_admin_changes_the_rules(self):
+        cookie = self.login()
+        form = {"g0": 4, "m0": 2, "g1": 20, "m1": 12, "days": 10}
+        self.assertEqual(200, self.call("POST", "/adminluma/parrains/rules", form, cookie)[0])
+        self.assertEqual({"open": False, "tiers": [[4, 2], [20, 12]], "guestDays": 10}, json.loads(self.call("GET", "/apk/referral/rules")[1]))
+        for wrong in ({"g1": 3}, {"m1": 1}, {"m1": 13}, {"days": 99}, {"g0": "abc"}, {"m0": ""}):
+            self.assertEqual(400, self.call("POST", "/adminluma/parrains/rules", {**form, **wrong}, cookie)[0], wrong)
+        self.assertEqual([[4, 2], [20, 12]], json.loads(self.call("GET", "/apk/referral/rules")[1])["tiers"])
+        page = self.call("GET", "/adminluma/parrains/", cookie=cookie)
+        self.assertEqual(200, page[0])
+        self.assertIn('value="20"', page[1])
+
+    def test_admin_needs_a_login(self):
+        self.assertEqual(303, self.call("GET", "/adminluma/parrains/")[0])
+        for action in ("rules", "block", "unblock"):
+            self.assertEqual(403, self.call("POST", f"/adminluma/parrains/{action}", {"id": "x"})[0])
+
+    def test_damaged_file_is_left_alone(self):
+        with open(app.REFERRALS.path, "w") as f:
+            f.write("ceci n'est pas une base, " * 50)
+        self.assertEqual(503, self.ask("open", key=self.KEY, device=self.PHONE)[0])
+        self.assertEqual(503, self.call("GET", "/apk/referral/rules")[0])
+        self.assertEqual(503, self.call("GET", "/adminluma/parrains/", cookie=self.login())[0])
+
+    def test_simultaneous_requests_count_once(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 1, valid=False)
+        threads = [threading.Thread(target=lambda: self.ask("valid", device=f"{0:032x}")) for _ in range(10)]
+        for x in threads:
+            x.start()
+        for x in threads:
+            x.join()
+        self.assertEqual((1, 0), (self.sponsor()["guests"], self.sponsor()["pending"]))
+
+
 if __name__ == "__main__":
     unittest.main()

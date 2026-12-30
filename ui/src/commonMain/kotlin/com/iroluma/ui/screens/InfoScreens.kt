@@ -15,7 +15,7 @@ import com.iroluma.ui.res.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-private fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+internal fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(18.dp), Arrangement.spacedBy(16.dp), content = content)
 }
 
@@ -36,6 +36,7 @@ fun PremiumScreen(model: AppModel) {
                     Row { GlyphIcon(Glyph.CHECK, skin.active, Modifier.padding(end = 12.dp), size = 20.dp); BasicText(stringResource(it), style = fonts.body.copy(color = skin.text)) }
                 }
             }
+            val referral by model.platform.referral.state.collectAsState()
             when {
                 p.premium -> {
                     BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
@@ -57,6 +58,7 @@ fun PremiumScreen(model: AppModel) {
                     }
                 }
             }
+            if (model.platform.referral.supported) MetalButton(stringResource(if (referral.sponsor == null) Res.string.rf_open else Res.string.rf_title), Modifier.fillMaxWidth()) { model.openReferral() }
             MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
         }
     }
@@ -64,7 +66,7 @@ fun PremiumScreen(model: AppModel) {
 
 @Composable
 fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_privacy)) {
-    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
+    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + "\n\n" + stringResource(Res.string.rf_privacy) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
 }
 
 private val components = listOf(

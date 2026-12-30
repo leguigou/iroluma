@@ -114,3 +114,29 @@ footer .small { font-size: .8rem; }
 }
 
 .langue { min-height: 44px; padding: .3rem .7rem; border: 1px solid var(--trait); border-radius: 10px; background: var(--carte); color: var(--texte); font: inherit; font-size: .9rem; }
+
+/* Parrainage : /p/ et /i/ */
+[hidden] { display: none !important; }
+button.btn { background: none; font-family: inherit; cursor: pointer; }
+button.btn.primary { background: var(--vermillon); }
+.titre { margin: 2rem 0 0; text-align: center; font-size: 1.9rem; line-height: 1.2; }
+.centre { text-align: center; }
+.alerte { color: var(--ambre); }
+main section h2 { margin: 2.25rem 0 .75rem; font-size: 1.15rem; }
+.compteur { margin: 1.75rem 0 0; padding: 1.25rem; background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; text-align: center; }
+.compteur p { margin: .5rem 0 0; }
+.compteur .grand { margin: 0; font-size: 1.7rem; font-weight: 700; }
+.jauge { height: 14px; margin: .9rem 0 .25rem; border-radius: 7px; background: #05070a; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.08); overflow: hidden; }
+.jauge i { display: block; height: 100%; border-radius: 7px; background: var(--ambre); transition: width .5s; }
+.paliers { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: .6rem; list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.paliers li { padding: 1rem .4rem; text-align: center; background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; }
+.paliers b, .paliers span { display: block; } .paliers b { font-size: 1.15rem; } .paliers span { color: var(--doux); }
+.paliers .fait { border-color: var(--ambre); } .paliers .fait b { color: var(--ambre); }
+.etapes, .regles { margin: 1.5rem auto 0; padding-left: 1.4rem; max-width: 34rem; } .etapes li, .regles li { margin: .55rem 0; }
+.regles { margin-top: .5rem; max-width: none; color: #cfd2d8; }
+.lien { padding: .8rem 1rem; background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; text-align: center; overflow-wrap: anywhere; }
+#inviter .actions { margin: 1rem 0 1.25rem; }
+.qr { display: block; width: min(230px, 70vw); margin: 1rem auto; border-radius: 10px; image-rendering: pixelated; background: #fff; }
+details { margin-top: 2rem; padding: 0 1rem; border: 1px solid var(--trait); border-radius: 14px; }
+summary { padding: .9rem 0; min-height: 44px; font-weight: 600; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .jauge i { transition: none; } }

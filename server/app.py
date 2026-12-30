@@ -19,6 +19,11 @@ Un seul service (une image, un conteneur) qui sert deux choses :
      GET  /adminluma/    → page protégée : créer un QR Code à usage unique
      POST /apk/redeem    → l'application échange le contenu du QR Code (PUBLIC)
 
+4. Le parrainage (règles et données : referral.py)
+     GET  /adminluma/parrains/  → page protégée : paliers, ouverture, blocage d'un parrain
+     GET  /apk/referral/rules   → paliers en vigueur (PUBLIC)
+     POST /apk/referral/open|move|join|valid → l'application ; state → la page /p/ du parrain (PUBLIC)
+
 Le dépôt est protégé par un code saisi une fois (cookie signé HMAC, 30 jours).
 Sans APK_CODE configuré, le dépôt répond 503 « non configuré » (fail-closed),
 sauf si APK_PUBLIC=1 : le dépôt est alors ouvert à tous, sans code.
@@ -38,6 +43,7 @@ import os
 import re
 import secrets
 import shutil
+import sqlite3
 import sys
 import threading
 import time
@@ -49,6 +55,7 @@ from urllib.parse import parse_qs, unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qrcodegen import QrCode  # noqa: E402
+from referral import DAY, MAX_GUESTS, MAX_GUEST_DAYS, MAX_MONTHS, Referrals  # noqa: E402
 
 APP_NAME = os.environ.get("APP_NAME", "Iroluma")
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
@@ -89,6 +96,12 @@ MAX_FORM_BYTES = 4096
 UNLOCK_MONTHS = (1, 3, 6, 9, 12)
 TOKEN = re.compile(r"[A-Za-z0-9_-]{27}")
 DEVICE = re.compile(r"[0-9a-f]{32}")
+INVITE = re.compile(r"[A-Za-z0-9_-]{12}")
+REFERRAL_PATH = f"{ADMIN_PATH}/parrains"
+# Freins à la triche, par adresse et en mémoire seulement : aucune adresse n'est écrite.
+GUESTS_PER_DAY = 5
+OPENS_PER_DAY = 20
+REFERRAL_TRIES = {}
 MAX_APK_BYTES = 200 * 1024 * 1024
 # Extensions servies depuis site/ (tout le reste est 404 : pas de .py, .env…).
 SITE_TYPES = {
@@ -210,7 +223,33 @@ def create_unlock(months, name):
     return token
 
 
-def redeem(token, device):
+def add_months_ts(start, months):
+    return int(add_months(datetime.fromtimestamp(start, timezone.utc), months).timestamp())
+
+
+REFERRALS = Referrals(os.path.join(DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))
+
+
+def unlocked_until(install):
+    """Fin du Premium ouvert par QR Code pour cette installation, 0 sinon."""
+    who = digest_of(install) if install else None
+    return max([0] + [e["until"] for e in load_unlocks().values() if who and e.get("device") == who])
+
+
+def too_many(key, limit):
+    """Compte une demande et dit si elle dépasse [limit] sur 24 h. Sous LOCK."""
+    moment = time.time()
+    if len(REFERRAL_TRIES) > 20000:
+        for old in [k for k, v in REFERRAL_TRIES.items() if moment - v[1] > DAY]:
+            del REFERRAL_TRIES[old]
+    record = REFERRAL_TRIES.get(key)
+    if not record or moment - record[1] > DAY:
+        record = REFERRAL_TRIES[key] = [0, moment]
+    record[0] += 1
+    return record[0] > limit
+
+
+def redeem(token, device, phone=None):
     """(statut HTTP, réponse). Un même téléphone peut redemander sa réponse : si le
     réseau a coupé juste après la validation, son code n'est pas perdu."""
     who = digest_of(device)
@@ -226,7 +265,10 @@ def redeem(token, device):
         # Un nouveau code prolonge celui en cours au lieu de l'écraser.
         start = int(now().timestamp())
         start = max([start] + [e["until"] for e in unlocks.values() if e.get("device") == who])
-        until = int(add_months(datetime.fromtimestamp(start, timezone.utc), entry["months"]).timestamp())
+        # Le temps gagné par parrainage compte aussi, pour les téléphones qui y participent.
+        if phone:
+            start = max(start, REFERRALS.until_of(phone))
+        until = add_months_ts(start, entry["months"])
         entry.update(until=until, device=who, usedAt=iso(now()))
         save_json(UNLOCKS_FILE, unlocks)
         return 200, {"until": until}
@@ -451,6 +493,10 @@ h1{margin:0 0 4px;font-size:27px;font-weight:600;line-height:1.2}
 h2{margin:26px 0 4px;font-size:19px;font-weight:600}
 ul{list-style:none;margin:0;padding:0} li{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #45342a} li:first-child{border-top:0}
 li div{flex:1;min-width:0;overflow-wrap:anywhere} li b{font-weight:600;font-size:18px} small{display:block;font-size:15px;color:#cbb9a0}
+form .text{-moz-appearance:textfield} .tier{display:flex;align-items:center;gap:10px;margin:0 0 10px} .tier .text{width:92px;margin:0;text-align:center}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer} .check input{width:24px;height:24px;accent-color:#d3261c}
+table{width:100%;border-collapse:collapse;font-size:16px} th,td{padding:5px 6px;text-align:left;font-weight:500;white-space:nowrap} tr:first-child th{color:#cbb9a0;font-size:14px}
+td:nth-child(2){width:100%} td i{display:block;height:14px;border-radius:0 4px 4px 0;background:#e08a2c} td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
 .foot{display:flex;justify-content:space-between;padding:8px 18px} .foot a{color:#201c18;min-height:44px;display:flex;align-items:center;font-weight:600}
 """
 
@@ -505,7 +551,41 @@ def render_admin(unlocks, message="", error="", fresh=None):
 </form>
 <p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
 <h2>QR Codes créés</h2>
-{body}""", f'<a href="{ADMIN_PATH}/logout">Se déconnecter</a>')
+{body}""", f'<a href="{REFERRAL_PATH}/">Parrainage</a><a href="{ADMIN_PATH}/logout">Se déconnecter</a>')
+
+
+REFERRAL_ROWS = 5
+
+
+def render_referrals(rules, report, message="", error=""):
+    tiers = list(rules["tiers"]) + [("", "")] * (REFERRAL_ROWS - len(rules["tiers"]))
+    rows = "".join(f"""<div class="tier"><input class="text" type="number" name="g{i}" min="1" max="{MAX_GUESTS}" value="{g}" aria-label="Palier {i + 1}, filleuls"><span>filleuls =</span>
+<input class="text" type="number" name="m{i}" min="1" max="{MAX_MONTHS}" value="{m}" aria-label="Palier {i + 1}, mois"><span>mois</span></div>""" for i, (g, m) in enumerate(tiers))
+    steps = report["steps"]
+    last = max(rules["tiers"][-1][0], 1)
+    counts = [steps.get(n, 0) for n in range(last)] + [sum(v for k, v in steps.items() if k >= last)]
+    # Longs paliers : seules les marches occupées, ou de départ, sont montrées.
+    shown = [(n, v) for n, v in enumerate(counts) if v or n <= rules["tiers"][0][0] or n == last]
+    top = max(counts) or 1
+    marks = {g: m for g, m in rules["tiers"]}
+    bars = "".join(f"""<tr><th scope="row">{n}{" et plus" if n == last else ""}</th><td><i style="width:{100 * v / top:.1f}%"></i></td><td>{v}</td><td>{f"{marks[n]} mois" if n in marks else ""}</td></tr>""" for n, v in shown)
+    people = "".join(f"""<li><div><b>{s["valid"]} filleul{"s" if s["valid"] > 1 else ""}</b> · {html.escape(s["invite"])}<small>{s["total"] - s["valid"]} en attente, {s["recent"]} validé{"s" if s["recent"] > 1 else ""} depuis 24 h, {f"{s['earned']} mois gagné" + ("s" if s["earned"] > 1 else "") if s["earned"] else "aucun palier"}{" · <strong>bloqué</strong>" if s["blocked"] else ""}</small></div>
+<form method="post" action="{REFERRAL_PATH}/{"unblock" if s["blocked"] else "block"}"><input type="hidden" name="id" value="{html.escape(s["invite"])}"><button class="key plate" type="submit">{"Débloquer" if s["blocked"] else "Bloquer"}</button></form></li>""" for s in report["top"])
+    return admin_page(f"""<h1>Parrainage</h1>
+<p class="sub">{"Ouvert : tout le monde peut devenir parrain." if rules["open"] else "Fermé : personne ne peut devenir parrain. Les parrains déjà inscrits continuent."}</p>
+<form method="post" action="{REFERRAL_PATH}/rules">
+{rows}
+  <div class="tier"><span>Offert au filleul</span><input class="text" type="number" name="days" min="0" max="{MAX_GUEST_DAYS}" value="{rules["guestDays"]}" aria-label="Jours offerts au filleul"><span>jours</span></div>
+  <label class="check"><input type="checkbox" name="open" value="1"{" checked" if rules["open"] else ""}> Ouvrir le parrainage à tous</label>
+  <button class="key red" type="submit">Enregistrer</button>
+</form>
+<p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
+<p class="sub">Les mois sont un total, pas un ajout. Baisser un palier récompense aussitôt ceux qui l'ont déjà ; le relever ne reprend rien.</p>
+<h2>Où s'arrêtent les parrains</h2>
+<table><tr><th scope="col">Filleuls</th><th scope="col"></th><th scope="col">Parrains</th><th scope="col">Palier</th></tr>{bars}</table>
+<h2>Parrains les plus actifs</h2>
+<p class="sub">Bloquer retire le Premium gagné par parrainage au prochain démarrage de l'application, et ferme le lien d'invitation.</p>
+{f"<ul>{people}</ul>" if people else '<p class="sub">Aucun parrain pour le moment.</p>'}""", f'<a href="{ADMIN_PATH}/">QR Codes</a>')
 
 
 def safe_name(raw):
@@ -709,20 +789,96 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             data = json.loads(self.rfile.read(length))
-            token, device = data["code"], data["device"]
-            valid = bool(TOKEN.fullmatch(token) and DEVICE.fullmatch(device))
+            token, device, phone = data["code"], data["device"], data.get("phone")
+            valid = bool(TOKEN.fullmatch(token) and DEVICE.fullmatch(device) and (phone is None or DEVICE.fullmatch(phone)))
         except (ValueError, KeyError, TypeError):
             valid = False
         if not valid:
             self.reply(400, {"error": "requete invalide"})
             return
         try:
-            status, answer = redeem(token, device)
-        except (OSError, ValueError):
+            status, answer = redeem(token, device, phone)
+        except (OSError, ValueError, sqlite3.Error):
             self.log_message("unlocks.json illisible")
             status, answer = 503, {"error": "indisponible"}
         self.log_message("qr code presente : %d", status)
         self.reply(status, answer)
+
+    # --------------------------------------------------------- parrainage
+    def referral(self, action):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if not 0 < length <= MAX_FORM_BYTES:
+            self.close_connection = True
+            self.reply(400, {"error": "requete invalide"})
+            return
+        try:
+            data = json.loads(self.rfile.read(length))
+            needs = {"open": ("key", "device"), "move": ("key", "device"), "state": ("key",), "join": ("invite", "device"), "valid": ("device",)}[action]
+            shapes = {"key": TOKEN, "device": DEVICE, "invite": INVITE}
+            install = data.get("install")
+            valid = all(shapes[n].fullmatch(data[n]) for n in needs) and (install is None or DEVICE.fullmatch(install))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            valid = False
+        if not valid:
+            self.reply(400, {"error": "requete invalide"})
+            return
+        try:
+            with LOCK:
+                status, answer = self.referral_answer(action, data, install)
+        except (OSError, ValueError, sqlite3.Error) as e:
+            self.log_message("parrainage indisponible : %s", type(e).__name__)
+            status, answer = 503, {"error": "indisponible"}
+        self.log_message("parrainage %s : %d", action, status)
+        self.reply(status, answer)
+
+    def referral_answer(self, action, data, install):
+        ip = digest_of(self.client_ip())
+        if action == "state":
+            return REFERRALS.state(data["key"])
+        if action == "valid":
+            return REFERRALS.validate(data["device"])
+        busy = unlocked_until(install)
+        if action == "join":
+            # Compté seulement si l'invitation passe : une erreur de saisie n'use pas les essais des autres.
+            key = (ip, data["invite"])
+            record = REFERRAL_TRIES.get(key)
+            if record and record[0] >= GUESTS_PER_DAY and time.time() - record[1] <= DAY:
+                return 429, {"error": "trop de filleuls depuis cette adresse"}
+            status, answer = REFERRALS.join(data["invite"], data["device"], busy)
+            if status == 200:
+                too_many(key, GUESTS_PER_DAY)
+            return status, answer
+        if action == "open" and not REFERRALS.is_known(data["key"], data["device"]) and too_many((ip, "open"), OPENS_PER_DAY):
+            return 429, {"error": "trop de demandes"}
+        return (REFERRALS.open if action == "open" else REFERRALS.move)(data["key"], data["device"], busy)
+
+    def referral_admin(self, action=None):
+        message = error = ""
+        try:
+            form = self.read_form() if action else {}
+            with LOCK:
+                if action == "rules":
+                    try:
+                        tiers = [(int(form[f"g{i}"]), int(form[f"m{i}"])) for i in range(REFERRAL_ROWS) if form.get(f"g{i}") or form.get(f"m{i}")]
+                        REFERRALS.set_rules(tiers, int(form["days"]), form.get("open") == "1")
+                        message = "Règles enregistrées."
+                    except KeyError:
+                        error = "Un palier a besoin d'un nombre de filleuls et d'un nombre de mois."
+                    except ValueError as e:
+                        error = "Entrez des nombres entiers." if "invalid literal" in str(e) else str(e)
+                elif action in ("block", "unblock"):
+                    if REFERRALS.block(form.get("id", ""), action == "block"):
+                        message = "Parrain bloqué." if action == "block" else "Parrain débloqué."
+                    else:
+                        error = "Ce parrain n'existe pas."
+                page_text = render_referrals(REFERRALS.rules(), REFERRALS.report(), message, error)
+            self.reply_admin(400 if error else 200, page_text)
+        except (OSError, ValueError, sqlite3.Error) as e:
+            self.log_message("parrainage illisible : %s", type(e).__name__)
+            self.reply_admin(503, render_admin_login("Le parrainage est illisible sur le serveur. Rien n'a été modifié."))
 
     def require_apk_auth(self):
         if self.apk_authorized():
@@ -836,6 +992,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_admin(200, render_admin_login("" if UNLOCK_CODE else "Administration non configurée sur le serveur."))
             return
 
+        if path == REFERRAL_PATH:
+            if self.admin_authorized():
+                self.referral_admin()
+            else:
+                self.reply_admin(303, "", {"Location": f"{ADMIN_PATH}/"})
+            return
+
+        if path == "/apk/referral/rules":
+            try:
+                with LOCK:
+                    self.reply(200, REFERRALS.rules())
+            except (OSError, ValueError, sqlite3.Error):
+                self.reply(503, {"error": "indisponible"})
+            return
+
         if path == "/apk/latest.apk":
             best = latest_apk()
             full = os.path.join(APK_DIR, best[2]["file"]) if best else ""
@@ -934,6 +1105,18 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/apk/redeem":
             self.redeem_code()
+            return
+
+        if path.startswith("/apk/referral/") and path.rsplit("/", 1)[1] in ("open", "state", "move", "join", "valid") and path.count("/") == 3:
+            self.referral(path.rsplit("/", 1)[1])
+            return
+
+        if path in (f"{REFERRAL_PATH}/rules", f"{REFERRAL_PATH}/block", f"{REFERRAL_PATH}/unblock"):
+            if not self.admin_authorized():
+                self.close_connection = True
+                self.reply_admin(403, render_admin_login("Session expirée, reconnectez-vous."))
+                return
+            self.referral_admin(path.rsplit("/", 1)[1])
             return
 
         if path in (f"{ADMIN_PATH}/create", f"{ADMIN_PATH}/cancel"):

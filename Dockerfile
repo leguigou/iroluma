@@ -1,7 +1,7 @@
 FROM python:3.12-alpine
 
 WORKDIR /app
-COPY server/app.py server/qrcodegen.py /app/server/
+COPY server/app.py server/qrcodegen.py server/referral.py /app/server/
 COPY site /site
 
 ENV DATA_DIR=/data \

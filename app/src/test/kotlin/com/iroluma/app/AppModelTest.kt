@@ -386,6 +386,41 @@ class AppModelTest {
         p.camera.state.update { it.copy(capabilities = it.capabilities.copy(flash = false)) }; m.nextLight(); assertFalse(m.lamp.value)
     }
 
+    private val inviteLink = InviteCode.LINK + "Ab3_-Ab3_-xy"
+    @Test fun invitationNeedsAGestureThenCountsAfterATake() = kotlinx.coroutines.runBlocking {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p)
+        p.media.library.first().entries.forEach { p.media.delete(it.id) }
+        p.camera.events.emit(EngineEvent.CodeRead(inviteLink)); assertEquals(FoundKind.INVITE, m.found.value?.kind); assertTrue(p.asked.isEmpty())
+        m.openFound(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertTrue(p.asked.isEmpty(), "rien ne part avant le bouton")
+        p.referralAnswer = ReferralResult.OFFLINE; m.acceptInvite("Ab3_-Ab3_-xy"); assertEquals(ReferralResult.OFFLINE, m.refusal.value); assertFalse(m.premium.value.premium)
+        p.referralAnswer = ReferralResult.OK; m.acceptInvite("Ab3_-Ab3_-xy")
+        assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.INVITED, m.notice.value?.second); assertTrue(m.premium.value.premium); assertFalse(m.look.value!!.watermark)
+        assertFalse("confirm" in p.asked)
+        p.media.add(MediaEntry("n", "demo:n", 0, 5_000, 1, 1080, 1440, MediaKind.DEVELOPED)); assertEquals(1, p.asked.count { it == "confirm" })
+    }
+
+    @Test fun referralWaitsForTheEndOfATake() {
+        val busy = DemoPlatform(recording = true); val m = model(busy)
+        m.receive(inviteLink); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals(Screen.Camera, m.screen.value)
+        (busy.referral.state as kotlinx.coroutines.flow.MutableStateFlow).value = ReferralState(sponsor = DEMO_SPONSOR, joined = true)
+        m.syncReferral(); assertTrue(busy.asked.isEmpty()); m.finish(); assertEquals(listOf("confirm"), busy.asked)
+    }
+
+    @Test fun sponsorFollowsRewards() {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p)
+        p.referralAnswer = ReferralResult.CLOSED; m.openReferral(); m.becomeSponsor(); assertEquals(ReferralResult.CLOSED, m.refusal.value)
+        p.referralAnswer = ReferralResult.OK; m.becomeSponsor(); assertNull(m.refusal.value); assertNotNull(p.referral.state.value.sponsor)
+        p.referralAnswer = ReferralResult.REWARD; m.checkForUpdates(); assertEquals(Notice.TIER_REACHED, m.notice.value?.second)
+        p.referralAnswer = ReferralResult.MOVED; m.syncReferral(); assertEquals(Notice.SPONSOR_MOVED, m.notice.value?.second)
+        val q = DemoPlatform(); val n = model(q); q.giftEnded = true; n.checkForUpdates(); assertEquals(Notice.BE_SPONSOR, n.notice.value?.second)
+    }
+
+    @Test fun rescueCodeAsksFirst() {
+        val p = DemoPlatform(); val m = model(p); val key = "Z".repeat(27)
+        m.receive(SponsorKey.LINK + key); assertEquals(Screen.SponsorMove(key), m.screen.value); assertTrue(p.asked.isEmpty())
+        m.moveSponsor(key); assertEquals(Screen.Referral, m.screen.value); assertEquals(listOf("restore:$key"), p.asked); m.back(); assertEquals(Screen.Camera, m.screen.value)
+    }
+
     private val unlockLink = UnlockCode.LINK + "A".repeat(27)
     @Test fun filmedCodeOpensAllOfPremium() = kotlinx.coroutines.runBlocking {
         val p = DemoPlatform(AppSettings(themeId = "sakura"), premiumOwned = false); val m = model(p)

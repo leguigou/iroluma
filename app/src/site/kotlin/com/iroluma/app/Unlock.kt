@@ -22,7 +22,7 @@ fun createUnlockManager(app: Context, scope: CoroutineScope): UnlockManager = Si
 class SiteUnlockManager(
     app: Context, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val post: (String) -> Pair<Int, String> = ::postHttps,
+    private val post: (String) -> Pair<Int, String> = { postSite("/apk/redeem", it) },
 ) : UnlockManager {
     override val supported = true
     private val prefs = app.getSharedPreferences("unlock", Context.MODE_PRIVATE)
@@ -41,18 +41,25 @@ class SiteUnlockManager(
 
     override fun refresh() {
         expiry?.cancel()
-        val end = prefs.getLong("until", 0)
-        if (end == 0L) return
+        val end = maxOf(prefs.getLong("until", 0), prefs.getLong("until_sponsor", 0), prefs.getLong("until_guest", 0))
+        if (end == 0L) { _until.value = null; return }
         val left = end - now()
         _until.value = end.takeIf { left > 0 }
         if (left > 0) expiry = scope.launch { delay(left); refresh() }
     }
 
+    /** Premium gagné par parrainage, à côté de celui des QR Codes : la date la plus lointaine l'emporte. 0 le retire. */
+    fun grant(source: String, end: Long) { prefs.edit().putLong("until_$source", end).apply(); refresh() }
+    /** Le numéro de cette installation, si un QR Code a déjà été utilisé : le site met alors les durées bout à bout. */
+    val install: String? get() = prefs.getString("device", null)
+    /** Renseigné seulement si ce téléphone participe au parrainage. */
+    var phone: String? = null
+
     override suspend fun redeem(token: String): UnlockResult {
         val device = prefs.getString("device", null) ?: ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             .also { prefs.edit().putString("device", it).commit() }
         val (status, body) = try {
-            withContext(io) { post(buildJsonObject { put("code", token); put("device", device) }.toString()) }
+            withContext(io) { post(buildJsonObject { put("code", token); put("device", device); phone?.let { put("phone", it) } }.toString()) }
         } catch (e: IOException) { Log.i(TAG, "Site injoignable : ${e.message}"); return UnlockResult.UNREACHABLE }
         return when (status) {
             200 -> {
@@ -67,19 +74,18 @@ class SiteUnlockManager(
         }
     }
 
-    private companion object {
-        const val TAG = "IrolumaUnlock"
+    private companion object { const val TAG = "IrolumaUnlock" }
+}
 
-        fun postHttps(json: String): Pair<Int, String> {
-            val c = URL("https://iroluma.deloffre.fr/apk/redeem").openConnection() as HttpsURLConnection
-            try {
-                c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
-                c.requestMethod = "POST"; c.doOutput = true
-                c.setRequestProperty("User-Agent", "IROLUMA"); c.setRequestProperty("Content-Type", "application/json")
-                val data = json.toByteArray(); c.setFixedLengthStreamingMode(data.size); c.outputStream.use { it.write(data) }
-                val status = c.responseCode
-                return status to if (status == 200) c.inputStream.use { s -> with(SiteUpdateManager) { s.readAtMost(4096).decodeToString() } } else ""
-            } finally { c.disconnect() }
-        }
-    }
+/** Une demande au site : (statut, réponse si elle est acceptée). Rien n'est envoyé d'autre que [json]. */
+internal fun postSite(path: String, json: String): Pair<Int, String> {
+    val c = URL("https://iroluma.deloffre.fr$path").openConnection() as HttpsURLConnection
+    try {
+        c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
+        c.requestMethod = "POST"; c.doOutput = true
+        c.setRequestProperty("User-Agent", "IROLUMA"); c.setRequestProperty("Content-Type", "application/json")
+        val data = json.toByteArray(); c.setFixedLengthStreamingMode(data.size); c.outputStream.use { it.write(data) }
+        val status = c.responseCode
+        return status to if (status == 200) c.inputStream.use { s -> with(SiteUpdateManager) { s.readAtMost(4096).decodeToString() } } else ""
+    } finally { c.disconnect() }
 }

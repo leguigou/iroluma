@@ -29,6 +29,7 @@ interface AppPlatform {
     val purchases: PurchaseManager
     val updates: UpdateManager get() = NoUpdates
     val unlock: UnlockManager get() = NoUnlock
+    val referral: ReferralManager get() = NoReferral
     val haptics: HapticFeedbackManager
     val sounds: SoundManager
 

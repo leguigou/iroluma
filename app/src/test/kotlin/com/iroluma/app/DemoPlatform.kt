@@ -70,6 +70,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
 }
 
+val DEMO_SPONSOR = Sponsorship("K".repeat(27), "Ab3_-Ab3_-xy", guests = 3, pending = 1, tiers = listOf(ReferralTier(5, 1), ReferralTier(10, 6), ReferralTier(15, 12)), guestDays = 7)
+
 class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) : AppPlatform {
     override val camera = DemoCamera(recording)
     override val settings = object : SettingsRepository {
@@ -111,6 +113,19 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override val until get() = unlockedUntil
         override suspend fun redeem(token: String): UnlockResult { if (unlockAnswer == UnlockResult.OK) unlockedUntil.value = 1_790_000_000_000; return unlockAnswer }
         override fun refresh() = Unit
+    }
+    var referralAnswer = ReferralResult.OK
+    val asked = mutableListOf<String>()
+    var giftEnded = false
+    override val referral = object : ReferralManager {
+        override val supported = true
+        override val state = MutableStateFlow(ReferralState())
+        override suspend fun start(): ReferralResult { asked += "start"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(guests = 0, pending = 0)); return referralAnswer }
+        override suspend fun sync(): ReferralResult { if (state.value.sponsor == null) return ReferralResult.OK; asked += "sync"; return referralAnswer }
+        override suspend fun join(invite: String): ReferralResult { asked += "join:$invite"; if (referralAnswer == ReferralResult.OK) { state.value = state.value.copy(joined = true); unlockedUntil.value = 1_790_000_000_000 }; return referralAnswer }
+        override suspend fun confirm() { if (state.value.joined && !state.value.confirmed) { asked += "confirm"; state.value = state.value.copy(confirmed = true) } }
+        override suspend fun restore(key: String): ReferralResult { asked += "restore:$key"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(key = key)); return referralAnswer }
+        override fun giftJustEnded() = giftEnded.also { giftEnded = false }
     }
     override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
     val played = mutableListOf<ShutterSound>()

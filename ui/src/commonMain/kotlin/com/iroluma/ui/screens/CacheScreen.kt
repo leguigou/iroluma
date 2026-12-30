@@ -94,7 +94,7 @@ private val OTHERS = Color(0xFF9A8C7C)
 
 /** Une ligne partagée en couleurs. Une part non nulle reste toujours visible ; la légende donne les vrais chiffres. */
 @Composable
-private fun Bar(vararg parts: Pair<Color, Long>) {
+internal fun Bar(vararg parts: Pair<Color, Long>) {
     val skin = LocalSkin.current; val shape = RoundedCornerShape(7.dp); val sum = parts.sumOf { it.second }
     Canvas(Modifier.padding(bottom = 10.dp).fillMaxWidth().height(14.dp).clip(shape).background(Color.Black.copy(alpha = .55f)).border(1.dp, skin.cellEdge, shape).clearAndSetSemantics { }) {
         if (sum <= 0) return@Canvas

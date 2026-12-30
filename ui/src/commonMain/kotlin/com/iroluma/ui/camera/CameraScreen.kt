@@ -556,6 +556,10 @@ private val Notice.text get() = when (this) {
     Notice.UNLOCK_USED -> Res.string.un_used
     Notice.UNLOCK_UNKNOWN -> Res.string.un_unknown
     Notice.UNLOCK_OFFLINE -> Res.string.un_offline
+    Notice.INVITED -> Res.string.rf_joined
+    Notice.TIER_REACHED -> Res.string.rf_reached
+    Notice.BE_SPONSOR -> Res.string.rf_be_sponsor
+    Notice.SPONSOR_MOVED -> Res.string.rf_moved
     Notice.UP_TO_DATE -> Res.string.up_latest
     Notice.NO_SPACE -> Res.string.err_space
     Notice.INTERRUPTED -> Res.string.err_interrupted

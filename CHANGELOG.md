@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Parrainage : inviter des amis ouvre Premium par paliers (5, 10, 15 filleuls), et offre 7 jours au filleul. Compteur dans l'application et sur le site. Fermé tant qu'il n'est pas ouvert depuis l'administration.
 - L'affichage d'époque (REC, compteur, batterie ou réserve de film) est dans les vidéos d'office, selon la pellicule. Jamais sur les photos.
 - Instant Camera : glisser horizontalement dans le bord blanc change de pellicule, comme sur l'image.
 - QR Code dans le viseur principal : seconde voie de lecture, comme sur « Filmer un QR Code », et un code déjà lu est de nouveau proposé quand on le vise plus tard.

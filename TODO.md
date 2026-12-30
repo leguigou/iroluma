@@ -3,6 +3,7 @@
 ## Fait
 - Socle, pipeline GPU, LUT, `.cube`, 28 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
+- Parrainage par paliers (application, `/p/`, `/i/`, `/adminluma/parrains/`), fermé par défaut. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
@@ -17,6 +18,7 @@
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
 - `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
+- Avant d'ouvrir le parrainage : essai entre deux téléphones, clé de signature privée (elle change l'empreinte des téléphones), interrupteur Premium caché retiré, règlement et information RGPD relus par un professionnel, sauvegarde de `/data/referral.db`.
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.

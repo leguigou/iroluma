@@ -63,6 +63,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override val purchases: PurchaseManager = createPurchaseManager(app, scope) { activity }
     override val updates: UpdateManager = createUpdateManager(app, scope) { activity }
     override val unlock: UnlockManager = createUnlockManager(app, scope)
+    override val referral: ReferralManager = createReferralManager(app, scope, unlock)
     override val haptics = AndroidHaptics(app)
     override val sounds = AndroidSounds(app)
 

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Premium gratuit — IROLUMA</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css?v=2">
+</head>
+<body>
+  <main>
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <h1 class="titre" data-t="titre">Premium gratuit</h1>
+    <p class="lead" data-t="lead"></p>
+    <p class="lead alerte" id="message" role="status" hidden></p>
+
+    <section class="compteur" id="compteur" hidden aria-live="polite">
+      <p class="grand" id="compte"></p>
+      <div class="jauge"><i id="jauge"></i></div>
+      <p id="reste"></p>
+      <p class="meta" id="attente" hidden></p>
+      <p class="meta" id="jusque" hidden></p>
+    </section>
+
+    <ul class="paliers" id="paliers"></ul>
+    <p class="hint centre" id="maxi"></p>
+    <p class="lead" id="entrer" hidden data-t="entrer"></p>
+
+    <section id="inviter" hidden>
+      <h2 data-t="inviter">Inviter</h2>
+      <p class="lien" id="lien"></p>
+      <div class="actions">
+        <button class="btn primary" id="partager" data-t="partager"></button>
+        <button class="btn" id="copier" data-t="copier"></button>
+      </div>
+      <p class="hint centre" data-t="montrer"></p>
+      <img class="qr" id="qr" alt="QR Code">
+    </section>
+
+    <section>
+      <h2 data-t="regles">Conditions</h2>
+      <ul class="regles"><li data-t="r1"></li><li data-t="r2"></li><li id="r3" hidden></li><li data-t="r4"></li><li data-t="r5"></li><li data-t="r6"></li></ul>
+    </section>
+
+    <details id="secours" hidden>
+      <summary data-t="secours">Changer de téléphone</summary>
+      <p data-t="secoursAide"></p>
+      <img class="qr" id="qrSecours" alt="QR Code">
+      <div class="actions">
+        <a class="btn" id="enregistrer" data-t="enregistrer"></a>
+        <a class="btn" id="retrouver" data-t="retrouver"></a>
+        <button class="btn" id="oublier" data-t="oublier"></button>
+      </div>
+    </details>
+    <noscript><p class="lead">Activez JavaScript pour voir votre parrainage. / Enable JavaScript to see your referrals.</p></noscript>
+  </main>
+  <script src="/assets/langue.js"></script>
+  <script src="/assets/qrcode.js"></script>
+  <script src="/assets/parrainage.js?v=1"></script>
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); }, P = Parrainage, NOM = 'iroluma-parrain';
+      var cle = P.garder(NOM, /^[A-Za-z0-9_-]{27}$/);
+      var t = Langue.choisir(P.textes);
+      document.title = t.titre + ' — IROLUMA';
+      function dire(s) { $('message').textContent = s; $('message').hidden = !s; }
+      function paliers(r, n) {
+        var ul = $('paliers'); ul.textContent = '';
+        r.tiers.forEach(function (p) {
+          var li = document.createElement('li'), a = document.createElement('b'), b = document.createElement('span');
+          a.textContent = t.filleuls(p[0]); b.textContent = t.mois(p[1]) + (t.code === 'ja' ? '' : ' ') + t.gagne; if (n >= p[0]) li.className = 'fait';
+          li.append(a, b); ul.append(li);
+        });
+        $('maxi').textContent = P.dire(t.maxi, { m: t.mois(r.tiers[r.tiers.length - 1][1]) });
+        $('r3').hidden = !r.guestDays; $('r3').textContent = P.dire(t.r3, { j: t.jours(r.guestDays) });
+      }
+      function parrain(s) {
+        paliers(s, s.guests);
+        if (s.blocked) return dire(t.bloque);
+        var but = s.tiers.filter(function (p) { return p[0] > s.guests; })[0], cible = (but || s.tiers[s.tiers.length - 1])[0];
+        $('compte').textContent = but ? P.dire(t.compte, { n: s.guests, t: t.filleuls(cible) }) : t.filleuls(s.guests);
+        $('jauge').style.width = Math.min(100, 100 * s.guests / cible) + '%';
+        $('reste').textContent = but ? P.dire(t.reste, { f: t.filleuls(but[0] - s.guests), m: t.mois(but[1]) }) : t.fini;
+        $('attente').hidden = !s.pending; $('attente').textContent = P.dire(t.attente, { n: s.pending });
+        var fin = s.until * 1000 > Date.now();
+        $('jusque').hidden = !fin && !s.months; $('jusque').textContent = fin ? P.dire(t.jusque, { d: new Date(s.until * 1000).toLocaleDateString(t.code, { day: 'numeric', month: 'long', year: 'numeric' }) }) : s.until ? '' : t.chercher;
+        $('compteur').hidden = $('inviter').hidden = $('secours').hidden = false;
+        var lien = location.origin + '/i/#' + s.invite, moi = location.origin + '/p/#' + cle;
+        $('lien').textContent = lien; $('qr').src = P.qr(lien);
+        var mot = s.guestDays ? P.dire(t.message, { j: t.jours(s.guestDays) }) : t.message0;
+        $('partager').hidden = !navigator.share;
+        $('partager').onclick = function () { navigator.share({ text: mot + ' ' + lien }).catch(function () {}); };
+        $('copier').onclick = function () { navigator.clipboard.writeText(mot + ' ' + lien).then(function () { $('copier').textContent = t.copie; setTimeout(function () { $('copier').textContent = t.copier; }, 2000); }); };
+        // La clé ne s'affiche que si on ouvre la partie « Changer de téléphone ».
+        $('secours').ontoggle = function () {
+          if (!$('secours').open || $('qrSecours').src) return;
+          $('qrSecours').src = $('enregistrer').href = P.qr(moi); $('enregistrer').download = 'iroluma-parrainage.gif'; $('retrouver').href = P.lien('sponsor', cle); $('retrouver').hidden = !P.android;
+        };
+        $('oublier').onclick = function () { try { localStorage.removeItem(NOM); } catch (e) { } location.reload(); };
+      }
+      function visiteur() { $('entrer').hidden = false; P.regles().then(function (r) { paliers(r, 0); if (!r.open) { dire(t.ferme); $('entrer').hidden = true; } }).catch(function () { dire(t.panne); }); }
+      if (!cle) return visiteur();
+      fetch('/apk/referral/state', { method: 'POST', body: JSON.stringify({ key: cle }) }).then(function (r) {
+        if (r.status === 404) { try { localStorage.removeItem(NOM); } catch (e) { } visiteur(); return dire(t.inconnu); }
+        if (!r.ok) throw r.status;
+        return r.json().then(parrain);
+      }).catch(function () { dire(t.panne); });
+    })();
+  </script>
+</body>
+</html>

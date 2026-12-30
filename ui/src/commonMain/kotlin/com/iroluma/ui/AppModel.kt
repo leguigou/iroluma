@@ -28,15 +28,20 @@ sealed interface Screen {
     data object Display : Screen
     data object Cache : Screen
     data object Premium : Screen
+    data object Referral : Screen
+    /** Invitation reçue, à accepter. */
+    data class Invite(val code: String) : Screen
+    /** Clé d'un parrain, à reprendre sur ce téléphone. */
+    data class SponsorMove(val key: String) : Screen
     data object Privacy : Screen
     data object Licenses : Screen
 }
 
-enum class FoundKind { BODY, RECIPE, UNLOCK }
+enum class FoundKind { BODY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON }
+enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -99,6 +104,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) }
         }
         scope.launch { resumeDevelopments() }
+        // Un filleul compte dès sa première prise, une fois l'invitation acceptée. Hors ligne, la prise suivante ou le prochain démarrage réessaie.
+        scope.launch {
+            combine(platform.referral.state, platform.media.library, engine) { r, l, e -> l.entries.size.takeIf { r.joined && !r.confirmed && !e.recording.isBusy } ?: 0 }
+                .distinctUntilChanged().collectLatest { if (it > 0) platform.referral.confirm() }
+        }
         scope.launch { combine(settings.filterNotNull().map { it.flash }, _lamp) { f, l -> f to l }.distinctUntilChanged().collect { (f, l) -> camera.setLight(f, l) } }
         // La lampe chauffe et vide la batterie : elle ne se rallume jamais seule en revenant à la vidéo ou à la caméra arrière.
         scope.launch { engine.map { it.active.mode == CaptureMode.VIDEO && it.capabilities.flash }.distinctUntilChanged().collect { if (!it) _lamp.value = false } }
@@ -143,12 +153,53 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
         platform.unlock.refresh()
-        if (!platform.updates.supported) return
         scope.launch {
-            if (!settings.filterNotNull().first().checkUpdates || engine.value.recording.isBusy) return@launch
+            if (!platform.updates.supported || !settings.filterNotNull().first().checkUpdates || engine.value.recording.isBusy) return@launch
             platform.updates.check()
             if (platform.updates.state.first { it != UpdateState.Checking } == UpdateState.UpToDate) say(Notice.UP_TO_DATE)
         }
+        syncReferral()
+    }
+
+    // --- Parrainage
+    private val _asking = MutableStateFlow(false)
+    /** Une demande est en cours : le bouton attend. */
+    val asking: StateFlow<Boolean> = _asking
+    private val _refusal = MutableStateFlow<ReferralResult?>(null)
+    /** Pourquoi la dernière demande n'a pas abouti. */
+    val refusal: StateFlow<ReferralResult?> = _refusal
+
+    /** Compteur et récompenses, en silence si le site ne répond pas. Sans parrainage, le site n'est pas joint. */
+    fun syncReferral() {
+        if (engine.value.recording.isBusy) return
+        scope.launch {
+            platform.referral.confirm()
+            val had = premium.value.premium
+            when (platform.referral.sync()) {
+                ReferralResult.REWARD -> { if (!had) platform.settings.update { it.copy(watermark = false) }; say(Notice.TIER_REACHED) }
+                ReferralResult.MOVED -> say(Notice.SPONSOR_MOVED)
+                else -> if (platform.referral.giftJustEnded()) say(Notice.BE_SPONSOR)
+            }
+        }
+    }
+    fun openReferral() { click(); _refusal.value = null; open(Screen.Referral); syncReferral() }
+    private fun request(ask: suspend ReferralManager.() -> ReferralResult, done: suspend () -> Unit) {
+        if (_asking.value) return
+        _asking.value = true; _refusal.value = null; click()
+        scope.launch {
+            try {
+                val r = platform.referral.ask()
+                if (r == ReferralResult.OK || r == ReferralResult.REWARD) done() else _refusal.value = r
+            } finally { _asking.value = false }
+        }
+    }
+    fun becomeSponsor() = request({ start() }) {}
+    fun acceptInvite(code: String) = request({ join(code) }) { platform.settings.update { it.copy(watermark = false) }; toCamera(); say(Notice.INVITED) }
+    fun moveSponsor(key: String) = request({ restore(key) }) { _stack.update { st -> st.filterNot { it is Screen.SponsorMove || it == Screen.Referral } + Screen.Referral } }
+    private fun showReferral(s: Screen) {
+        if (engine.value.recording.isBusy) return say(Notice.LOCKED)
+        _refusal.value = null; _panel.value = Panel.NONE
+        _stack.update { st -> st.filterNot { it is Screen.Invite || it is Screen.SponsorMove } + s }
     }
 
     // --- Navigation
@@ -287,6 +338,10 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun receive(text: String) {
         val token = UnlockCode.parse(text)
         if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
+        if (platform.referral.supported) {
+            InviteCode.parse(text)?.let { return showReferral(Screen.Invite(it)) }
+            SponsorKey.parse(text)?.let { return showReferral(Screen.SponsorMove(it)) }
+        }
         BodyCode.parse(text)?.let { b ->
             if (engine.value.recording.isBusy) return say(Notice.LOCKED)
             _body.value = b; _panel.value = Panel.NONE
@@ -356,6 +411,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun onCode(text: String) {
         val f = when {
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
+            platform.referral.supported && InviteCode.parse(text) != null -> Found(text, FoundKind.INVITE, "")
+            platform.referral.supported && SponsorKey.parse(text) != null -> Found(text, FoundKind.SPONSOR, "")
             else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }
         // Le code est encore devant l'objectif : ne pas le proposer à nouveau en refermant l'écran.
