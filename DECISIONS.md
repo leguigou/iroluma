@@ -22,3 +22,5 @@
 20. **ZXing core** pour écrire et relire les QR Codes : Java pur, hors ligne, licence Apache 2.0.
 21. **Pas de geste caché pour masquer le boîtier** : le double appui a fait disparaître l'interface d'un utilisateur, sans retour visible. Le plein écran est un réglage, et son bouton de sortie reste affiché hors enregistrement.
 22. **Une recette modifiée n'est pas enregistrée toute seule** : une pellicule garde aussitôt ses réglages, mais une recette a un nom et circule ; la barre « modifiée » propose d'enregistrer ou d'annuler. L'appui long est doublé d'une touche « … » visible.
+23. **La date et les témoins sont un réglage de l'appareil, pas de la pellicule** : ils restent en place quand on change de pellicule ou de recette, et ne voyagent pas dans une recette partagée. L'ancien interrupteur de date est repris une fois.
+24. **La date va dans le fichier, les témoins restent dans le viseur par défaut**, comme sur les vrais appareils. « Vidéo aussi » les fait dessiner par le moteur, et le viseur ne les trace plus lui-même. Au développement, la batterie n'est pas affichée : sa valeur du moment n'est pas connue.

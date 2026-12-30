@@ -80,7 +80,7 @@ class CaptureTest {
     /** Date incrustée : prouve aussi l'orientation des effets dans le fichier (en bas à droite). */
     @Test fun dateStampIsUpright() = run { m ->
         m.ready("original", AspectFormat.R3_4)
-        m.platform.settings.update { it.copy(adjustments = it.adjustments.copy(dateStamp = true)) }; delay(1500)
+        m.platform.settings.update { it.copy(overlay = com.iroluma.core.look.Overlay(com.iroluma.core.look.DisplayStyle.CINE, date = true, time = true)) }; delay(1500)
         val f = check(m.film(2), .75f, "video-date").copy(Bitmap.Config.ARGB_8888, false)
         fun orange(x0: Float, y0: Float): Int {
             var n = 0

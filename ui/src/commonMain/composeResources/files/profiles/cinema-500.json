@@ -80,5 +80,6 @@
     "vignette": 0.16,
     "sharpness": -0.12
   },
-  "suggestedFormat": "R239_1"
+  "suggestedFormat": "R239_1",
+  "display": "CINE"
 }

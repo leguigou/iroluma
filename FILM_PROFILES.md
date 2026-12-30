@@ -17,6 +17,9 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 Neuf JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
 Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
 
+## Affichage d'époque
+`display` (CINE, CAMCORDER, MINIDV, DIGITAL) : affichage proposé quand l'utilisateur laisse « Selon la pellicule ». `core/look/Overlay.kt` décrit chaque affichage en tracés, dessinés à l'identique par le moteur et par le viseur. Caractères originaux, sans police embarquée. Les dispositions s'inspirent des usages relevés dans des notices (dos dateurs, caméscopes, MiniDV, Super 8), sans copier un appareil précis. L'affichage « numérique 2010 » est une **interprétation**. La réserve de film Super 8 est calculée d'après la durée (15 m, 200 s à 18 i/s), pas mesurée.
+
 ## Signature
 `FilmRenderer.watermark` dessine le logo une fois, en bas à droite, après tous les effets. Visible dans le viseur comme dans le fichier ; seule la version premium peut la retirer (`Entitlements`). Un original enregistré sans effets n'en a pas : elle s'ajoute au développement.
 

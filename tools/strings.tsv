@@ -99,7 +99,6 @@ quality_balanced	Balanced	Équilibrée	Equilibrada	Bilanciata	Ausgewogen	バラ�
 quality_high	High	Haute	Alta	Alta	Hoch	高品質
 s_default_film	Film at startup	Pellicule au démarrage	Película al iniciar	Pellicola all'avvio	Film beim Start	起動時のフィルム
 s_last_film	Last used	Dernière utilisée	Última utilizada	Ultima usata	Zuletzt verwendet	前回のフィルム
-s_date_stamp	Burn date into the picture	Incruster la date dans l'image	Imprimir la fecha en la imagen	Stampa la data sull'immagine	Datum ins Bild einbelichten	日付を写し込む
 s_import_lut	Import a .cube LUT	Importer une LUT .cube	Importar una LUT .cube	Importa una LUT .cube	.cube-LUT importieren	.cube LUTを読み込む
 s_lut	Active LUT	LUT active	LUT activa	LUT attiva	Aktive LUT	使用中のLUT
 s_none	None	Aucune	Ninguna	Nessuna	Keine	なし
@@ -226,3 +225,39 @@ image_saved	Image saved to the gallery	Image enregistrée dans la galerie	Imagen
 import_help	To scan a QR code, open the phone's camera app and point it at the code: IROLUMA opens with the recipe. If you received a recipe as a picture or a .iroluma file, open it here.	Pour scanner un QR Code, ouvrez l'appareil photo du téléphone et visez le code : IROLUMA s'ouvre avec la recette. Si vous avez reçu la recette en image ou en fichier .iroluma, ouvrez-la ici.	Para escanear un código QR, abre la cámara del teléfono y apunta al código: IROLUMA se abre con la receta. Si recibiste la receta como imagen o archivo .iroluma, ábrela aquí.	Per leggere un codice QR, apri la fotocamera del telefono e inquadralo: IROLUMA si apre con la ricetta. Se hai ricevuto la ricetta come immagine o file .iroluma, aprila qui.	Um einen QR-Code zu scannen, öffne die Kamera-App des Telefons und richte sie auf den Code: IROLUMA öffnet sich mit dem Rezept. Ein Rezept als Bild oder .iroluma-Datei öffnest du hier.	QRコードを読み取るには、スマートフォンのカメラアプリをコードに向けてください。IROLUMAがレシピを開きます。画像や .iroluma ファイルで受け取ったレシピは、ここから開けます。
 import_image	Read a picture	Lire une image	Leer una imagen	Leggi un'immagine	Bild lesen	画像から読み取る
 import_file	Open a .iroluma file	Ouvrir un fichier .iroluma	Abrir un archivo .iroluma	Apri un file .iroluma	.iroluma-Datei öffnen	.iroluma ファイルを開く
+d_title	Date and period display	Date et affichage d'époque	Fecha y pantalla de época	Data e display d'epoca	Datum und Retro-Anzeige	日付とレトロ表示
+d_open	Date, REC, counter, colours	Date, REC, compteur, couleurs	Fecha, REC, contador, colores	Data, REC, contatore, colori	Datum, REC, Zähler, Farben	日付・REC・カウンター・色
+d_look	Display	Affichage	Pantalla	Display	Anzeige	表示
+d_style	Camera	Appareil	Cámara	Apparecchio	Kamera	カメラ
+d_style_auto	Matches the film	Selon la pellicule	Según la película	Secondo la pellicola	Passend zum Film	フィルムに合わせる
+d_style_cine	Cine 1960–70	Ciné 1960-70	Cine 1960-70	Cine 1960-70	Schmalfilm 1960–70	シネ 1960-70年代
+d_style_camcorder	Camcorder 1980–90	Caméscope 1980-90	Videocámara 1980-90	Videocamera 1980-90	Camcorder 1980–90	ビデオカメラ 1980-90年代
+d_style_minidv	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000年代
+d_style_digital	Digital 2010	Numérique 2010	Digital 2010	Digitale 2010	Digital 2010	デジタル 2010年代
+d_color	Colour	Couleur	Color	Colore	Farbe	色
+d_color_auto	Original	D'origine	Original	Originale	Original	オリジナル
+d_orange	Orange	Orange	Naranja	Arancione	Orange	オレンジ
+d_white	White	Blanc	Blanco	Bianco	Weiß	白
+d_yellow	Yellow	Jaune	Amarillo	Giallo	Gelb	黄
+d_green	Green	Vert	Verde	Verde	Grün	緑
+d_red	Red	Rouge	Rojo	Rosso	Rot	赤
+d_date	Date	Date	Fecha	Data	Datum	日付
+d_show	Show	Afficher	Mostrar	Mostra	Anzeigen	表示
+d_none	Off	Non	No	No	Aus	オフ
+d_day	Date	Date	Fecha	Data	Datum	日付
+d_day_time	Date + time	Date + heure	Fecha + hora	Data + ora	Datum + Zeit	日付+時刻
+d_time	Time	Heure	Hora	Ora	Uhrzeit	時刻
+d_order	Order	Ordre	Orden	Ordine	Reihenfolge	順序
+d_corner	Position	Position	Posición	Posizione	Position	位置
+d_br	Bottom right	En bas à droite	Abajo a la derecha	In basso a destra	Unten rechts	右下
+d_bl	Bottom left	En bas à gauche	Abajo a la izquierda	In basso a sinistra	Unten links	左下
+d_tr	Top right	En haut à droite	Arriba a la derecha	In alto a destra	Oben rechts	右上
+d_tl	Top left	En haut à gauche	Arriba a la izquierda	In alto a sinistra	Oben links	左上
+d_year	Year shown	Année affichée	Año mostrado	Anno mostrato	Angezeigtes Jahr	表示する年
+d_year_real	Current	Réelle	Real	Reale	Aktuell	現在の年
+d_date_help	The date is recorded in the video, as with a date back.	La date est enregistrée dans la vidéo, comme avec un dos dateur.	La fecha se graba en el vídeo, como con un respaldo fechador.	La data viene registrata nel video, come con un dorso datario.	Das Datum wird ins Video geschrieben, wie bei einer Datenrückwand.	日付はデート機能のように映像に記録されます。
+d_indicators	REC display	Témoins REC	Indicadores REC	Indicatori REC	REC-Anzeige	REC表示
+d_viewfinder	Viewfinder	Viseur	Visor	Mirino	Sucher	ファインダー
+d_video	Video too	Vidéo aussi	Vídeo también	Anche video	Auch Video	映像にも
+d_indicators_help	REC, counter, battery or film gauge, depending on the camera. Choose whether they appear only in the viewfinder or also in the video.	REC, compteur, batterie ou réserve de film selon l'appareil. Au choix : seulement dans le viseur, ou aussi dans la vidéo.	REC, contador, batería o reserva de película según la cámara. Solo en el visor o también en el vídeo.	REC, contatore, batteria o riserva di pellicola secondo l'apparecchio. Solo nel mirino o anche nel video.	REC, Zähler, Akku oder Filmvorrat je nach Kamera. Nur im Sucher oder auch im Video.	カメラに応じてREC、カウンター、バッテリー、フィルム残量を表示。ファインダーのみ、または映像にも表示できます。
+d_original_note	Videos are currently saved without effects: the date and indicators will be added when you develop them.	Les vidéos sont enregistrées sans effet : la date et les témoins seront ajoutés au développement.	Los vídeos se guardan sin efectos: la fecha y los indicadores se añadirán al revelar.	I video vengono salvati senza effetti: data e indicatori saranno aggiunti allo sviluppo.	Videos werden ohne Effekte gespeichert: Datum und Anzeigen kommen beim Entwickeln hinzu.	現在はエフェクトなしで保存されます。日付と表示は現像時に追加されます。

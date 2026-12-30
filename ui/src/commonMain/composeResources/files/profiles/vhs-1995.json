@@ -67,5 +67,6 @@
       "scanlines": 0.12
     }
   },
-  "suggestedFormat": "R4_3"
+  "suggestedFormat": "R4_3",
+  "display": "CAMCORDER"
 }

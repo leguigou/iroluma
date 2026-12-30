@@ -11,6 +11,7 @@
 - Plein écran : se choisit dans les paramètres, avec un bouton visible pour retrouver le boîtier (le double appui, déclenché par erreur, est supprimé).
 - Appui long sur une pellicule ou une recette (ou touche « … ») : modifier les valeurs, renommer, partager, supprimer, revenir aux valeurs d'origine. Une recette modifiée s'enregistre ou s'annule d'un geste.
 - Le changement de caméra est une molette crantée.
+- Date et affichage d'époque : quatre affichages (ciné 1960-70, caméscope 1980-90, MiniDV 2000, numérique 2010), choisis à la main ou selon la pellicule. Date, heure, ordre, position, couleur et année réglables ; REC, compteur et batterie dans le viseur seul ou aussi dans la vidéo.
 - Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.
 - Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.
 - Planche contact, lecture, développement différé.

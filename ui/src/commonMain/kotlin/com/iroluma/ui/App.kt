@@ -48,6 +48,7 @@ fun IrolumaApp(model: AppModel) {
                             is Screen.RecipeCard -> RecipeScreen(model, s, skins, target.id)
                             Screen.RecipeReceived -> ReceivedRecipeScreen(model, s, skins)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
+                            Screen.Display -> DisplayScreen(model, s)
                             Screen.Premium -> PremiumScreen(model)
                             Screen.Privacy -> PrivacyScreen(model)
                             Screen.Licenses -> LicensesScreen(model)

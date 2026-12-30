@@ -65,7 +65,10 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private val main = ContextCompat.getMainExecutor(app)
     private val io = Executors.newSingleThreadExecutor()
     private val look = LookSlot()
-    private val processor = FilmSurfaceProcessor(look) { s -> main.execute { _state.update { it.copy(output = s) } } }
+    private val processor = FilmSurfaceProcessor(look) { s -> main.execute { _state.update { it.copy(output = s) } } }.also {
+        val manager = app.getSystemService(android.os.BatteryManager::class.java)
+        it.battery = { manager?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { p -> p in 0..100 } }
+    }
     private val onEffectError: (Throwable) -> Unit = { Log.e(TAG, "Effet", it); main.execute { fail() } }
     /** Viseur et fichier développés d'un seul passage : CameraX partage le même flux. */
     private val developed = FilmEffect(CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE, processor, onEffectError)

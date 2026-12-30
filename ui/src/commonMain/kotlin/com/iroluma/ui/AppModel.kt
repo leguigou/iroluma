@@ -21,6 +21,7 @@ sealed interface Screen {
     data class RecipeCard(val id: String) : Screen
     data object RecipeReceived : Screen
     data object RecipeImport : Screen
+    data object Display : Screen
     data object Premium : Screen
     data object Privacy : Screen
     data object Licenses : Screen
@@ -68,7 +69,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
             }
             settings.filterNotNull().collectLatest { s ->
-                val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark)
+                val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay)
                 _look.value = r
                 camera.setLook(r)
             }
@@ -261,8 +262,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
 
     /** Rendu complet d'une combinaison pellicule, réglages et objectif. */
-    suspend fun resolve(profileId: String, a: LookAdjustments, lens: LensChoice, watermark: Boolean) =
-        LookResolver.resolve(content.profile(profileId), a, a.lutId?.let { lut(it) }, content.optics(lens), watermark)
+    suspend fun resolve(profileId: String, a: LookAdjustments, lens: LensChoice, watermark: Boolean, overlay: Overlay = Overlay(), shotAt: Long? = null) =
+        LookResolver.resolve(content.profile(profileId), a, a.lutId?.let { lut(it) }, content.optics(lens), watermark, overlay, shotAt)
 
     suspend fun lut(id: String): CubeLut? {
         lutCache?.let { if (it.first == id) return it.second }
@@ -312,7 +313,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 platform.media.add(entry)
                 say(Notice.SAVED)
                 if (s.saveMode == SaveMode.BOTH && !e.applyEffects) _look.value?.let {
-                    platform.exporter.start(ExportRequest(entry, it, codec = s.exportCodec, quality = s.exportQuality))
+                    platform.exporter.start(ExportRequest(entry, it.copy(shotAt = now - m.durationMs), codec = s.exportCodec, quality = s.exportQuality))
                 }
             }
             is EngineEvent.Failed -> say(when (e.error) {

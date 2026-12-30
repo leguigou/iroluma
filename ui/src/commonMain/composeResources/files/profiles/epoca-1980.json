@@ -81,5 +81,6 @@
     "sparkle": 0.12,
     "weave": 0.08,
     "flicker": 0.06
-  }
+  },
+  "display": "CINE"
 }

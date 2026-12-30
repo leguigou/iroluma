@@ -61,5 +61,6 @@
     "flicker": 0.85,
     "visualFps": 16
   },
-  "suggestedFormat": "R4_3"
+  "suggestedFormat": "R4_3",
+  "display": "CINE"
 }

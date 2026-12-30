@@ -2,6 +2,7 @@ package com.iroluma.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.OsdClock
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
 import com.iroluma.ui.*
@@ -42,7 +44,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override val events = MutableSharedFlow<EngineEvent>()
     override val diagnostics = MutableStateFlow(Diagnostics())
     override fun configure(config: CaptureConfig) { state.update { it.copy(active = it.capabilities.clamp(config)) } }
-    override fun setLook(look: ResolvedLook) = Unit
+    val look = MutableStateFlow<ResolvedLook?>(null)
+    override fun setLook(look: ResolvedLook) { this.look.value = look }
     override fun setQuality(tier: QualityTier) = Unit
     override fun setManual(controls: ManualControls) = Unit
     override fun setZoom(ratio: Float) { state.update { it.copy(zoom = ratio) } }
@@ -123,6 +126,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     val luts = HashMap<String, String>()
     override suspend fun saveLut(id: String, text: String) { luts[id] = text }
     override suspend fun readLut(id: String): String? = luts[id]
+    override fun clock(ms: Long) = OsdClock(1998, 7, 14, 10, 24, 35)
     override fun qr(text: String) = Recipes.qr(text)
     var picked: String? = null
     override suspend fun pickRecipe(image: Boolean) = picked
@@ -131,7 +135,12 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override suspend fun saveImage(image: ImageBitmap, name: String) = true
     override fun shareRecipeFile(name: String, text: String) = Unit
     override fun holdDisplay(recording: Boolean) = Unit
-    @Composable override fun Viewfinder(modifier: Modifier) = Canvas(modifier) { demoScene() }
+    /** Remplace le moteur : la scène, puis ce qu'il inscrit dans l'image. */
+    @Composable override fun Viewfinder(modifier: Modifier) {
+        Canvas(modifier) { demoScene() }
+        val o = camera.look.collectAsState().value?.overlay
+        if (o?.baked == true) com.iroluma.ui.design.OsdView(o, com.iroluma.core.look.OsdState(clock(0), 72, 80), true, o.indicators == com.iroluma.core.look.Indicators.VIDEO, true, modifier)
+    }
     @Composable override fun VideoSurface(player: PlayerController, modifier: Modifier) = Canvas(modifier) { demoScene() }
     @Composable override fun OnBack(enabled: Boolean, action: () -> Unit) = Unit
 }

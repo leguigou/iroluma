@@ -76,5 +76,6 @@
       "scanlines": 0.36
     }
   },
-  "suggestedFormat": "R4_3"
+  "suggestedFormat": "R4_3",
+  "display": "CINE"
 }

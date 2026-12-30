@@ -78,5 +78,6 @@
     "sharpness": -0.08,
     "lightLeaks": 0.08,
     "dust": 0.03
-  }
+  },
+  "display": "CINE"
 }

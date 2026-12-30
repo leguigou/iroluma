@@ -43,5 +43,6 @@
     "sharpness": 0.16,
     "dust": 0.12,
     "sparkle": 0.3
-  }
+  },
+  "display": "CINE"
 }

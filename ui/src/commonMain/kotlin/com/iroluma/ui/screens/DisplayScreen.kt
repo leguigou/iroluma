@@ -1,0 +1,67 @@
+package com.iroluma.ui.screens
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.unit.dp
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.look.*
+import com.iroluma.core.model.SaveMode
+import com.iroluma.ui.AppModel
+import com.iroluma.ui.camera.*
+import com.iroluma.ui.design.*
+import com.iroluma.ui.res.*
+import org.jetbrains.compose.resources.stringResource
+
+val DisplayStyle.title get() = when (this) {
+    DisplayStyle.AUTO -> Res.string.d_style_auto
+    DisplayStyle.CINE -> Res.string.d_style_cine
+    DisplayStyle.CAMCORDER -> Res.string.d_style_camcorder
+    DisplayStyle.MINIDV -> Res.string.d_style_minidv
+    DisplayStyle.DIGITAL -> Res.string.d_style_digital
+}
+
+/** Date et affichages d'époque : l'aperçu reste en place pendant qu'on règle. */
+@Composable
+fun DisplayScreen(model: AppModel, s: AppSettings) {
+    val o = s.overlay; val film = model.content.profile(s.profileId)
+    fun change(t: (Overlay) -> Overlay) = model.edit { it.copy(overlay = t(it.overlay)) }
+    val shown = o.on(film)
+    val now = remember { model.platform.clock(model.platform.nowMs()) }
+    Page(model, stringResource(Res.string.d_title)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.padding(top = 14.dp).weight(1f, fill = false).widthIn(max = 420.dp).aspectRatio(4 / 3f).clip(RoundedCornerShape(10.dp))
+                    .background(Brush.verticalGradient(0f to Color(0xFF6D8CA6), .55f to Color(0xFFD8B892), .56f to Color(0xFF4A5B5E), 1f to Color(0xFF2B3130))).border(1.dp, Color.Black, RoundedCornerShape(10.dp)),
+            ) { OsdView(shown, OsdState(now, 72, 80), true, true, s.watermark, Modifier.fillMaxSize()) }
+            Column(Modifier.weight(1.6f).verticalScroll(rememberScrollState()).padding(vertical = 14.dp), Arrangement.spacedBy(18.dp)) {
+                Group(stringResource(Res.string.d_look)) {
+                    // En automatique, le nom de l'affichage choisi par la pellicule est donné à côté.
+                    val styles = DisplayStyle.entries.map { stringResource(it.title) }
+                    val auto = if (o.style == DisplayStyle.AUTO) styles[0] + " · " + stringResource(shown.style.title) else styles[0]
+                    Choice(model, stringResource(Res.string.d_style), listOf(auto) + styles.drop(1), o.style.ordinal) { i -> change { it.copy(style = DisplayStyle.entries[i]) } }
+                    Choice(model, stringResource(Res.string.d_color), listOf(Res.string.d_color_auto, Res.string.d_orange, Res.string.d_white, Res.string.d_yellow, Res.string.d_green, Res.string.d_red).map { stringResource(it) }, o.color.ordinal) { i -> change { it.copy(color = DisplayColor.entries[i]) } }
+                }
+                Group(stringResource(Res.string.d_date)) {
+                    Choice(model, stringResource(Res.string.d_show), dateModes(), dateMode(o)) { i -> change { it.withDateMode(i) } }
+                    Choice(model, stringResource(Res.string.d_order), DateOrder.entries.map { Osd.stampLines(shown.copy(date = true, time = false, order = it), now).first() }, o.order.ordinal) { i -> change { it.copy(order = DateOrder.entries[i]) } }
+                    Choice(model, stringResource(Res.string.d_corner), listOf(Res.string.d_br, Res.string.d_bl, Res.string.d_tr, Res.string.d_tl).map { stringResource(it) }, o.corner.ordinal) { i -> change { it.copy(corner = Corner.entries[i]) } }
+                    Choice(model, stringResource(Res.string.d_year), listOf(stringResource(Res.string.d_year_real)) + years.map { "$it" }, years.indexOf(o.year) + 1) { i -> change { it.copy(year = years.getOrNull(i - 1)) } }
+                    Note(stringResource(Res.string.d_date_help))
+                }
+                Group(stringResource(Res.string.d_indicators)) {
+                    Choice(model, stringResource(Res.string.d_show), listOf(Res.string.d_none, Res.string.d_viewfinder, Res.string.d_video).map { stringResource(it) }, o.indicators.ordinal) { i -> change { it.copy(indicators = Indicators.entries[i]) } }
+                    Note(stringResource(Res.string.d_indicators_help))
+                    if (s.saveMode == SaveMode.ORIGINAL && o.baked) Note(stringResource(Res.string.d_original_note))
+                }
+            }
+        }
+    }
+}
+
+private val years = listOf(1968, 1975, 1982, 1989, 1995, 1998, 2003, 2010)

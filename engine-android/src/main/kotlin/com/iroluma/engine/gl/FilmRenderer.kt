@@ -6,12 +6,12 @@ import android.opengl.GLES30.*
 import android.opengl.GLUtils
 import android.opengl.Matrix
 import androidx.core.graphics.PathParser
+import com.iroluma.core.look.*
 import com.iroluma.core.model.Logo
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.*
 import java.nio.ByteBuffer
 import java.util.Calendar
-import java.util.Locale
 
 /**
  * Moteur argentique OpenGL ES 3. Unique implémentation des passes, utilisée par le viseur,
@@ -22,6 +22,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     var tier = QualityTier.BALANCED
     /** Date incrustée. `null` = maintenant. */
     var stampTimeMs: Long? = null
+    /** Horodatage de la première image de la prise en direct. */
+    var recordingSinceNs = Long.MIN_VALUE
+    var battery: () -> Int? = { null }
 
     private val source = Program(Shaders.VERTEX, if (external) Shaders.SOURCE_OES else Shaders.SOURCE_2D)
     private val highlights = Program(Shaders.VERTEX, Shaders.HIGHLIGHTS)
@@ -36,8 +39,6 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val mark = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
     private var markReady = false
     private var uploaded: PreparedLook? = null
-    private var stampText = ""
-    private var stampRatio = 1f
     private val uniforms = FilmUniforms()
     private val identity = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
     private val upright = FloatArray(4).also(Orientation::identity)
@@ -51,6 +52,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         internal val far = arrayOfNulls<Buffer>(2)
         internal var held = Long.MIN_VALUE
         internal val dynamics = FrameDynamics()
+        internal var osdTex = 0; internal var osdBitmap: Bitmap? = null; internal var osdOverlay: Overlay? = null; internal var osdLifted = false
+        internal var osdTick = 0L; internal var osdElapsed = 0; internal var osdW = 0; internal var osdH = 0
 
         internal fun ensure(width: Int, height: Int) {
             val s = if (tier == QualityTier.ECO) 0.67f else 1f
@@ -65,6 +68,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         fun release() {
             src?.delete(); src = null
             for (i in 0..1) { near[i]?.delete(); near[i] = null; far[i]?.delete(); far[i] = null }
+            if (osdTex != 0) { glDeleteTextures(1, intArrayOf(osdTex), 0); osdTex = 0 }
+            osdBitmap?.recycle(); osdBitmap = null; osdOverlay = null
             w = 0; h = 0; held = Long.MIN_VALUE
         }
     }
@@ -121,19 +126,14 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
         glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
         glUniform4fv(finish["uLens"], 1, u.lens, 0); glUniform4fv(finish["uLensB"], 1, u.lensB, 0)
-        var stampY = 0.045f
         if (look.watermark) {
             watermark()
             val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
             glUniform4f(finish["uMarkRect"], 1f - mw - 0.03f * minOf(sw, sh) / sw, 0.03f * minOf(sw, sh) / sh, mw, mh)
-            // La date garde son coin, juste au-dessus de la signature.
-            stampY = 0.03f * minOf(sw, sh) / sh + mh * 1.1f
         } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
-        if (look.adjustments.dateStamp) {
-            stamp()
-            val hh = 0.052f * minOf(sw, sh) / sh; val ww = hh * sh * stampRatio / sw
-            glUniform4f(finish["uStampRect"], 1f - ww - 0.045f, stampY, ww, hh)
-        } else glUniform4f(finish["uStampRect"], 0f, 0f, 0f, 0f)
+        val osd = look.overlay.baked
+        if (osd) overlay(target, look, sw, sh, timeNs)
+        glUniform4f(finish["uStampRect"], 0f, 0f, if (osd) 1f else 0f, if (osd) 1f else 0f)
         output(framebuffer, width, height); quad()
         finishFrame(GL_TEXTURE_2D)
     }
@@ -157,20 +157,40 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         uploaded = p
     }
 
-    /** Dos dateur : chiffres orangés, redessinés seulement quand la minute change. */
-    private fun stamp() {
-        val c = Calendar.getInstance().apply { stampTimeMs?.let { timeInMillis = it } }
-        val text = String.format(Locale.US, "'%02d %2d %2d  %02d:%02d", c[Calendar.YEAR] % 100, c[Calendar.MONTH] + 1, c[Calendar.DAY_OF_MONTH], c[Calendar.HOUR_OF_DAY], c[Calendar.MINUTE])
-        if (text == stampText) return
-        stampText = text
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); textSize = 54f; letterSpacing = 0.06f }
-        val bmp = Bitmap.createBitmap((paint.measureText(text) + 24).toInt(), 72, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        paint.color = 0xB0FF4A10.toInt(); paint.maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL); canvas.drawText(text, 12f, 54f, paint)
-        paint.color = 0xFFFF9A3C.toInt(); paint.maskFilter = null; canvas.drawText(text, 12f, 54f, paint)
-        stampRatio = bmp.width / bmp.height.toFloat()
-        glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, stamp)
-        GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0); bmp.recycle()
+    /** Date et témoins : redessinés seulement quand un chiffre change, dans une image réutilisée. */
+    private fun overlay(t: Target, look: ResolvedLook, sw: Int, sh: Int, timeNs: Long) {
+        val o = look.overlay
+        val base = look.shotAt ?: stampTimeMs
+        val live = base == null
+        val now = if (base == null) System.currentTimeMillis() else base + timeNs / 1_000_000
+        val shown = o.indicators == Indicators.VIDEO
+        val elapsed = when { !shown -> 0; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
+        val tick = if (!o.stamped) 0L else if (o.time && o.style == DisplayStyle.MINIDV) now / 1000 else now / 60_000
+        if (t.osdOverlay != o || t.osdLifted != look.watermark || t.osdTick != tick || t.osdElapsed != elapsed || t.osdW != sw || t.osdH != sh) {
+            t.osdOverlay = o; t.osdLifted = look.watermark; t.osdTick = tick; t.osdElapsed = elapsed; t.osdW = sw; t.osdH = sh
+            val k = OSD_SIDE / minOf(sw, sh); val bw = (sw * k).toInt(); val bh = (sh * k).toInt()
+            val fresh = t.osdBitmap?.let { it.width != bw || it.height != bh } ?: true
+            if (fresh) { t.osdBitmap?.recycle(); t.osdBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) }
+            val bmp = t.osdBitmap!!
+            if (!fresh) bmp.eraseColor(0)
+            val canvas = Canvas(bmp).apply { scale(OSD_SIDE / 1000f, OSD_SIDE / 1000f) }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+            val state = OsdState(clock(now), elapsed.takeIf { it >= 0 }, if (live && shown) battery() else null)
+            for (p in Osd.draw(o, state, bw * 1000f / OSD_SIDE, bh * 1000f / OSD_SIDE, true, shown, look.watermark)) {
+                val path = PathParser.createPathFromPathData(p.data) ?: continue
+                if (p.halo != 0) {
+                    paint.style = Paint.Style.STROKE; paint.color = p.halo
+                    val n = if (p.soft) Osd.SOFT else 1
+                    for (i in 1..n) { paint.strokeWidth = p.haloWidth * i / n; canvas.drawPath(path, paint) }
+                }
+                paint.color = p.color; paint.strokeWidth = p.stroke; paint.style = if (p.stroke > 0f) Paint.Style.STROKE else Paint.Style.FILL
+                canvas.drawPath(path, paint)
+            }
+            if (t.osdTex == 0) t.osdTex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
+            glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, t.osdTex)
+            if (fresh) GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0) else GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bmp)
+        }
+        bind(5, GL_TEXTURE_2D, t.osdTex, finish, "uStamp")
     }
 
     /** Signature dessinée une fois, avec une ombre pour rester lisible sur un ciel clair. */
@@ -241,6 +261,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     }
 
     companion object {
+        /** Petit côté de l'image des témoins, en pixels. */
+        private const val OSD_SIDE = 720f
         private const val MARK_W = 640; private const val MARK_H = 120; private const val MARK_PAD = 20
         /** Largeur de la signature, en part du petit côté de l'image. */
         private const val MARK_WIDTH = 0.23f
@@ -248,6 +270,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         /** Tuile calculée une fois par processus. */
         private val tileBytes: ByteArray by lazy { GrainTexture.generate() }
         private fun tile(): ByteBuffer = ByteBuffer.allocateDirect(tileBytes.size).apply { put(tileBytes); position(0) }
+
+        fun clock(ms: Long): OsdClock = Calendar.getInstance().run { timeInMillis = ms; OsdClock(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH), get(Calendar.HOUR_OF_DAY), get(Calendar.MINUTE), get(Calendar.SECOND)) }
 
         fun texture(kind: Int, wrap: Int): Int {
             val id = IntArray(1); glGenTextures(1, id, 0); glActiveTexture(GL_TEXTURE0); glBindTexture(kind, id[0])

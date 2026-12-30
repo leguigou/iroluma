@@ -54,6 +54,8 @@ interface AppPlatform {
     suspend fun readLut(id: String): String?
 
     // --- Recettes : tout se passe sur l'appareil.
+    /** Date et heure locales. */
+    fun clock(ms: Long): com.iroluma.core.look.OsdClock
     fun qr(text: String): QrMatrix
     /** Lit une image ou un fichier choisi. `null` = abandon, texte vide = rien de lisible. */
     suspend fun pickRecipe(image: Boolean): String?

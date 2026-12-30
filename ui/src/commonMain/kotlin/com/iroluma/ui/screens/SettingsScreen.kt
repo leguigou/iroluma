@@ -64,10 +64,13 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Choice(model, stringResource(Res.string.s_quality), listOf(stringResource(Res.string.quality_eco), stringResource(Res.string.quality_balanced), stringResource(Res.string.quality_high)), s.quality.ordinal) { i -> model.edit { it.copy(quality = QualityTier.entries[i]) } }
                 }
 
+                Group(stringResource(Res.string.d_title)) {
+                    Link(stringResource(Res.string.d_open), stringResource(s.overlay.style.title)) { model.click(); model.open(Screen.Display) }
+                }
+
                 Group(stringResource(Res.string.s_film)) {
                     val films = model.content.profiles.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
-                    Switch(model, stringResource(Res.string.s_date_stamp), s.adjustments.dateStamp) { v -> model.adjust { it.copy(dateStamp = v) } }
                     if (purchases.premium) Switch(model, stringResource(Res.string.s_watermark), s.watermark, model::toggleWatermark)
                     else Link(stringResource(Res.string.s_watermark_off), "", locked = true) { model.open(Screen.Premium) }
                     if (s.luts.isNotEmpty() && purchases.premium) Choice(model, stringResource(Res.string.s_lut), listOf(stringResource(Res.string.s_none)) + s.luts.map { it.name }, s.luts.indexOfFirst { it.id == s.adjustments.lutId } + 1) { i -> model.adjust { it.copy(lutId = s.luts.getOrNull(i - 1)?.id) } }
@@ -130,7 +133,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
 }
 
 @Composable
-private fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
         title?.let { BasicText(it, Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading() }, style = fonts.engraved.copy(color = skin.active)) }
@@ -142,7 +145,7 @@ private fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
 private fun Label(text: String, modifier: Modifier = Modifier, color: Color = LocalSkin.current.text) = BasicText(text, modifier, style = LocalFonts.current.body.copy(color = color))
 
 @Composable
-private fun Note(text: String) = BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted))
+internal fun Note(text: String) = BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted))
 
 @Composable
 private fun Value(label: String, value: String) = Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,7 +153,7 @@ private fun Value(label: String, value: String) = Row(Modifier.fillMaxWidth().he
 }
 
 @Composable
-private fun Link(label: String, value: String, accent: Boolean = false, locked: Boolean = false, onClick: () -> Unit) {
+internal fun Link(label: String, value: String, accent: Boolean = false, locked: Boolean = false, onClick: () -> Unit) {
     val skin = LocalSkin.current
     Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(label, Modifier.weight(1f), if (accent) skin.active else skin.text)
@@ -161,7 +164,7 @@ private fun Link(label: String, value: String, accent: Boolean = false, locked: 
 
 /** Interrupteur à glissière mécanique. */
 @Composable
-private fun Switch(model: AppModel, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Switch(model: AppModel, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     val skin = LocalSkin.current
     val f by animateFloatAsState(if (value) 1f else 0f, label = "switch")
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value, role = Role.Switch) { model.click(); onChange(it) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +183,7 @@ private fun Switch(model: AppModel, label: String, value: Boolean, onChange: (Bo
 
 /** Liste de choix qui se déplie sur place. */
 @Composable
-private fun Choice(model: AppModel, label: String, options: List<String>, index: Int, onSelect: (Int) -> Unit) {
+internal fun Choice(model: AppModel, label: String, options: List<String>, index: Int, onSelect: (Int) -> Unit) {
     val skin = LocalSkin.current
     var open by remember { mutableStateOf(false) }
     Column(if (LocalMotion.current) Modifier.animateContentSize() else Modifier) {

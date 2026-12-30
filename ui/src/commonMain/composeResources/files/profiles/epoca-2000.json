@@ -65,5 +65,6 @@
       "scanlines": 0
     }
   },
-  "suggestedFormat": "R4_3"
+  "suggestedFormat": "R4_3",
+  "display": "MINIDV"
 }

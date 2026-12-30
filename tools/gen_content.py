@@ -8,7 +8,11 @@ def prof(id, name, speed, base, ink, stripes, look, fr, en, es, it, de, ja, prem
              description=dict(values=dict(fr=fr, en=en, es=es, it=it, de=de, ja=ja)),
              cartridge=dict(base=base, ink=ink, stripes=stripes, kind=kind), look=look)
     if fmt: d["suggestedFormat"] = fmt
+    d["display"] = DISPLAY.get(id, "CINE")
     return d
+
+# Affichage de l'appareil qui allait avec l'image ; les autres pellicules prennent le viseur ciné et le dos dateur.
+DISPLAY = {"vhs-1995": "CAMCORDER", "epoca-1990": "CAMCORDER", "minidv-2003": "MINIDV", "epoca-2000": "MINIDV", "epoca-2010": "DIGITAL", "epoca-2020": "DIGITAL", "original": "DIGITAL"}
 
 P = [
  prof("soleil-200","Soleil","200","#E9A92B","#2A1A0C",["#B5341C","#7A2413"],

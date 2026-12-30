@@ -68,5 +68,6 @@
     "lightLeaks": 0.16,
     "sharpness": 0.25
   },
-  "suggestedFormat": "R1_1"
+  "suggestedFormat": "R1_1",
+  "display": "DIGITAL"
 }

@@ -6,6 +6,8 @@ import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.QuickSetting
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.look.Indicators
+import com.iroluma.core.look.Overlay
 import com.iroluma.core.model.*
 import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.formatEv
@@ -60,6 +62,8 @@ val QuickSetting.title: StringResource
         QuickSetting.DIFFUSION -> Res.string.q_diffusion
         QuickSetting.IMPERFECTIONS -> Res.string.q_imperfections
         QuickSetting.TEMPERATURE -> Res.string.q_temperature
+        QuickSetting.DATE -> Res.string.d_date
+        QuickSetting.INDICATORS -> Res.string.d_indicators
     }
 
 val WhiteBalance.title: StringResource
@@ -71,6 +75,12 @@ val WhiteBalance.title: StringResource
         WhiteBalance.CLOUDY -> Res.string.wb_cloudy
         WhiteBalance.SHADE -> Res.string.wb_shade
     }
+
+/** Comme sur un dos dateur : rien, la date, la date et l'heure, l'heure seule. */
+@Composable
+fun dateModes() = listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_day), stringResource(Res.string.d_day_time), stringResource(Res.string.d_time))
+fun dateMode(o: Overlay) = when { o.date && o.time -> 2; o.date -> 1; o.time -> 3; else -> 0 }
+fun Overlay.withDateMode(i: Int) = copy(date = i == 1 || i == 2, time = i >= 2)
 
 /** Réglages de rendu : communs au viseur et au développement d'une vidéo existante. */
 @Composable
@@ -171,6 +181,10 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
                 val n = ((caps.evMax - caps.evMin) / caps.evStep).roundToInt()
                 QuickControl(q, label, (0..n).map { formatEv(caps.evMin + it * caps.evStep) }, ((e.ev - caps.evMin) / caps.evStep).roundToInt()) { i -> model.camera.setExposure(caps.evMin + i * caps.evStep) }
             }
+        }
+        QuickSetting.DATE -> QuickControl(q, label, dateModes(), dateMode(s.overlay)) { i -> model.edit { it.copy(overlay = it.overlay.withDateMode(i)) } }
+        QuickSetting.INDICATORS -> QuickControl(q, label, listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_viewfinder), stringResource(Res.string.d_video)), s.overlay.indicators.ordinal) { i ->
+            model.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.entries[i])) }
         }
         else -> off()
     }

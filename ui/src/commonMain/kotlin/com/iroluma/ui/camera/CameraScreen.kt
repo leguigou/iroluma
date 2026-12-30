@@ -26,6 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
+import com.iroluma.core.look.Corner
+import com.iroluma.core.look.DisplayStyle
+import com.iroluma.core.look.Indicators
+import com.iroluma.core.look.OsdState
 import com.iroluma.core.render.Framing
 import com.iroluma.ui.*
 import com.iroluma.ui.design.*
@@ -214,7 +218,10 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
         val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.ratio)
         val gap = maxHeight.value - ih
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
-        val zoomLift = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
+        val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
+        // La touche de zoom passe au-dessus d'une date écrite en bas.
+        val dated = s.overlay.stamped && (s.overlay.corner == Corner.BOTTOM_RIGHT || s.overlay.corner == Corner.BOTTOM_LEFT)
+        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * .18f) else clear
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
                 Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),
@@ -324,6 +331,12 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                 }
             },
     )
+    if (s.overlay.indicators == Indicators.VIEWFINDER) {
+        // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
+        val battery by model.platform.batteryPercent.collectAsState()
+        val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
+        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery), false, true, s.watermark, Modifier.fillMaxSize())
+    }
     if (s.level) LevelView(model, Modifier.fillMaxSize())
     ZoomBadge(model, e, zoomLift)
 }
@@ -369,23 +382,25 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
     val fonts = LocalFonts.current
     val battery by model.platform.batteryPercent.collectAsState()
     val rec = e.recording as? RecordingState.Active
+    // Un affichage de caméscope montre déjà le compteur et la batterie.
+    val replaced = e.status == EngineStatus.RUNNING && s.overlay.indicators != Indicators.OFF && s.overlay.on(model.content.profile(s.profileId)).style != DisplayStyle.CINE
     Box(
         Modifier.fillMaxWidth().align(Alignment.TopCenter)
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .42f), Color.Transparent)))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(horizontal = 22.dp, vertical = 11.dp),
     ) {
         if (!quiet && e.status == EngineStatus.RUNNING) Row(Modifier.align(Alignment.CenterStart), Arrangement.spacedBy(12.dp)) {
-            BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud)
+            if (!replaced) { BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud) }
             if (!s.audio) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
         }
-        Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (!replaced) Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             if (rec != null) {
                 val blink = if (LocalMotion.current) { val t = rememberInfiniteTransition(label = "rec"); t.animateFloat(1f, .25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "rec").value } else 1f
                 Box(Modifier.size(11.dp).alpha(blink).background(Color(0xFFE5191C), CircleShape))
             }
             BasicText(formatTimecode(rec?.elapsedMs ?: 0), style = fonts.hud.copy(fontSize = 19.sp))
         }
-        if (!quiet) battery?.let { BatteryView(it, Modifier.align(Alignment.CenterEnd)) }
+        if (!quiet && !replaced) battery?.let { BatteryView(it, Modifier.align(Alignment.CenterEnd)) }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
             style = fonts.label.copy(color = Color.Black, fontSize = 12.sp))
     }

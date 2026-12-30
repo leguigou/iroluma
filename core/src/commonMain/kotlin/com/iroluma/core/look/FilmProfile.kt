@@ -17,6 +17,8 @@ data class FilmProfile(
     val cartridge: Cartridge,
     val suggestedFormat: AspectFormat? = null,
     val look: FilmLook = FilmLook(),
+    /** Affichage de l'appareil qui allait avec cette image. */
+    val display: DisplayStyle = DisplayStyle.CINE,
 ) {
     val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
 }
@@ -116,6 +118,7 @@ data class LookAdjustments(
     /** Teinte du tirage en kelvins : bas = froid, haut = chaud, comme sur un boîtier. `null` = celle de la pellicule. */
     val temperature: Int? = null,
     val lutId: String? = null,
+    /** Ancien réglage, remplacé par [Overlay] ; relu une fois par la migration. */
     val dateStamp: Boolean = false,
 ) {
     /** Modifie les couleurs, même sans pellicule. */
@@ -151,13 +154,17 @@ data class ResolvedLook(
     val optics: LensLook = LensLook(),
     /** Signature IROLUMA en bas à droite. */
     val watermark: Boolean = false,
+    /** Date et témoins, style déjà choisi. */
+    val overlay: Overlay = Overlay(),
+    /** Début de la prise pour une vidéo existante ; `null` = en direct. */
+    val shotAt: Long? = null,
 ) {
     val isNeutral: Boolean
-        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !adjustments.dateStamp && !adjustments.altersColour && !watermark
+        get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !overlay.baked && !adjustments.altersColour && !watermark
 }
 
 object LookResolver {
-    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null, lens: LensLook = LensLook(), watermark: Boolean = false): ResolvedLook {
+    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null, lens: LensLook = LensLook(), watermark: Boolean = false, overlay: Overlay = Overlay(), shotAt: Long? = null): ResolvedLook {
         // Deux voiles se cumulent sans jamais dépasser 1.
         fun Float.plus01(b: Float) = if (b == 0f) this else 1f - (1f - coerceIn(0f, 1f)) * (1f - b.coerceIn(0f, 1f))
         val k = a.intensity.coerceIn(0f, 1f)
@@ -188,6 +195,8 @@ object LookResolver {
             userLut = userLut,
             optics = lens,
             watermark = watermark,
+            overlay = overlay.on(profile),
+            shotAt = shotAt,
         )
     }
 }

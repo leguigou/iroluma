@@ -55,10 +55,10 @@ class AppModelTest {
     }
 
     @Test fun changingFilmKeepsBodyAndGlobalTweaks() {
-        val m = model(DemoPlatform(AppSettings(themeId = "heritage", adjustments = LookAdjustments(grain = .9f, dateStamp = true))))
+        val m = model(DemoPlatform(AppSettings(themeId = "heritage", adjustments = LookAdjustments(grain = .9f), overlay = Overlay(date = true))))
         m.selectFilm(content.profile("super-8"))
         val s = m.settings.value!!
-        assertEquals("heritage", s.themeId); assertNull(s.adjustments.grain); assertTrue(s.adjustments.dateStamp)
+        assertEquals("heritage", s.themeId); assertNull(s.adjustments.grain); assertTrue(s.overlay.date)
     }
 
     @Test fun eachFilmKeepsItsOwnAdjustments() {
@@ -163,7 +163,7 @@ class AppModelTest {
 
     @Test fun olderSettingsGainTheNewControl() {
         val m = model(DemoPlatform(AppSettings(version = 1, quickSettings = listOf(QuickSetting.GRAIN))))
-        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE), m.settings.value!!.quickSettings)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE, QuickSetting.DATE, QuickSetting.INDICATORS), m.settings.value!!.quickSettings)
     }
 
     @Test fun creatingARecipeIsFree() {
@@ -179,7 +179,7 @@ class AppModelTest {
         assertFalse(model(DemoPlatform(AppSettings(version = 2, fullscreen = true))).settings.value!!.fullscreen)
         // Ensuite, c'est un réglage choisi : il est respecté.
         assertTrue(model(DemoPlatform(AppSettings(fullscreen = true))).settings.value!!.fullscreen)
-        assertEquals(listOf(QuickSetting.GRAIN), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
     }
 
     @Test fun heritageReplacesTheFormerDefaultOnce() {
@@ -211,5 +211,19 @@ class AppModelTest {
         m.editLook(FilmMenu("epoca-1980")); assertNull(s().recipeId); m.adjust { it.copy(grain = .9f) }; m.resetFilm("epoca-1980"); assertNull(s().adjustments.grain)
         m.selectRecipe(r); m.deleteRecipe("a"); assertNull(s().recipeId); assertFalse(s().recipeModified)
         val free = model(DemoPlatform(premiumOwned = false)); free.editLook(FilmMenu("night-800")); assertEquals(Screen.Premium, free.screen.value); assertEquals(Panel.NONE, free.panel.value)
+    }
+
+    @Test fun dateSettingMovesToTheDisplay() {
+        val a = LookAdjustments(grain = .3f, dateStamp = true)
+        val s = model(DemoPlatform(AppSettings(version = 5, profileId = "jade-400", adjustments = a, recipes = listOf(Recipe("a", "R", "jade-400", a)), recipeId = "a", quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!
+        assertTrue(s.overlay.date && s.overlay.time); assertFalse(s.adjustments.dateStamp); assertFalse(s.recipeModified)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS), s.quickSettings)
+    }
+
+    @Test fun displayFollowsTheFilmUnlessChosen() {
+        val m = model(DemoPlatform()); m.edit { it.copy(overlay = Overlay(date = true)) }
+        assertEquals(DisplayStyle.CINE, m.look.value!!.overlay.style)
+        m.selectFilm(content.profile("vhs-1995")); assertEquals(DisplayStyle.CAMCORDER, m.look.value!!.overlay.style)
+        m.edit { it.copy(overlay = it.overlay.copy(style = DisplayStyle.MINIDV)) }; assertEquals(DisplayStyle.MINIDV, m.look.value!!.overlay.style)
     }
 }

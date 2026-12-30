@@ -77,5 +77,6 @@
     "weave": 0.22,
     "flicker": 0.2,
     "visualFps": 24
-  }
+  },
+  "display": "CINE"
 }

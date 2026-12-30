@@ -22,5 +22,6 @@
     ],
     "kind": "FILM"
   },
-  "look": {}
+  "look": {},
+  "display": "DIGITAL"
 }

@@ -234,6 +234,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
 
     // --- Recettes
 
+    override fun clock(ms: Long) = com.iroluma.engine.gl.FilmRenderer.clock(ms)
     override fun qr(text: String) = Recipes.qr(text)
     override suspend fun pickRecipe(image: Boolean): String? {
         val uri = (if (image) pickImage() else pickFile()) ?: return null

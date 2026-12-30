@@ -81,5 +81,6 @@
     "halation": 0.1,
     "sharpness": -0.36
   },
-  "suggestedFormat": "R1_1"
+  "suggestedFormat": "R1_1",
+  "display": "CINE"
 }

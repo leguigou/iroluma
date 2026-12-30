@@ -3,6 +3,7 @@ package com.iroluma.core.data
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.Json
 enum class QuickSetting {
     ISO, SHUTTER, WHITE_BALANCE, FPS, GRAIN, FORMAT,
     KELVIN, FOCUS, RESOLUTION, INTENSITY, STABILIZATION, EXPOSURE,
-    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS, TEMPERATURE;
+    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS, TEMPERATURE, DATE, INDICATORS;
 
     /** Réservés à la version premium (réglages créatifs avancés). */
     val premium: Boolean get() = this in setOf(KELVIN, FOCUS, SHARPNESS, HALATION, DIFFUSION, CONTRAST, SATURATION, TEMPERATURE)
@@ -56,6 +57,8 @@ data class AppSettings(
     val themeId: String = "heritage",
     /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
     val watermark: Boolean = true,
+    /** Date et affichage d'appareil d'époque. */
+    val overlay: Overlay = Overlay(),
     val grid: Boolean = false,
     val level: Boolean = false,
     val haptics: Boolean = true,
@@ -77,6 +80,14 @@ data class AppSettings(
         if (version < 4 && themeId == "classic-silver") s = s.copy(themeId = "heritage")
         // La recette chargée se devinait à ses valeurs ; elle est désormais désignée.
         if (version < 5) s = s.copy(recipeId = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }?.id)
+        // La date devient un affichage à part entière, commun à toutes les pellicules et recettes.
+        if (version < 6) s = s.copy(
+            overlay = if (adjustments.dateStamp) s.overlay.copy(date = true, time = true) else s.overlay,
+            adjustments = s.adjustments.copy(dateStamp = false),
+            filmAdjustments = s.filmAdjustments.mapValues { it.value.copy(dateStamp = false) },
+            recipes = s.recipes.map { it.copy(adjustments = it.adjustments.copy(dateStamp = false)) },
+            quickSettings = s.quickSettings + (listOf(QuickSetting.DATE, QuickSetting.INDICATORS) - s.quickSettings.toSet()),
+        )
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -114,7 +125,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 5 }
+    companion object { const val VERSION = 6 }
 }
 
 @Serializable

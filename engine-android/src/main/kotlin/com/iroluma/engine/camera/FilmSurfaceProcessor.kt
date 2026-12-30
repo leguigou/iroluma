@@ -39,6 +39,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     @Volatile var bypassPreview = false
     /** Pendant une prise, « comparer » ne doit jamais toucher au fichier. */
     @Volatile var recording = false
+    var battery: () -> Int? = { null }
     @Volatile var tier = QualityTier.BALANCED
     val stats = RenderStats()
     /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
@@ -52,7 +53,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
 
     private fun renderer(): FilmRenderer {
         if (egl == null) egl = Egl()
-        return renderer ?: FilmRenderer(external = true, slot).also { renderer = it }
+        return renderer ?: FilmRenderer(external = true, slot).also { it.battery = battery; renderer = it }
     }
 
     override fun onInputSurface(request: SurfaceRequest) {
@@ -89,6 +90,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val r = renderer ?: return; val gl = egl ?: return
         val begin = System.nanoTime()
         r.tier = tier
+        if (!recording) r.recordingSinceNs = Long.MIN_VALUE else if (r.recordingSinceNs == Long.MIN_VALUE) r.recordingSinceNs = timeNs
         for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
         var broken: SurfaceOutput? = null
         for ((o, out) in outputs) {

@@ -75,5 +75,6 @@
     "vignette": 0.2,
     "sharpness": 0.18,
     "aberration": 0.1
-  }
+  },
+  "display": "CINE"
 }

@@ -79,5 +79,6 @@
     "diffusion": 0.3,
     "vignette": 0.03,
     "sharpness": -0.2
-  }
+  },
+  "display": "CINE"
 }
