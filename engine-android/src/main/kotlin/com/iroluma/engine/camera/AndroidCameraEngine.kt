@@ -1,0 +1,364 @@
+@file:androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+
+package com.iroluma.engine.camera
+
+import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Context
+import android.hardware.camera2.CaptureRequest as R
+import android.hardware.camera2.CameraMetadata as M
+import android.hardware.camera2.params.ColorSpaceTransform
+import android.hardware.camera2.params.RggbChannelVector
+import android.os.Build
+import android.os.Debug
+import android.os.PowerManager
+import android.provider.MediaStore
+import android.util.Log
+import android.util.Rational
+import android.view.Surface
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.*
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.*
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
+import com.iroluma.core.camera.*
+import com.iroluma.core.camera.CameraEngine
+import com.iroluma.core.look.ResolvedLook
+import com.iroluma.core.model.*
+import com.iroluma.core.render.PixelSize
+import com.iroluma.engine.gl.LookSlot
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
+
+private class FilmEffect(p: FilmSurfaceProcessor, onError: (Throwable) -> Unit) :
+    CameraEffect(PREVIEW or VIDEO_CAPTURE, p.executor, p, { onError(it) })
+
+/**
+ * Capture Android sur CameraX. La session n'existe que lorsque le viseur est à l'écran :
+ * quitter l'écran caméra libère le capteur. Appels sur le fil principal.
+ */
+class AndroidCameraEngine(private val app: Context, private val scope: CoroutineScope) : CameraEngine {
+    private val _state = MutableStateFlow(EngineState())
+    override val state: StateFlow<EngineState> = _state
+    private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 16)
+    override val events: SharedFlow<EngineEvent> = _events
+    private val _diagnostics = MutableStateFlow(Diagnostics())
+    override val diagnostics: StateFlow<Diagnostics> = _diagnostics
+
+    private val main = ContextCompat.getMainExecutor(app)
+    private val io = Executors.newSingleThreadExecutor()
+    private val look = LookSlot()
+    private val processor = FilmSurfaceProcessor(look) { s -> main.execute { _state.update { it.copy(output = s) } } }
+    private val effect = FilmEffect(processor) { Log.e(TAG, "Effet", it); main.execute { fail() } }
+
+    private var provider: ProcessCameraProvider? = null
+    private var owner: LifecycleOwner? = null
+    private var view: PreviewView? = null
+    private var rotation = Surface.ROTATION_0
+    private var config: CaptureConfig? = null
+    private var camera: Camera? = null
+    private var video: VideoCapture<Recorder>? = null
+    private var recording: Recording? = null
+    private var manual = ManualControls()
+    private var aeLock = false
+    private var tier = QualityTier.BALANCED
+    private var hot = false
+    private var stateObserver: Pair<CameraInfo, Observer<CameraState>>? = null
+
+    init {
+        if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java)?.addThermalStatusListener(main) { onThermal(it) }
+        scope.launch {
+            while (isActive) { delay(1000); if (camera != null) measure() }
+        }
+    }
+
+    // --- Rattachement à l'écran
+
+    fun attach(owner: LifecycleOwner, view: PreviewView, rotation: Int) {
+        this.owner = owner; this.view = view; this.rotation = rotation
+        rebind()
+    }
+
+    fun detach(view: PreviewView) {
+        if (this.view !== view) return
+        this.view = null; owner = null
+        unbind()
+        _state.update { it.copy(status = EngineStatus.IDLE) }
+    }
+
+    fun setRotation(rotation: Int) {
+        if (rotation == this.rotation) return
+        this.rotation = rotation
+        if (recording == null) rebind()
+    }
+
+    override fun configure(config: CaptureConfig) {
+        this.config = config
+        if (recording == null) rebind()
+    }
+
+    private fun unbind() {
+        stateObserver?.let { (i, o) -> i.cameraState.removeObserver(o) }; stateObserver = null
+        provider?.unbindAll(); camera = null; video = null
+    }
+
+    private fun rebind() {
+        val p = provider
+        if (p == null) {
+            val f = ProcessCameraProvider.getInstance(app)
+            f.addListener({ try { provider = f.get(); rebind() } catch (e: Exception) { Log.e(TAG, "Provider", e); fail() } }, main)
+            return
+        }
+        val owner = owner ?: return; val view = view ?: return; val wanted = config ?: return
+        if (!granted(android.Manifest.permission.CAMERA)) return
+        _state.update { it.copy(status = EngineStatus.STARTING) }
+        try {
+            bind(p, owner, view, wanted)
+        } catch (e: Exception) { Log.e(TAG, "Session", e); fail() }
+    }
+
+    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig) {
+        unbind()
+        val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
+        if (infos.isEmpty()) { _state.update { it.copy(status = EngineStatus.NO_CAMERA) }; return }
+        val (lens, info) = infos.firstOrNull { it.first.id == wanted.lensId }
+            ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
+        val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
+        val caps = CapabilityReader.read(info, infos.map { it.first })
+        val c = caps.clamp(wanted).copy(facing = lens.facing)
+
+        val fourThirds = c.format.prefersFourThirdsSensor
+        val recorder = Recorder.Builder().setExecutor(io)
+            .setQualitySelector(QualitySelector.from(c.resolution.quality, FallbackStrategy.lowerQualityOrHigherThan(c.resolution.quality)))
+            .setAspectRatio(if (fourThirds) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9).build()
+        val v = VideoCapture.Builder(recorder).setTargetRotation(rotation)
+            .setMirrorMode(if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF)
+            .apply { CapabilityReader.fpsRange(info, c.fps)?.let(::setTargetFrameRate) }
+            .apply { if (c.stabilization) setVideoStabilizationEnabled(true) }.build()
+        val preview = Preview.Builder().setTargetRotation(rotation).setResolutionSelector(
+            ResolutionSelector.Builder().setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build(),
+        ).build()
+        // Le ViewPort impose le même recadrage au viseur et au fichier.
+        val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(v).addEffect(effect)
+            .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
+        val cam = p.bindToLifecycle(owner, selector, group)
+        preview.surfaceProvider = view.surfaceProvider
+        camera = cam; video = v
+        processor.stats.reset()
+        // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
+        val z = cam.cameraInfo.zoomState.value
+        _state.update {
+            it.copy(
+                active = c, capabilities = caps.copy(zoomMin = z?.minZoomRatio ?: caps.zoomMin, zoomMax = z?.maxZoomRatio ?: caps.zoomMax),
+                zoom = z?.zoomRatio ?: 1f, ev = 0f, focusLocked = false, output = null,
+            )
+        }
+        aeLock = false
+        applyManual()
+        val obs = Observer<CameraState> { s ->
+            val err = s.error
+            when {
+                err != null && err.type == CameraState.ErrorType.CRITICAL -> fail()
+                s.type == CameraState.Type.OPEN -> _state.update { it.copy(status = EngineStatus.RUNNING) }
+            }
+        }
+        cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
+    }
+
+    private fun fail() { _state.update { it.copy(status = EngineStatus.ERROR) } }
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(app, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    // --- Réglages
+
+    override fun setLook(look: ResolvedLook) = this.look.set(look)
+    override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
+    override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
+
+    override fun setZoom(ratio: Float) {
+        val cam = camera ?: return; val caps = _state.value.capabilities
+        val z = ratio.coerceIn(caps.zoomMin, caps.zoomMax)
+        cam.cameraControl.setZoomRatio(z); _state.update { it.copy(zoom = z) }
+    }
+
+    override fun setExposure(ev: Float) {
+        val cam = camera ?: return; val s = cam.cameraInfo.exposureState
+        if (!s.isExposureCompensationSupported) return
+        val i = (ev / s.exposureCompensationStep.toFloat()).roundToInt().coerceIn(s.exposureCompensationRange.lower, s.exposureCompensationRange.upper)
+        cam.cameraControl.setExposureCompensationIndex(i)
+        _state.update { it.copy(ev = i * s.exposureCompensationStep.toFloat()) }
+    }
+
+    override fun setManual(controls: ManualControls) { manual = controls; applyManual() }
+
+    private fun applyManual() {
+        val cam = camera ?: return
+        val caps = _state.value.capabilities; val fps = _state.value.active.fps
+        val o = CaptureRequestOptions.Builder()
+        CapabilityReader.fpsRange(cam.cameraInfo, fps)?.let { o.setCaptureRequestOption(R.CONTROL_AE_TARGET_FPS_RANGE, it) }
+        if (manual.manualExposure && caps.isoRange != null && caps.shutterRangeNs != null) {
+            // ISO et pose se règlent ensemble : la valeur laissée en auto prend un point de départ neutre.
+            val frame = 1_000_000_000L / fps
+            val shutter = (manual.shutterNs ?: (frame / 2)).coerceIn(caps.shutterRangeNs!!).coerceAtMost(frame)
+            o.setCaptureRequestOption(R.CONTROL_AE_MODE, M.CONTROL_AE_MODE_OFF)
+            o.setCaptureRequestOption(R.SENSOR_SENSITIVITY, (manual.iso ?: 400).coerceIn(caps.isoRange!!))
+            o.setCaptureRequestOption(R.SENSOR_EXPOSURE_TIME, shutter)
+            o.setCaptureRequestOption(R.SENSOR_FRAME_DURATION, frame)
+        } else if (aeLock) o.setCaptureRequestOption(R.CONTROL_AE_LOCK, true)
+
+        val k = manual.kelvin
+        if (k != null && caps.kelvin) whitePoint(cam.cameraInfo, k)?.let { (gains, matrix) ->
+            o.setCaptureRequestOption(R.CONTROL_AWB_MODE, M.CONTROL_AWB_MODE_OFF)
+            o.setCaptureRequestOption(R.COLOR_CORRECTION_MODE, M.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX)
+            o.setCaptureRequestOption(R.COLOR_CORRECTION_GAINS, gains)
+            o.setCaptureRequestOption(R.COLOR_CORRECTION_TRANSFORM, matrix)
+        } else if (manual.whiteBalance != WhiteBalance.AUTO) o.setCaptureRequestOption(R.CONTROL_AWB_MODE, CapabilityReader.awbMode(manual.whiteBalance))
+
+        manual.focus?.takeIf { caps.manualFocus }?.let {
+            o.setCaptureRequestOption(R.CONTROL_AF_MODE, M.CONTROL_AF_MODE_OFF)
+            // Progression quadratique : plus de finesse vers l'infini.
+            o.setCaptureRequestOption(R.LENS_FOCUS_DISTANCE, it * it * CapabilityReader.minFocusDistance(cam.cameraInfo))
+        }
+        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(o.build())
+    }
+
+    private fun whitePoint(info: CameraInfo, kelvin: Int): Pair<RggbChannelVector, ColorSpaceTransform>? {
+        val c = CapabilityReader.calibration(info) ?: return null
+        val t = kelvin.toDouble()
+        val g = ColorTemperature.gains(t, ColorTemperature.interpolate(c.matrix1, c.kelvin1, c.matrix2, c.kelvin2, t)) ?: return null
+        val m = ColorTemperature.cameraToSrgb(ColorTemperature.interpolate(c.forward1, c.kelvin1, c.forward2, c.kelvin2, t))
+        val r = Array(9) { android.util.Rational((m[it] * 10_000).roundToInt(), 10_000) }
+        return RggbChannelVector(g[0], g[1], g[1], g[2]) to ColorSpaceTransform(r)
+    }
+
+    override fun focusAt(x: Float, y: Float, lock: Boolean) {
+        val cam = camera ?: return; val v = view ?: return
+        if (aeLock) { aeLock = false; applyManual() }
+        val point = v.meteringPointFactory.createPoint(x * v.width, y * v.height)
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+            .apply { if (lock) disableAutoCancel() else setAutoCancelDuration(5, TimeUnit.SECONDS) }.build()
+        if (!cam.cameraInfo.isFocusMeteringSupported(action)) { _events.tryEmit(EngineEvent.FocusResult(false)); return }
+        _state.update { it.copy(focusLocked = false) }
+        val f = cam.cameraControl.startFocusAndMetering(action)
+        f.addListener({
+            val ok = runCatching { f.get().isFocusSuccessful }.getOrNull()
+            if (lock && ok != null && camera === cam) { aeLock = true; applyManual(); _state.update { it.copy(focusLocked = true) } }
+            _events.tryEmit(EngineEvent.FocusResult(ok == true))
+        }, main)
+    }
+
+    override fun clearFocusLock() {
+        aeLock = false; camera?.cameraControl?.cancelFocusAndMetering(); applyManual(); _state.update { it.copy(focusLocked = false) }
+    }
+
+    // --- Enregistrement
+
+    @SuppressLint("MissingPermission")
+    override fun startRecording(request: RecordingRequest) {
+        val v = video ?: return
+        if (_state.value.recording != RecordingState.Idle) return
+        val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, name); put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, FOLDER)
+        }
+        val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
+        val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
+        processor.bypassVideo = !request.applyEffects
+        processor.stats.reset()
+        _state.update { it.copy(recording = RecordingState.Starting) }
+        var lost = false
+        try {
+            recording = v.output.prepareRecording(app, options).apply { if (audio) withAudioEnabled() }.start(main) { e ->
+                when (e) {
+                    is VideoRecordEvent.Start -> _state.update { it.copy(recording = RecordingState.Active(0, audio)) }
+                    is VideoRecordEvent.Status -> {
+                        val ms = e.recordingStats.recordedDurationNanos / 1_000_000
+                        _state.update { if (it.recording is RecordingState.Active) it.copy(recording = RecordingState.Active(ms, audio)) else it }
+                        val bad = e.recordingStats.audioStats.audioState.let { it == AudioStats.AUDIO_STATE_ENCODER_ERROR || it == AudioStats.AUDIO_STATE_SOURCE_ERROR }
+                        if (audio && bad && !lost) { lost = true; _events.tryEmit(EngineEvent.AudioLost) }
+                    }
+                    is VideoRecordEvent.Finalize -> finalized(e, request)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Enregistrement", e); recording = null
+            _state.update { it.copy(recording = RecordingState.Idle) }; _events.tryEmit(EngineEvent.Failed(RecordError.UNKNOWN))
+        }
+    }
+
+    override fun stopRecording() {
+        val r = recording ?: return
+        _state.update { it.copy(recording = RecordingState.Finalizing) }
+        r.stop()
+    }
+
+    private fun finalized(e: VideoRecordEvent.Finalize, request: RecordingRequest) {
+        recording?.close(); recording = null
+        val out = _state.value.output ?: PixelSize(0, 0)
+        val uri = e.outputResults.outputUri
+        // Ces erreurs interrompent la prise mais laissent un fichier lisible.
+        val usable = e.error in setOf(
+            VideoRecordEvent.Finalize.ERROR_NONE, VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE, VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE,
+            VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED, VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED,
+        ) && e.recordingStats.numBytesRecorded > 0 && uri != android.net.Uri.EMPTY
+        _state.update { it.copy(recording = RecordingState.Idle) }
+        processor.bypassVideo = false
+        if (usable) _events.tryEmit(
+            EngineEvent.Saved(CapturedMedia(uri.toString(), e.recordingStats.recordedDurationNanos / 1_000_000, e.recordingStats.numBytesRecorded, out.width, out.height), request.applyEffects),
+        )
+        if (e.error != VideoRecordEvent.Finalize.ERROR_NONE) {
+            Log.w(TAG, "Fin d'enregistrement : ${e.error}", e.cause)
+            _events.tryEmit(EngineEvent.Failed(when (e.error) {
+                VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE -> RecordError.NO_SPACE
+                VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE -> RecordError.INTERRUPTED
+                VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> RecordError.NO_DATA
+                VideoRecordEvent.Finalize.ERROR_ENCODING_FAILED -> RecordError.ENCODER
+                else -> RecordError.UNKNOWN
+            }))
+        }
+        // Une rotation ou un réglage demandé pendant la prise s'applique maintenant.
+        val s = _state.value
+        val wanted = config
+        if (wanted != null && s.capabilities.clamp(wanted) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
+        else view?.display?.rotation?.let { if (it != video?.targetRotation) { rotation = it; rebind() } }
+    }
+
+    // --- Surveillance
+
+    private fun onThermal(status: Int) {
+        val now = status >= PowerManager.THERMAL_STATUS_SEVERE
+        if (now == hot) return
+        hot = now; processor.tier = if (hot) QualityTier.ECO else tier
+        _state.update { it.copy(thermalThrottled = hot) }
+        if (hot) _events.tryEmit(EngineEvent.ThermalWarning)
+    }
+
+    private fun measure() {
+        val s = processor.stats.take(1f)
+        val rt = Runtime.getRuntime()
+        _diagnostics.value = Diagnostics(
+            previewFps = s[1], inputFps = s[0], recordFps = if (_state.value.recording is RecordingState.Active) s[2] else 0f, renderMs = s[3],
+            droppedFrames = processor.stats.dropped, resolution = _state.value.output?.toString().orEmpty(),
+            thermal = if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java).currentThermalStatus.toString() else "n/a",
+            memoryMb = ((rt.totalMemory() - rt.freeMemory() + Debug.getNativeHeapAllocatedSize()) / 1_048_576).toInt(),
+        )
+    }
+
+    companion object {
+        private const val TAG = "IrolumaCamera"
+        const val FOLDER = "Movies/IROLUMA"
+    }
+}

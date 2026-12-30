@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Installe l'application, filme avec la caméra de l'émulateur et rapatrie les preuves, même en cas d'échec.
+set -u
+mkdir -p capture-out
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb logcat -c
+adb shell am instrument -w -r com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
+adb logcat -d > capture-out/logcat.txt
+adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
+adb pull /sdcard/Movies/IROLUMA capture-out/movies || true
+# `am instrument` renvoie 0 même si un test échoue : le verdict se lit dans sa sortie.
+grep -q "^OK (" capture-out/instrumentation.txt

@@ -1,0 +1,59 @@
+package com.iroluma.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import com.iroluma.core.camera.CameraEngine
+import com.iroluma.core.data.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+enum class Permission { UNKNOWN, GRANTED, DENIED, BLOCKED }
+
+data class PermissionState(val camera: Permission = Permission.UNKNOWN, val microphone: Permission = Permission.UNKNOWN)
+
+data class PickedVideo(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int, val createdAt: Long)
+
+/** Tout ce que l'interface attend du système hôte. Une implémentation par plateforme, une pour les tests visuels. */
+interface AppPlatform {
+    val camera: CameraEngine
+    val settings: SettingsRepository
+    val media: MediaRepository
+    val exporter: ExportEngine
+    val purchases: PurchaseManager
+    val haptics: HapticFeedbackManager
+    val sounds: SoundManager
+
+    val permissions: StateFlow<PermissionState>
+    fun requestCamera()
+    fun requestMicrophone()
+    fun openSystemSettings()
+
+    val batteryPercent: StateFlow<Int?>
+    /** Inclinaison latérale en degrés, 0 = horizon droit. Vide si aucun capteur. */
+    val roll: Flow<Float>
+    val reduceMotion: Boolean
+    val version: String
+    val isDebug: Boolean
+    fun nowMs(): Long
+    fun formatDate(ms: Long): String
+    fun freeSpaceBytes(): Long
+    fun clearCache()
+
+    fun player(uri: String, develop: Boolean = false): PlayerController
+    suspend fun thumbnail(uri: String): ImageBitmap?
+    fun share(uri: String)
+
+    /** Sélecteurs système : aucun accès global aux fichiers n'est demandé. */
+    suspend fun pickVideo(): PickedVideo?
+    suspend fun pickLut(): Pair<String, String>?
+    suspend fun saveLut(id: String, text: String)
+    suspend fun readLut(id: String): String?
+
+    /** Empêche la rotation et la mise en veille pendant l'enregistrement. */
+    fun holdDisplay(recording: Boolean)
+
+    @Composable fun Viewfinder(modifier: Modifier)
+    @Composable fun VideoSurface(player: PlayerController, modifier: Modifier)
+    @Composable fun OnBack(enabled: Boolean, action: () -> Unit)
+}

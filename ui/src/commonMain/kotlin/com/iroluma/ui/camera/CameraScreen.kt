@@ -1,0 +1,424 @@
+package com.iroluma.ui.camera
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import com.iroluma.core.camera.*
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.render.Framing
+import com.iroluma.ui.*
+import com.iroluma.ui.design.*
+import com.iroluma.ui.res.*
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private val PLATE = 122.dp
+private val DRAWER = 322.dp
+
+@Composable
+fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
+    val e by model.engine.collectAsState()
+    val panel by model.panel.collectAsState()
+    val recording = e.recording is RecordingState.Active
+    // Pendant la prise, seuls l'essentiel et l'arrêt restent en évidence.
+    val quiet = recording && s.minimalWhileRecording
+
+    model.platform.OnBack(panel != Panel.NONE) { model.back() }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B0B0C))) {
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val w = maxWidth; val h = maxHeight
+        if (w <= h) {
+            val leather = (h * .215f).coerceIn(150.dp, 200.dp) + bottomInset
+            val body = PLATE + leather
+            Box(Modifier.fillMaxWidth().height(if (s.fullscreen) h else h - body + 12.dp)) { ViewfinderArea(model, s, e, quiet) }
+            if (s.fullscreen) FloatingControls(model, e, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 18.dp))
+            else BodyColumn(model, s, e, panel, skins, quiet, leather, bottomInset, h - leather - 40.dp, Modifier.align(Alignment.BottomCenter))
+        } else {
+            val side = 340.dp
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxHeight()) { ViewfinderArea(model, s, e, quiet) }
+                if (!s.fullscreen) Box(Modifier.width(side).fillMaxHeight()) {
+                    val leather = if (panel == Panel.NONE) h - PLATE + 10.dp else 128.dp + bottomInset
+                    BodyColumn(model, s, e, panel, skins, quiet, leather, bottomInset, h - leather + 10.dp, Modifier.align(Alignment.BottomCenter), endInset = true)
+                }
+            }
+            if (s.fullscreen) FloatingControls(model, e, Modifier.align(Alignment.CenterEnd).padding(end = 24.dp), vertical = true)
+        }
+    }
+}
+
+/** Le boîtier : plaque de commandes (qui s'ouvre en tiroir) au-dessus du cuir. */
+@Composable
+private fun BodyColumn(
+    model: AppModel, s: AppSettings, e: EngineState, panel: Panel, skins: Map<String, Skin>, quiet: Boolean,
+    leatherHeight: Dp, bottomInset: Dp, maxDrawer: Dp, modifier: Modifier, endInset: Boolean = false,
+) {
+    val skin = LocalSkin.current; val motion = LocalMotion.current
+    val height by animateDpAsState(
+        if (panel == Panel.NONE) PLATE else minOf(DRAWER, maxDrawer),
+        if (motion) spring(dampingRatio = .86f, stiffness = 420f) else snap(), label = "drawer",
+    )
+    val end = if (endInset) WindowInsets.displayCutout.union(WindowInsets.navigationBars).asPaddingValues().calculateEndPadding(LayoutDirection.Ltr) else 0.dp
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(leatherHeight).leather(skin).padding(end = end)) {
+            LeatherRow(model, e, Modifier.fillMaxWidth().padding(bottom = bottomInset, top = 12.dp).align(Alignment.Center))
+        }
+        Box(Modifier.padding(bottom = leatherHeight - 12.dp).fillMaxWidth().height(height).shadow(10.dp, RoundedCornerShape(14.dp), clip = false)) {
+            AnimatedContent(panel, transitionSpec = {
+                val d = if (motion) 160 else 0
+                fadeIn(tween(d, d / 2)) togetherWith fadeOut(tween(d / 2)) using null
+            }, modifier = Modifier.fillMaxSize(), label = "panel") { p ->
+                when (p) {
+                    Panel.NONE -> ControlPlate(model, s, e, quiet, end)
+                    Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
+                    Panel.FILMS -> Drawer(stringResource(Res.string.films_title), { model.toggle(Panel.FILMS) }) { FilmsPanel(model, s) }
+                    Panel.BODY -> Drawer(stringResource(Res.string.body_title), { model.toggle(Panel.BODY) }) { BodyPanel(model, s, skins) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, end: Dp) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val film = model.content.profile(s.profileId)
+    val a11yFilm = stringResource(Res.string.a11y_film, film.fullName)
+    val dim by animateFloatAsState(if (quiet) .38f else 1f, label = "dim")
+    Column(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            PhysicalKey({ model.toggle(Panel.QUICK) }, stringResource(Res.string.q_title), Modifier.alpha(dim), size = 44.dp) {
+                BasicText("Q", style = fonts.value.copy(color = skin.buttonInk, fontSize = 22.sp))
+            }
+            Box(Modifier.padding(horizontal = 14.dp).size(3.dp, 32.dp).groove(skin, true))
+            Row(
+                Modifier.weight(1f).fillMaxHeight().alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.FILMS) }
+                    .semantics(mergeDescendants = true) { contentDescription = a11yFilm },
+                Arrangement.Center, Alignment.CenterVertically,
+            ) {
+                GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = 32.dp)
+                BasicText(film.fullName.uppercase(), Modifier.padding(start = 11.dp, end = 5.dp).weight(1f, fill = false), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
+            }
+            Box(Modifier.padding(horizontal = 9.dp).size(3.dp, 32.dp).groove(skin, true))
+            Box(
+                Modifier.size(48.dp).alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { if (e.recording.isBusy) model.say(Notice.LOCKED) else { model.click(); model.open(Screen.Settings) } },
+                Alignment.Center,
+            ) { val l = stringResource(Res.string.settings_title); GlyphIcon(Glyph.GEAR, skin.icon, Modifier.semantics { contentDescription = l }, size = 29.dp) }
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).groove(skin, false))
+        val manual by model.manual.collectAsState()
+        val caps = e.capabilities
+        ExposureRuler(
+            e.ev, caps.evMin, caps.evMax, if (manual.manualExposure) 0f else caps.evStep, stringResource(Res.string.a11y_ev),
+            onChange = model.camera::setExposure, onTick = model::tick,
+        )
+    }
+}
+
+@Composable
+private fun LeatherRow(model: AppModel, e: EngineState, modifier: Modifier) {
+    Row(modifier, Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        LastFrame(model, e)
+        Shutter(model, e, 122.dp)
+        SwitchKey(model, e)
+    }
+}
+
+@Composable
+private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
+    val on = e.recording is RecordingState.Active
+    ShutterButton(on, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting, stringResource(if (on) Res.string.a11y_stop else Res.string.a11y_record), model::shutter, size = size)
+}
+
+@Composable
+private fun SwitchKey(model: AppModel, e: EngineState) {
+    val skin = LocalSkin.current
+    val both = e.capabilities.lenses.map { it.facing }.distinct().size > 1
+    PhysicalKey(model::switchCamera, stringResource(Res.string.a11y_switch), size = 66.dp, round = true, enabled = both && !e.recording.isBusy) { GlyphIcon(Glyph.SWITCH, skin.buttonInk, size = 38.dp) }
+}
+
+/** Miniature de la dernière prise, dans un cadre métallique. */
+@Composable
+private fun LastFrame(model: AppModel, e: EngineState) {
+    val skin = LocalSkin.current
+    val library by model.library.collectAsState()
+    val last = library.firstOrNull()
+    val image by produceState<ImageBitmap?>(null, last?.uri) { value = last?.let { model.platform.thumbnail(it.uri) } }
+    val label = stringResource(Res.string.a11y_gallery)
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.size(68.dp).alpha(if (e.recording.isBusy) .4f else 1f).shadow(6.dp, shape)
+            .background(Brush.verticalGradient(listOf(skin.edgeLight, skin.buttonBottom, skin.edgeLight.copy(alpha = .9f))), shape)
+            .clickable(remember { MutableInteractionSource() }, null, enabled = !e.recording.isBusy, role = Role.Button, onClick = model::openGallery)
+            .semantics { contentDescription = label }.padding(2.5.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF141414)),
+        Alignment.Center,
+    ) {
+        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: GlyphIcon(Glyph.CARTRIDGE, Color(0xFF6B6B6B), size = 26.dp)
+    }
+}
+
+/** Mode plein écran : seules les commandes indispensables flottent sur l'image. */
+@Composable
+private fun FloatingControls(model: AppModel, e: EngineState, modifier: Modifier, vertical: Boolean = false) {
+    if (vertical) Column(modifier, Arrangement.spacedBy(26.dp), Alignment.CenterHorizontally) { SwitchKey(model, e); Shutter(model, e, 96.dp); LastFrame(model, e) }
+    else Row(modifier, Arrangement.spacedBy(38.dp), Alignment.CenterVertically) { LastFrame(model, e); Shutter(model, e, 96.dp); SwitchKey(model, e) }
+}
+
+// ---------------------------------------------------------------- Viseur
+
+@Composable
+private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean) {
+    val permissions by model.platform.permissions.collectAsState()
+    BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+        // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
+        val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.ratio)
+        when {
+            permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
+                Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),
+                    stringResource(if (permissions.camera == Permission.BLOCKED) Res.string.perm_settings else Res.string.perm_allow)) {
+                    if (permissions.camera == Permission.BLOCKED) model.platform.openSystemSettings() else model.platform.requestCamera()
+                }
+            e.status == EngineStatus.NO_CAMERA -> Message(stringResource(Res.string.no_camera), null, null) {}
+            e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(s.capture) }
+            permissions.camera == Permission.GRANTED -> Box(Modifier.size(iw.dp, ih.dp).align(if (maxHeight.value - ih > 60) Alignment.Center else Alignment.TopCenter)) {
+                val label = stringResource(Res.string.a11y_viewfinder)
+                model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })
+                Overlays(model, s, e)
+            }
+        }
+        Hud(model, s, e, quiet)
+        NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp))
+        val diag by model.diagnostics.collectAsState()
+        if (diag) DiagnosticsView(model, Modifier.align(Alignment.CenterStart))
+    }
+}
+
+@Composable
+private fun Message(title: String, text: String?, action: String?, onAction: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Column(Modifier.fillMaxSize().padding(36.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        IrolumaLogo(Color(0xFFF1F0EE), width = 150.dp)
+        BasicText(title, Modifier.padding(top = 30.dp), style = fonts.title.copy(color = Color.White, textAlign = TextAlign.Center))
+        text?.let { BasicText(it, Modifier.padding(top = 10.dp), style = fonts.body.copy(color = Color(0xFFB9B7B2), textAlign = TextAlign.Center)) }
+        action?.let {
+            Box(Modifier.padding(top = 24.dp).heightIn(min = 48.dp).metalPlate(skin, 9.dp).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 24.dp, vertical = 13.dp)) {
+                BasicText(it, style = fonts.engraved.copy(color = skin.engraving))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Overlays(model: AppModel, s: AppSettings, e: EngineState) {
+    val state by rememberUpdatedState(e)
+    val motion = LocalMotion.current
+    var focus by remember { mutableStateOf(Offset(.5f, .47f)) }
+    var touched by remember { mutableStateOf(0) }
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(touched) { if (touched > 0 && motion) { pulse.snapTo(1.35f); pulse.animateTo(1f, spring(dampingRatio = .6f, stiffness = 500f)) } }
+    // Le repère revient au centre une fois l'autofocus continu repris (5 s côté moteur).
+    LaunchedEffect(touched, e.focusLocked) { if (touched > 0 && !e.focusLocked) { delay(5000); focus = Offset(.5f, .47f) } }
+
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { o -> focus = Offset(o.x / size.width, o.y / size.height); touched++; model.tick(); model.camera.focusAt(focus.x, focus.y, false) },
+                    onLongPress = { o -> focus = Offset(o.x / size.width, o.y / size.height); touched++; model.click(); model.camera.focusAt(focus.x, focus.y, true) },
+                    onDoubleTap = { model.click(); model.edit { it.copy(fullscreen = !it.fullscreen) } },
+                )
+            }
+            .pointerInput(Unit) {
+                // Un seul geste à la fois : pincer, changer de pellicule ou régler l'exposition.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var total = Offset.Zero; var mode = 0; var ev0 = 0f; var film = false
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.count { it.pressed }
+                        if (pressed >= 2) {
+                            mode = 3
+                            val z = event.calculateZoom()
+                            if (z != 1f) model.camera.setZoom(state.zoom * z)
+                            event.changes.forEach { it.consume() }
+                        } else if (mode != 3) {
+                            total += event.calculatePan()
+                            if (mode == 0 && total.getDistance() > viewConfiguration.touchSlop * 1.6f) {
+                                mode = if (abs(total.x) > abs(total.y)) 1 else 2; ev0 = state.ev
+                            }
+                            if (mode == 1 && !film && abs(total.x) > size.width * .18f) { film = true; if (!state.recording.isBusy) model.stepFilm(if (total.x < 0) 1 else -1) }
+                            if (mode == 2 && state.capabilities.evStep > 0) {
+                                val c = state.capabilities; val step = c.evStep
+                                val target = ((ev0 - total.y / size.height * 4f) / step).roundToInt() * step
+                                val v = target.coerceIn(maxOf(-2f, c.evMin), minOf(2f, c.evMax))
+                                if (abs(v - state.ev) > step / 2) { model.tick(); model.camera.setExposure(v) }
+                            }
+                            if (mode != 0) event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                    down.consume()
+                }
+            }
+            .drawBehind {
+                if (s.grid) for (i in 1..2) {
+                    val c = Color.White.copy(alpha = .38f)
+                    drawLine(c, Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height)); drawLine(c, Offset(0f, size.height * i / 3), Offset(size.width, size.height * i / 3))
+                }
+                // Repères de mise au point : quatre équerres.
+                val bw = size.minDimension * .115f * pulse.value; val bh = bw * .94f; val l = bw * .34f
+                val c = Offset(focus.x * size.width, focus.y * size.height)
+                val color = if (e.focusLocked) Color(0xFFF0A81C) else Color.White
+                for (sx in listOf(-1f, 1f)) for (sy in listOf(-1f, 1f)) {
+                    val p = c + Offset(sx * bw, sy * bh)
+                    for (pass in 0..1) {
+                        val col = if (pass == 0) Color.Black.copy(alpha = .3f) else color.copy(alpha = .92f)
+                        val sw = if (pass == 0) 3.6.dp.toPx() else 2.dp.toPx()
+                        drawLine(col, p, p - Offset(sx * l, 0f), sw); drawLine(col, p, p - Offset(0f, sy * l), sw)
+                    }
+                }
+            },
+    )
+    if (s.level) LevelView(model, Modifier.fillMaxSize())
+    ZoomBadge(model, e)
+}
+
+@Composable
+private fun BoxScope.ZoomBadge(model: AppModel, e: EngineState) {
+    val fonts = LocalFonts.current
+    val caps = e.capabilities
+    val text = formatZoom(e.zoom)
+    val label = stringResource(Res.string.s_lens) + " " + text
+    Box(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).sizeIn(minHeight = 48.dp, minWidth = 56.dp)
+            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
+                // Cycle sur les focales utiles réellement disponibles.
+                val stops = listOf(caps.zoomMin, 1f, 2f, 3f).filter { it in caps.zoomMin..caps.zoomMax }.distinct().sorted()
+                model.tick(); stops.firstOrNull { it > e.zoom + .05f }.let { model.camera.setZoom(it ?: stops.firstOrNull() ?: 1f) }
+            }.semantics(mergeDescendants = true) { contentDescription = label },
+        Alignment.Center,
+    ) {
+        BasicText(text, Modifier.background(Color.Black.copy(alpha = .32f), CircleShape).border(1.3.dp, Color.White.copy(alpha = .9f), CircleShape).padding(horizontal = 14.dp, vertical = 4.dp), style = fonts.hud.copy(fontSize = 15.sp))
+    }
+}
+
+private fun formatZoom(z: Float): String { val t = (z * 10).roundToInt(); return if (t % 10 == 0) "${t / 10}×" else "${t / 10}.${t % 10}×" }
+
+@Composable
+private fun LevelView(model: AppModel, modifier: Modifier) {
+    val roll by model.platform.roll.collectAsState(null)
+    val r = roll ?: return
+    Box(modifier.drawBehind {
+        val straight = abs(r) < .8f
+        val color = if (straight) Color(0xFFF0A81C) else Color.White.copy(alpha = .85f)
+        val l = size.minDimension * .2f; val g = l * .3f
+        rotate(-r) {
+            drawLine(color, center - Offset(l, 0f), center - Offset(g, 0f), 2.dp.toPx()); drawLine(color, center + Offset(g, 0f), center + Offset(l, 0f), 2.dp.toPx())
+        }
+    })
+}
+
+/** Informations de prise de vue. Dessinées par l'interface : jamais présentes dans le fichier. */
+@Composable
+private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean) {
+    val fonts = LocalFonts.current
+    val battery by model.platform.batteryPercent.collectAsState()
+    val rec = e.recording as? RecordingState.Active
+    Box(
+        Modifier.fillMaxWidth().align(Alignment.TopCenter)
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .42f), Color.Transparent)))
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(horizontal = 22.dp, vertical = 11.dp),
+    ) {
+        if (!quiet && e.status == EngineStatus.RUNNING) Row(Modifier.align(Alignment.CenterStart), Arrangement.spacedBy(12.dp)) {
+            BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud)
+            if (!s.audio) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
+        }
+        Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            if (rec != null) {
+                val blink = if (LocalMotion.current) { val t = rememberInfiniteTransition(label = "rec"); t.animateFloat(1f, .25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "rec").value } else 1f
+                Box(Modifier.size(11.dp).alpha(blink).background(Color(0xFFE5191C), CircleShape))
+            }
+            BasicText(formatTimecode(rec?.elapsedMs ?: 0), style = fonts.hud.copy(fontSize = 19.sp))
+        }
+        if (!quiet) battery?.let { BatteryView(it, Modifier.align(Alignment.CenterEnd)) }
+        if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
+            style = fonts.label.copy(color = Color.Black, fontSize = 12.sp))
+    }
+}
+
+@Composable
+private fun BatteryView(percent: Int, modifier: Modifier) {
+    val label = stringResource(Res.string.a11y_battery, percent)
+    Canvas(modifier.size(30.dp, 15.dp).semantics { contentDescription = label }) {
+        val st = 1.4.dp.toPx(); val bw = size.width * .9f; val r = CornerRadius(3.6.dp.toPx())
+        drawRoundRect(Color.White, Offset(st / 2, st / 2), Size(bw - st, size.height - st), r, style = Stroke(st))
+        val inner = bw - st * 4
+        drawRoundRect(if (percent <= 15) Color(0xFFE5191C) else Color.White, Offset(st * 2, st * 2), Size(inner * percent.coerceIn(4, 100) / 100f, size.height - st * 4), CornerRadius(1.8.dp.toPx()))
+        drawArc(Color.White, -90f, 180f, true, Offset(bw - st, size.height * .33f), Size(size.width * .1f, size.height * .34f))
+    }
+}
+
+@Composable
+fun NoticeBar(model: AppModel, modifier: Modifier) {
+    val notice by model.notice.collectAsState()
+    val export by model.platform.exporter.state.collectAsState()
+    val fonts = LocalFonts.current; val skin = LocalSkin.current
+    LaunchedEffect(notice?.first) { notice?.let { delay(3200); model.dismissNotice(it.first) } }
+    val running = export as? com.iroluma.core.data.ExportState.Running
+    val text = notice?.second?.let { stringResource(it.text) } ?: running?.let { stringResource(Res.string.developing) + " ${(it.progress * 100).roundToInt()} %" } ?: return
+    Box(modifier.padding(horizontal = 28.dp).background(skin.panel.copy(alpha = .93f), RoundedCornerShape(7.dp)).border(1.dp, skin.cellEdge, RoundedCornerShape(7.dp)).padding(horizontal = 15.dp, vertical = 9.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+        BasicText(text, style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
+    }
+}
+
+private val Notice.text get() = when (this) {
+    Notice.SAVED -> Res.string.saved
+    Notice.NO_SPACE -> Res.string.err_space
+    Notice.INTERRUPTED -> Res.string.err_interrupted
+    Notice.TOO_SHORT -> Res.string.err_short
+    Notice.FAILED -> Res.string.err_record
+    Notice.EXPORT_FAILED -> Res.string.err_export
+    Notice.LUT_ERROR -> Res.string.err_lut
+    Notice.IMPORT_ERROR -> Res.string.err_import
+    Notice.HEAT -> Res.string.warn_heat
+    Notice.AUDIO_LOST -> Res.string.warn_audio
+    Notice.MIC_DENIED -> Res.string.mic_denied
+    Notice.RECIPE_SAVED -> Res.string.recipe_saved
+    Notice.LOCKED -> Res.string.locked_recording
+    Notice.DELETE_FAILED -> Res.string.g_delete_failed
+}
+
+/** Mesures réelles du moteur, disponibles en construction de développement. */
+@Composable
+private fun DiagnosticsView(model: AppModel, modifier: Modifier) {
+    val d by model.camera.diagnostics.collectAsState()
+    fun f(v: Float) = "${(v * 10).roundToInt() / 10f}"
+    BasicText(
+        "preview ${f(d.previewFps)} fps\ninput ${f(d.inputFps)} fps\nrecord ${f(d.recordFps)} fps\nrender ${f(d.renderMs)} ms\ndropped ${d.droppedFrames}\n${d.resolution}\nthermal ${d.thermal}\nmem ${d.memoryMb} MB",
+        modifier.padding(8.dp).background(Color.Black.copy(alpha = .6f)).padding(8.dp), style = LocalFonts.current.label.copy(color = Color(0xFF9FE8A0), fontSize = 12.sp),
+    )
+}

@@ -23,6 +23,7 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    inputs.dir(rootDir.resolve("ui/src/commonMain/composeResources")).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("iroluma.root", rootDir.absolutePath)
     providers.gradleProperty("shaderLabOut").orNull?.let { systemProperty("iroluma.shaderLabOut", it) }
 }

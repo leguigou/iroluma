@@ -1,0 +1,225 @@
+package com.iroluma.ui.design
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Plaque métallique : texture, reflet oblique, arête claire en haut et sombre en bas. */
+fun Modifier.metalPlate(skin: Skin, radius: Dp = 14.dp): Modifier = drawWithCache {
+    val r = CornerRadius(radius.toPx())
+    val sheen = skin.theme.metal.sheen
+    val glow = Brush.linearGradient(
+        0f to Color.White.copy(alpha = 0.10f * sheen), 0.45f to Color.Transparent,
+        0.74f to Color.White.copy(alpha = 0.42f * sheen), 1f to Color.Black.copy(alpha = 0.10f * sheen),
+        start = Offset.Zero, end = Offset(size.width, size.height * 0.35f),
+    )
+    val fall = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.14f * sheen), 0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.14f))
+    val px = 1.dp.toPx()
+    val edge = Brush.verticalGradient(0f to skin.edgeLight, 0.12f to skin.edgeLight.copy(alpha = 0.25f), 0.85f to skin.edgeDark.copy(alpha = 0.4f), 1f to skin.edgeDark)
+    onDrawBehind {
+        drawRoundRect(skin.metal, cornerRadius = r)
+        drawRoundRect(glow, cornerRadius = r)
+        drawRoundRect(fall, cornerRadius = r)
+        drawRoundRect(edge, Offset(px / 2, px / 2), Size(size.width - px, size.height - px), r, style = Stroke(px))
+    }
+}
+
+/** Cuir : texture et ombre portée par la plaque métallique qui le surplombe. */
+fun Modifier.leather(skin: Skin): Modifier = drawWithCache {
+    val shade = Brush.verticalGradient(
+        0f to Color.Black.copy(alpha = skin.shadow), 0.07f to Color.Black.copy(alpha = 0.12f), 0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f),
+    )
+    onDrawBehind { drawRect(skin.leather); drawRect(shade) }
+}
+
+/** Gorge gravée séparant deux rangées ou deux commandes. */
+fun Modifier.groove(skin: Skin, vertical: Boolean): Modifier = drawWithCache {
+    val w = 1.dp.toPx()
+    onDrawBehind {
+        val dark = skin.edgeDark.copy(alpha = 0.75f); val light = skin.edgeLight.copy(alpha = 0.55f)
+        if (vertical) {
+            drawLine(dark, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), w)
+            drawLine(light, Offset(size.width / 2 + w, 0f), Offset(size.width / 2 + w, size.height), w)
+        } else {
+            drawLine(dark, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), w)
+            drawLine(light, Offset(0f, size.height / 2 + w), Offset(size.width, size.height / 2 + w), w)
+        }
+    }
+}
+
+/** Alvéole sombre d'un tiroir. */
+fun Modifier.cell(skin: Skin, active: Boolean = false, radius: Dp = 9.dp): Modifier = drawWithCache {
+    val r = CornerRadius(radius.toPx()); val px = 1.dp.toPx()
+    val fill = Brush.verticalGradient(listOf(lerp(skin.cell, Color.White, 0.05f), skin.cell, lerp(skin.cell, Color.Black, 0.22f)))
+    val rim = Brush.verticalGradient(listOf(lerp(skin.cellEdge, Color.White, 0.22f), skin.cellEdge, lerp(skin.cellEdge, Color.Black, 0.5f)))
+    val warm = Brush.radialGradient(listOf(skin.active.copy(alpha = 0.05f), skin.active.copy(alpha = 0.26f)), Offset(size.width / 2, size.height / 2), size.maxDimension * 0.62f)
+    onDrawBehind {
+        drawRoundRect(Color.Black.copy(alpha = 0.5f), Offset(0f, px * 1.5f), size, r)
+        drawRoundRect(fill, cornerRadius = r)
+        if (active) {
+            drawRoundRect(warm, cornerRadius = r)
+            drawRoundRect(skin.active, Offset(px * .75f, px * .75f), Size(size.width - px * 1.5f, size.height - px * 1.5f), r, style = Stroke(px * 1.5f))
+        } else drawRoundRect(rim, Offset(px / 2, px / 2), Size(size.width - px, size.height - px), r, style = Stroke(px))
+    }
+}
+
+@Composable
+fun pressDepth(source: MutableInteractionSource): State<Float> {
+    val pressed by source.collectIsPressedAsState()
+    // Enfoncement immédiat, retour amorti par le ressort.
+    return animateFloatAsState(if (pressed) 1f else 0f, if (pressed) snap() else spring(dampingRatio = 0.55f, stiffness = 700f), label = "press")
+}
+
+/** Touche physique du boîtier : carrée (Q, fermeture) ou ronde (bascule). Zone tactile d'au moins 48 dp. */
+@Composable
+fun PhysicalKey(
+    onClick: () -> Unit, label: String, modifier: Modifier = Modifier,
+    size: Dp = 46.dp, round: Boolean = false, enabled: Boolean = true, content: @Composable BoxScope.() -> Unit,
+) {
+    val skin = LocalSkin.current
+    val source = remember { MutableInteractionSource() }
+    val depth by pressDepth(source)
+    val shape = if (round) CircleShape else RoundedCornerShape(size * 0.17f)
+    Box(
+        modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(source, null, enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(size).drawWithCache {
+                val px = 1.dp.toPx()
+                val outline = shape.createOutline(this.size, layoutDirection, this)
+                val brushedTop = Brush.linearGradient(listOf(skin.buttonTop, lerp(skin.buttonTop, skin.buttonBottom, .5f), skin.buttonTop, skin.buttonBottom), Offset.Zero, Offset(this.size.width, this.size.height))
+                val plain = Brush.verticalGradient(listOf(skin.buttonTop, skin.buttonBottom))
+                val rim = Brush.verticalGradient(listOf(lerp(skin.buttonTop, Color.White, .6f), skin.buttonRim))
+                val drop = Brush.radialGradient(listOf(Color.Black.copy(alpha = skin.shadow * .95f), Color.Transparent), Offset(this.size.width / 2, this.size.height * .58f), this.size.width * .66f)
+                onDrawBehind {
+                    val d = depth
+                    drawRect(drop, Offset(-this.size.width * .2f, -this.size.height * .1f), Size(this.size.width * 1.4f, this.size.height * 1.45f), alpha = 1f - d * .6f)
+                    drawOutline(outline, skin.buttonRim)
+                    val inset = px * (1.2f + d * .8f)
+                    drawContext.transform.inset(inset, inset, inset, inset)
+                    val inner = shape.createOutline(this.size, layoutDirection, this)
+                    drawOutline(inner, if (skin.theme.button.brushed && round) brushedTop else plain)
+                    if (skin.theme.button.brushed) drawOutline(inner, skin.metal, alpha = .35f)
+                    drawOutline(inner, rim, style = Stroke(px * 1.2f))
+                    if (d > 0f) drawOutline(inner, Color.Black.copy(alpha = .16f * d))
+                    drawContext.transform.inset(-inset, -inset, -inset, -inset)
+                }
+            }.graphicsLayer { val s = 1f - depth * .04f; scaleX = s; scaleY = s; alpha = if (enabled) 1f else .4f },
+            contentAlignment = Alignment.Center, content = content,
+        )
+    }
+}
+
+/** Déclencheur : couronne moletée, gorge, bouton laqué. Le carré blanc n'apparaît que pendant l'enregistrement. */
+@Composable
+fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 122.dp) {
+    val skin = LocalSkin.current
+    val sh = skin.theme.shutter
+    val source = remember { MutableInteractionSource() }
+    val depth by pressDepth(source)
+    val stop by animateFloatAsState(if (recording) 1f else 0f, spring(stiffness = 500f), label = "stop")
+    Box(
+        modifier.size(size)
+            .clickable(source, null, enabled = !busy, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawWithCache {
+                val c = Offset(this.size.width / 2, this.size.height / 2)
+                val rad = this.size.width / 2 * .955f
+                val light = hex(sh.crownLight); val dark = hex(sh.crownDark); val mid = lerp(light, dark, .5f)
+                val red = hex(sh.lacquer); val deep = hex(sh.lacquerDark); val hi = hex(sh.highlight)
+                val px = 1.dp.toPx()
+                val conic = Brush.sweepGradient(0f to mid, .10f to dark, .25f to mid, .36f to light, .5f to mid, .62f to light, .75f to light, .84f to mid, .92f to light, 1f to mid, center = c)
+                val shadow = Brush.radialGradient(.74f to Color.Black.copy(alpha = .85f), 1f to Color.Transparent, center = c + Offset(0f, rad * .07f), radius = rad * 1.13f)
+                // Crans périphériques : une arête claire, un creux sombre, éclairés par le haut.
+                val lit = Path(); val cut = Path()
+                val n = sh.knurls
+                for (i in 0 until n) {
+                    val a = 2 * PI * i / n; val b = a + PI / n * .9
+                    cut.moveTo(c.x + (rad * .885f) * cos(a).toFloat(), c.y + (rad * .885f) * sin(a).toFloat()); cut.lineTo(c.x + rad * cos(a).toFloat(), c.y + rad * sin(a).toFloat())
+                    lit.moveTo(c.x + (rad * .89f) * cos(b).toFloat(), c.y + (rad * .89f) * sin(b).toFloat()); lit.lineTo(c.x + (rad * .985f) * cos(b).toFloat(), c.y + (rad * .985f) * sin(b).toFloat())
+                }
+                val step = (2 * PI * rad / n).toFloat()
+                val bevel = Brush.verticalGradient(listOf(dark, mid, light), c.y - rad * .88f, c.y + rad * .88f)
+                val bevelIn = Brush.verticalGradient(listOf(light, mid, dark), c.y - rad * .84f, c.y + rad * .84f)
+                val well = Brush.verticalGradient(listOf(Color.Black, Color(0xFF2A0304)), c.y - rad * .8f, c.y + rad * .8f)
+                onDrawBehind {
+                    drawCircle(shadow, rad * 1.13f, c + Offset(0f, rad * .07f))
+                    drawCircle(conic, rad, c)
+                    drawPath(cut, Color.Black.copy(alpha = .62f), style = Stroke(step * .42f))
+                    drawPath(lit, Color.White.copy(alpha = .38f), style = Stroke(step * .26f))
+                    drawCircle(dark.copy(alpha = .8f), rad, c, style = Stroke(px * .8f))
+                    drawCircle(bevel, rad * .885f, c); drawCircle(bevelIn, rad * .855f, c)
+                    drawCircle(well, rad * .81f, c)
+                    val b = rad * (.775f - .02f * depth); val k = depth
+                    val bc = c + Offset(0f, k * px * 1.5f)
+                    drawCircle(Brush.radialGradient(0f to lerp(red, hi, .16f), .5f to red, .86f to lerp(red, deep, .55f), 1f to deep, center = bc + Offset(-b * .12f, -b * .22f), radius = b * 1.24f), b, bc)
+                    // Reflet de softbox : ménisque supérieur, puis fine lumière rasante en bas.
+                    val disc = Path().apply { addOval(Rect(bc, b * .94f)) }
+                    val cutout = Path().apply { addOval(Rect(bc + Offset(0f, b * .42f), b * 1.16f)) }
+                    val crescent = Path().apply { op(disc, cutout, PathOperation.Difference) }
+                    drawPath(crescent, Brush.verticalGradient(listOf(Color.White.copy(alpha = .50f * (1 - .4f * k)), Color.White.copy(alpha = .03f)), bc.y - b * .94f, bc.y - b * .5f))
+                    drawArc(Brush.horizontalGradient(listOf(Color.Transparent, hi.copy(alpha = .55f), Color.Transparent), bc.x - b * .7f, bc.x + b * .7f), 35f, 110f, false,
+                        bc - Offset(b * .93f, b * .93f), Size(b * 1.86f, b * 1.86f), style = Stroke(px * 1.4f, cap = StrokeCap.Round))
+                    drawCircle(Color.Black.copy(alpha = .5f), b, bc, style = Stroke(px))
+                    if (stop > 0f) {
+                        val s = rad * .46f * (.6f + .4f * stop)
+                        drawRoundRect(Color.Black.copy(alpha = .35f * stop), bc - Offset(s / 2, s / 2 - px * 1.5f), Size(s, s), CornerRadius(s * .16f))
+                        drawRoundRect(Color(0xFFFFF6EC).copy(alpha = stop), bc - Offset(s / 2, s / 2), Size(s, s), CornerRadius(s * .16f))
+                    }
+                }
+            },
+    )
+}
+
+/** Vis de façade. */
+@Composable
+fun Screw(modifier: Modifier = Modifier) {
+    val skin = LocalSkin.current
+    Box(modifier.size(13.dp).drawWithCache {
+        val r = size.width / 2
+        onDrawBehind {
+            drawCircle(Color.Black.copy(alpha = .45f), r, center + Offset(0f, r * .1f))
+            drawCircle(Brush.linearGradient(listOf(skin.edgeDark, skin.edgeLight)), r * .92f)
+            drawCircle(Brush.linearGradient(listOf(skin.buttonTop, skin.buttonBottom)), r * .74f)
+            rotate(28f) {
+                drawLine(Color.Black.copy(alpha = .75f), center - Offset(r * .55f, 0f), center + Offset(r * .55f, 0f), r * .24f)
+                drawLine(Color.Black.copy(alpha = .75f), center - Offset(0f, r * .55f), center + Offset(0f, r * .55f), r * .24f)
+            }
+        }
+    })
+}
+
+/** Voyant de sélection des listes : anneau vide ou coché. */
+@Composable
+fun SelectMark(selected: Boolean, modifier: Modifier = Modifier) {
+    val skin = LocalSkin.current
+    Box(modifier.size(28.dp).drawWithCache {
+        val w = 2.2.dp.toPx()
+        onDrawBehind { drawCircle(if (selected) skin.active else skin.textMuted, size.width / 2 - w, style = Stroke(if (selected) w * 1.3f else w * .8f)) }
+    }, contentAlignment = Alignment.Center) { if (selected) GlyphIcon(Glyph.CHECK, skin.active, size = 18.dp) }
+}

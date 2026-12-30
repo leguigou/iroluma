@@ -1,0 +1,247 @@
+package com.iroluma.ui.camera
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.iroluma.core.camera.EngineState
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.Recipe
+import com.iroluma.ui.*
+import com.iroluma.ui.design.*
+import com.iroluma.ui.res.*
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
+
+/** Tiroir du boîtier : bandeau métallique vissé et intérieur sombre. */
+@Composable
+fun Drawer(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Column(modifier.metalPlate(skin).padding(horizontal = 4.dp)) {
+        Box(Modifier.fillMaxWidth().height(50.dp)) {
+            Screw(Modifier.align(Alignment.CenterStart).padding(start = 0.dp).offset(x = 12.dp))
+            BasicText(title, Modifier.align(Alignment.Center).semantics { heading() }, style = fonts.title.copy(color = skin.engraving, fontSize = 21.sp), maxLines = 1)
+            PhysicalKey(onClose, stringResource(Res.string.close), Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp)),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val manual by model.manual.collectAsState()
+    val premium by model.premium.collectAsState()
+    var selected by rememberSaveableEnum(QuickPanelMemory.last) { QuickPanelMemory.last = it }
+    val controls = s.quickSettings.map { quickControl(it, model, s, e, manual) }
+    val current = controls.firstOrNull { it.setting == selected } ?: controls.firstOrNull() ?: return
+    Column {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            controls.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    row.forEach { c ->
+                        val locked = c.setting.premium && !premium.premium
+                        ControlCell(c, c.setting == current.setting, locked, Modifier.weight(1f)) { model.tick(); selected = c.setting }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(skin.cellEdge))
+        ControlRuler(model, current, current.setting.premium && !premium.premium, e.recording.isBusy)
+    }
+}
+
+private object QuickPanelMemory { var last = com.iroluma.core.data.QuickSetting.GRAIN }
+
+@Composable
+private fun <T> rememberSaveableEnum(initial: T, onChange: (T) -> Unit): MutableState<T> {
+    val state = remember { mutableStateOf(initial) }
+    LaunchedEffect(state.value) { onChange(state.value) }
+    return state
+}
+
+@Composable
+fun ControlCell(c: QuickControl, active: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val tint = if (active) skin.active else skin.textMuted
+    Column(
+        modifier.height(72.dp).cell(skin, active).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { selected = active; if (!c.supported) disabled() }.alpha(if (c.supported) 1f else .42f).padding(horizontal = 4.dp),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(c.label, style = fonts.label.copy(color = tint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted, Modifier.padding(start = 3.dp), size = 13.dp)
+        }
+        Spacer(Modifier.height(3.dp))
+        BasicText(c.value, style = fonts.value.copy(color = skin.text, fontSize = if (c.value.length > 9) 15.sp else 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: Boolean) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val message = when {
+        !c.supported -> stringResource(Res.string.unsupported)
+        locked -> stringResource(Res.string.premium_only)
+        c.structural && recording -> stringResource(Res.string.locked_recording)
+        else -> null
+    }
+    Box(Modifier.fillMaxWidth().height(62.dp), Alignment.Center) {
+        if (message != null) {
+            BasicText(message, Modifier.then(if (locked && c.supported) Modifier.clickable { model.open(Screen.Premium) } else Modifier).padding(12.dp), style = fonts.label.copy(color = if (locked) skin.active else skin.textMuted, textAlign = TextAlign.Center))
+        } else DialRuler(c.options.size, c.index.coerceAtLeast(0), c.label, c.value, { model.tick(); c.select(it) }, Modifier.padding(horizontal = 4.dp))
+    }
+}
+
+/** Bibliothèque de cartouches, partagée par le viseur et le développement. */
+@Composable
+fun FilmStrip(
+    model: AppModel, profileId: String, adjustments: LookAdjustments, recipes: List<Recipe>, favorites: Set<String>,
+    onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier,
+) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val premium by model.premium.collectAsState()
+    val films = remember(favorites) { model.content.profiles.sortedByDescending { it.id in favorites } }
+    val activeRecipe = recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments }
+    val state = rememberLazyListState(films.indexOfFirst { it.id == profileId }.coerceAtLeast(1) - 1)
+    LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(films, key = { it.id }) { p ->
+            FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, null, { onFilm(p) })
+        }
+        items(recipes, key = { "recipe-" + it.id }) { r ->
+            FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium, false, { model.deleteRecipe(r.id) }, { onRecipe(r) })
+        }
+    }
+}
+
+@Composable
+private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onDelete: (() -> Unit)?, onClick: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val a11y = stringResource(Res.string.a11y_film, name)
+    Column(
+        Modifier.width(98.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = a11y; this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            CartridgeView(p, Modifier.alpha(if (locked) .62f else 1f), width = 80.dp)
+            if (locked) Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .75f)).padding(3.dp)) { GlyphIcon(Glyph.LOCK, skin.text, size = 15.dp) }
+            if (favorite) GlyphIcon(Glyph.STAR_ON, skin.active, Modifier.align(Alignment.TopStart), size = 17.dp)
+            if (onDelete != null) {
+                val del = stringResource(Res.string.recipe_delete)
+                Box(Modifier.align(Alignment.TopEnd).size(34.dp).clickable(onClick = onDelete).semantics { contentDescription = del }, Alignment.Center) { GlyphIcon(Glyph.TRASH, skin.text, size = 17.dp) }
+            }
+        }
+        BasicText(name, Modifier.padding(top = 3.dp), style = fonts.label.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(2.5.dp).background(if (selected) skin.active else Color.Transparent))
+    }
+}
+
+@Composable
+fun FilmsPanel(model: AppModel, s: AppSettings) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val profile = model.content.profile(s.profileId)
+    Column(Modifier.padding(top = 8.dp)) {
+        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model::selectFilm, model::selectRecipe, Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
+            CompareKey(model)
+            DarkKey(if (s.profileId in s.favoriteProfiles) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite), s.profileId in s.favoriteProfiles) { model.tick(); model.toggleFavorite(s.profileId) }
+            val scopeNames = rememberRecipeNames()
+            DarkKey(Glyph.SAVE, stringResource(Res.string.save_recipe)) { model.click(); model.saveRecipe(scopeNames) }
+            BasicText("${(s.adjustments.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
+        }
+        val v = (s.adjustments.intensity * 20).roundToInt()
+        DialRuler(21, v, stringResource(Res.string.q_intensity), "${v * 5} %", { i -> model.tick(); model.adjust { it.copy(intensity = i / 20f) } }, enabled = profile.id != "original")
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+fun rememberRecipeNames(): (Int) -> String {
+    // Le modèle « Recette 1 » est résolu dans la langue courante, puis numéroté.
+    val template = stringResource(Res.string.recipe_name, 1)
+    return remember(template) { { n -> template.replace("1", "$n") } }
+}
+
+@Composable
+fun DarkKey(glyph: Glyph, label: String, active: Boolean = false, onClick: () -> Unit) {
+    val skin = LocalSkin.current
+    Box(Modifier.size(44.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label }, Alignment.Center) {
+        GlyphIcon(glyph, if (active) skin.active else skin.textMuted, size = 22.dp)
+    }
+}
+
+/** Comparaison avant/après : l'image brute s'affiche tant que la touche est maintenue. */
+@Composable
+fun CompareKey(model: AppModel, onHold: (Boolean) -> Unit = model.camera::setBypassPreview) {
+    val skin = LocalSkin.current
+    val label = stringResource(Res.string.compare)
+    var held by remember { mutableStateOf(false) }
+    val hold by rememberUpdatedState(onHold)
+    DisposableEffect(Unit) { onDispose { if (held) hold(false) } }
+    Box(
+        Modifier.size(44.dp).semantics { contentDescription = label; role = Role.Button; onClick { held = !held; hold(held); true } }
+            .pointerInput(Unit) { detectTapGestures(onPress = { held = true; hold(true); tryAwaitRelease(); held = false; hold(false) }) },
+        Alignment.Center,
+    ) { GlyphIcon(Glyph.COMPARE, if (held) skin.active else skin.textMuted, size = 22.dp) }
+}
+
+@Composable
+fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val premium by model.premium.collectAsState()
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        model.content.themes.forEach { t ->
+            val on = t.id == s.themeId
+            val locked = t.premium && !premium.premium
+            Row(
+                Modifier.fillMaxWidth().height(70.dp).cell(skin).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) {
+                    if (!locked || model.requirePremium()) { model.click(); model.edit { it.copy(themeId = t.id) } }
+                }.semantics(mergeDescendants = true) { selected = on }.padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                skins[t.id]?.let { BodySwatch(it) }
+                BasicText(t.name, Modifier.weight(1f).padding(start = 18.dp), style = fonts.title.copy(color = skin.text, fontSize = 21.sp), maxLines = 1)
+                if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted) else SelectMark(on)
+            }
+        }
+    }
+}
+
+/** Échantillon de matière : métal au-dessus, cuir en dessous. */
+@Composable
+fun BodySwatch(s: Skin, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(7.dp)
+    Column(modifier.size(112.dp, 52.dp).clip(shape).border(1.dp, Color.White.copy(alpha = .28f), shape)) {
+        Box(Modifier.fillMaxWidth().weight(1f).metalPlate(s, 0.dp))
+        Box(Modifier.fillMaxWidth().weight(1f).leather(s).drawBehind { drawLine(Color.Black, Offset.Zero, Offset(size.width, 0f), 2f) })
+    }
+}

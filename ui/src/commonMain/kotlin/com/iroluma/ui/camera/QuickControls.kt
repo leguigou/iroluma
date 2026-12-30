@@ -1,0 +1,170 @@
+package com.iroluma.ui.camera
+
+import androidx.compose.runtime.Composable
+import com.iroluma.core.camera.*
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.data.QuickSetting
+import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.model.*
+import com.iroluma.ui.AppModel
+import com.iroluma.ui.design.formatEv
+import com.iroluma.ui.res.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
+
+/**
+ * Un réglage du menu Q sous forme de crans. Tous partagent la même réglette ;
+ * [supported] reflète le matériel, jamais une simulation.
+ */
+class QuickControl(
+    val setting: QuickSetting,
+    val label: String,
+    val options: List<String>,
+    val index: Int,
+    val supported: Boolean = true,
+    /** Change la session caméra : indisponible pendant l'enregistrement. */
+    val structural: Boolean = false,
+    val automatic: Boolean = false,
+    val select: (Int) -> Unit,
+) {
+    val value: String get() = options.getOrNull(index) ?: "—"
+}
+
+private fun percentSteps() = (0..20).map { "${it * 5} %" }
+private fun signedSteps() = (-10..10).map { if (it > 0) "+${it * 10}" else if (it < 0) "−${-it * 10}" else "0" }
+
+val QuickSetting.title: StringResource
+    get() = when (this) {
+        QuickSetting.ISO -> Res.string.q_iso
+        QuickSetting.SHUTTER -> Res.string.q_shutter
+        QuickSetting.WHITE_BALANCE -> Res.string.q_white_balance
+        QuickSetting.FPS -> Res.string.q_fps
+        QuickSetting.GRAIN -> Res.string.q_grain
+        QuickSetting.FORMAT -> Res.string.q_format
+        QuickSetting.KELVIN -> Res.string.q_kelvin
+        QuickSetting.FOCUS -> Res.string.q_focus
+        QuickSetting.RESOLUTION -> Res.string.q_resolution
+        QuickSetting.INTENSITY -> Res.string.q_intensity
+        QuickSetting.STABILIZATION -> Res.string.q_stabilization
+        QuickSetting.EXPOSURE -> Res.string.q_exposure
+        QuickSetting.CONTRAST -> Res.string.q_contrast
+        QuickSetting.SATURATION -> Res.string.q_saturation
+        QuickSetting.SHARPNESS -> Res.string.q_sharpness
+        QuickSetting.VIGNETTE -> Res.string.q_vignette
+        QuickSetting.HALATION -> Res.string.q_halation
+        QuickSetting.DIFFUSION -> Res.string.q_diffusion
+        QuickSetting.IMPERFECTIONS -> Res.string.q_imperfections
+    }
+
+val WhiteBalance.title: StringResource
+    get() = when (this) {
+        WhiteBalance.AUTO -> Res.string.v_auto
+        WhiteBalance.TUNGSTEN -> Res.string.wb_tungsten
+        WhiteBalance.FLUORESCENT -> Res.string.wb_fluorescent
+        WhiteBalance.DAYLIGHT -> Res.string.wb_daylight
+        WhiteBalance.CLOUDY -> Res.string.wb_cloudy
+        WhiteBalance.SHADE -> Res.string.wb_shade
+    }
+
+/** Réglages de rendu : communs au viseur et au développement d'une vidéo existante. */
+@Composable
+fun lookControl(q: QuickSetting, a: LookAdjustments, profile: FilmProfile, change: ((LookAdjustments) -> LookAdjustments) -> Unit): QuickControl? {
+    val film = stringResource(Res.string.v_film)
+    val label = stringResource(q.title)
+    val look = profile.look
+
+    // Premier cran = valeur d'origine de la pellicule, puis 0 à 100 %.
+    fun overridable(value: Float?, set: (LookAdjustments, Float?) -> LookAdjustments) = QuickControl(
+        q, label, listOf(film) + percentSteps(), if (value == null) 0 else 1 + (value * 20).roundToInt().coerceIn(0, 20), automatic = value == null,
+    ) { i -> change { set(it, if (i == 0) null else (i - 1) / 20f) } }
+
+    fun signed(value: Float, set: (LookAdjustments, Float) -> LookAdjustments) =
+        QuickControl(q, label, signedSteps(), (value * 10).roundToInt().coerceIn(-10, 10) + 10) { i -> change { set(it, (i - 10) / 10f) } }
+
+    return when (q) {
+        QuickSetting.GRAIN -> {
+            // Valeur affichée : celle réellement appliquée, comme sur une bague graduée.
+            val v = a.grain ?: (look.grain.amount * a.intensity)
+            QuickControl(q, label, percentSteps(), (v * 20).roundToInt().coerceIn(0, 20), automatic = a.grain == null) { i -> change { it.copy(grain = i / 20f) } }
+        }
+        QuickSetting.INTENSITY -> QuickControl(q, label, percentSteps(), (a.intensity * 20).roundToInt()) { i -> change { it.copy(intensity = i / 20f) } }
+        QuickSetting.CONTRAST -> signed(a.contrast) { s, v -> s.copy(contrast = v) }
+        QuickSetting.SATURATION -> signed(a.saturation - 1f) { s, v -> s.copy(saturation = 1f + v) }
+        QuickSetting.SHARPNESS -> signed(a.sharpness) { s, v -> s.copy(sharpness = v) }
+        QuickSetting.VIGNETTE -> overridable(a.vignette) { s, v -> s.copy(vignette = v) }
+        QuickSetting.HALATION -> overridable(a.halation) { s, v -> s.copy(halation = v) }
+        QuickSetting.DIFFUSION -> overridable(a.diffusion) { s, v -> s.copy(diffusion = v) }
+        QuickSetting.IMPERFECTIONS -> QuickControl(q, label, (0..20).map { "${it * 10} %" }, (a.imperfections * 10).roundToInt().coerceIn(0, 20)) { i -> change { it.copy(imperfections = i / 10f) } }
+        else -> null
+    }
+}
+
+@Composable
+fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineState, m: ManualControls): QuickControl {
+    lookControl(q, s.adjustments, model.content.profile(s.profileId)) { model.adjust(it) }?.let { return it }
+    val label = stringResource(q.title)
+    val auto = stringResource(Res.string.v_auto)
+    val caps = e.capabilities
+    fun off() = QuickControl(q, label, listOf("—"), 0, supported = false) {}
+
+    return when (q) {
+        QuickSetting.ISO -> {
+            val isos = caps.isoRange?.let(Scales::iso).orEmpty()
+            if (isos.isEmpty()) off()
+            else QuickControl(q, label, listOf(auto) + isos.map { "$it" }, m.iso?.let { 1 + Scales.nearest(isos, it.toDouble()) } ?: 0, automatic = m.iso == null) { i ->
+                model.setManual { it.copy(iso = if (i == 0) null else isos[i - 1]) }
+            }
+        }
+        QuickSetting.SHUTTER -> {
+            val speeds = caps.shutterRangeNs?.let { Scales.shutter(it, e.active.fps) }.orEmpty()
+            if (speeds.isEmpty()) off()
+            else QuickControl(q, label, listOf(auto) + speeds.map { "1/$it" }, m.shutterNs?.let { 1 + Scales.nearest(speeds, 1e9 / it) } ?: 0, automatic = m.shutterNs == null) { i ->
+                model.setManual { it.copy(shutterNs = if (i == 0) null else 1_000_000_000L / speeds[i - 1]) }
+            }
+        }
+        QuickSetting.WHITE_BALANCE -> {
+            val modes = caps.whiteBalances
+            if (modes.size < 2) off()
+            else QuickControl(q, label, modes.map { stringResource(it.title) }, if (m.kelvin != null) -1 else modes.indexOf(m.whiteBalance), automatic = m.whiteBalance == WhiteBalance.AUTO && m.kelvin == null) { i ->
+                model.setManual { it.copy(whiteBalance = modes[i], kelvin = null) }
+            }
+        }
+        QuickSetting.KELVIN ->
+            if (!caps.kelvin) off()
+            else QuickControl(q, label, listOf(auto) + Scales.KELVIN.map { "$it K" }, m.kelvin?.let { 1 + Scales.nearest(Scales.KELVIN, it.toDouble()) } ?: 0, automatic = m.kelvin == null) { i ->
+                model.setManual { it.copy(kelvin = if (i == 0) null else Scales.KELVIN[i - 1], whiteBalance = WhiteBalance.AUTO) }
+            }
+        QuickSetting.FOCUS ->
+            if (!caps.manualFocus) off()
+            else QuickControl(q, label, listOf(auto, stringResource(Res.string.v_infinity)) + (1..20).map { "${it * 5}" }, m.focus?.let { 1 + (it * 20).roundToInt() } ?: 0, automatic = m.focus == null) { i ->
+                model.setManual { it.copy(focus = if (i == 0) null else (i - 1) / 20f) }
+            }
+        QuickSetting.FPS -> {
+            val rates = caps.frameRates[e.active.resolution].orEmpty()
+            if (rates.isEmpty()) off()
+            else QuickControl(q, label, rates.map { "${it}p" }, rates.indexOf(e.active.fps), structural = true) { i -> model.capture { it.copy(fps = rates[i]) } }
+        }
+        QuickSetting.RESOLUTION -> {
+            val res = caps.resolutions
+            if (res.isEmpty()) off()
+            else QuickControl(q, label, res.map { it.label }, res.indexOf(e.active.resolution), structural = true) { i ->
+                if (res[i] != VideoResolution.UHD4K || model.requirePremium()) model.capture { it.copy(resolution = res[i]) }
+            }
+        }
+        QuickSetting.FORMAT ->
+            QuickControl(q, label, AspectFormat.entries.map { it.label }, s.capture.format.ordinal, structural = true) { i -> model.capture { it.copy(format = AspectFormat.entries[i]) } }
+        QuickSetting.STABILIZATION ->
+            if (!caps.stabilization) off()
+            else QuickControl(q, label, listOf(stringResource(Res.string.v_off), stringResource(Res.string.v_on)), if (e.active.stabilization) 1 else 0, structural = true) { i -> model.capture { it.copy(stabilization = i == 1) } }
+        QuickSetting.EXPOSURE -> {
+            if (caps.evStep <= 0f || m.manualExposure) off()
+            else {
+                val n = ((caps.evMax - caps.evMin) / caps.evStep).roundToInt()
+                QuickControl(q, label, (0..n).map { formatEv(caps.evMin + it * caps.evStep) }, ((e.ev - caps.evMin) / caps.evStep).roundToInt()) { i -> model.camera.setExposure(caps.evMin + i * caps.evStep) }
+            }
+        }
+        else -> off()
+    }
+}

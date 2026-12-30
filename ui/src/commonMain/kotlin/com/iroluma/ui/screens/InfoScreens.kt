@@ -1,0 +1,77 @@
+package com.iroluma.ui.screens
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.iroluma.core.data.OfferPeriod
+import com.iroluma.ui.*
+import com.iroluma.ui.design.*
+import com.iroluma.ui.res.*
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(18.dp), Arrangement.spacedBy(16.dp), content = content)
+}
+
+@Composable
+fun PremiumScreen(model: AppModel) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val p by model.premium.collectAsState()
+    LaunchedEffect(Unit) { model.platform.purchases.refresh() }
+    Page(model, stringResource(Res.string.p_title)) {
+        Scroll {
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.SpaceEvenly) {
+                listOf("chrome-64", "night-800", "vhs-1995").forEach { CartridgeView(model.content.profile(it), width = 88.dp) }
+            }
+            Column(Modifier.fillMaxWidth().cell(skin).padding(18.dp), Arrangement.spacedBy(13.dp)) {
+                listOf(Res.string.p_line_films, Res.string.p_line_bodies, Res.string.p_line_4k, Res.string.p_line_tools).forEach {
+                    Row { GlyphIcon(Glyph.CHECK, skin.active, Modifier.padding(end = 12.dp), size = 20.dp); BasicText(stringResource(it), style = fonts.body.copy(color = skin.text)) }
+                }
+            }
+            when {
+                p.premium -> BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
+                p.pending -> BasicText(stringResource(Res.string.p_pending), style = fonts.body.copy(color = skin.active))
+                p.offers.isEmpty() -> BasicText(if (p.loading) "…" else stringResource(Res.string.p_unavailable), style = fonts.body.copy(color = skin.textMuted))
+                // Les prix affichés sont ceux renvoyés par la boutique, dans la devise de l'utilisateur.
+                else -> p.offers.sortedBy { it.period }.forEach { o ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).metalPlate(skin, 10.dp).clickable(role = Role.Button) { model.click(); model.platform.purchases.purchase(o.id) }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(stringResource(when (o.period) { OfferPeriod.MONTHLY -> Res.string.p_monthly; OfferPeriod.YEARLY -> Res.string.p_yearly; OfferPeriod.LIFETIME -> Res.string.p_lifetime }), Modifier.weight(1f), style = fonts.engraved.copy(color = skin.engraving))
+                        BasicText(o.price, style = fonts.value.copy(color = skin.engraving))
+                    }
+                }
+            }
+            MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
+        }
+    }
+}
+
+@Composable
+fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_privacy)) {
+    Scroll { BasicText(stringResource(Res.string.privacy_text), Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
+}
+
+private val components = listOf(
+    "Kotlin, kotlinx.coroutines, kotlinx.serialization — JetBrains" to "Apache License 2.0",
+    "Compose Multiplatform — JetBrains" to "Apache License 2.0",
+    "AndroidX (CameraX, Media3, DataStore, Activity, Core) — The Android Open Source Project" to "Apache License 2.0",
+    "Okio — Square, Inc." to "Apache License 2.0",
+    "Google Play Billing Library — Google" to "Android Software Development Kit License",
+    "Barlow — The Barlow Project Authors" to "SIL Open Font License 1.1",
+    "Yellowtail — Astigmatic (AOETI)" to "Apache License 2.0",
+)
+
+@Composable
+fun LicensesScreen(model: AppModel) = Page(model, stringResource(Res.string.s_licenses)) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Scroll {
+        Column(Modifier.fillMaxWidth().cell(skin).padding(20.dp), Arrangement.spacedBy(16.dp)) {
+            components.forEach { (n, l) -> Column { BasicText(n, style = fonts.body.copy(color = skin.text)); BasicText(l, style = fonts.label.copy(color = skin.textMuted)) } }
+        }
+    }
+}

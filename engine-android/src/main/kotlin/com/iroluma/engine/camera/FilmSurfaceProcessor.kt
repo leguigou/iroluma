@@ -1,0 +1,144 @@
+package com.iroluma.engine.camera
+
+import android.graphics.SurfaceTexture
+import android.opengl.EGLSurface
+import android.opengl.GLES11Ext
+import android.opengl.GLES30
+import android.os.Handler
+import android.os.HandlerThread
+import android.util.Log
+import android.view.Surface
+import androidx.camera.core.CameraEffect
+import androidx.camera.core.SurfaceOutput
+import androidx.camera.core.SurfaceProcessor
+import androidx.camera.core.SurfaceRequest
+import com.iroluma.core.model.QualityTier
+import com.iroluma.core.render.Framing
+import com.iroluma.core.render.Orientation
+import com.iroluma.core.render.PixelSize
+import com.iroluma.engine.gl.Egl
+import com.iroluma.engine.gl.FilmRenderer
+import com.iroluma.engine.gl.LookSlot
+import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
+
+/**
+ * Reçoit le flux caméra et le développe vers le viseur et l'encodeur dans le même passage GPU.
+ * Aucune image ne repasse par le CPU. Tout s'exécute sur un fil GL dédié.
+ */
+class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: (PixelSize) -> Unit) : SurfaceProcessor {
+    private val thread = HandlerThread("iroluma-gl", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }
+    private val handler = Handler(thread.looper)
+    val executor = Executor { r -> if (!handler.post(r)) throw RejectedExecutionException("fil GL arrêté") }
+
+    private var egl: Egl? = null
+    private var renderer: FilmRenderer? = null
+    private val outputs = LinkedHashMap<SurfaceOutput, Output>()
+
+    @Volatile var bypassPreview = false
+    @Volatile var bypassVideo = false
+    @Volatile var tier = QualityTier.BALANCED
+    val stats = RenderStats()
+
+    private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean) {
+        val matrix = FloatArray(16)
+        val orient = FloatArray(4)
+        var announced = false
+    }
+
+    private fun renderer(): FilmRenderer {
+        if (egl == null) egl = Egl()
+        return renderer ?: FilmRenderer(external = true, slot).also { renderer = it }
+    }
+
+    override fun onInputSurface(request: SurfaceRequest) {
+        try { renderer() } catch (e: RuntimeException) { Log.e(TAG, "GL", e); request.willNotProvideSurface(); return }
+        val tex = FilmRenderer.texture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_CLAMP_TO_EDGE)
+        val st = SurfaceTexture(tex).apply { setDefaultBufferSize(request.resolution.width, request.resolution.height) }
+        val surface = Surface(st)
+        val matrix = FloatArray(16)
+        var last = 0L
+        st.setOnFrameAvailableListener({
+            if (it.isReleased) return@setOnFrameAvailableListener
+            egl?.makeIdle()
+            it.updateTexImage()
+            val t = it.timestamp
+            if (t != last) { last = t; it.getTransformMatrix(matrix); render(tex, matrix, t) }
+        }, handler)
+        request.provideSurface(surface, executor) {
+            st.setOnFrameAvailableListener(null); surface.release(); st.release()
+            egl?.makeIdle(); GLES30.glDeleteTextures(1, intArrayOf(tex), 0)
+        }
+    }
+
+    override fun onOutputSurface(output: SurfaceOutput) {
+        val r = try { renderer() } catch (e: RuntimeException) { output.close(); return }
+        val surface = output.getSurface(executor) { drop(output); output.close() }
+        val window = egl!!.window(surface)
+        if (window == null) { output.close(); return }
+        val video = output.targets and CameraEffect.VIDEO_CAPTURE != 0
+        outputs[output] = Output(window, r.Target(), PixelSize(output.size.width, output.size.height), video)
+    }
+
+    private fun render(tex: Int, matrix: FloatArray, timeNs: Long) {
+        val r = renderer ?: return; val gl = egl ?: return
+        val begin = System.nanoTime()
+        r.tier = tier
+        for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
+        // L'aperçu est toujours droit : il sert de référence d'orientation au tampon vidéo.
+        val ref = outputs.values.firstOrNull { !it.video }?.matrix
+        var broken: SurfaceOutput? = null
+        for ((o, out) in outputs) {
+            if (ref != null) Orientation.bufferToScene(ref, out.matrix, out.orient) else Orientation.identity(out.orient)
+            if (out.video && !out.announced) {
+                out.announced = true
+                onVideoSize(Framing.rotated(out.size.width, out.size.height, if (Orientation.swapsAxes(out.orient)) 90 else 0))
+            }
+            if (!gl.makeCurrent(out.egl)) { broken = o; continue }
+            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, if (out.video) bypassVideo else bypassPreview)
+            if (!gl.present(out.egl, timeNs)) broken = o else if (out.video) stats.video() else stats.preview()
+        }
+        broken?.let(::drop)
+        gl.makeIdle()
+        stats.frame(timeNs, System.nanoTime() - begin)
+    }
+
+    private fun drop(o: SurfaceOutput) {
+        val out = outputs.remove(o) ?: return
+        egl?.makeIdle(); out.target.release(); egl?.destroy(out.egl)
+    }
+
+    fun release() {
+        handler.post {
+            outputs.keys.toList().forEach { drop(it); it.close() }
+            renderer?.release(); renderer = null; egl?.release(); egl = null
+            thread.quitSafely()
+        }
+    }
+
+    private companion object { const val TAG = "IrolumaGL" }
+}
+
+/** Compteurs sans allocation, relevés une fois par seconde par l'outil de diagnostic. */
+class RenderStats {
+    private var frames = 0; private var previews = 0; private var videos = 0; private var cost = 0L; private var last = 0L
+    private var interval = 0L
+    var dropped = 0L; private set
+
+    @Synchronized fun frame(timeNs: Long, renderNs: Long) {
+        val dt = timeNs - last
+        if (last != 0L && dt in 1..1_000_000_000L) {
+            if (interval > 0 && dt > interval * 3 / 2) dropped += (dt + interval / 2) / interval - 1
+            interval = if (interval == 0L) dt else minOf(interval + interval / 50, dt.coerceAtLeast(interval - interval / 10))
+        }
+        last = timeNs; frames++; cost += renderNs
+    }
+    @Synchronized fun preview() { previews++ }
+    @Synchronized fun video() { videos++ }
+    /** entrée, aperçu, vidéo (images/s) et coût moyen (ms). */
+    @Synchronized fun take(seconds: Float): FloatArray {
+        val r = floatArrayOf(frames / seconds, previews / seconds, videos / seconds, if (frames > 0) cost / frames / 1e6f else 0f)
+        frames = 0; previews = 0; videos = 0; cost = 0; return r
+    }
+    @Synchronized fun reset() { dropped = 0; last = 0; interval = 0 }
+}

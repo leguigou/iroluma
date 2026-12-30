@@ -1,0 +1,126 @@
+package com.iroluma.app
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.iroluma.core.camera.*
+import com.iroluma.core.data.*
+import com.iroluma.core.look.ResolvedLook
+import com.iroluma.core.model.*
+import com.iroluma.ui.*
+import kotlinx.coroutines.flow.*
+
+/** Scène dessinée réservée aux tests visuels. Absente de l'application, elle ne peut pas remplacer la caméra. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.demoScene() {
+    val w = size.width; val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF5F95C4), Color(0xFFBCD3DF), Color(0xFFF2DDBB)), 0f, h * .58f))
+    drawCircle(Color(0xFFFFF3D6), w * .06f, Offset(w * .72f, h * .30f))
+    val hills = Path().apply { moveTo(0f, h * .56f); cubicTo(w * .2f, h * .48f, w * .3f, h * .53f, w * .5f, h * .50f); cubicTo(w * .7f, h * .44f, w * .85f, h * .40f, w, h * .36f); lineTo(w, h * .6f); lineTo(0f, h * .6f); close() }
+    drawPath(hills, Color(0xFF5E7A6A))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF3F82A6), Color(0xFF14506F)), h * .57f, h * .85f), Offset(0f, h * .57f), Size(w, h * .28f))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFC2A27A), Color(0xFF7D6043)), h * .8f, h), Offset(0f, h * .8f), Size(w, h * .2f))
+    drawPath(Path().apply { moveTo(w * .3f, h * .66f); lineTo(w * .3f, h * .56f); lineTo(w * .345f, h * .65f); close() }, Color.White)
+}
+
+class DemoCamera(recording: Boolean = false) : CameraEngine {
+    override val state = MutableStateFlow(
+        EngineState(
+            status = EngineStatus.RUNNING, zoom = 1f, active = CaptureConfig(fps = 24),
+            recording = if (recording) RecordingState.Active(83_000, true) else RecordingState.Idle,
+            capabilities = CameraCapabilities(
+                lenses = listOf(LensOption("0", LensFacing.BACK, 25), LensOption("1", LensFacing.FRONT, 26)), zoomMin = 1f, zoomMax = 8f, evMin = -2f, evMax = 2f, evStep = .1f,
+                frameRates = mapOf(VideoResolution.HD720 to listOf(24, 30, 60), VideoResolution.FHD1080 to listOf(24, 30)), isoRange = 50..3200, shutterRangeNs = 100_000L..100_000_000L,
+                kelvin = true, whiteBalances = WhiteBalance.entries, manualFocus = true, stabilization = false, focusMetering = true,
+            ),
+        ),
+    )
+    override val events = MutableSharedFlow<EngineEvent>()
+    override val diagnostics = MutableStateFlow(Diagnostics())
+    override fun configure(config: CaptureConfig) { state.update { it.copy(active = it.capabilities.clamp(config)) } }
+    override fun setLook(look: ResolvedLook) = Unit
+    override fun setQuality(tier: QualityTier) = Unit
+    override fun setManual(controls: ManualControls) = Unit
+    override fun setZoom(ratio: Float) { state.update { it.copy(zoom = ratio) } }
+    override fun setExposure(ev: Float) { state.update { it.copy(ev = ev) } }
+    override fun focusAt(x: Float, y: Float, lock: Boolean) = Unit
+    override fun clearFocusLock() = Unit
+    override fun setBypassPreview(bypass: Boolean) = Unit
+    override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
+    override fun stopRecording() { state.update { it.copy(recording = RecordingState.Idle) } }
+}
+
+class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false) : AppPlatform {
+    override val camera = DemoCamera(recording)
+    override val settings = object : SettingsRepository {
+        val flow = MutableStateFlow(initial)
+        override val settings: Flow<AppSettings> = flow
+        override suspend fun update(transform: (AppSettings) -> AppSettings) = flow.update(transform)
+    }
+    override val media = object : MediaRepository {
+        val flow = MutableStateFlow(Library(entries = List(7) { i ->
+            MediaEntry("m$i", "demo:$i", 1_760_000_000_000 + i * 86_400_000L, 12_000L + i * 7_000, 48_000_000, 1080, 1440, if (i == 2) MediaKind.ORIGINAL else MediaKind.DEVELOPED, listOf("soleil-200", "jade-400", "super-8")[i % 3], favorite = i == 4)
+        }))
+        override val library: Flow<Library> = flow
+        override suspend fun add(entry: MediaEntry) = flow.update { it.copy(entries = it.entries + entry) }
+        override suspend fun update(id: String, transform: (MediaEntry) -> MediaEntry) = flow.update { l -> l.copy(entries = l.entries.map { if (it.id == id) transform(it) else it }) }
+        override suspend fun delete(id: String): Boolean { flow.update { l -> l.copy(entries = l.entries.filter { it.id != id }) }; return true }
+        override suspend fun prune() = Unit
+    }
+    override val exporter = object : ExportEngine {
+        override val state = MutableStateFlow<ExportState>(ExportState.Idle)
+        var last: ExportRequest? = null
+        override fun start(request: ExportRequest) { last = request }
+        override fun cancel() = Unit
+        override fun acknowledge() = Unit
+    }
+    override val purchases = object : PurchaseManager {
+        override val state = MutableStateFlow(PurchaseState(premium = premiumOwned))
+        override fun refresh() = Unit
+        override fun purchase(offerId: String) = Unit
+        override fun restore() = Unit
+    }
+    override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
+    override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter() = Unit; override fun load() = Unit }
+    override val permissions = MutableStateFlow(PermissionState(Permission.GRANTED, Permission.GRANTED))
+    override fun requestCamera() = Unit
+    override fun requestMicrophone() = Unit
+    override fun openSystemSettings() = Unit
+    override val batteryPercent = MutableStateFlow<Int?>(86)
+    override val roll: Flow<Float> = flowOf(0f)
+    override val reduceMotion = true
+    override val version = "test"
+    override val isDebug = false
+    var now = 1_760_900_000_000
+    override fun nowMs() = now++
+    override fun formatDate(ms: Long) = "12 oct. 2025"
+    var free = 42_000_000_000L
+    override fun freeSpaceBytes() = free
+    override fun clearCache() = Unit
+    override fun player(uri: String, develop: Boolean) = object : PlayerController {
+        override val state = MutableStateFlow(PlayerState(4_000, 12_000, false, 1080, 1440))
+        override fun play() = Unit
+        override fun pause() = Unit
+        override fun seekTo(ms: Long) = Unit
+        override fun setLook(look: ResolvedLook?) = Unit
+        override fun release() = Unit
+    }
+    override suspend fun thumbnail(uri: String): ImageBitmap {
+        val b = ImageBitmap(240, 240)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(240f, 240f)) { demoScene() }
+        return b
+    }
+    override fun share(uri: String) = Unit
+    override suspend fun pickVideo(): PickedVideo? = null
+    override suspend fun pickLut(): Pair<String, String>? = null
+    override suspend fun saveLut(id: String, text: String) = Unit
+    override suspend fun readLut(id: String): String? = null
+    override fun holdDisplay(recording: Boolean) = Unit
+    @Composable override fun Viewfinder(modifier: Modifier) = Canvas(modifier) { demoScene() }
+    @Composable override fun VideoSurface(player: PlayerController, modifier: Modifier) = Canvas(modifier) { demoScene() }
+    @Composable override fun OnBack(enabled: Boolean, action: () -> Unit) = Unit
+}

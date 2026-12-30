@@ -1,0 +1,114 @@
+package com.iroluma.app
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.media.*
+import android.net.Uri
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import com.iroluma.core.camera.*
+import com.iroluma.core.data.*
+import com.iroluma.core.model.*
+import com.iroluma.ui.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import kotlin.math.abs
+import kotlin.test.*
+
+/**
+ * Chaîne complète sur appareil ou émulateur : la vraie caméra, le vrai moteur GPU, un vrai fichier.
+ * Les images extraites sont déposées dans le dossier de sortie du test pour contrôle visuel.
+ */
+@RunWith(AndroidJUnit4::class)
+class CaptureTest {
+    @get:Rule val permissions: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext.applicationContext as IrolumaApplication
+    private val out = File(app.getExternalFilesDir(null), "capture").apply { mkdirs() }
+
+    private fun save(b: Bitmap, name: String) = File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    private fun screenshot(name: String) = instrumentation.uiAutomation.takeScreenshot()?.let { save(it.copy(Bitmap.Config.ARGB_8888, false), name) }
+
+    private fun <T> run(block: suspend CoroutineScope.(AppModel) -> T): T = ActivityScenario.launch(MainActivity::class.java).use {
+        runBlocking { withTimeout(150_000) { val m = app.model.await(); withContext(Dispatchers.Main) { block(m) } } }
+    }
+
+    private suspend fun AppModel.ready(profile: String, format: AspectFormat): EngineState {
+        platform.settings.update { AppSettings(profileId = profile, capture = CaptureConfig(format = format, resolution = VideoResolution.HD720), saveMode = SaveMode.EFFECTS) }
+        engine.first { it.status == EngineStatus.RUNNING && it.active.format == format && it.output != null }
+        delay(2500)
+        return engine.value
+    }
+
+    private suspend fun AppModel.film(seconds: Int): MediaEntry {
+        val before = library.value.map { it.id }.toSet()
+        shutter()
+        engine.first { it.recording is RecordingState.Active && (it.recording as RecordingState.Active).elapsedMs > seconds * 1000 }
+        shutter()
+        return library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
+    }
+
+    private fun <T> read(e: MediaEntry, block: (MediaMetadataRetriever) -> T): T { val r = MediaMetadataRetriever(); try { r.setDataSource(app, Uri.parse(e.uri)); return block(r) } finally { r.release() } }
+
+    private fun check(e: MediaEntry, ratio: Float, name: String, audio: Boolean = true): Bitmap {
+        val x = MediaExtractor().apply { setDataSource(app, Uri.parse(e.uri), null) }
+        val mimes = (0 until x.trackCount).map { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!! }; x.release()
+        assertTrue(mimes.any { it.startsWith("video/") }, "piste vidéo : $mimes")
+        if (audio) assertTrue(mimes.any { it.startsWith("audio/") }, "piste audio : $mimes")
+        return read(e) { r ->
+            assertTrue(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() > 1500)
+            val f = assertNotNull(r.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST)); save(f, name)
+            assertEquals(ratio, f.width.toFloat() / f.height, ratio * .03f, "format de $name : ${f.width}×${f.height}")
+            assertEquals(e.width to e.height, f.width to f.height, "dimensions annoncées pour $name")
+            assertTrue(mean(f).sum() > 20, "$name est noire")
+            f
+        }
+    }
+
+    private fun mean(b: Bitmap): FloatArray {
+        val s = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), 24, 24, true); val m = FloatArray(3)
+        for (y in 0 until 24) for (x in 0 until 24) { val c = s.getPixel(x, y); m[0] += (c shr 16 and 255) / 576f; m[1] += (c shr 8 and 255) / 576f; m[2] += (c and 255) / 576f }
+        return m
+    }
+
+    @Test fun recordsDevelopedVideo() = run { m ->
+        m.ready("mono-1600", AspectFormat.R3_4); screenshot("ecran-mono")
+        val f = check(m.film(3), .75f, "video-mono")
+        // Le noir et blanc prouve que l'effet est dans le fichier, pas seulement à l'écran.
+        val c = mean(f); assertTrue(abs(c[0] - c[1]) < 4 && abs(c[1] - c[2]) < 4, "couleur résiduelle ${c.toList()}")
+    }
+
+    @Test fun previewMatchesFile() = run { m ->
+        m.ready("sakura-100", AspectFormat.R1_1); screenshot("ecran-sakura")
+        val view = assertNotNull(findPreview(app.platform)); val before = assertNotNull(view.bitmap)
+        val f = check(m.film(2), 1f, "video-sakura"); save(before, "viseur-sakura")
+        val a = mean(before); val b = mean(f)
+        for (i in 0..2) assertTrue(abs(a[i] - b[i]) < 22, "viseur ${a.toList()} fichier ${b.toList()}")
+    }
+
+    @Test fun keepsOriginalThenDevelopsIt() = run { m ->
+        m.ready("mono-80", AspectFormat.R3_4)
+        m.platform.settings.update { it.copy(saveMode = SaveMode.BOTH) }; delay(300)
+        val original = m.film(3); check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
+        val dev = m.library.first { l -> l.any { it.sourceId == original.id } }.first { it.sourceId == original.id }
+        val c = mean(check(dev, .75f, "video-developpee")); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
+    }
+
+    @Test fun wideFormatAndSuper8() = run { m -> m.ready("super-8", AspectFormat.R16_9); screenshot("ecran-super8"); check(m.film(2), 16 / 9f, "video-super8"); Unit }
+
+    private fun findPreview(p: AndroidPlatform): androidx.camera.view.PreviewView? {
+        val root = p.currentActivity()?.window?.decorView ?: return null
+        fun find(v: android.view.View): androidx.camera.view.PreviewView? = when (v) {
+            is androidx.camera.view.PreviewView -> v
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        return find(root)
+    }
+}

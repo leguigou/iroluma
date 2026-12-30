@@ -1,0 +1,60 @@
+package com.iroluma.app
+
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.data.Content
+import com.iroluma.core.model.AspectFormat
+import com.iroluma.core.model.CaptureConfig
+import com.iroluma.ui.*
+import com.iroluma.ui.res.Res
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Captures de référence des écrans. `./gradlew :app:recordRoborazziDebug` les écrit dans app/build/screens. */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
+class ScreenshotTest {
+    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false) {
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job()
+        val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording), content, CoroutineScope(Dispatchers.Unconfined + job))
+        if (panel != Panel.NONE) model.toCamera(panel)
+        screen?.let(model::open)
+        captureRoboImage("build/screens/$name.png") { IrolumaApp(model) }
+        job.cancel()
+    }
+
+    private val fr = AppSettings(language = "fr")
+
+    @Test fun silver() = shot("01-classic-silver", fr)
+    @Test fun graphite() = shot("02-graphite", fr.copy(themeId = "graphite"))
+    @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))
+    @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
+    @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
+    @Test fun body() = shot("06-boitier", fr, Panel.BODY)
+    @Test fun recording() = shot("07-enregistrement", fr, recording = true)
+    @Test fun settings() = shot("08-parametres", fr, screen = Screen.Settings)
+    @Test fun gallery() = shot("09-planche-contact", fr, screen = Screen.Gallery)
+    @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))
+    @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
+    @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
+    @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
+    @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))
+    @Test fun fullscreen() = shot("15-plein-ecran", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscape() = shot("17-paysage", fr.copy(capture = CaptureConfig(format = AspectFormat.R16_9)))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeQuick() = shot("18-paysage-q", fr, Panel.QUICK)
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun small() = shot("19-petit-ecran", fr, Panel.FILMS)
+}
+
+private const val A54 = "w384dp-h832dp-450dpi"
