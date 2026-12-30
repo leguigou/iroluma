@@ -41,7 +41,7 @@
     <string name="locked_recording">Unavailable while recording</string>
     <string name="premium_only">Included in IROLUMA Premium</string>
     <string name="compare">Hold to compare</string>
-    <string name="favorite">Favourite</string>
+    <string name="favorite">Favorite</string>
     <string name="save_recipe">Save recipe</string>
     <string name="recipe_name">Recipe %1$d</string>
     <string name="recipe_saved">Recipe saved</string>
@@ -88,7 +88,7 @@
     <string name="s_format">Frame format</string>
     <string name="s_format_help">Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.</string>
     <string name="s_lens">Phone camera</string>
-    <string name="s_stabilization">Stabilisation</string>
+    <string name="s_stabilization">Stabilization</string>
     <string name="s_audio">Record sound</string>
     <string name="s_grid">Composition grid</string>
     <string name="s_level">Electronic level</string>
@@ -128,7 +128,7 @@
     <string name="s_language">Language</string>
     <string name="s_system">System</string>
     <string name="s_privacy">Privacy</string>
-    <string name="s_licenses">Licences</string>
+    <string name="s_licenses">Licenses</string>
     <string name="s_version">Version</string>
     <string name="s_reset_all">Reset all settings</string>
     <string name="s_reset_confirm">Reset all settings? Your videos and recipes are kept.</string>
@@ -138,7 +138,7 @@
     <string name="g_empty">No picture yet. Close this sheet and film something you want to remember.</string>
     <string name="g_import">Import</string>
     <string name="g_all">All</string>
-    <string name="g_favorites">Favourites</string>
+    <string name="g_favorites">Favorites</string>
     <string name="g_share">Share</string>
     <string name="g_info">Details</string>
     <string name="g_delete_confirm">Delete this video from the phone? This cannot be undone.</string>
@@ -229,7 +229,7 @@
     <string name="import_image">Read a picture</string>
     <string name="import_file">Open a .iroluma file</string>
     <string name="d_title">Date and period display</string>
-    <string name="d_open">Date, REC, counter, colours</string>
+    <string name="d_open">Date, REC, counter, colors</string>
     <string name="d_look">Display</string>
     <string name="d_style">Camera</string>
     <string name="d_style_auto">Matches the film</string>
@@ -237,7 +237,7 @@
     <string name="d_style_camcorder">Camcorder 1980–90</string>
     <string name="d_style_minidv">MiniDV 2000</string>
     <string name="d_style_digital">Digital 2010</string>
-    <string name="d_color">Colour</string>
+    <string name="d_color">Color</string>
     <string name="d_color_auto">Original</string>
     <string name="d_orange">Orange</string>
     <string name="d_white">White</string>
@@ -345,7 +345,7 @@
     <string name="snd_none">Silent</string>
     <string name="d_style_surveillance">Security camera</string>
     <string name="films_all">See all films</string>
-    <string name="films_favorites">Favourites</string>
+    <string name="films_favorites">Favorites</string>
     <string name="films_recipes">Recipes</string>
     <string name="films_photo">Photos only</string>
     <string name="films_film">Film</string>

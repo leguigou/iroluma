@@ -39,7 +39,7 @@ unsupported	Not available on this lens	Non disponible sur cet objectif	No dispon
 locked_recording	Unavailable while recording	Indisponible pendant l'enregistrement	No disponible durante la grabación	Non disponibile durante la registrazione	Während der Aufnahme nicht verfügbar	録画中は変更できません
 premium_only	Included in IROLUMA Premium	Inclus dans IROLUMA Premium	Incluido en IROLUMA Premium	Incluso in IROLUMA Premium	In IROLUMA Premium enthalten	IROLUMAプレミアムに含まれます
 compare	Hold to compare	Maintenir pour comparer	Mantener para comparar	Tieni premuto per confrontare	Zum Vergleichen halten	長押しで比較
-favorite	Favourite	Favori	Favorito	Preferito	Favorit	お気に入り
+favorite	Favorite	Favori	Favorito	Preferito	Favorit	お気に入り
 save_recipe	Save recipe	Enregistrer la recette	Guardar receta	Salva ricetta	Rezept speichern	レシピを保存
 recipe_name	Recipe %1$d	Recette %1$d	Receta %1$d	Ricetta %1$d	Rezept %1$d	レシピ %1$d
 recipe_saved	Recipe saved	Recette enregistrée	Receta guardada	Ricetta salvata	Rezept gespeichert	レシピを保存しました
@@ -86,7 +86,7 @@ s_fps	Frame rate	Fréquence d'images	Fotogramas por segundo	Frequenza fotogrammi
 s_format	Frame format	Format d'image	Formato de imagen	Formato immagine	Bildformat	画面比率
 s_format_help	Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.	Debout ou large : l'image suit la façon dont vous tenez le téléphone. Le 2.39:1 est toujours large.	Vertical u horizontal: la imagen sigue la forma en que sostienes el teléfono. El 2.39:1 siempre es ancho.	Verticale o orizzontale: l'immagine segue il modo in cui tieni il telefono. Il 2.39:1 è sempre largo.	Hoch oder quer: Das Bild folgt der Haltung des Telefons. 2.39:1 ist immer breit.	縦か横かは端末の持ち方に合わせます。2.39:1は常に横長です。
 s_lens	Phone camera	Caméra du téléphone	Cámara del teléfono	Fotocamera del telefono	Telefonkamera	端末のカメラ
-s_stabilization	Stabilisation	Stabilisation	Estabilización	Stabilizzazione	Stabilisierung	手ブレ補正
+s_stabilization	Stabilization	Stabilisation	Estabilización	Stabilizzazione	Stabilisierung	手ブレ補正
 s_audio	Record sound	Enregistrer le son	Grabar sonido	Registra audio	Ton aufnehmen	音声を録音
 s_grid	Composition grid	Grille de composition	Cuadrícula	Griglia di composizione	Gitterlinien	グリッド表示
 s_level	Electronic level	Niveau électronique	Nivel electrónico	Livella elettronica	Elektronische Wasserwaage	電子水準器
@@ -126,7 +126,7 @@ s_folder	Developed videos and photos go to the IROLUMA album, originals to the p
 s_language	Language	Langue	Idioma	Lingua	Sprache	言語
 s_system	System	Système	Sistema	Sistema	System	システム
 s_privacy	Privacy	Confidentialité	Privacidad	Privacy	Datenschutz	プライバシー
-s_licenses	Licences	Licences	Licencias	Licenze	Lizenzen	ライセンス
+s_licenses	Licenses	Licences	Licencias	Licenze	Lizenzen	ライセンス
 s_version	Version	Version	Versión	Versione	Version	バージョン
 s_reset_all	Reset all settings	Réinitialiser tous les paramètres	Restablecer todos los ajustes	Ripristina tutte le impostazioni	Alle Einstellungen zurücksetzen	すべての設定をリセット
 s_reset_confirm	Reset all settings? Your videos and recipes are kept.	Réinitialiser tous les paramètres ? Vos vidéos et recettes sont conservées.	¿Restablecer todos los ajustes? Se conservan tus vídeos y recetas.	Ripristinare tutte le impostazioni? Video e ricette restano.	Alle Einstellungen zurücksetzen? Videos und Rezepte bleiben erhalten.	すべての設定をリセットしますか？動画とレシピは残ります。
@@ -136,7 +136,7 @@ s_dev_diag	Development: diagnostics overlay	Développement : diagnostic à l'éc
 g_empty	No picture yet. Close this sheet and film something you want to remember.	Rien encore ici. Refermez la planche et filmez ce dont vous voulez vous souvenir.	Aún no hay nada. Cierra la hoja y graba algo que quieras recordar.	Ancora nulla. Chiudi e filma qualcosa che vuoi ricordare.	Noch leer. Schließen Sie den Bogen und filmen Sie eine Erinnerung.	まだ何もありません。閉じて、覚えておきたいものを撮りましょう。
 g_import	Import	Importer	Importar	Importa	Importieren	読み込む
 g_all	All	Tout	Todo	Tutto	Alle	すべて
-g_favorites	Favourites	Favoris	Favoritos	Preferiti	Favoriten	お気に入り
+g_favorites	Favorites	Favoris	Favoritos	Preferiti	Favoriten	お気に入り
 g_share	Share	Partager	Compartir	Condividi	Teilen	共有
 g_info	Details	Informations	Detalles	Dettagli	Details	詳細
 g_delete_confirm	Delete this video from the phone? This cannot be undone.	Supprimer cette vidéo du téléphone ? Cette action est définitive.	¿Eliminar este vídeo del teléfono? No se puede deshacer.	Eliminare questo video dal telefono? L'azione è definitiva.	Dieses Video vom Telefon löschen? Das lässt sich nicht rückgängig machen.	この動画を端末から削除しますか？元に戻せません。
@@ -227,7 +227,7 @@ import_help	Film the recipe's QR Code, or open the picture or .iroluma file you 
 import_image	Read a picture	Lire une image	Leer una imagen	Leggi un'immagine	Bild lesen	画像から読み取る
 import_file	Open a .iroluma file	Ouvrir un fichier .iroluma	Abrir un archivo .iroluma	Apri un file .iroluma	.iroluma-Datei öffnen	.iroluma ファイルを開く
 d_title	Date and period display	Date et affichage d'époque	Fecha y pantalla de época	Data e display d'epoca	Datum und Retro-Anzeige	日付とレトロ表示
-d_open	Date, REC, counter, colours	Date, REC, compteur, couleurs	Fecha, REC, contador, colores	Data, REC, contatore, colori	Datum, REC, Zähler, Farben	日付・REC・カウンター・色
+d_open	Date, REC, counter, colors	Date, REC, compteur, couleurs	Fecha, REC, contador, colores	Data, REC, contatore, colori	Datum, REC, Zähler, Farben	日付・REC・カウンター・色
 d_look	Display	Affichage	Pantalla	Display	Anzeige	表示
 d_style	Camera	Appareil	Cámara	Apparecchio	Kamera	カメラ
 d_style_auto	Matches the film	Selon la pellicule	Según la película	Secondo la pellicola	Passend zum Film	フィルムに合わせる
@@ -235,7 +235,7 @@ d_style_cine	Cine 1960–70	Ciné 1960-70	Cine 1960-70	Cine 1960-70	Schmalfilm 1
 d_style_camcorder	Camcorder 1980–90	Caméscope 1980-90	Videocámara 1980-90	Videocamera 1980-90	Camcorder 1980–90	ビデオカメラ 1980-90年代
 d_style_minidv	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000	MiniDV 2000年代
 d_style_digital	Digital 2010	Numérique 2010	Digital 2010	Digitale 2010	Digital 2010	デジタル 2010年代
-d_color	Colour	Couleur	Color	Colore	Farbe	色
+d_color	Color	Couleur	Color	Colore	Farbe	色
 d_color_auto	Original	D'origine	Original	Originale	Original	オリジナル
 d_orange	Orange	Orange	Naranja	Arancione	Orange	オレンジ
 d_white	White	Blanc	Blanco	Bianco	Weiß	白
@@ -343,7 +343,7 @@ snd_digital	Digital	Numérique	Digital	Digitale	Digital	デジタル
 snd_none	Silent	Muet	Silencio	Muto	Stumm	無音
 d_style_surveillance	Security camera	Surveillance	Vigilancia	Sorveglianza	Überwachung	防犯カメラ
 films_all	See all films	Voir toutes les pellicules	Ver todas las películas	Vedi tutte le pellicole	Alle Filme ansehen	すべてのフィルムを見る
-films_favorites	Favourites	Favoris	Favoritas	Preferite	Favoriten	お気に入り
+films_favorites	Favorites	Favoris	Favoritas	Preferite	Favoriten	お気に入り
 films_recipes	Recipes	Recettes	Recetas	Ricette	Rezepte	レシピ
 films_photo	Photos only	Photo seulement	Solo foto	Solo foto	Nur Foto	写真専用
 films_film	Film	Films	Películas	Pellicole	Filme	フィルム
