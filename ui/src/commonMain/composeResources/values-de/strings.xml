@@ -54,6 +54,7 @@
     <string name="a11y_stop">Aufnahme stoppen</string>
     <string name="a11y_switch">Kamera wechseln</string>
     <string name="a11y_gallery">Kontaktbogen öffnen</string>
+    <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Belichtungskorrektur</string>
     <string name="a11y_battery">Akku %1$d Prozent</string>
     <string name="a11y_viewfinder">Sucher</string>
@@ -86,6 +87,7 @@
     <string name="s_resolution">Auflösung</string>
     <string name="s_fps">Bildrate</string>
     <string name="s_format">Bildformat</string>
+    <string name="s_format_help">Hoch oder quer: Das Bild folgt der Haltung des Telefons. 2.39:1 ist immer breit.</string>
     <string name="s_lens">Telefonkamera</string>
     <string name="s_stabilization">Stabilisierung</string>
     <string name="s_audio">Ton aufnehmen</string>

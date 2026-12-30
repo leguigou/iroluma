@@ -63,7 +63,8 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                         val rates = caps.frameRates[e.active.resolution].orEmpty()
                         Choice(model, stringResource(Res.string.s_fps), rates.map { "$it" }, rates.indexOf(e.active.fps)) { i -> model.capture { it.copy(fps = rates[i]) } }
                     }
-                    Choice(model, stringResource(Res.string.s_format), AspectFormat.entries.map { it.label }, c.format.ordinal) { i -> model.capture { it.copy(format = AspectFormat.entries[i]) } }
+                    Choice(model, stringResource(Res.string.s_format), AspectFormat.SHAPES.map { it.oriented(true).label }, AspectFormat.SHAPES.indexOf(c.format.oriented(false))) { i -> model.capture { it.copy(format = AspectFormat.SHAPES[i]) } }
+                    Note(stringResource(Res.string.s_format_help))
                     val lenses = caps.lenses.filter { it.facing == c.facing }
                     if (lenses.size > 1) Choice(model, stringResource(Res.string.s_lens), lenses.map { it.focalEquivalent?.let { f -> "$f mm" } ?: it.id }, lenses.indexOfFirst { it.id == c.lensId }.coerceAtLeast(0)) { i -> model.capture { it.copy(lensId = lenses[i].id) } }
                     if (caps.stabilization) Switch(model, stringResource(Res.string.s_stabilization), c.stabilization) { v -> model.capture { it.copy(stabilization = v) } }

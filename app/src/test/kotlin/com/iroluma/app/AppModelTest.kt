@@ -261,4 +261,10 @@ class AppModelTest {
         val m = model(DemoPlatform(premiumOwned = false))
         repeat(6) { m.tapVersion() }; assertFalse(m.developer.value); m.tapVersion(); assertTrue(m.developer.value)
     }
+
+    @Test fun formatHasNoDirection() {
+        val old = AppSettings(version = 7, capture = CaptureConfig(format = AspectFormat.R16_9), formatBeforeLens = AspectFormat.R4_3)
+        model(DemoPlatform(old)).settings.value!!.let { assertEquals(AspectFormat.R9_16, it.capture.format); assertEquals(AspectFormat.R3_4, it.formatBeforeLens) }
+        for (f in AspectFormat.SHAPES) { assertEquals(f, f.oriented(false)); assertTrue(f.oriented(true).ratio >= 1f); assertEquals(f, f.oriented(true).oriented(false)) }
+    }
 }

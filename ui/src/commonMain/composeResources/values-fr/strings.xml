@@ -54,6 +54,7 @@
     <string name="a11y_stop">Arrêter l'enregistrement</string>
     <string name="a11y_switch">Changer de caméra</string>
     <string name="a11y_gallery">Ouvrir la planche contact</string>
+    <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Correction d'exposition</string>
     <string name="a11y_battery">Batterie %1$d pour cent</string>
     <string name="a11y_viewfinder">Viseur</string>
@@ -86,6 +87,7 @@
     <string name="s_resolution">Résolution</string>
     <string name="s_fps">Fréquence d'images</string>
     <string name="s_format">Format d'image</string>
+    <string name="s_format_help">Debout ou large : l'image suit la façon dont vous tenez le téléphone. Le 2.39:1 est toujours large.</string>
     <string name="s_lens">Caméra du téléphone</string>
     <string name="s_stabilization">Stabilisation</string>
     <string name="s_audio">Enregistrer le son</string>

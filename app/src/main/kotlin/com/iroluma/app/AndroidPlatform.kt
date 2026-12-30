@@ -80,6 +80,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
 
     fun attach(a: ComponentActivity) {
         activity = a
+        a.requestedOrientation = orientation
         cameraRequest = a.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { cameraAsked = true; refreshPermissions() }
         micRequest = a.registerForActivityResult(ActivityResultContracts.RequestPermission()) { micAnswered = true; refreshPermissions() }
         videoPicker = a.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { pendingVideo?.complete(it) }
@@ -92,7 +93,8 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
 
     fun detach(a: ComponentActivity) { if (activity === a) { activity = null; pendingVideo?.complete(null); pendingImage?.complete(null); pendingLut?.complete(null) } }
     fun onResume() = refreshPermissions()
-    @Suppress("DEPRECATION") fun onRotation(a: ComponentActivity) { camera.setRotation(a.windowManager.defaultDisplay.rotation) }
+    @Suppress("DEPRECATION") fun onRotation(a: ComponentActivity) { camera.setRotation(a.windowManager.defaultDisplay.rotation, landscape(a)) }
+    private fun landscape(a: ComponentActivity) = a.resources.configuration.let { it.screenWidthDp > it.screenHeightDp }
 
     private var micAnswered = false
     private val _permissions = MutableStateFlow(PermissionState())
@@ -160,9 +162,12 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
         // Un développement en cours écrit dans le cache : on le laisse finir.
         if (exporter.state.value !is ExportState.Running) app.cacheDir.listFiles { f -> f.name.startsWith("develop-") }?.forEach { it.delete() }
     }
-    override fun holdDisplay(recording: Boolean) {
+    private var orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    override fun holdDisplay(viewfinder: Boolean, recording: Boolean) {
+        // Au viseur, l'image suit le téléphone même si la rotation automatique est coupée, comme sur tout appareil photo.
+        orientation = when { recording -> ActivityInfo.SCREEN_ORIENTATION_LOCKED; viewfinder -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR; else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         val a = activity ?: return
-        a.requestedOrientation = if (recording) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        a.requestedOrientation = orientation
         if (recording) a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -294,7 +299,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
             }
         }
         DisposableEffect(view) {
-            @Suppress("DEPRECATION") camera.attach(owner, view, owner.windowManager.defaultDisplay.rotation)
+            @Suppress("DEPRECATION") camera.attach(owner, view, owner.windowManager.defaultDisplay.rotation, landscape(owner))
             onDispose { camera.detach(view) }
         }
         AndroidView({ view }, modifier)

@@ -16,6 +16,8 @@
 - Version installée affichée sous le logo, en bas des paramètres.
 - Premium verrouillé par défaut dans l'APK du site.
 - « Filmer un QR Code » : le viseur lit aussi les recettes, sans quitter l'application.
+- Format debout ou large automatique, selon la façon de tenir le téléphone. Tourner le téléphone garde le zoom et l'exposition.
+- Bague de zoom gravée : toucher un repère (.5, 1, 2, 3 selon la caméra) ou glisser pour régler entre deux.
 - Recherche dans les paramètres, sans tenir compte des accents ni de l'ordre des mots.
 - Réglage « Teinte » en kelvins, et crans plus fins pour les réglages de rendu.
 - Caméra : formats, cadences, exposition, zoom, mise au point, réglages manuels selon le matériel.

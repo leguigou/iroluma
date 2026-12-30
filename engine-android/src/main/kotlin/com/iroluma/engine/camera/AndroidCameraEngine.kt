@@ -79,6 +79,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private var owner: LifecycleOwner? = null
     private var view: PreviewView? = null
     private var rotation = Surface.ROTATION_0
+    private var landscape = false
+    /** Zoom et exposition à rendre après un quart de tour ou un changement de format, une fois la caméra ouverte. */
+    private var keep: Pair<Float, Float>? = null
     private var config: CaptureConfig? = null
     private var camera: Camera? = null
     private var video: VideoCapture<Recorder>? = null
@@ -111,9 +114,9 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     // --- Rattachement à l'écran
 
-    fun attach(owner: LifecycleOwner, view: PreviewView, rotation: Int) {
+    fun attach(owner: LifecycleOwner, view: PreviewView, rotation: Int, landscape: Boolean) {
         this.owner?.lifecycle?.removeObserver(returning)
-        this.owner = owner; this.view = view; this.rotation = rotation
+        this.owner = owner; this.view = view; this.rotation = rotation; this.landscape = landscape
         owner.lifecycle.addObserver(returning)
         rebind()
     }
@@ -127,9 +130,10 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         _state.update { it.copy(status = EngineStatus.IDLE) }
     }
 
-    fun setRotation(rotation: Int) {
-        if (rotation == this.rotation) return
-        this.rotation = rotation
+    /** @param landscape forme de la fenêtre : c'est elle qui donne le sens de l'image. */
+    fun setRotation(rotation: Int, landscape: Boolean) {
+        if (rotation == this.rotation && landscape == this.landscape) return
+        this.rotation = rotation; this.landscape = landscape
         if (recording == null) rebind()
     }
 
@@ -171,6 +175,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             now - maxOf(frame, since) > STALL_NS -> if (_state.value.status.let { it != EngineStatus.ERROR && it != EngineStatus.NO_CAMERA }) recover("aucune image reçue")
             frame > since -> {
                 if (_state.value.status == EngineStatus.STARTING) _state.update { it.copy(status = EngineStatus.RUNNING) }
+                giveBack()
                 if (now - since > STABLE_NS) attempts = 0
             }
         }
@@ -206,7 +211,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
         val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
         val caps = CapabilityReader.read(info, infos.map { it.first })
-        val c = caps.clamp(wanted).copy(facing = lens.facing)
+        val c = caps.clamp(wanted).copy(facing = lens.facing, format = wanted.format.oriented(landscape))
 
         val fourThirds = c.format.prefersFourThirdsSensor
         val recorder = Recorder.Builder().setExecutor(io)
@@ -224,6 +229,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
+        val before = _state.value
         camera = cam; video = v; since = System.nanoTime()
         processor.stats.reset()
         // Les bornes de zoom ne sont fiables qu'une fois la caméra liée.
@@ -235,15 +241,26 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             )
         }
         aeLock = false
+        // Même caméra : tourner le téléphone ne doit pas faire perdre le cadrage.
+        keep = if (bound == lens.id) (keep ?: (before.zoom to before.ev)) else null
+        bound = lens.id
+        keep?.let { (zoom, ev) -> _state.update { it.copy(zoom = zoom.coerceIn(it.capabilities.zoomMin, it.capabilities.zoomMax), ev = ev) } }
         applyManual()
         val obs = Observer<CameraState> { s ->
             val err = s.error
             when {
                 err != null && err.type == CameraState.ErrorType.CRITICAL -> recover("erreur caméra ${err.code}")
-                s.type == CameraState.Type.OPEN -> _state.update { it.copy(status = EngineStatus.RUNNING) }
+                s.type == CameraState.Type.OPEN -> { _state.update { it.copy(status = EngineStatus.RUNNING) }; giveBack() }
             }
         }
         cam.cameraInfo.cameraState.observeForever(obs); stateObserver = cam.cameraInfo to obs
+    }
+
+    private var bound: String? = null
+    private fun giveBack() {
+        val (zoom, ev) = keep ?: return
+        keep = null
+        setZoom(zoom); if (ev != 0f) setExposure(ev)
     }
 
     private fun fail() { _state.update { it.copy(status = EngineStatus.ERROR) } }
@@ -257,12 +274,15 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     override fun setBypassPreview(bypass: Boolean) { processor.bypassPreview = bypass }
 
     override fun setZoom(ratio: Float) {
+        // Un geste pendant la réouverture l'emporte sur la valeur à rendre.
+        keep = keep?.copy(first = ratio)
         val cam = camera ?: return; val caps = _state.value.capabilities
         val z = ratio.coerceIn(caps.zoomMin, caps.zoomMax)
         cam.cameraControl.setZoomRatio(z); _state.update { it.copy(zoom = z) }
     }
 
     override fun setExposure(ev: Float) {
+        keep = keep?.copy(second = ev)
         val cam = camera ?: return; val s = cam.cameraInfo.exposureState
         if (!s.isExposureCompensationSupported) return
         val i = (ev / s.exposureCompensationStep.toFloat()).roundToInt().coerceIn(s.exposureCompensationRange.lower, s.exposureCompensationRange.upper)
@@ -402,7 +422,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         // Une rotation ou un réglage demandé pendant la prise s'applique maintenant.
         val s = _state.value
         val wanted = config
-        if (wanted != null && s.capabilities.clamp(wanted) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
+        if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.format.oriented(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
         else view?.display?.rotation?.let { if (it != video?.targetRotation) { rotation = it; rebind() } }
     }
 

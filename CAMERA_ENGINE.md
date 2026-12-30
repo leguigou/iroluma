@@ -1,7 +1,7 @@
 # Moteur de capture
 
 - `CameraEffect(PREVIEW | VIDEO_CAPTURE)` : CameraX ouvre un seul flux et `FilmSurfaceProcessor` le rend vers les deux sorties, sur un fil GL dédié.
-- `ViewPort` impose le même recadrage aux deux. Les six formats sont de vrais recadrages du fichier. Un format paysage filmé en portrait réduit donc la définition.
+- `ViewPort` impose le même recadrage aux deux. Les formats sont de vrais recadrages du fichier, tournés comme l'écran (`AspectFormat.oriented`) ; un quart de tour reconstruit la session, sauf pendant une prise. Le 2.39:1 filmé téléphone debout réduit donc la définition.
 - **Orientation** : l'aperçu est livré droit, le tampon vidéo peut rester dans le sens du capteur. `Orientation` compare leurs matrices pour que rayures, date et lignes VHS suivent la scène.
 - **Cadence** : plage AE la plus serrée atteignant la valeur choisie. Les cadences proposées exigent une plage fixe et une durée d'image suffisante pour la définition.
 - **Cadence simulée** (Super 8, 18 i/s) : l'image est tenue jusqu'au cran suivant ; le fichier garde la cadence de capture.

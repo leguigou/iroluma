@@ -58,13 +58,13 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         if (w <= h) {
             val leather = (h * .215f).coerceIn(150.dp, 200.dp) + bottomInset
             val body = PLATE + leather
-            Box(Modifier.fillMaxWidth().height(if (s.fullscreen) h else h - body + 12.dp)) { ViewfinderArea(model, s, e, quiet) }
+            Box(Modifier.fillMaxWidth().height(if (s.fullscreen) h else h - body + 12.dp)) { ViewfinderArea(model, s, e, quiet, false) }
             if (s.fullscreen) FloatingControls(model, e, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 18.dp))
             else BodyColumn(model, s, e, panel, skins, quiet, leather, bottomInset, h - leather - 40.dp, Modifier.align(Alignment.BottomCenter))
         } else {
             val side = 340.dp
             Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { ViewfinderArea(model, s, e, quiet) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { ViewfinderArea(model, s, e, quiet, true) }
                 if (!s.fullscreen) Box(Modifier.width(side).fillMaxHeight()) {
                     val leather = if (panel == Panel.NONE) h - PLATE + 10.dp else 140.dp + bottomInset
                     BodyColumn(model, s, e, panel, skins, quiet, leather, bottomInset, h - leather + 10.dp, Modifier.align(Alignment.BottomCenter), endInset = true)
@@ -75,7 +75,9 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         // Le boîtier masqué emporte les paramètres avec lui : son retour doit toujours être sous les yeux.
         if (s.fullscreen && !e.recording.isBusy) PhysicalKey(
             { model.click(); model.edit { it.copy(fullscreen = false) } }, stringResource(Res.string.show_body),
-            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 46.dp, end = 16.dp), size = 46.dp,
+            // En paysage, le bord droit appartient au déclencheur et à la molette.
+            if (w <= h) Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 46.dp, end = 16.dp) else Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(start = 16.dp, bottom = 16.dp),
+            size = 46.dp,
         ) { GlyphIcon(Glyph.BODY, LocalSkin.current.buttonInk, size = 27.dp) }
         val scanning by model.scanning.collectAsState()
         if (scanning) ScanView(model)
@@ -213,18 +215,20 @@ private fun FloatingControls(model: AppModel, e: EngineState, modifier: Modifier
 // ---------------------------------------------------------------- Viseur
 
 @Composable
-private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean) {
+private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
     val permissions by model.platform.permissions.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
-        val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.ratio)
+        val (iw, ih) = Framing.fit(maxWidth.value, maxHeight.value, s.capture.format.oriented(landscape).ratio)
         val gap = maxHeight.value - ih
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
-        // La touche de zoom passe au-dessus d'une date écrite en bas.
+        // La bague de zoom passe au-dessus d'une date écrite en bas.
         val place = Osd.place(s.overlay.on(model.content.profile(s.profileId)), iw, ih, s.watermark)
         val dated = s.overlay.stamped && !place.top && !place.vertical
-        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * .18f) else clear
+        // Sur une image étroite, elle passe aussi au-dessus de la signature, qui occupe le coin bas droit.
+        val signed = s.watermark && iw / 2 + zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2 > iw - minOf(iw, ih) * .27f
+        val zoomLift = if (dated) maxOf(clear, minOf(iw, ih) * .18f) else if (signed) maxOf(clear, minOf(iw, ih) * .078f) else clear
         when {
             permissions.camera == Permission.DENIED || permissions.camera == Permission.BLOCKED ->
                 Message(stringResource(Res.string.perm_camera_title), stringResource(Res.string.perm_camera_text),
@@ -341,29 +345,8 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
         OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery), false, true, s.watermark, Modifier.fillMaxSize())
     }
     if (s.level) LevelView(model, Modifier.fillMaxSize())
-    ZoomBadge(model, e, zoomLift)
+    ZoomRing(e.zoom, e.capabilities.zoomMin, e.capabilities.zoomMax, stringResource(Res.string.a11y_zoom), model.camera::setZoom, model::tick, Modifier.align(Alignment.BottomCenter).padding(bottom = zoomLift))
 }
-
-@Composable
-private fun BoxScope.ZoomBadge(model: AppModel, e: EngineState, lift: Dp) {
-    val fonts = LocalFonts.current
-    val caps = e.capabilities
-    val text = formatZoom(e.zoom)
-    val label = stringResource(Res.string.s_lens) + " " + text
-    Box(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = lift).sizeIn(minHeight = 48.dp, minWidth = 56.dp)
-            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
-                // Cycle sur les focales utiles réellement disponibles.
-                val stops = listOf(caps.zoomMin, 1f, 2f, 3f).filter { it in caps.zoomMin..caps.zoomMax }.distinct().sorted()
-                model.tick(); stops.firstOrNull { it > e.zoom + .05f }.let { model.camera.setZoom(it ?: stops.firstOrNull() ?: 1f) }
-            }.semantics(mergeDescendants = true) { contentDescription = label },
-        Alignment.Center,
-    ) {
-        BasicText(text, Modifier.background(Color.Black.copy(alpha = .32f), CircleShape).border(1.3.dp, Color.White.copy(alpha = .9f), CircleShape).padding(horizontal = 14.dp, vertical = 4.dp), style = fonts.hud.copy(fontSize = 15.sp))
-    }
-}
-
-private fun formatZoom(z: Float): String { val t = (z * 10).roundToInt(); return if (t % 10 == 0) "${t / 10}×" else "${t / 10}.${t % 10}×" }
 
 @Composable
 private fun LevelView(model: AppModel, modifier: Modifier) {

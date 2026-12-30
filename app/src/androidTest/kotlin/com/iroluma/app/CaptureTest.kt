@@ -47,7 +47,7 @@ class CaptureTest {
     }
 
     /** L'émulateur met parfois plus d'une seconde par image : attendre une vraie image, et échouer si elle ne vient jamais. */
-    private suspend fun lit() {
+    private suspend fun AppModel.lit() {
         repeat(80) { delay(500); findPreview(app.platform)?.bitmap?.let { if (mean(it).sum() > 20) { delay(1500); return } } }
         fail("viseur noir après 40 s")
     }
@@ -126,7 +126,14 @@ class CaptureTest {
         val c = mean(check(dev, .75f, "video-developpee")); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
     }
 
-    @Test fun wideFormatAndSuper8() = run { m -> m.ready("super-8", AspectFormat.R16_9); screenshot("ecran-super8"); check(m.film(2), 16 / 9f, "video-super8"); Unit }
+    /** Le même réglage donne une image debout ou large selon l'écran, et le zoom survit au quart de tour. */
+    @Test fun formatFollowsTheScreen() = run { m ->
+        m.ready("super-8", AspectFormat.R9_16); m.camera.setZoom(1.5f); check(m.film(2), 9 / 16f, "video-super8-debout")
+        app.platform.currentActivity()!!.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        m.engine.first { it.status == EngineStatus.RUNNING && it.active.format == AspectFormat.R16_9 && it.output != null }
+        m.lit(); screenshot("ecran-super8-large"); assertEquals(1.5f.coerceIn(m.engine.value.capabilities.zoomMin, m.engine.value.capabilities.zoomMax), m.engine.value.zoom, .01f)
+        check(m.film(2), 16 / 9f, "video-super8-large"); Unit
+    }
 
     private fun findPreview(p: AndroidPlatform): androidx.camera.view.PreviewView? {
         val root = p.currentActivity()?.window?.decorView ?: return null

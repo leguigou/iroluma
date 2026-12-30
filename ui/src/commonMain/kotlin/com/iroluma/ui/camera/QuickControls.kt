@@ -171,7 +171,7 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
             }
         }
         QuickSetting.FORMAT ->
-            QuickControl(q, label, AspectFormat.entries.map { it.label }, s.capture.format.ordinal, structural = true) { i -> model.capture { it.copy(format = AspectFormat.entries[i]) } }
+            QuickControl(q, label, AspectFormat.SHAPES.map { it.oriented(true).label }, AspectFormat.SHAPES.indexOf(s.capture.format.oriented(false)), structural = true) { i -> model.capture { it.copy(format = AspectFormat.SHAPES[i]) } }
         QuickSetting.STABILIZATION ->
             if (!caps.stabilization) off()
             else QuickControl(q, label, listOf(stringResource(Res.string.v_off), stringResource(Res.string.v_on)), if (e.active.stabilization) 1 else 0, structural = true) { i -> model.capture { it.copy(stabilization = i == 1) } }

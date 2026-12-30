@@ -78,7 +78,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
-        scope.launch { engine.map { it.recording.isBusy }.distinctUntilChanged().collect { platform.holdDisplay(it) } }
+        scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
         scope.launch {
             platform.exporter.results.collect {
                 when (it) {

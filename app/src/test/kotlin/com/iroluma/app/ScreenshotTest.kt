@@ -139,6 +139,9 @@ class ScreenshotTest {
     @Test fun searchDate() = search("61-recherche-date", "epoque")
     @Test fun searchSound() = search("62-recherche-son", "son")
     @Test fun searchHour() = search("63-recherche-heure", "heure")
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun wideWithoutChoosing() = shot("73-large-automatique", fr)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun fullscreenWide() = shot("74-plein-ecran-large", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    @Test fun zoom() = shot("72-zoom", fr.copy(themeId = "forest")) { it.camera.setZoom(1.4f) }
     @Test fun scan() = shot("68-filmer-qr", fr) { it.scan(true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.scan(true) }
     @Test fun unlocked() = shot("70-signature-retiree", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "signature" }

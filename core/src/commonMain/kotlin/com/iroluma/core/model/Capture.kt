@@ -14,8 +14,20 @@ enum class AspectFormat(val label: String, val w: Int, val h: Int) {
 
     val ratio: Float get() = w.toFloat() / h
 
+    /** Le même format, tourné comme l'écran. Le carré n'a pas de sens ; le 2.39:1 reste large, c'est une image de cinéma. */
+    fun oriented(landscape: Boolean): AspectFormat = when (this) {
+        R3_4, R4_3 -> if (landscape) R4_3 else R3_4
+        R9_16, R16_9 -> if (landscape) R16_9 else R9_16
+        else -> this
+    }
+
     /** Vrai si le flux capteur 4:3 perd moins d'image que le flux 16:9 pour ce format. */
     val prefersFourThirdsSensor: Boolean get() = this == R3_4 || this == R4_3 || this == R1_1
+
+    companion object {
+        /** Formats proposés à la prise de vue : le sens n'est pas un réglage, il suit le téléphone. */
+        val SHAPES = listOf(R3_4, R9_16, R1_1, R239_1)
+    }
 }
 
 @Serializable
@@ -65,6 +77,7 @@ data class ManualControls(
 data class CaptureConfig(
     val lensId: String? = null,
     val facing: LensFacing = LensFacing.BACK,
+    /** Forme de l'image, toujours notée debout ; le moteur la tourne comme l'écran ([AspectFormat.oriented]). */
     val format: AspectFormat = AspectFormat.R3_4,
     val resolution: VideoResolution = VideoResolution.FHD1080,
     val fps: Int = 30,

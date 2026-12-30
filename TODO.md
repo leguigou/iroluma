@@ -23,6 +23,7 @@
 - Personnalisation séparée des matières, mode gaucher.
 
 ## Problèmes connus
+- Quart de tour du téléphone : le viseur se reconstruit, à vérifier en conditions réelles (durée du noir, rotation automatique coupée).
 - Lecture d'un QR Code dans le viseur : vérifiée sur images de synthèse, jamais encore sur un vrai téléphone.
 - Réinstaller l'application fait perdre le retrait de la signature : il faut un nouveau QR Code.
 - L'APK du site verrouille Premium, mais un interrupteur de test caché y reste (sept touches sur la version) et le dépôt est public : à retirer avant une diffusion large.
@@ -37,9 +38,9 @@
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). La file est perdue si l'application est fermée ; les originaux restent.
 
 ## Vérifié
-- Tests de `core`, tests du modèle, 70 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
+- Tests de `core`, tests du modèle, 73 captures d'écran (Robolectric), shaders dans Chromium (WebGL2).
 - Compilation debug et release, lint.
-- Sur émulateur (10 tests sur 10 et 3 reprises caméra sur 3, build 28) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
+- Sur émulateur (12 tests sur 12 et 3 reprises caméra sur 3, build 33, dont la lecture d’un QR Code sur le GPU) : effets d'objectif et signature sur le pilote graphique, plus les points suivants : original conservé puis développé, effets, date, formats 1:1, 3:4 et 16:9 présents dans le fichier, viseur conforme au fichier, couleurs du GPU conformes au calcul.
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)

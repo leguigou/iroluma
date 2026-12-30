@@ -91,6 +91,8 @@ data class AppSettings(
         )
         // La place de la date suit désormais l'appareil ; l'ancien défaut gênait la signature.
         if (version < 7 && s.overlay.corner == Corner.BOTTOM_RIGHT) s = s.copy(overlay = s.overlay.copy(corner = Corner.AUTO))
+        // Le sens de l'image suit le téléphone : 4:3 et 3:4 ne sont plus deux réglages.
+        if (version < 8) s = s.copy(capture = s.capture.copy(format = s.capture.format.oriented(false)), formatBeforeLens = s.formatBeforeLens?.oriented(false))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -128,7 +130,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 7 }
+    companion object { const val VERSION = 8 }
 }
 
 @Serializable

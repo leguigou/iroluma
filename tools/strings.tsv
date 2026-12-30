@@ -52,6 +52,7 @@ a11y_record	Start recording	Démarrer l'enregistrement	Iniciar grabación	Avvia 
 a11y_stop	Stop recording	Arrêter l'enregistrement	Detener grabación	Ferma registrazione	Aufnahme stoppen	録画を停止
 a11y_switch	Switch camera	Changer de caméra	Cambiar de cámara	Cambia fotocamera	Kamera wechseln	カメラを切り替え
 a11y_gallery	Open contact sheet	Ouvrir la planche contact	Abrir hoja de contactos	Apri i provini	Kontaktbogen öffnen	コンタクトシートを開く
+a11y_zoom	Zoom	Zoom	Zoom	Zoom	Zoom	ズーム
 a11y_ev	Exposure compensation	Correction d'exposition	Compensación de exposición	Compensazione esposizione	Belichtungskorrektur	露出補正
 a11y_battery	Battery %1$d percent	Batterie %1$d pour cent	Batería %1$d por ciento	Batteria %1$d per cento	Akku %1$d Prozent	バッテリー残量 %1$d パーセント
 a11y_viewfinder	Viewfinder	Viseur	Visor	Mirino	Sucher	ファインダー
@@ -84,6 +85,7 @@ s_app	Application	Application	Aplicación	Applicazione	App	アプリ
 s_resolution	Resolution	Résolution	Resolución	Risoluzione	Auflösung	解像度
 s_fps	Frame rate	Fréquence d'images	Fotogramas por segundo	Frequenza fotogrammi	Bildrate	フレームレート
 s_format	Frame format	Format d'image	Formato de imagen	Formato immagine	Bildformat	画面比率
+s_format_help	Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.	Debout ou large : l'image suit la façon dont vous tenez le téléphone. Le 2.39:1 est toujours large.	Vertical u horizontal: la imagen sigue la forma en que sostienes el teléfono. El 2.39:1 siempre es ancho.	Verticale o orizzontale: l'immagine segue il modo in cui tieni il telefono. Il 2.39:1 è sempre largo.	Hoch oder quer: Das Bild folgt der Haltung des Telefons. 2.39:1 ist immer breit.	縦か横かは端末の持ち方に合わせます。2.39:1は常に横長です。
 s_lens	Phone camera	Caméra du téléphone	Cámara del teléfono	Fotocamera del telefono	Telefonkamera	端末のカメラ
 s_stabilization	Stabilisation	Stabilisation	Estabilización	Stabilizzazione	Stabilisierung	手ブレ補正
 s_audio	Record sound	Enregistrer le son	Grabar sonido	Registra audio	Ton aufnehmen	音声を録音

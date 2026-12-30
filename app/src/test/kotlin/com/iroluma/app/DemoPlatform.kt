@@ -35,7 +35,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
             status = EngineStatus.RUNNING, zoom = 1f, active = CaptureConfig(fps = 24),
             recording = if (recording) RecordingState.Active(83_000, true) else RecordingState.Idle,
             capabilities = CameraCapabilities(
-                lenses = listOf(LensOption("0", LensFacing.BACK, 25), LensOption("1", LensFacing.FRONT, 26)), zoomMin = 1f, zoomMax = 8f, evMin = -2f, evMax = 2f, evStep = .1f,
+                lenses = listOf(LensOption("0", LensFacing.BACK, 25), LensOption("1", LensFacing.FRONT, 26)), zoomMin = .5f, zoomMax = 10f, evMin = -2f, evMax = 2f, evStep = .1f,
                 frameRates = mapOf(VideoResolution.HD720 to listOf(24, 30, 60), VideoResolution.FHD1080 to listOf(24, 30)), isoRange = 50..3200, shutterRangeNs = 100_000L..100_000_000L,
                 kelvin = true, whiteBalances = WhiteBalance.entries, manualFocus = true, stabilization = false, focusMetering = true,
             ),
@@ -145,7 +145,7 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     override fun shareImage(image: ImageBitmap, name: String) = Unit
     override suspend fun saveImage(image: ImageBitmap, name: String) = true
     override fun shareRecipeFile(name: String, text: String) = Unit
-    override fun holdDisplay(recording: Boolean) = Unit
+    override fun holdDisplay(viewfinder: Boolean, recording: Boolean) = Unit
     /** Remplace le moteur : la scène, puis ce qu'il inscrit dans l'image. */
     @Composable override fun Viewfinder(modifier: Modifier) {
         Canvas(modifier) { demoScene() }

@@ -54,6 +54,7 @@
     <string name="a11y_stop">Stop recording</string>
     <string name="a11y_switch">Switch camera</string>
     <string name="a11y_gallery">Open contact sheet</string>
+    <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Exposure compensation</string>
     <string name="a11y_battery">Battery %1$d percent</string>
     <string name="a11y_viewfinder">Viewfinder</string>
@@ -86,6 +87,7 @@
     <string name="s_resolution">Resolution</string>
     <string name="s_fps">Frame rate</string>
     <string name="s_format">Frame format</string>
+    <string name="s_format_help">Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.</string>
     <string name="s_lens">Phone camera</string>
     <string name="s_stabilization">Stabilisation</string>
     <string name="s_audio">Record sound</string>
