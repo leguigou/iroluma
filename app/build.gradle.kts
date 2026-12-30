@@ -91,6 +91,8 @@ dependencies {
 
     androidTestImplementation(kotlin("test-junit"))
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.media3.transformer)
+    androidTestImplementation(libs.media3.common)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.junit)
 }

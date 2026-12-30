@@ -12,6 +12,7 @@ import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.*
 import java.nio.ByteBuffer
 import java.util.Calendar
+import kotlin.math.roundToInt
 
 /**
  * Moteur argentique OpenGL ES 3. Unique implémentation des passes, utilisée par le viseur,
@@ -50,7 +51,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
     /** Textures intermédiaires d'une sortie. Une instance par surface de sortie. */
     inner class Target {
-        internal var w = 0; internal var h = 0; internal var div = 0; internal var scale = 0f
+        internal var w = 0; internal var h = 0; internal var scale = 0f
         internal var src: Buffer? = null
         /** Image d'avant l'objectif, seulement quand la date s'écrit sur la bande derrière un objectif qui déforme. */
         internal var bare: Buffer? = null
@@ -63,12 +64,13 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
         internal fun ensure(width: Int, height: Int) {
             val s = if (tier == QualityTier.ECO) 0.67f else 1f
-            val d = when (tier) { QualityTier.ECO -> 6; QualityTier.BALANCED -> 4; QualityTier.HIGH -> 3 }
-            if (w == width && h == height && div == d && scale == s) return
+            if (w == width && h == height && scale == s) return
             release()
-            w = width; h = height; div = d; scale = s
+            w = width; h = height; scale = s
             src = Buffer((width * s).toInt(), (height * s).toInt())
-            for (i in 0..1) { near[i] = Buffer(width / d, height / d); far[i] = Buffer(width / d / 3, height / d / 3) }
+            // Les halos se calculent sur une image de taille fixe : la même largeur dans le viseur, la vidéo, une photo de 12 Mpx et l'export.
+            val g = GLOW_SIDE / minOf(width, height); val nw = (width * g).roundToInt(); val nh = (height * g).roundToInt()
+            for (i in 0..1) { near[i] = Buffer(nw, nh); far[i] = Buffer(nw / 3, nh / 3) }
         }
 
         fun release() {
@@ -165,7 +167,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private fun glow(t: Target, src: Buffer) {
         val n0 = t.near[0]!!; val n1 = t.near[1]!!; val f0 = t.far[0]!!; val f1 = t.far[1]!!
         highlights.use(identity, upright); bind(0, GL_TEXTURE_2D, src.tex, highlights, "uSrc")
-        glUniform2f(highlights["uStep"], 1f / src.w, 1f / src.h); n0.bind(); quad()
+        glUniform2f(highlights["uStep"], .25f / n0.w, .25f / n0.h); n0.bind(); quad()
         fun pass(from: Buffer, to: Buffer, x: Float, y: Float) {
             blur.use(identity, upright); bind(0, GL_TEXTURE_2D, from.tex, blur, "uSrc"); glUniform2f(blur["uStep"], x, y); to.bind(); quad()
         }
@@ -290,6 +292,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     }
 
     companion object {
+        /** Petit côté de l'image où se calculent les halos, en pixels. */
+        private const val GLOW_SIDE = 270f
         /** Petit côté de l'image des témoins, en pixels. */
         private const val OSD_SIDE = 720f
         private const val MARK_W = 640; private const val MARK_H = 120; private const val MARK_PAD = 20

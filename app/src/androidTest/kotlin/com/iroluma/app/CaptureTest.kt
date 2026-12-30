@@ -119,6 +119,8 @@ class CaptureTest {
         return m
     }
 
+    private fun Bitmap.grey() = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { b -> android.graphics.Canvas(b).drawBitmap(copy(Bitmap.Config.ARGB_8888, false), 0f, 0f, android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }) }) }
+
     @Test fun recordsDevelopedVideo(): Unit = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4); screenshot("ecran-mono")
         val f = check(m.film(3), .75f, "video-mono")
@@ -130,20 +132,25 @@ class CaptureTest {
         m.ready("sakura-100", AspectFormat.R1_1); screenshot("ecran-sakura")
         val view = assertNotNull(findPreview(app.platform)); val before = assertNotNull(view.bitmap)
         val f = check(m.film(2), 1f, "video-sakura"); save(before, "viseur-sakura")
-        val a = mean(before); val b = mean(f)
-        for (i in 0..2) assertTrue(abs(a[i] - b[i]) < 22, "viseur ${a.toList()} fichier ${b.toList()}")
+        Likeness.check(before, f, "vidéo sakura-100 1:1", out)
+        // Les autres formats, avec d'autres couleurs : le fichier suit toujours le viseur.
+        for ((film, format, ratio) in listOf(Triple("night-800", AspectFormat.R9_16, 9f / 16), Triple("jade-400", AspectFormat.R3_4, .75f))) {
+            m.ready(film, format); val seen = assertNotNull(findPreview(app.platform)?.bitmap); save(seen, "viseur-$film")
+            Likeness.check(seen, check(m.film(2), ratio, "video-$film"), "vidéo $film", out)
+        }
     }
 
     @Test fun keepsOriginalThenDevelopsIt(): Unit = run { m ->
         m.ready("mono-80", AspectFormat.R3_4, SaveMode.BOTH)
         // Le viseur garde le noir et blanc pendant que le fichier reste en couleur.
-        val v = mean(assertNotNull(findPreview(app.platform)?.bitmap)); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
+        val seen = assertNotNull(findPreview(app.platform)?.bitmap); val v = mean(seen); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
         val original = m.film(3); val raw = check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
         val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
         val dev = combine(m.library, m.platform.exporter.state) { l, x ->
             assertFalse(x is ExportState.Failed, "développement abandonné"); l.firstOrNull { it.sourceId == original.id }
         }.filterNotNull().first()
-        val c = mean(check(dev, .75f, "video-developpee")); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
+        val late = check(dev, .75f, "video-developpee"); Likeness.check(seen, late, "développement mono-80", out); Likeness.check(raw.grey(), late.grey(), "cadrage du développement", out, mean = 60f, p95 = 120f)
+        val c = mean(late); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
     }
 
     /** Le même réglage donne une image debout ou large selon l'écran, et le zoom survit au quart de tour. */
@@ -351,7 +358,7 @@ class CaptureTest {
         val dev = open(MediaKind.DEVELOPED); val raw = open(MediaKind.ORIGINAL)
         val c = mean(dev); assertTrue(c.sum() > 20 && abs(c[0] - c[2]) < 4, "photo non développée ${c.toList()}")
         val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
-        save(seen, "viseur-photo")
+        save(seen, "viseur-photo"); Likeness.check(seen, dev, "photo mono-1600", out, mean = 10f, p95 = 16f)
         m.setMode(CaptureMode.VIDEO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)

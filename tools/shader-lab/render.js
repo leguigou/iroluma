@@ -47,8 +47,8 @@ const out = path.join(__dirname, 'out');
       texs.forEach(([n, t, k], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k || gl.TEXTURE_2D, t); gl.uniform1i(loc(n), i); });
       for (const [k, v] of Object.entries(u || {})) { const l = loc(k); if (l) (v.length > 4 ? gl.uniform4fv(l, v) : gl[`uniform${v.length}fv`](l, v)); }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    const D = 4, N = Math.min(W, H);
-    const s = fbo(W, H), bare = fbo(W, H), n1 = fbo(W/D|0, H/D|0), n2 = fbo(W/D|0, H/D|0), f1 = fbo(W/D/3|0, H/D/3|0), f2 = fbo(W/D/3|0, H/D/3|0);
+    const N = Math.min(W, H), D = N / 270; // halos calculés sur une image de 270 px, comme FilmRenderer.GLOW_SIDE
+    const s = fbo(W, H), bare = fbo(W, H), n1 = fbo(Math.round(W/D), Math.round(H/D)), n2 = fbo(n1.w, n1.h), f1 = fbo(n1.w/3|0, n1.h/3|0), f2 = fbo(f1.w, f1.h);
     const cols = Math.min(5, d.looks.length), rows = Math.ceil(d.looks.length / cols);
     const sheet = document.createElement('canvas'); sheet.width = W * cols; sheet.height = (H + 26) * rows; const c = sheet.getContext('2d'); c.font = '18px sans-serif'; c.fillStyle = '#fff';
     d.looks.forEach((l, i) => {
@@ -69,7 +69,7 @@ const out = path.join(__dirname, 'out');
       run(P.source, bent ? bare : s, [['uSrc', src]]);
       if (bent) run(P.lens, s, [['uSrc', bare.t]], { uRes: [W, H], uLens: L, uSharp: [l.u.uAnalogA[0]] });
       if (taped) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); run(P.stamp, s, [['uStamp', date]]); gl.disable(gl.BLEND); }
-      run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
+      run(P.high, n1, [['uSrc', s.t]], { uStep: [.25/n1.w, .25/n1.h] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });
       run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
       run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', dated && !taped ? date : stamp], ['uLut', lut], ['uMark', mark]],
