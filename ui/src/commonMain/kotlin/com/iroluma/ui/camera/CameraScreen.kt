@@ -207,7 +207,7 @@ private fun ViewfinderArea(model: AppModel, s: AppSettings, e: EngineState, quie
                     if (permissions.camera == Permission.BLOCKED) model.platform.openSystemSettings() else model.platform.requestCamera()
                 }
             e.status == EngineStatus.NO_CAMERA -> Message(stringResource(Res.string.no_camera), null, null) {}
-            e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(s.capture) }
+            e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(model.captureConfig(s)) }
             // Un petit reste de hauteur va sous la barre d'état ; l'image touche alors le boîtier.
             permissions.camera == Permission.GRANTED -> Box(
                 if (gap > 72) Modifier.align(Alignment.Center).size(iw.dp, ih.dp)

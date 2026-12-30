@@ -32,6 +32,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val lut = texture(GL_TEXTURE_3D, GL_CLAMP_TO_EDGE)
     private val stamp = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
     private var uploaded: PreparedLook? = null
+    private var lutSize = 0
     private var stampText = ""
     private var stampRatio = 1f
     private val uniforms = FilmUniforms()
@@ -137,8 +138,11 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private fun upload(p: PreparedLook) {
         if (uploaded === p) return
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_3D, lut)
+        val n = p.size
+        if (lutSize != n) { glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB16F, n, n, n, 0, GL_RGB, GL_FLOAT, null); lutSize = n }
+        // Tranche par tranche : certains pilotes (dont l'émulateur) n'envoient que la première d'un bloc 3D flottant.
+        for (z in 0 until n) { p.lut.position(z * n * n * 3); glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, z, n, n, 1, GL_RGB, GL_FLOAT, p.lut.slice()) }
         p.lut.position(0)
-        glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB16F, p.size, p.size, p.size, 0, GL_RGB, GL_FLOAT, p.lut)
         glBindTexture(GL_TEXTURE_3D, 0)
         uploaded = p
     }

@@ -32,6 +32,7 @@ import com.iroluma.core.camera.*
 import com.iroluma.core.camera.CameraEngine
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
+import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
 import kotlinx.coroutines.*
@@ -43,8 +44,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
-private class FilmEffect(p: FilmSurfaceProcessor, onError: (Throwable) -> Unit) :
-    CameraEffect(PREVIEW or VIDEO_CAPTURE, p.executor, p, { onError(it) })
+private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwable) -> Unit) :
+    CameraEffect(targets, p.executor, p, { onError(it) })
 
 /**
  * Capture Android sur CameraX. La session n'existe que lorsque le viseur est à l'écran :
@@ -62,7 +63,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private val io = Executors.newSingleThreadExecutor()
     private val look = LookSlot()
     private val processor = FilmSurfaceProcessor(look) { s -> main.execute { _state.update { it.copy(output = s) } } }
-    private val effect = FilmEffect(processor) { Log.e(TAG, "Effet", it); main.execute { fail() } }
+    private val onEffectError: (Throwable) -> Unit = { Log.e(TAG, "Effet", it); main.execute { fail() } }
+    /** Viseur et fichier développés d'un seul passage : CameraX partage le même flux. */
+    private val developed = FilmEffect(CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE, processor, onEffectError)
+    /** Original demandé : le viseur est développé, l'encodeur reçoit le flux brut de la caméra. */
+    private val previewOnly = FilmEffect(CameraEffect.PREVIEW, processor, onEffectError)
 
     private var provider: ProcessCameraProvider? = null
     private var owner: LifecycleOwner? = null
@@ -152,7 +157,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             ResolutionSelector.Builder().setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build(),
         ).build()
         // Le ViewPort impose le même recadrage au viseur et au fichier.
-        val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(v).addEffect(effect)
+        val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(v).addEffect(if (c.rawVideo) previewOnly else developed)
             .setViewPort(ViewPort.Builder(Rational(c.format.w, c.format.h), rotation).setScaleType(ViewPort.FILL_CENTER).build()).build()
         val cam = p.bindToLifecycle(owner, selector, group)
         preview.surfaceProvider = view.surfaceProvider
@@ -276,7 +281,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         }
         val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
-        processor.bypassVideo = !request.applyEffects
+        processor.recording = true
         processor.stats.reset()
         _state.update { it.copy(recording = RecordingState.Starting) }
         var lost = false
@@ -294,7 +299,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Enregistrement", e); recording = null
+            Log.e(TAG, "Enregistrement", e); recording = null; processor.recording = false
             _state.update { it.copy(recording = RecordingState.Idle) }; _events.tryEmit(EngineEvent.Failed(RecordError.UNKNOWN))
         }
     }
@@ -315,10 +320,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED, VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED,
         ) && e.recordingStats.numBytesRecorded > 0 && uri != android.net.Uri.EMPTY
         _state.update { it.copy(recording = RecordingState.Idle) }
-        processor.bypassVideo = false
-        if (usable) _events.tryEmit(
-            EngineEvent.Saved(CapturedMedia(uri.toString(), e.recordingStats.recordedDurationNanos / 1_000_000, e.recordingStats.numBytesRecorded, out.width, out.height), request.applyEffects),
-        )
+        processor.recording = false
+        if (usable) scope.launch {
+            val size = withContext(Dispatchers.IO) { displaySize(uri) } ?: out
+            _events.emit(EngineEvent.Saved(CapturedMedia(uri.toString(), e.recordingStats.recordedDurationNanos / 1_000_000, e.recordingStats.numBytesRecorded, size.width, size.height), request.applyEffects))
+        }
         if (e.error != VideoRecordEvent.Finalize.ERROR_NONE) {
             Log.w(TAG, "Fin d'enregistrement : ${e.error}", e.cause)
             _events.tryEmit(EngineEvent.Failed(when (e.error) {
@@ -334,6 +340,18 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val wanted = config
         if (wanted != null && s.capabilities.clamp(wanted) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
         else view?.display?.rotation?.let { if (it != video?.targetRotation) { rotation = it; rebind() } }
+    }
+
+    /** Dimensions réelles du fichier, une fois sa rotation appliquée. */
+    private fun displaySize(uri: android.net.Uri): PixelSize? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            r.setDataSource(app, uri)
+            fun int(key: Int) = r.extractMetadata(key)?.toIntOrNull()
+            val w = int(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH) ?: return null
+            val h = int(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT) ?: return null
+            Framing.rotated(w, h, int(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) ?: 0)
+        } catch (e: Exception) { Log.w(TAG, "Dimensions", e); null } finally { r.release() }
     }
 
     // --- Surveillance

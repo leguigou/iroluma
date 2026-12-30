@@ -66,7 +66,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 camera.setLook(r)
             }
         }
-        scope.launch { settings.filterNotNull().map { it.capture }.distinctUntilChanged().collect { camera.configure(it) } }
+        scope.launch { settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) } }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
@@ -179,6 +179,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             else -> Unit
         }
     }
+    fun captureConfig(s: AppSettings) = s.capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
+
     private fun shutterFeedback() {
         if (settings.value?.haptics == true) platform.haptics.shutter()
         // Le son est réservé à l'arrêt : au démarrage il s'entendrait dans la prise.

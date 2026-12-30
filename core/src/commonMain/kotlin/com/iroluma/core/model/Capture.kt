@@ -70,4 +70,6 @@ data class CaptureConfig(
     val fps: Int = 30,
     val stabilization: Boolean = false,
     val mirrorSelfie: Boolean = false,
+    /** Déduit du mode de sauvegarde : le fichier reste sans effet, le viseur garde la pellicule. */
+    @kotlinx.serialization.Transient val rawVideo: Boolean = false,
 )

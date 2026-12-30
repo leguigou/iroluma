@@ -34,13 +34,15 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     private var egl: Egl? = null
     private var renderer: FilmRenderer? = null
     private val outputs = LinkedHashMap<SurfaceOutput, Output>()
+    private val upright = FloatArray(16).also { Orientation.upright(0, it) }
 
     @Volatile var bypassPreview = false
-    @Volatile var bypassVideo = false
+    /** Pendant une prise, « comparer » ne doit jamais toucher au fichier. */
+    @Volatile var recording = false
     @Volatile var tier = QualityTier.BALANCED
     val stats = RenderStats()
 
-    private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean) {
+    private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean, val preview: Boolean) {
         val matrix = FloatArray(16)
         val orient = FloatArray(4)
         var announced = false
@@ -65,6 +67,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
             val t = it.timestamp
             if (t != last) { last = t; it.getTransformMatrix(matrix); render(tex, matrix, t) }
         }, handler)
+        request.setTransformationInfoListener(executor) { Orientation.upright(it.rotationDegrees, upright) }
         request.provideSurface(surface, executor) {
             st.setOnFrameAvailableListener(null); surface.release(); st.release()
             egl?.makeIdle(); GLES30.glDeleteTextures(1, intArrayOf(tex), 0)
@@ -77,7 +80,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val window = egl!!.window(surface)
         if (window == null) { output.close(); return }
         val video = output.targets and CameraEffect.VIDEO_CAPTURE != 0
-        outputs[output] = Output(window, r.Target(), PixelSize(output.size.width, output.size.height), video)
+        outputs[output] = Output(window, r.Target(), PixelSize(output.size.width, output.size.height), video, output.targets and CameraEffect.PREVIEW != 0)
     }
 
     private fun render(tex: Int, matrix: FloatArray, timeNs: Long) {
@@ -85,18 +88,17 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val begin = System.nanoTime()
         r.tier = tier
         for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
-        // L'aperçu est toujours droit : il sert de référence d'orientation au tampon vidéo.
-        val ref = outputs.values.firstOrNull { !it.video }?.matrix
         var broken: SurfaceOutput? = null
         for ((o, out) in outputs) {
-            if (ref != null) Orientation.bufferToScene(ref, out.matrix, out.orient) else Orientation.identity(out.orient)
-            if (out.video && !out.announced) {
+            // Le flux partagé viseur + vidéo arrive dans le sens du capteur ; CameraX le redresse ensuite.
+            Orientation.bufferToScene(upright, out.matrix, out.orient)
+            if (!out.announced) {
                 out.announced = true
                 onVideoSize(Framing.rotated(out.size.width, out.size.height, if (Orientation.swapsAxes(out.orient)) 90 else 0))
             }
             if (!gl.makeCurrent(out.egl)) { broken = o; continue }
-            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, if (out.video) bypassVideo else bypassPreview)
-            if (!gl.present(out.egl, timeNs)) broken = o else if (out.video) stats.video() else stats.preview()
+            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, bypassPreview && !(out.video && recording))
+            if (!gl.present(out.egl, timeNs)) broken = o else { if (out.video) stats.video(); if (out.preview) stats.preview() }
         }
         broken?.let(::drop)
         gl.makeIdle()

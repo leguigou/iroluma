@@ -71,6 +71,22 @@ class CaptureTest {
         }
     }
 
+    /** Date incrustée : prouve aussi l'orientation des effets dans le fichier (en bas à droite). */
+    @Test fun dateStampIsUpright() = run { m ->
+        m.ready("original", AspectFormat.R3_4)
+        m.platform.settings.update { it.copy(adjustments = it.adjustments.copy(dateStamp = true)) }; delay(1500)
+        val f = check(m.film(2), .75f, "video-date").copy(Bitmap.Config.ARGB_8888, false)
+        fun orange(x0: Float, y0: Float): Int {
+            var n = 0
+            for (y in 0 until f.height / 8 step 2) for (x in 0 until f.width / 2 step 2) {
+                val c = f.getPixel((x0 * f.width).toInt() + x, (y0 * f.height).toInt() + y)
+                if ((c shr 16 and 255) > 200 && (c and 255) < 120 && (c shr 8 and 255) in 60..190) n++
+            }
+            return n
+        }
+        val good = orange(.5f, .875f); assertTrue(good > 60 && good > orange(0f, 0f) * 3, "date absente ou mal placée : $good")
+    }
+
     private fun mean(b: Bitmap): FloatArray {
         val s = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), 24, 24, true); val m = FloatArray(3)
         for (y in 0 until 24) for (x in 0 until 24) { val c = s.getPixel(x, y); m[0] += (c shr 16 and 255) / 576f; m[1] += (c shr 8 and 255) / 576f; m[2] += (c and 255) / 576f }
@@ -94,8 +110,12 @@ class CaptureTest {
 
     @Test fun keepsOriginalThenDevelopsIt() = run { m ->
         m.ready("mono-80", AspectFormat.R3_4)
-        m.platform.settings.update { it.copy(saveMode = SaveMode.BOTH) }; delay(300)
-        val original = m.film(3); check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
+        m.platform.settings.update { it.copy(saveMode = SaveMode.BOTH) }
+        m.engine.first { it.active.rawVideo && it.status == EngineStatus.RUNNING }; delay(2500)
+        // Le viseur garde le noir et blanc pendant que le fichier reste en couleur.
+        val v = mean(assertNotNull(findPreview(app.platform)?.bitmap)); assertTrue(v.sum() > 20 && abs(v[0] - v[2]) < 4, "viseur sans effet ${v.toList()}")
+        val original = m.film(3); val raw = check(original, .75f, "video-originale"); assertEquals(MediaKind.ORIGINAL, original.kind)
+        val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
         val dev = m.library.first { l -> l.any { it.sourceId == original.id } }.first { it.sourceId == original.id }
         val c = mean(check(dev, .75f, "video-developpee")); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
     }

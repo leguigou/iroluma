@@ -32,6 +32,16 @@ object Orientation {
         }
     }
 
+    /**
+     * Matrice de référence d'une sortie droite, quand CameraX livre un flux partagé encore dans le sens du capteur.
+     * [degrees] est la rotation horaire à appliquer au tampon ; convention CameraX : retournement vertical puis rotation.
+     */
+    fun upright(degrees: Int, out: FloatArray) {
+        val c = when (((degrees % 360) + 360) % 360) { 0 -> 1f; 180 -> -1f; else -> 0f }
+        val s = when (((degrees % 360) + 360) % 360) { 90 -> 1f; 270 -> -1f; else -> 0f }
+        out.fill(0f); out[0] = c; out[4] = -s; out[1] = -s; out[5] = -c; out[10] = 1f; out[15] = 1f
+    }
+
     fun identity(out: FloatArray) { out[0] = 1f; out[1] = 0f; out[2] = 0f; out[3] = 1f }
 
     fun swapsAxes(m: FloatArray): Boolean = abs(m[1]) > abs(m[0])
