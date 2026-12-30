@@ -263,4 +263,7 @@
     <string name="d_video">Vidéo aussi</string>
     <string name="d_indicators_help">REC, compteur, batterie ou réserve de film selon l'appareil. Au choix : seulement dans le viseur, ou aussi dans la vidéo.</string>
     <string name="d_original_note">Les vidéos sont enregistrées sans effet : la date et les témoins seront ajoutés au développement.</string>
+    <string name="s_search">Rechercher un réglage</string>
+    <string name="s_search_clear">Effacer la recherche</string>
+    <string name="s_search_none">Aucun réglage trouvé. Essayez un autre mot.</string>
 </resources>

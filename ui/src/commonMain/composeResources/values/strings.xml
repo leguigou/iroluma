@@ -263,4 +263,7 @@
     <string name="d_video">Video too</string>
     <string name="d_indicators_help">REC, counter, battery or film gauge, depending on the camera. Choose whether they appear only in the viewfinder or also in the video.</string>
     <string name="d_original_note">Videos are currently saved without effects: the date and indicators will be added when you develop them.</string>
+    <string name="s_search">Search settings</string>
+    <string name="s_search_clear">Clear search</string>
+    <string name="s_search_none">No setting found. Try another word.</string>
 </resources>

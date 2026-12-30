@@ -263,4 +263,7 @@
     <string name="d_video">Vídeo también</string>
     <string name="d_indicators_help">REC, contador, batería o reserva de película según la cámara. Solo en el visor o también en el vídeo.</string>
     <string name="d_original_note">Los vídeos se guardan sin efectos: la fecha y los indicadores se añadirán al revelar.</string>
+    <string name="s_search">Buscar un ajuste</string>
+    <string name="s_search_clear">Borrar la búsqueda</string>
+    <string name="s_search_none">Ningún ajuste encontrado. Prueba otra palabra.</string>
 </resources>

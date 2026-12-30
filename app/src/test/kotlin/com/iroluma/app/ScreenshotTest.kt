@@ -131,6 +131,11 @@ class ScreenshotTest {
     @Test fun develop() = shot("10-developpement", fr.copy(themeId = "heritage"), screen = Screen.Develop("m2"))
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
+    private fun search(name: String, q: String, s: AppSettings = fr) = shot(name, s, screen = Screen.Settings) { it.settingsQuery = q }
+    @Test fun searchDate() = search("61-recherche-date", "epoque")
+    @Test fun searchSound() = search("62-recherche-son", "son")
+    @Test fun searchHour() = search("63-recherche-heure", "heure")
+    @Test fun searchNothing() = search("64-recherche-vide", "zzz", fr.copy(themeId = "sakura"))
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))
     @Test fun fullscreen() = shot("15-plein-ecran", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))

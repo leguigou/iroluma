@@ -26,6 +26,10 @@ val DisplayStyle.title get() = when (this) {
     DisplayStyle.DIGITAL -> Res.string.d_style_digital
 }
 
+/** Mots qui mènent à cet écran depuis la recherche des paramètres. */
+@Composable
+fun displayKeywords() = (DisplayStyle.entries.map { it.title } + listOf(Res.string.d_style, Res.string.d_color, Res.string.d_date, Res.string.d_day_time, Res.string.d_time, Res.string.d_order, Res.string.d_corner, Res.string.d_year, Res.string.d_date_help, Res.string.d_indicators, Res.string.d_indicators_help)).map { stringResource(it) }
+
 /** Date et affichages d'époque : l'aperçu reste en place pendant qu'on règle. */
 @Composable
 fun DisplayScreen(model: AppModel, s: AppSettings) {

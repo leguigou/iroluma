@@ -7,13 +7,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.*
@@ -37,9 +43,11 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
     var confirmReset by remember { mutableStateOf(false) }
     Box {
         Page(model, stringResource(Res.string.settings_title)) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            var query by remember { mutableStateOf(model.settingsQuery) }
+            SearchField(model, query) { query = it; model.settingsQuery = it }
+            CompositionLocalProvider(LocalQuery provides query.trim()) { SettingsList(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
+                empty = { BasicText(stringResource(Res.string.s_search_none), Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) },
             ) {
                 if (!purchases.premium) Group(null) { Link(stringResource(Res.string.p_title), "", accent = true) { model.open(Screen.Premium) } }
 
@@ -65,7 +73,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 }
 
                 Group(stringResource(Res.string.d_title)) {
-                    Link(stringResource(Res.string.d_open), stringResource(s.overlay.style.title)) { model.click(); model.open(Screen.Display) }
+                    Link(stringResource(Res.string.d_open), stringResource(s.overlay.style.title), keywords = displayKeywords()) { model.click(); model.open(Screen.Display) }
                 }
 
                 Group(stringResource(Res.string.s_film)) {
@@ -125,19 +133,74 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (model.platform.purchases.canToggle) Switch(model, stringResource(Res.string.s_dev_premium), purchases.premium) { model.platform.purchases.toggleForDevelopment() }
                     if (model.platform.isDebug) { val d by model.diagnostics.collectAsState(); Switch(model, stringResource(Res.string.s_dev_diag), d) { model.diagnostics.value = it } }
                 }
-                IrolumaLogo(Color.White.copy(alpha = .55f), Modifier.padding(vertical = 18.dp), width = 150.dp)
-            }
+                if (query.isBlank()) IrolumaLogo(Color.White.copy(alpha = .55f), Modifier.padding(vertical = 18.dp), width = 150.dp)
+            } }
         }
         if (confirmReset) Confirm(stringResource(Res.string.s_reset_confirm), stringResource(Res.string.s_reset), { confirmReset = false }) { model.resetAll() }
     }
 }
 
+/** Texte cherché dans les paramètres ; vide : tout est affiché. */
+private val LocalQuery = compositionLocalOf { "" }
+
+@Composable
+private fun found(vararg texts: String, more: List<String> = emptyList()): Boolean {
+    val q = LocalQuery.current
+    return q.isEmpty() || Search.matches(q, texts.asList() + more)
+}
+
+@Composable
+private fun ColumnScope.SearchField(model: AppModel, query: String, onChange: (String) -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current; val focus = LocalFocusManager.current
+    val label = stringResource(Res.string.s_search)
+    Row(
+        Modifier.align(Alignment.CenterHorizontally).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 14.dp, end = 14.dp, top = 12.dp)
+            .widthIn(max = 620.dp).fillMaxWidth().height(50.dp).cell(skin, radius = 12.dp).padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphIcon(Glyph.SEARCH, skin.textMuted, size = 21.dp)
+        BasicTextField(
+            query, { onChange(it.take(60)) }, Modifier.weight(1f).padding(horizontal = 12.dp).semantics { contentDescription = label },
+            textStyle = fonts.body.copy(color = skin.text), singleLine = true, cursorBrush = SolidColor(skin.active),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxHeight(), Alignment.CenterStart) {
+                    if (query.isEmpty()) BasicText(label, Modifier.clearAndSetSemantics {}, style = fonts.body.copy(color = skin.textMuted), maxLines = 1)
+                    field()
+                }
+            },
+        )
+        val clear = stringResource(Res.string.s_search_clear)
+        if (query.isNotEmpty()) Box(Modifier.size(48.dp).clickable(role = Role.Button) { model.tick(); onChange("") }.semantics { contentDescription = clear }, Alignment.Center) { GlyphIcon(Glyph.CLOSE, skin.text, size = 19.dp) }
+    }
+}
+
+/** Empile les groupes en ignorant ceux que la recherche a vidés ; [empty] s'affiche s'il ne reste rien. */
+@Composable
+private fun SettingsList(modifier: Modifier, empty: @Composable () -> Unit, content: @Composable () -> Unit) = Layout(listOf(content, empty), modifier) { (groups, none), k ->
+    val c = k.copy(minWidth = 0, minHeight = 0)
+    val shown = groups.map { it.measure(c) }.filter { it.height > 0 }.ifEmpty { none.map { it.measure(c) } }
+    val gap = 18.dp.roundToPx()
+    layout(k.maxWidth, (shown.sumOf { it.height } + gap * (shown.size - 1)).coerceAtLeast(k.minHeight)) {
+        var y = 0
+        for (p in shown) { p.place((k.maxWidth - p.width) / 2, y); y += p.height + gap }
+    }
+}
+
+/** Un titre qui correspond à la recherche garde tout son groupe ; un groupe sans ligne disparaît. */
 @Composable
 internal fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+    val whole = title != null && found(title)
+    Layout({
+        CompositionLocalProvider(LocalQuery provides if (whole) "" else LocalQuery.current) { Column(Modifier.fillMaxWidth().cell(skin, radius = 12.dp).padding(vertical = 4.dp), content = content) }
         title?.let { BasicText(it, Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { heading() }, style = fonts.engraved.copy(color = skin.active)) }
-        Column(Modifier.fillMaxWidth().cell(skin, radius = 12.dp).padding(vertical = 4.dp), content = content)
+    }, Modifier.widthIn(max = 620.dp).fillMaxWidth()) { m, k ->
+        val c = k.copy(minHeight = 0)
+        val card = m[0].measure(c)
+        val head = m.getOrNull(1)?.measure(c.copy(minWidth = 0))
+        if (card.height <= 9.dp.roundToPx()) layout(0, 0) {}
+        else layout(card.width, card.height + (head?.height ?: 0)) { head?.place(0, 0); card.place(0, head?.height ?: 0) }
     }
 }
 
@@ -145,15 +208,16 @@ internal fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) 
 private fun Label(text: String, modifier: Modifier = Modifier, color: Color = LocalSkin.current.text) = BasicText(text, modifier, style = LocalFonts.current.body.copy(color = color))
 
 @Composable
-internal fun Note(text: String) = BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted))
+internal fun Note(text: String) { if (found(text)) BasicText(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.textMuted)) }
 
 @Composable
-private fun Value(label: String, value: String) = Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Value(label: String, value: String) { if (found(label)) Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
     Label(label, Modifier.weight(1f)); Label(value, color = LocalSkin.current.textMuted)
-}
+} }
 
 @Composable
-internal fun Link(label: String, value: String, accent: Boolean = false, locked: Boolean = false, onClick: () -> Unit) {
+internal fun Link(label: String, value: String, accent: Boolean = false, locked: Boolean = false, keywords: List<String> = emptyList(), onClick: () -> Unit) {
+    if (!found(label, value, more = keywords)) return
     val skin = LocalSkin.current
     Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(label, Modifier.weight(1f), if (accent) skin.active else skin.text)
@@ -165,6 +229,7 @@ internal fun Link(label: String, value: String, accent: Boolean = false, locked:
 /** Interrupteur à glissière mécanique. */
 @Composable
 internal fun Switch(model: AppModel, label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    if (!found(label)) return
     val skin = LocalSkin.current
     val f by animateFloatAsState(if (value) 1f else 0f, label = "switch")
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value, role = Role.Switch) { model.click(); onChange(it) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,6 +249,7 @@ internal fun Switch(model: AppModel, label: String, value: Boolean, onChange: (B
 /** Liste de choix qui se déplie sur place. */
 @Composable
 internal fun Choice(model: AppModel, label: String, options: List<String>, index: Int, onSelect: (Int) -> Unit) {
+    if (!found(label, more = options)) return
     val skin = LocalSkin.current
     var open by remember { mutableStateOf(false) }
     Column(if (LocalMotion.current) Modifier.animateContentSize() else Modifier) {
@@ -205,9 +271,11 @@ internal fun Choice(model: AppModel, label: String, options: List<String>, index
 private fun QuickOrder(model: AppModel, s: AppSettings) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     var open by remember { mutableStateOf(false) }
-    Link(stringResource(Res.string.s_quick_order), "${s.quickSettings.size}") { model.tick(); open = !open }
+    val help = stringResource(Res.string.s_quick_help); val names = QuickSetting.entries.map { stringResource(it.title) }
+    if (!found(stringResource(Res.string.s_quick_order), help, more = names)) return
+    Link(stringResource(Res.string.s_quick_order), "${s.quickSettings.size}", keywords = names + help) { model.tick(); open = !open }
     if (open) Column(Modifier.background(Color.Black.copy(alpha = .25f))) {
-        Note(stringResource(Res.string.s_quick_help))
+        Note(help)
         (s.quickSettings + QuickSetting.entries.filter { it !in s.quickSettings }).forEach { q ->
             val rank = s.quickSettings.indexOf(q)
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(rank >= 0, role = Role.Checkbox) { add ->

@@ -263,4 +263,7 @@
     <string name="d_video">Anche video</string>
     <string name="d_indicators_help">REC, contatore, batteria o riserva di pellicola secondo l'apparecchio. Solo nel mirino o anche nel video.</string>
     <string name="d_original_note">I video vengono salvati senza effetti: data e indicatori saranno aggiunti allo sviluppo.</string>
+    <string name="s_search">Cerca un'impostazione</string>
+    <string name="s_search_clear">Cancella la ricerca</string>
+    <string name="s_search_none">Nessuna impostazione trovata. Prova un'altra parola.</string>
 </resources>

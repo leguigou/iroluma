@@ -263,4 +263,7 @@
     <string name="d_video">映像にも</string>
     <string name="d_indicators_help">カメラに応じてREC、カウンター、バッテリー、フィルム残量を表示。ファインダーのみ、または映像にも表示できます。</string>
     <string name="d_original_note">現在はエフェクトなしで保存されます。日付と表示は現像時に追加されます。</string>
+    <string name="s_search">設定を検索</string>
+    <string name="s_search_clear">検索を消去</string>
+    <string name="s_search_none">設定が見つかりません。別の言葉をお試しください。</string>
 </resources>
