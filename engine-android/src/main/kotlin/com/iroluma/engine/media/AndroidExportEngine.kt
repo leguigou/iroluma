@@ -14,7 +14,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.*
 import com.iroluma.core.data.*
-import com.iroluma.core.data.ExportState
 import com.iroluma.core.model.ExportCodec
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.Framing
@@ -22,8 +21,6 @@ import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.camera.AndroidCameraEngine
 import com.iroluma.engine.gl.LookSlot
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -31,30 +28,30 @@ import java.util.Date
 import java.util.Locale
 
 /** Développement différé par Media3 Transformer. Écrit dans le cache puis publie un nouveau fichier. */
-class AndroidExportEngine(private val app: Context, private val scope: CoroutineScope) : ExportEngine {
-    private val _state = MutableStateFlow<ExportState>(ExportState.Idle)
-    override val state: StateFlow<ExportState> = _state
-    private var job: Job? = null
+class AndroidExportEngine private constructor(private val app: Context) {
+    companion object {
+        private const val STALL_MS = 60_000L
+        private val TRANSIENT = setOf(
+            ExportException.ERROR_CODE_DECODER_INIT_FAILED, ExportException.ERROR_CODE_DECODING_FAILED,
+            ExportException.ERROR_CODE_ENCODER_INIT_FAILED, ExportException.ERROR_CODE_ENCODING_FAILED,
+        )
 
-    override fun start(request: ExportRequest) {
-        if (job?.isActive == true) return
-        _state.value = ExportState.Running(request.source.id, 0f)
-        job = scope.launch(Dispatchers.Main) {
-            val tmp = File(app.cacheDir, "develop-${System.currentTimeMillis()}.mp4")
-            try {
-                val slot = LookSlot().also { withContext(Dispatchers.Default) { it.setNow(request.look) } }
-                val size = transform(request, slot, tmp)
-                val entry = withContext(Dispatchers.IO) { publish(request, tmp, size) }
-                _state.value = ExportState.Done(entry)
-            } catch (e: CancellationException) {
-                _state.value = ExportState.Idle; throw e
-            } catch (e: Exception) {
-                Log.e("IrolumaExport", "Export", e); _state.value = ExportState.Failed(request.source.id)
-            } finally { tmp.delete() }
+        fun create(app: Context, scope: CoroutineScope): ExportEngine {
+            val engine = AndroidExportEngine(app)
+            return DevelopQueue(scope, { it is ExportException && it.errorCode in TRANSIENT }, { Log.e("IrolumaExport", "Export", it) }, engine::develop)
         }
     }
 
-    private suspend fun transform(r: ExportRequest, slot: LookSlot, out: File): PixelSize = coroutineScope {
+    private suspend fun develop(request: ExportRequest, progress: (Float) -> Unit): MediaEntry = withContext(Dispatchers.Main) {
+        val tmp = File(app.cacheDir, "develop-${System.currentTimeMillis()}.mp4")
+        try {
+            val slot = LookSlot().also { withContext(Dispatchers.Default) { it.setNow(request.look) } }
+            val size = transform(request, slot, tmp, progress)
+            withContext(Dispatchers.IO) { publish(request, tmp, size) }
+        } finally { tmp.delete() }
+    }
+
+    private suspend fun transform(r: ExportRequest, slot: LookSlot, out: File, onProgress: (Float) -> Unit): PixelSize = coroutineScope {
         val s = r.source
         val size = r.format?.let { Framing.outputSize(s.width, s.height, it) } ?: PixelSize(s.width / 2 * 2, s.height / 2 * 2)
         val item = MediaItem.Builder().setUri(Uri.parse(s.uri)).setClippingConfiguration(
@@ -82,7 +79,7 @@ class AndroidExportEngine(private val app: Context, private val scope: Coroutine
         transformer.start(composition, out.absolutePath)
         val progress = launch {
             val h = ProgressHolder()
-            while (isActive) { if (transformer.getProgress(h) == Transformer.PROGRESS_STATE_AVAILABLE) _state.value = ExportState.Running(s.id, h.progress / 100f); delay(200) }
+            while (isActive) { if (transformer.getProgress(h) == Transformer.PROGRESS_STATE_AVAILABLE) onProgress(h.progress / 100f); delay(200) }
         }
         try { done.await() } catch (e: CancellationException) { transformer.cancel(); throw e } finally { progress.cancel() }
         size
@@ -103,9 +100,4 @@ class AndroidExportEngine(private val app: Context, private val scope: Coroutine
         val duration = (r.endMs ?: r.source.durationMs) - r.startMs
         return MediaEntry("d$now", uri.toString(), now, duration, file.length(), size.width, size.height, MediaKind.DEVELOPED, r.look.profile.id, r.look.adjustments, sourceId = r.source.id)
     }
-
-    private companion object { const val STALL_MS = 60_000L }
-
-    override fun cancel() { job?.cancel() }
-    override fun acknowledge() { if (job?.isActive != true) _state.value = ExportState.Idle }
 }

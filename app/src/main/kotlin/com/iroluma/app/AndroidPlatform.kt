@@ -56,7 +56,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override val settings = AndroidSettingsRepository(app, storeScope)
     override val media = AndroidMediaRepository(app, storeScope)
-    override val exporter = AndroidExportEngine(app, scope)
+    override val exporter = AndroidExportEngine.create(app, scope)
     override val purchases: PurchaseManager = createPurchaseManager(app, scope) { activity }
     override val updates: UpdateManager = createUpdateManager(app, scope) { activity }
     override val haptics = AndroidHaptics(app)

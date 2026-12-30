@@ -130,8 +130,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
 
 class DemoExporter : ExportEngine {
     override val state = MutableStateFlow<ExportState>(ExportState.Idle)
+    override val results = MutableSharedFlow<ExportState>()
     var last: ExportRequest? = null
     override fun start(request: ExportRequest) { last = request }
     override fun cancel() = Unit
-    override fun acknowledge() = Unit
 }

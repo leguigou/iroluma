@@ -72,7 +72,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { camera.events.collect(::onEvent) }
         scope.launch { engine.map { it.recording.isBusy }.distinctUntilChanged().collect { platform.holdDisplay(it) } }
         scope.launch {
-            platform.exporter.state.collect {
+            platform.exporter.results.collect {
                 when (it) {
                     is ExportState.Done -> { platform.media.add(it.entry); say(Notice.SAVED) }
                     is ExportState.Failed -> say(Notice.EXPORT_FAILED)
