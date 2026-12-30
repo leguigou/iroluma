@@ -116,6 +116,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     init {
         processor.onCode = { _events.tryEmit(EngineEvent.CodeRead(it)) }
+        scope.launch(Dispatchers.Main) { watch() }
         // Caméra rendue par une autre application ou service caméra relancé : on repart sans attendre un geste.
         cameras?.registerAvailabilityCallback(main, object : CameraManager.AvailabilityCallback() {
             override fun onCameraAvailable(cameraId: String) {
@@ -375,22 +376,21 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun setLook(look: ResolvedLook) { rendered = look; this.look.set(look) }
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
-    private var watching: Job? = null
     @Volatile private var watched = ScanPath()
     override fun setScanning(on: Boolean) {
         processor.scanned = ScanPath(); watched = ScanPath(); processor.searching = on
-        watching?.cancel(); watching = if (on) scope.launch(Dispatchers.Main) { watch() } else null
     }
 
     /**
-     * Seconde voie de lecture, indépendante de la première : l'image affichée dans le viseur, sans effets pendant la recherche.
-     * Au plus deux images par seconde, et seulement tant que l'écran « Filmer un QR Code » est ouvert.
+     * Seconde voie de lecture, indépendante de la première : l'image affichée dans le viseur. Deux fois par seconde et sans effets
+     * sur l'écran « Filmer un QR Code », une fois par seconde avec les effets de la pellicule dans le viseur au repos. Jamais pendant une prise.
      */
     private suspend fun watch() {
         var pixels = IntArray(0); var light = ByteArray(0)
         while (true) {
-            delay(500)
-            val b = view?.bitmap ?: continue
+            delay(if (processor.searching) 500 else 1000)
+            if (_state.value.status != EngineStatus.RUNNING || _state.value.recording.isBusy || shooting) continue
+            val b = view?.takeIf { it.isShown }?.bitmap ?: continue
             val text = withContext(Dispatchers.Default) {
                 val begin = System.nanoTime(); val w = b.width; val h = b.height
                 if (pixels.size != w * h) { pixels = IntArray(w * h); light = ByteArray(w * h) }

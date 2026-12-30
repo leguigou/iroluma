@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.model.*
@@ -41,8 +42,8 @@ class CaptureTest {
         runBlocking { withTimeout(limit) { val m = app.model.await(); withContext(Dispatchers.Main) { m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
     }
 
-    private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS): EngineState {
-        platform.settings.update { AppSettings(profileId = profile, capture = CaptureConfig(format = format, resolution = VideoResolution.HD720), saveMode = save) }
+    private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS, overlay: Overlay = Overlay()): EngineState {
+        platform.settings.update { AppSettings(profileId = profile, capture = CaptureConfig(format = format, resolution = VideoResolution.HD720), saveMode = save, overlay = overlay) }
         engine.first { it.status == EngineStatus.RUNNING && it.active.format == format && it.active.rawVideo == (save == SaveMode.BOTH) && it.output != null }
         lit()
         return engine.value
@@ -144,7 +145,8 @@ class CaptureTest {
 
     /** Suspendue, la prise ne s'allonge pas ; reprise, elle continue dans le même fichier. */
     @Test fun pausedTimeIsNotInTheFile(): Unit = run { m ->
-        m.ready("soleil-200", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
+        // Avec les témoins d'origine : le compteur écrit dans l'image s'arrête aussi.
+        m.ready("soleil-200", AspectFormat.R3_4, overlay = AppSettings().overlay); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
         val start = android.os.SystemClock.elapsedRealtime()
         m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2000 } == true }
@@ -231,7 +233,8 @@ class CaptureTest {
         m.scan(true); screenshot("ecran-qr")
         val s = m.camera.diagnostics.first { it.scan.camera.images > 2 && it.scan.screen.images > 2 }.scan
         for (p in listOf(s.camera, s.screen)) assertTrue(p.light - p.dark > 60 && minOf(p.width, p.height) > 400, "image vide : $s")
-        m.scan(false)
+        // Le viseur au repos relit lui aussi l'image affichée.
+        m.scan(false); assertTrue(m.camera.diagnostics.first { it.scan.screen.images in 1..2 }.scan.screen.light > 60)
     }
 
     /** Quitter l'application pendant une prise garde ce qui a été filmé. */
@@ -256,6 +259,11 @@ class CaptureTest {
         // Un flash forcé ne doit pas empêcher la photo.
         if (m.engine.value.capabilities.flash) { m.nextLight(); m.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
+        // Glisser dans le bord blanc, sous l'image, change de pellicule.
+        val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
+        val y = at[1] + view.height + view.height / 12
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe ${at[0] + view.width * 4 / 5} $y ${at[0] + view.width / 5} $y 700").close()
+        withTimeout(20_000) { m.settings.first { it!!.profileId != "instant-camera" } }
         // Une autre pellicule rend la vidéo.
         m.selectFilm(m.content.profile("soleil-200"))
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }

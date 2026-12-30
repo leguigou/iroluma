@@ -261,6 +261,15 @@ private fun FloatingControls(model: AppModel, e: EngineState, modifier: Modifier
 
 // ---------------------------------------------------------------- Viseur
 
+/** Le bord blanc d'une photo instantanée se glisse comme l'image : une pellicule par geste. */
+private fun Modifier.paperSwipe(model: AppModel) = pointerInput(model) {
+    var total = 0f; var done = false
+    detectHorizontalDragGestures(onDragStart = { total = 0f; done = false }) { change, dx ->
+        change.consume(); total += dx
+        if (!done && abs(total) > size.width * .18f) { done = true; if (!model.engine.value.recording.isBusy) model.stepFilm(if (total < 0) 1 else -1) }
+    }
+}
+
 @Composable
 private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
     val s = model.framed(chosen); val frame = model.content.profile(s.profileId).frame
@@ -294,7 +303,7 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
                 if (gap > 72) Modifier.align(Alignment.Center).size(pw.dp, ph.dp)
                 else Modifier.align(Alignment.BottomCenter).size(pw.dp, ph.dp),
             ) {
-                if (sheet != null) Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFFBF9F3), Color(PrintLayout.PAPER), Color(0xFFE9E4D8)))) })
+                if (sheet != null) Box(Modifier.fillMaxSize().paperSwipe(model).drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFFBF9F3), Color(PrintLayout.PAPER), Color(0xFFE9E4D8)))) })
                 Box(Modifier.offset(((cell?.x ?: 0f) * k).dp, ((cell?.y ?: 0f) * k).dp).size(iw.dp, ih.dp)) {
                 val label = stringResource(Res.string.a11y_viewfinder)
                 model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })

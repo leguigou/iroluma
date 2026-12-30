@@ -52,7 +52,7 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     var selected by remember { mutableStateOf<Any>(QuickSetting.INTENSITY) }
     var compare by remember { mutableStateOf(false) }
     val profile = model.content.profile(profileId)
-    val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark, s.overlay) { value = model.resolve(profileId, adjustments, lens, s.watermark, s.overlay, m.createdAt - m.durationMs) }
+    val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark, s.overlay) { value = model.resolve(profileId, adjustments, lens, s.watermark, if (m.photo) s.overlay.still else s.overlay, m.createdAt - m.durationMs) }
     LaunchedEffect(look, compare) { look?.let { player.setLook(if (compare) null else it) } }
 
     val running = export as? ExportState.Running

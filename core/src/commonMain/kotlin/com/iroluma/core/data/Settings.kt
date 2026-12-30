@@ -6,6 +6,7 @@ import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.Corner
+import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.AspectFormat
@@ -68,7 +69,7 @@ data class AppSettings(
     /** Signature IROLUMA sur les vidéos ; seule la version premium peut la retirer. */
     val watermark: Boolean = true,
     /** Date et affichage d'appareil d'époque. */
-    val overlay: Overlay = Overlay(),
+    val overlay: Overlay = Overlay(indicators = Indicators.VIDEO),
     val flash: FlashMode = FlashMode.OFF,
     val grid: Boolean = false,
     val level: Boolean = false,
@@ -107,6 +108,8 @@ data class AppSettings(
         // Le sens de l'image suit le téléphone : 4:3 et 3:4 ne sont plus deux réglages.
         if (version < 8) s = s.copy(capture = s.capture.copy(format = s.capture.format.oriented(false)), formatBeforeLens = s.formatBeforeLens?.oriented(false))
         if (version < 9) s = s.copy(quickSettings = s.quickSettings + (listOf(QuickSetting.SOUND) - s.quickSettings.toSet()))
+        // Les témoins sont désormais dans la vidéo d'office. Un « Non » choisi avant ne se distingue pas de l'ancien réglage d'origine.
+        if (version < 10 && s.overlay.indicators == Indicators.OFF) s = s.copy(overlay = s.overlay.copy(indicators = Indicators.VIDEO))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -149,7 +152,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 9 }
+    companion object { const val VERSION = 10 }
 }
 
 /** Réglages de prise de vue en place à la dernière utilisation. */

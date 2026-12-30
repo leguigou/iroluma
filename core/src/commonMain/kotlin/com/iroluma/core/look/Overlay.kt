@@ -30,6 +30,8 @@ data class Overlay(
     val stamped get() = date || time
     /** Le moteur a quelque chose à écrire dans l'image. */
     val baked get() = stamped || indicators == Indicators.VIDEO
+    /** « Vidéo aussi » ne concerne que les vidéos : REC et compteur n'ont pas de sens sur une photo. La date, elle, reste. */
+    val still get() = if (indicators == Indicators.VIDEO) copy(indicators = Indicators.OFF) else this
     fun on(film: FilmProfile): Overlay {
         val o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
         return if (film.dated && tape && !stamped) o.copy(date = true, time = true) else o

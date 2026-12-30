@@ -124,7 +124,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         val s = settings.filterNotNull().first()
         for (e in platform.media.library.first().entries.filter { it.pending }) {
             platform.media.update(e.id) { it.copy(pending = false) }
-            val look = resolve(e.profileId ?: continue, e.adjustments ?: LookAdjustments(), e.lens ?: LensChoice(), s.watermark, s.overlay, e.createdAt - e.durationMs)
+            val look = resolve(e.profileId ?: continue, e.adjustments ?: LookAdjustments(), e.lens ?: LensChoice(), s.watermark, if (e.photo) s.overlay.still else s.overlay, e.createdAt - e.durationMs)
             platform.exporter.start(ExportRequest(e, look, codec = s.exportCodec, quality = s.exportQuality))
         }
     }
@@ -352,6 +352,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }
         // Le code est encore devant l'objectif : ne pas le proposer à nouveau en refermant l'écran.
+        // Sorti du champ puis visé de nouveau, un code écarté redevient intéressant.
+        val now = platform.nowMs(); if (text != dismissed || now - dismissedSeen > GONE_MS) dismissed = null; dismissedSeen = now
         if (_scanning.value) { scan(false); dismissed = text; click(); receive(text); return }
         // Vu en passant dans le viseur : on propose, sans rien ouvrir ni utiliser le code.
         if (screen.value != Screen.Camera || engine.value.recording.isBusy || text == dismissed) return
@@ -366,8 +368,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     val found: StateFlow<Found?> = _found
     private var fading: Job? = null
     private var dismissed: String? = null
+    private var dismissedSeen = 0L
     fun openFound() { val f = _found.value ?: return; dismissFound(); dismissed = null; click(); receive(f.text) }
-    fun dismissFound() { dismissed = _found.value?.text; fading?.cancel(); _found.value = null }
+    fun dismissFound() { dismissed = _found.value?.text; dismissedSeen = platform.nowMs(); fading?.cancel(); _found.value = null }
     fun importRecipe(image: Boolean) { scope.launch { platform.pickRecipe(image)?.let(::receive) } }
 
     /** Range la recette reçue, puis la charge si les droits le permettent. */
@@ -480,11 +483,12 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /**
      * Réglages en vigueur. Une pellicule à tirage impose la photo et son format, sans toucher aux choix enregistrés :
      * ils reviennent avec la pellicule suivante. La cabine pose date et signature sur la feuille, pas sur chaque pose.
+     * En photo, les témoins de vidéo s'effacent aussi.
      */
     fun framed(s: AppSettings): AppSettings {
-        val f = content.profile(s.profileId).frame ?: return s
+        val f = content.profile(s.profileId).frame ?: return if (s.capture.mode == CaptureMode.PHOTO) s.copy(overlay = s.overlay.still) else s
         val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.shape(s.capture.format))
-        return if (f == PrintFrame.BOOTH) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c)
+        return if (f == PrintFrame.BOOTH) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c, overlay = s.overlay.still)
     }
 
     fun setMode(mode: CaptureMode) {
@@ -574,5 +578,5 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { if (platform.media.delete(id)) _stack.update { st -> st.filterNot { it is Screen.Player && it.id == id } } else say(Notice.DELETE_FAILED) }
     }
 
-    companion object { const val HOLD_MS = 400L; const val FOUND_MS = 6000L; const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
+    companion object { const val HOLD_MS = 400L; const val FOUND_MS = 6000L; const val GONE_MS = 5000L; const val MIN_FREE_BYTES = 250L * 1024 * 1024 }
 }

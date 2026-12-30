@@ -28,6 +28,7 @@ class AppModelTest {
         p.camera.events.emit(EngineEvent.CodeRead("https://example.com")); assertNull(m.found.value)
         p.camera.events.emit(EngineEvent.CodeRead(code)); assertEquals("Azur", m.found.value?.name); assertEquals(Screen.Camera, m.screen.value)
         m.dismissFound(); p.camera.events.emit(EngineEvent.CodeRead(code)); assertNull(m.found.value, "refusé, il ne revient pas aussitôt")
+        p.now += 10_000; p.camera.events.emit(EngineEvent.CodeRead(code)); assertEquals("Azur", m.found.value?.name, "visé de nouveau plus tard"); m.dismissFound()
         val other = "https://iroluma.deloffre.fr/r/#v=1&n=Zoe&f=jade-400"
         p.camera.events.emit(EngineEvent.CodeRead(other)); m.openFound(); assertEquals(Screen.RecipeReceived, m.screen.value); assertNull(m.found.value)
         m.back(); m.shutter(); p.camera.events.emit(EngineEvent.CodeRead(other)); assertNull(m.found.value, "jamais pendant une prise")
@@ -364,6 +365,16 @@ class AppModelTest {
         assertEquals(DisplayStyle.CINE, m.look.value!!.overlay.style)
         m.selectFilm(content.profile("vhs-1995")); assertEquals(DisplayStyle.CAMCORDER, m.look.value!!.overlay.style)
         m.edit { it.copy(overlay = it.overlay.copy(style = DisplayStyle.MINIDV)) }; assertEquals(DisplayStyle.MINIDV, m.look.value!!.overlay.style)
+    }
+
+    @Test fun recIsInTheVideoButNeverInPhotos() {
+        val m = model(DemoPlatform()); fun shown() = m.look.value!!.overlay.indicators
+        assertEquals(Indicators.VIDEO, shown()); m.setMode(CaptureMode.PHOTO); assertEquals(Indicators.OFF, shown())
+        m.setMode(CaptureMode.VIDEO); assertEquals(Indicators.VIDEO, shown())
+        m.selectFilm(content.profile("instant-camera")); assertEquals(Indicators.OFF, shown()); m.selectFilm(content.profile("vhs-1995")); assertEquals(Indicators.VIDEO, shown())
+        // Une installation d'avant les reçoit une fois ; un « Non » choisi ensuite tient.
+        fun kept(version: Int) = model(DemoPlatform(AppSettings(version = version, overlay = Overlay()))).settings.value!!.overlay.indicators
+        assertEquals(Indicators.VIDEO, kept(9)); assertEquals(Indicators.OFF, kept(AppSettings.VERSION))
     }
 
     @Test fun flashFollowsTheMode() {
