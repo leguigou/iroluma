@@ -79,5 +79,6 @@
     "lightLeaks": 0.08,
     "dust": 0.03
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

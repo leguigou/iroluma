@@ -325,8 +325,26 @@ sto_originals	of which originals	dont originaux	de ellos, originales	di cui orig
 sto_others	Other apps and system	Autres applications et système	Otras aplicaciones y sistema	Altre app e sistema	Andere Apps und System	他のアプリとシステム
 sto_cache	Cache	Cache	Caché	Cache	Cache	キャッシュ
 switch_refused	This video can't continue with the other lens. Finish it first.	Cette vidéo ne peut pas continuer avec l'autre objectif. Terminez-la d'abord.	Este vídeo no puede continuar con el otro objetivo. Termínalo primero.	Questo video non può continuare con l'altro obiettivo. Terminalo prima.	Dieses Video kann mit dem anderen Objektiv nicht weiterlaufen. Beende es zuerst.	この動画は別のレンズでは続けられません。先に終了してください。
-d_tape	Date always on VHS	Date d'office en VHS	Fecha siempre en VHS	Data sempre in VHS	Datum bei VHS immer an	VHSでは常に日付を表示
+d_tape	Date always on VHS and security camera	Date d'office (VHS, surveillance)	Fecha siempre (VHS, vigilancia)	Data sempre (VHS, sorveglianza)	Datum immer (VHS, Überwachung)	常に日付を表示（VHS・防犯カメラ）
 photo_only	This film only takes photos	Cette pellicule ne prend que des photos	Esta película solo hace fotos	Questa pellicola scatta solo foto	Dieser Film macht nur Fotos	このフィルムは写真専用です
 booth_progress	Photobooth: %1$d of %2$d photos taken	Photobooth : %1$d photos prises sur %2$d	Fotomatón: %1$d de %2$d fotos hechas	Photobooth: %1$d foto su %2$d scattate	Photobooth: %1$d von %2$d Fotos aufgenommen	フォトブース：%2$d枚中%1$d枚撮影済み
 booth_undo	Remove the last photo	Retirer la dernière photo	Quitar la última foto	Rimuovi l'ultima foto	Letztes Foto entfernen	最後の写真を削除
 a11y_charging	charging	en charge	cargando	in carica	wird geladen	充電中
+q_sound	Shutter sound	Son déclencheur	Sonido disparo	Suono scatto	Auslöserton	シャッター音
+s_shutter_sound	Shutter sound	Son du déclencheur	Sonido del disparador	Suono dell'otturatore	Auslösergeräusch	シャッター音
+snd_reflex	SLR	Reflex	Réflex	Reflex	Spiegelreflex	一眼レフ
+snd_rangefinder	Rangefinder	Télémétrique	Telemétrica	Telemetro	Messsucher	レンジファインダー
+snd_medium	Medium format	Moyen format	Formato medio	Medio formato	Mittelformat	中判カメラ
+snd_instant	Instant	Instantané	Instantánea	Istantanea	Sofortbild	インスタント
+snd_booth	Photo booth	Cabine photo	Fotomatón	Cabina foto	Fotoautomat	証明写真機
+snd_cine	Cine camera	Caméra ciné	Cámara de cine	Cinepresa	Filmkamera	シネカメラ
+snd_camcorder	Camcorder	Caméscope	Videocámara	Videocamera	Camcorder	ビデオカメラ
+snd_digital	Digital	Numérique	Digital	Digitale	Digital	デジタル
+snd_none	Silent	Muet	Silencio	Muto	Stumm	無音
+d_style_surveillance	Security camera	Surveillance	Vigilancia	Sorveglianza	Überwachung	防犯カメラ
+films_all	See all films	Voir toutes les pellicules	Ver todas las películas	Vedi tutte le pellicole	Alle Filme ansehen	すべてのフィルムを見る
+films_favorites	Favourites	Favoris	Favoritas	Preferite	Favoriten	お気に入り
+films_recipes	Recipes	Recettes	Recetas	Ricette	Rezepte	レシピ
+films_photo	Photos only	Photo seulement	Solo foto	Solo foto	Nur Foto	写真専用
+films_film	Film	Films	Películas	Pellicole	Filme	フィルム
+films_tape	Video tapes	Bandes vidéo	Cintas de vídeo	Nastri video	Videobänder	ビデオテープ

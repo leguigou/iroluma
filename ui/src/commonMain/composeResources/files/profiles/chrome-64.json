@@ -76,5 +76,6 @@
     "sharpness": 0.18,
     "aberration": 0.1
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "MEDIUM"
 }

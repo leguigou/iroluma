@@ -77,5 +77,6 @@
     "vignette": 0.12,
     "sharpness": 0.04
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

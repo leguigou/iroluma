@@ -1,6 +1,9 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Deux pellicules gratuites : Surveillance (image terne et saccadée, « CAM 01 », date et heure à la seconde) et Fish Eye (image ronde et bombée).
+- Toutes les pellicules sur un seul écran, favoris en premier, avec une étoile sur chacune.
+- Un bruit de déclencheur par type d'appareil, modifiable pellicule par pellicule ; interrupteur dans les paramètres.
 - VHS 1995 refaite comme une cassette fatiguée : traits parasites au hasard, bords tremblants, bas d'image déchiré, décrochages de piste. La date du moment s'y écrit d'office (« DEC.30 2026 ») et subit les mêmes défauts que l'image.
 - Deux pellicules photo, gratuites : Instant Camera (bord blanc, comme dans le viseur) et Photobooth (quatre poses sépia réunies en une seule photo). Le mode vidéo est alors bloqué, puis revient avec la pellicule suivante.
 - Valeurs de la pellicule à la volée : une touche au bout de la réglette d'exposition ouvre une bande étroite (intensité, vignettage, grain, contraste…), même pendant une prise. Un repère marque la valeur d'origine.
@@ -23,7 +26,7 @@
 - Album unique `DCIM/IROLUMA` pour les images développées, originaux dans `DCIM/Camera`. Les photos gardent leur original par défaut.
 - Débit vidéo relevé pour que la compression n'efface pas le grain ; développement interrompu repris au démarrage suivant.
 - Mode photo : un curseur film/photo sous la miniature, une vraie prise en pleine définition (12 millions de points au plus), développée avec la pellicule, l'objectif, la date et la signature du viseur. Bague de zoom translucide.
-- 26 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
+- 28 pellicules (dont la série « Epoca », une par décennie de 1930 à 2020), import de LUT `.cube`, recettes.
 - Huit boîtiers : Heritage (par défaut), Classic, Graphite, Sakura, Forest, Midnight, Burgundy, Titanium.
 - Les installations restées sur Classic, l'ancien boîtier par défaut, passent une fois à Heritage.
 - Neuf objectifs virtuels, choisis séparément de la pellicule et du boîtier, avec leur force : Classic 35, Portrait 50, Vintage 28, Dream 55, Cinema 40, Anamorphic, Toy Lens, Soft Mist, Swirl.

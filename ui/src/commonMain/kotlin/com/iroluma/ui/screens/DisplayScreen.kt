@@ -24,6 +24,7 @@ val DisplayStyle.title get() = when (this) {
     DisplayStyle.CAMCORDER -> Res.string.d_style_camcorder
     DisplayStyle.MINIDV -> Res.string.d_style_minidv
     DisplayStyle.DIGITAL -> Res.string.d_style_digital
+    DisplayStyle.SURVEILLANCE -> Res.string.d_style_surveillance
 }
 
 private val Corner.title get() = when (this) {

@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 26 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
+- Socle, pipeline GPU, LUT, `.cube`, 28 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
 - Retrait de la signature par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
@@ -30,7 +30,8 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
-- VHS, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
+- Bruits de déclencheur : synthétisés, à écouter sur un vrai téléphone.
+- VHS, Surveillance, Fish Eye, Instant Camera, Photobooth, éclair de charge : jamais vus sur un vrai téléphone. L'application n'a pas de flash, que ces appareils photo utilisaient presque toujours.
 - Changement de caméra en pause, veille des QR Codes dans le viseur et son coût : à vérifier sur un vrai téléphone. Traductions du site (es, it, de, ja) non relues par des locuteurs.
 - Photos : beaucoup de réseaux sociaux et de messageries effacent les informations EXIF, donc la recette. Une LUT importée n'y est que nommée.
 - Compteur en pause : sur l'émulateur très lent, il a encore avancé après la pause (build 36). Cause probable, non prouvée : l'encodeur finit d'écrire les images d'avant la pause. L'essai vérifie désormais qu'il se fige et ne dépasse pas le temps filmé.

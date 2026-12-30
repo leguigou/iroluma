@@ -81,5 +81,6 @@
     "sharpness": -0.12
   },
   "suggestedFormat": "R239_1",
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "CINE"
 }

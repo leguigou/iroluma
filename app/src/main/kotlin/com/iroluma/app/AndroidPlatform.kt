@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.data.*
 import com.iroluma.engine.camera.AndroidCameraEngine
 import com.iroluma.engine.data.AndroidMediaRepository
@@ -354,12 +355,23 @@ class AndroidHaptics(app: Context) : HapticFeedbackManager {
 
 class AndroidSounds(private val app: Context) : SoundManager {
     private var pool: SoundPool? = null
-    private var click = 0; private var shutter = 0
+    private var click = 0; private val shutters = java.util.EnumMap<ShutterSound, Int>(ShutterSound::class.java)
     override fun load() {
         if (pool != null) return
         val p = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
-        click = p.load(app, R.raw.click, 1); shutter = p.load(app, R.raw.shutter, 1); pool = p
+        click = p.load(app, R.raw.click, 1); for (s in ShutterSound.entries) resource(s)?.let { shutters[s] = p.load(app, it, 1) }; pool = p
     }
     override fun click() { pool?.play(click, .35f, .35f, 1, 0, 1f) }
-    override fun shutter() { pool?.play(shutter, .7f, .7f, 2, 0, 1f) }
+    override fun shutter(sound: ShutterSound) { shutters[sound]?.let { pool?.play(it, .8f, .8f, 2, 0, 1f) } }
+    private fun resource(s: ShutterSound) = when (s) {
+        ShutterSound.REFLEX -> R.raw.shutter_reflex
+        ShutterSound.RANGEFINDER -> R.raw.shutter_rangefinder
+        ShutterSound.MEDIUM -> R.raw.shutter_medium
+        ShutterSound.INSTANT -> R.raw.shutter_instant
+        ShutterSound.BOOTH -> R.raw.shutter_booth
+        ShutterSound.CINE -> R.raw.shutter_cine
+        ShutterSound.CAMCORDER -> R.raw.shutter_camcorder
+        ShutterSound.DIGITAL -> R.raw.shutter_digital
+        ShutterSound.NONE -> null
+    }
 }

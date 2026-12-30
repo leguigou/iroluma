@@ -72,5 +72,6 @@
   },
   "suggestedFormat": "R4_3",
   "display": "CAMCORDER",
-  "dated": true
+  "dated": true,
+  "sound": "CAMCORDER"
 }

@@ -3,7 +3,7 @@ package com.iroluma.core.look
 import kotlinx.serialization.Serializable
 
 /** Affichage d'appareil. AUTO suit l'époque de la pellicule chargée. */
-@Serializable enum class DisplayStyle { AUTO, CINE, CAMCORDER, MINIDV, DIGITAL }
+@Serializable enum class DisplayStyle { AUTO, CINE, CAMCORDER, MINIDV, DIGITAL, SURVEILLANCE }
 @Serializable enum class DateOrder { YMD, DMY, MDY }
 @Serializable enum class Corner { AUTO, BOTTOM_RIGHT, BOTTOM_LEFT, TOP_RIGHT, TOP_LEFT }
 @Serializable enum class Direction { AUTO, HORIZONTAL, VERTICAL }
@@ -66,6 +66,7 @@ object Osd {
             DisplayStyle.CAMCORDER -> camcorder(pen, s, w)
             DisplayStyle.MINIDV -> miniDv(pen, s, w)
             DisplayStyle.DIGITAL -> digital(pen, s, w, h)
+            DisplayStyle.SURVEILLANCE -> surveillance(pen, s, w)
             else -> cine(pen, s, w, h)
         }
         if (date && o.stamped) {
@@ -79,7 +80,7 @@ object Osd {
             val framed = o.indicators != Indicators.OFF
             // À l'intérieur du cadre quand l'appareil en dessine un.
             val m = if (framed && (o.style == DisplayStyle.CINE || o.style == DisplayStyle.DIGITAL)) 74f else if (old) 84f else M
-            val yTop = if (framed || at.vertical) M + 105f else M
+            val yTop = if (framed && o.style != DisplayStyle.SURVEILLANCE || at.vertical) M + 105f else M
             val first = out.size
             if (!at.vertical) {
                 val y0 = if (at.top) yTop else h - m - pen.height - step * (lines.size - 1)
@@ -106,11 +107,12 @@ object Osd {
      * comme quand on tournait l'appareil. Le coin bas droit est laissé à la signature [mark] quand elle est là.
      */
     fun place(o: Overlay, w: Float, h: Float, mark: Boolean): Place {
-        val cine = o.style != DisplayStyle.CAMCORDER && o.style != DisplayStyle.MINIDV && o.style != DisplayStyle.DIGITAL
+        val cine = o.style != DisplayStyle.CAMCORDER && o.style != DisplayStyle.MINIDV && o.style != DisplayStyle.DIGITAL && o.style != DisplayStyle.SURVEILLANCE
         val vertical = when (o.direction) { Direction.AUTO -> cine && h > w; Direction.HORIZONTAL -> false; Direction.VERTICAL -> true }
         val corner = when {
             o.corner != Corner.AUTO && !(mark && o.corner == Corner.BOTTOM_RIGHT) -> o.corner
             o.corner == Corner.AUTO && o.style == DisplayStyle.CAMCORDER -> Corner.BOTTOM_LEFT
+            o.corner == Corner.AUTO && o.style == DisplayStyle.SURVEILLANCE -> Corner.TOP_LEFT
             !mark -> Corner.BOTTOM_RIGHT
             vertical -> Corner.TOP_RIGHT
             else -> Corner.BOTTOM_LEFT
@@ -128,13 +130,16 @@ object Osd {
             DisplayStyle.CAMCORDER -> { val m = MONTHS[c.month - 1]; if (o.order == DateOrder.DMY) "${c.day.two()}.$m $y" else "$m.${c.day.two()} $y" }
             DisplayStyle.MINIDV -> ordered(o.order, "$y", c, " ") { "$it".padStart(2) }
             DisplayStyle.DIGITAL -> ordered(o.order, "$y", c, "/") { it.two() }
+            DisplayStyle.SURVEILLANCE -> ordered(o.order, "$y", c, "-") { it.two() }
             else -> ordered(o.order, "'" + (y % 100).two(), c, " ") { "$it".padStart(2) }
         }
         // Heure sur douze heures, précédée de AM ou PM ; le jour en tête va avec vingt-quatre heures.
         val half = o.style == DisplayStyle.CAMCORDER && o.order != DateOrder.DMY
         val hour = if (half) ((c.hour + 11) % 12 + 1).toString().padStart(2) else if (o.style == DisplayStyle.CAMCORDER) c.hour.toString().padStart(2) else c.hour.two()
-        val t = (if (half) (if (c.hour < 12) "AM  " else "PM  ") else "") + hour + ":" + c.minute.two() + if (o.style == DisplayStyle.MINIDV) ":" + c.second.two() else ""
+        val t = (if (half) (if (c.hour < 12) "AM  " else "PM  ") else "") + hour + ":" + c.minute.two() + if (o.style == DisplayStyle.MINIDV || o.style == DisplayStyle.SURVEILLANCE) ":" + c.second.two() else ""
         return when {
+            // Un enregistreur de surveillance nomme sa caméra au-dessus de l'heure.
+            o.style == DisplayStyle.SURVEILLANCE -> listOf("CAM 01", listOfNotNull(d.takeIf { o.date }, t.takeIf { o.time }).joinToString("  "))
             !o.time -> listOf(d.trim())
             !o.date -> listOf(t.trim())
             // Les caméscopes empilaient l'heure et la date ; les dos dateurs écrivaient sur une ligne.
@@ -194,6 +199,12 @@ object Osd {
         s.battery?.let { battery(p, w - 64f - 62f, y, 62f, 30f, it, s.charging) }
     }
 
+    /** Enregistreur de surveillance : voyant et batterie, le reste est dans la date. */
+    private fun surveillance(p: Pen, s: OsdState, w: Float) {
+        val x = w - M - p.width("REC")
+        if (s.elapsed != null) { p.text("REC", x, M); p.dot(x - 26f, M + 18f, 13f) } else s.battery?.let { battery(p, w - M - 62f, M, 62f, 30f, it, s.charging) }
+    }
+
     private fun counter(e: Int) = "${e / 3600}:" + (e / 60 % 60).two() + ":" + (e % 60).two()
 
     private fun battery(p: Pen, x: Float, y: Float, w: Float, h: Float, percent: Int, charging: Boolean) {
@@ -222,6 +233,7 @@ object Osd {
         return when (o.style) {
             DisplayStyle.CAMCORDER -> Dots(c(DisplayColor.WHITE), 6f, false, out)
             DisplayStyle.MINIDV -> Dots(c(DisplayColor.WHITE), 4.4f, true, out)
+            DisplayStyle.SURVEILLANCE -> Dots(c(DisplayColor.WHITE), 5f, false, out)
             DisplayStyle.DIGITAL -> Thin(c(DisplayColor.YELLOW), 30f, out)
             else -> Segments(c(DisplayColor.ORANGE), 40f, out)
         }
@@ -308,7 +320,7 @@ object Osd {
     /** Colonnes de cinq octets, bit 0 en haut. */
     private val GLYPHS = mapOf(
         '0' to "3E5149453E", '1' to "00427F4000", '2' to "4261514946", '3' to "2141454B31", '4' to "1814127F10", '5' to "2745454539", '6' to "3C4A494930", '7' to "0171090503", '8' to "3649494936", '9' to "064949291E",
-        'A' to "7E1111117E", 'B' to "7F49494936", 'C' to "3E41414122", 'D' to "7F4141221C", 'E' to "7F49494941", 'F' to "7F09090901", 'G' to "3E4149497A", 'J' to "2040413F01", 'L' to "7F40404040", 'M' to "7F020C027F", '.' to "0000600000", 
+        'A' to "7E1111117E", 'B' to "7F49494936", 'C' to "3E41414122", 'D' to "7F4141221C", 'E' to "7F49494941", 'F' to "7F09090901", 'G' to "3E4149497A", 'J' to "2040413F01", 'L' to "7F40404040", 'M' to "7F020C027F", '.' to "0000600000", '-' to "0008080800", 
         'N' to "7F0408107F", 'O' to "3E4141413E", 'P' to "7F09090906", 'R' to "7F09192946", 'S' to "4649494931", 'T' to "01017F0101", 'U' to "3F4040403F", 'V' to "1F2040201F", 'Y' to "0708700807", ':' to "0036360000", '%' to "2313086462",
     )
     private val LINES = mapOf(

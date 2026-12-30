@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.OsdClock
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
@@ -110,7 +111,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun refresh() = Unit
     }
     override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
-    override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter() = Unit; override fun load() = Unit }
+    val played = mutableListOf<ShutterSound>()
+    override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter(sound: ShutterSound) { played += sound }; override fun load() = Unit }
     override val permissions = MutableStateFlow(PermissionState(Permission.GRANTED, Permission.GRANTED))
     override fun requestCamera() = Unit
     override fun requestMicrophone() = Unit

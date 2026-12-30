@@ -21,6 +21,7 @@ sealed interface Screen {
     data class RecipeCard(val id: String) : Screen
     data object RecipeReceived : Screen
     data object RecipeImport : Screen
+    data object Films : Screen
     /** Boîtier reçu, ou installé s'il a un identifiant. */
     data class Body(val id: String?) : Screen
     data object BodyAdd : Screen
@@ -89,7 +90,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
         scope.launch { resumeDevelopments() }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
-        scope.launch { settings.filterNotNull().map { it.sounds }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
+        scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
         scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
         scope.launch {
@@ -194,6 +195,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
 
     // --- Pellicules
+    /** L'écran cache le déclencheur : pas pendant une prise. */
+    fun openFilms() { if (engine.value.recording.isBusy) say(Notice.LOCKED) else { click(); open(Screen.Films) } }
     fun selectFilm(p: FilmProfile): Boolean {
         if (p.premium && !requirePremium()) return false
         if (modeLocked(p.id)) { say(Notice.LOCKED); return false }
@@ -479,10 +482,19 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         click(); capture { it.copy(mode = mode) }
     }
 
+    /** Un bruit choisi se fait entendre tout de suite, même celui d'une pellicule qu'on n'a pas encore utilisée. */
+    fun setSound(film: FilmProfile, sound: ShutterSound) {
+        edit { it.withSound(film, sound) }
+        if (sound != ShutterSound.NONE) { platform.sounds.load(); platform.sounds.shutter(sound) }
+    }
+
     private fun shutterFeedback() {
         if (settings.value?.haptics == true) platform.haptics.shutter()
-        // Le son est réservé à l'arrêt : au démarrage il s'entendrait dans la prise.
-        if (settings.value?.sounds == true && (engine.value.recording is RecordingState.Active || engine.value.active.mode == CaptureMode.PHOTO)) platform.sounds.shutter()
+        val s = settings.value ?: return
+        // En vidéo, le bruit est réservé à l'arrêt, sauf si le micro est coupé : au démarrage il s'entendrait dans la prise.
+        val quietTake = !s.audio || platform.permissions.value.microphone != Permission.GRANTED
+        val sound = s.soundOf(content.profile(s.profileId))
+        if (s.shutterSound && sound != ShutterSound.NONE && (engine.value.recording is RecordingState.Active || engine.value.active.mode == CaptureMode.PHOTO || quietTake)) platform.sounds.shutter(sound)
     }
     /** Aussi pendant une pause : la vidéo continue avec l'autre caméra, dans le même fichier. */
     fun switchCamera() {

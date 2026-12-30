@@ -78,5 +78,6 @@
     "flicker": 0.2,
     "visualFps": 24
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

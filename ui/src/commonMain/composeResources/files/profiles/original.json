@@ -23,5 +23,6 @@
     "kind": "FILM"
   },
   "look": {},
-  "display": "DIGITAL"
+  "display": "DIGITAL",
+  "sound": "DIGITAL"
 }

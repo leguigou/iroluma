@@ -172,7 +172,8 @@ fun TuneDrawer(model: AppModel, s: AppSettings, e: EngineState, tight: Boolean =
     val premium by model.premium.collectAsState()
     val film = model.content.profile(s.profileId)
     var selected by rememberSaveableEnum(QuickPanelMemory.look) { QuickPanelMemory.look = it }
-    val controls = lookSettings.mapNotNull { q -> lookControl(q, s.adjustments, film) { model.adjust(it) } }
+    val manual by model.manual.collectAsState()
+    val controls = (lookSettings + QuickSetting.SOUND).map { quickControl(it, model, s, e, manual) }
     val current = controls.firstOrNull { it.setting == selected } ?: controls.first()
     val row = rememberLazyListState((controls.indexOf(current) - 1).coerceAtLeast(0))
     Column(Modifier.metalPlate(skin).padding(horizontal = 4.dp)) {
@@ -180,7 +181,7 @@ fun TuneDrawer(model: AppModel, s: AppSettings, e: EngineState, tight: Boolean =
             GlyphIcon(Glyph.TUNE, skin.icon, Modifier.padding(start = 6.dp), size = 24.dp)
             BasicText(s.recipe?.name ?: film.fullName, Modifier.weight(1f).semantics { heading() }, style = fonts.title.copy(color = skin.engraving, fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Une recette a sa propre barre pour revenir en arrière.
-            if (s.recipe == null && controls.any { it.changed }) PhysicalKey({ model.click(); model.resetFilm(film.id) }, stringResource(Res.string.film_reset), size = 34.dp) { GlyphIcon(Glyph.UNDO, skin.buttonInk, size = 20.dp) }
+            if (s.recipe == null && controls.any { it.changed && it.setting != QuickSetting.SOUND }) PhysicalKey({ model.click(); model.resetFilm(film.id) }, stringResource(Res.string.film_reset), size = 34.dp) { GlyphIcon(Glyph.UNDO, skin.buttonInk, size = 20.dp) }
             CompareKey(model, tint = skin.icon)
             PhysicalKey({ model.toggle(Panel.LOOK) }, stringResource(Res.string.close), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
         }
@@ -265,7 +266,7 @@ fun FilmStrip(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onOptions: (() -> Unit)?, cartridge: Dp, onClick: () -> Unit) {
+internal fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onOptions: (() -> Unit)?, cartridge: Dp, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val a11y = stringResource(Res.string.a11y_film, name); val options = stringResource(Res.string.options)
     Column(
@@ -301,9 +302,9 @@ fun FilmsPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
             CompareKey(model)
+            DarkKey(Glyph.GRID, stringResource(Res.string.films_all)) { model.openFilms() }
             DarkKey(if (s.profileId in s.favoriteProfiles) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite), s.profileId in s.favoriteProfiles) { model.tick(); model.toggleFavorite(s.profileId) }
             val scopeNames = rememberRecipeNames()
-            DarkKey(Glyph.IMPORT, stringResource(Res.string.recipe_import)) { model.click(); model.open(Screen.RecipeImport) }
             DarkKey(Glyph.SAVE, stringResource(Res.string.save_recipe)) { model.click(); model.saveRecipe(scopeNames) }
             BasicText("${(s.adjustments.intensity * 100).roundToInt()} %", Modifier.width(58.dp).padding(end = 8.dp), style = fonts.body.copy(color = skin.text, textAlign = TextAlign.End))
         }

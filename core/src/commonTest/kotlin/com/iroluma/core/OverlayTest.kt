@@ -15,6 +15,7 @@ class OverlayTest {
         assertEquals(listOf("0:05", "04.JUL 1998"), line(o.copy(style = DisplayStyle.CAMCORDER, order = DateOrder.DMY)))
         assertEquals(listOf("1998/07/04"), line(o.copy(style = DisplayStyle.DIGITAL, time = false)))
         assertEquals(listOf("00:05:09"), line(o.copy(style = DisplayStyle.MINIDV, date = false)))
+        assertEquals(listOf("CAM 01", "1998-07-04  00:05:09"), line(o.copy(style = DisplayStyle.SURVEILLANCE)))
         assertEquals(listOf("'75  7  4"), line(o.copy(time = false, year = 1975)))
     }
 

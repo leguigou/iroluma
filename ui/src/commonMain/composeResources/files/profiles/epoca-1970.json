@@ -77,5 +77,6 @@
     }
   },
   "suggestedFormat": "R4_3",
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

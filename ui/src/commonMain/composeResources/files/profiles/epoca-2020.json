@@ -45,5 +45,6 @@
     },
     "sharpness": 0.22
   },
-  "display": "DIGITAL"
+  "display": "DIGITAL",
+  "sound": "DIGITAL"
 }

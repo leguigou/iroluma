@@ -39,7 +39,7 @@ class FilmUniforms {
         set(analogB, a.lineJitter, a.noise, a.headSwitch, a.scanlines)
         set(tape, d.slip, d.slipPos, d.drops, a.border)
         val o = look.optics
-        set(lens, o.crop, o.distortion, o.edgeBlur, o.swirl); set(lensB, o.streak, o.contrast, o.mist, 0f)
+        set(lens, o.crop, o.distortion, o.edgeBlur, o.swirl); set(lensB, o.streak, o.contrast, o.mist, e.fisheye)
         set(wear, d.dirt, e.sparkle, e.dust, d.wearSeed)
         dust = d.dust; hair = d.hairs; scratch = d.scratches
     }

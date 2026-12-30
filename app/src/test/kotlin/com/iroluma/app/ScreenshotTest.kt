@@ -102,6 +102,10 @@ class ScreenshotTest {
     private val edited get() = fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments.copy(grain = .5f), lens = tokyo.lens!!, recipeId = "t")
     @Test fun recipeOptions() = shot("40-options-recette", edited, Panel.FILMS) { it.showMenu(FilmMenu("night-800", "t")) }
     @Test fun filmOptions() = shot("41-options-pellicule", fr, Panel.FILMS) { it.showMenu(FilmMenu("soleil-200")) }
+    @Test fun allFilms() = shot("100-toutes-les-pellicules", fr.copy(recipes = listOf(tokyo), favoriteProfiles = setOf("super-8", "vhs-1995", "jade-400")), screen = Screen.Films)
+    @Test fun allFilmsJapanese() = shot("101-toutes-les-pellicules-ja", AppSettings(language = "ja", themeId = "graphite"), screen = Screen.Films, premium = false)
+    @Test fun shutterSounds() = shot("102-son-declencheur", fr.copy(profileId = "chrome-64", quickSettings = listOf(com.iroluma.core.data.QuickSetting.SOUND, com.iroluma.core.data.QuickSetting.FORMAT, com.iroluma.core.data.QuickSetting.DATE)), Panel.QUICK)
+    @Test fun surveillance() = shot("103-surveillance", fr.copy(profileId = "cctv", overlay = Overlay(indicators = Indicators.VIEWFINDER)), recording = true)
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingMiniDv() = shot("98-en-charge-minidv", fr.copy(overlay = osd(DisplayStyle.MINIDV))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }

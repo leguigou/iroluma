@@ -53,5 +53,6 @@
     "vignette": 0.14,
     "sharpness": 0.1
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "RANGEFINDER"
 }

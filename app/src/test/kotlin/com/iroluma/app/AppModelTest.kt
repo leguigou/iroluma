@@ -139,6 +139,23 @@ class AppModelTest {
         m.shutter(); assertFalse(m.selectFilm(content.profile("instant-camera"))); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("soleil-200", s().profileId)
     }
 
+    @Test fun eachFilmHasItsShutterSound() {
+        val p = DemoPlatform(AppSettings(profileId = "photobooth")); val m = model(p); val film = content.profile("photobooth")
+        m.shutter(); assertEquals(listOf(ShutterSound.BOOTH), p.played)
+        m.setSound(film, ShutterSound.MEDIUM); m.shutter(); assertEquals(listOf(ShutterSound.BOOTH, ShutterSound.MEDIUM, ShutterSound.MEDIUM), p.played)
+        // Le choix ne vaut que pour cette pellicule, et l'interrupteur général coupe tout.
+        m.selectFilm(content.profile("instant-camera")); m.shutter(); assertEquals(ShutterSound.INSTANT, p.played.last())
+        val n = p.played.size; m.edit { it.copy(shutterSound = false) }; m.shutter(); assertEquals(n, p.played.size)
+        m.setSound(film, ShutterSound.BOOTH); assertTrue(m.settings.value!!.shutterSound && m.settings.value!!.filmSounds.isEmpty())
+    }
+
+    /** En vidéo, rien au démarrage si le micro enregistre : le bruit irait dans le film. */
+    @Test fun shutterSoundStaysOutOfTheTake() {
+        val p = DemoPlatform(AppSettings(profileId = "super-8")); val m = model(p)
+        m.shutter(); assertTrue(p.played.isEmpty()); m.finish(); assertEquals(listOf(ShutterSound.CINE), p.played)
+        val q = DemoPlatform(AppSettings(profileId = "super-8", audio = false)); model(q).shutter(); assertEquals(listOf(ShutterSound.CINE), q.played)
+    }
+
     @Test fun deniedMicrophoneRecordsSilently() {
         val p = DemoPlatform().apply { permissions.value = PermissionState(Permission.GRANTED, Permission.BLOCKED) }; val m = model(p)
         m.shutter()
@@ -284,7 +301,7 @@ class AppModelTest {
 
     @Test fun olderSettingsGainTheNewControl() {
         val m = model(DemoPlatform(AppSettings(version = 1, quickSettings = listOf(QuickSetting.GRAIN))))
-        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE, QuickSetting.DATE, QuickSetting.INDICATORS), m.settings.value!!.quickSettings)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.TEMPERATURE, QuickSetting.DATE, QuickSetting.INDICATORS, QuickSetting.SOUND), m.settings.value!!.quickSettings)
     }
 
     @Test fun creatingARecipeIsFree() {
@@ -300,7 +317,7 @@ class AppModelTest {
         assertFalse(model(DemoPlatform(AppSettings(version = 2, fullscreen = true))).settings.value!!.fullscreen)
         // Ensuite, c'est un réglage choisi : il est respecté.
         assertTrue(model(DemoPlatform(AppSettings(fullscreen = true))).settings.value!!.fullscreen)
-        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS, QuickSetting.SOUND), model(DemoPlatform(AppSettings(version = 2, quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!.quickSettings)
     }
 
     @Test fun heritageReplacesTheFormerDefaultOnce() {
@@ -338,7 +355,7 @@ class AppModelTest {
         val a = LookAdjustments(grain = .3f, dateStamp = true)
         val s = model(DemoPlatform(AppSettings(version = 5, profileId = "jade-400", adjustments = a, recipes = listOf(Recipe("a", "R", "jade-400", a)), recipeId = "a", quickSettings = listOf(QuickSetting.GRAIN)))).settings.value!!
         assertTrue(s.overlay.date && s.overlay.time); assertFalse(s.adjustments.dateStamp); assertFalse(s.recipeModified)
-        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS), s.quickSettings)
+        assertEquals(listOf(QuickSetting.GRAIN, QuickSetting.DATE, QuickSetting.INDICATORS, QuickSetting.SOUND), s.quickSettings)
     }
 
     @Test fun displayFollowsTheFilmUnlessChosen() {

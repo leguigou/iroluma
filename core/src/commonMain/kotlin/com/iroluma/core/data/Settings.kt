@@ -1,5 +1,7 @@
 package com.iroluma.core.data
 
+import com.iroluma.core.look.ShutterSound
+import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
@@ -23,7 +25,7 @@ import kotlinx.serialization.json.Json
 enum class QuickSetting {
     ISO, SHUTTER, WHITE_BALANCE, FPS, GRAIN, FORMAT,
     KELVIN, FOCUS, RESOLUTION, INTENSITY, STABILIZATION, EXPOSURE,
-    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS, TEMPERATURE, DATE, INDICATORS;
+    CONTRAST, SATURATION, SHARPNESS, VIGNETTE, HALATION, DIFFUSION, IMPERFECTIONS, TEMPERATURE, DATE, INDICATORS, SOUND;
 
     /** Réservés à la version premium (réglages créatifs avancés). */
     val premium: Boolean get() = this in setOf(KELVIN, FOCUS, SHARPNESS, HALATION, DIFFUSION, CONTRAST, SATURATION, TEMPERATURE)
@@ -70,6 +72,9 @@ data class AppSettings(
     val level: Boolean = false,
     val haptics: Boolean = true,
     val sounds: Boolean = false,
+    val shutterSound: Boolean = true,
+    /** Bruits choisis à la place de celui de la pellicule. */
+    val filmSounds: Map<String, ShutterSound> = emptyMap(),
     val animations: Boolean = true,
     val fullscreen: Boolean = false,
     val minimalWhileRecording: Boolean = true,
@@ -99,6 +104,7 @@ data class AppSettings(
         if (version < 7 && s.overlay.corner == Corner.BOTTOM_RIGHT) s = s.copy(overlay = s.overlay.copy(corner = Corner.AUTO))
         // Le sens de l'image suit le téléphone : 4:3 et 3:4 ne sont plus deux réglages.
         if (version < 8) s = s.copy(capture = s.capture.copy(format = s.capture.format.oriented(false)), formatBeforeLens = s.formatBeforeLens?.oriented(false))
+        if (version < 9) s = s.copy(quickSettings = s.quickSettings + (listOf(QuickSetting.SOUND) - s.quickSettings.toSet()))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -121,6 +127,9 @@ data class AppSettings(
         if (recipe != null || profileId in filmAdjustments || recipes.any { it.profileId == profileId && it.adjustments == adjustments }) filmAdjustments
         else filmAdjustments + (profileId to adjustments)
 
+    fun soundOf(film: FilmProfile) = filmSounds[film.id] ?: film.sound
+    /** Choisir un bruit rallume le déclencheur : sinon le choix ne s'entendrait pas. */
+    fun withSound(film: FilmProfile, sound: ShutterSound) = copy(shutterSound = shutterSound || sound != ShutterSound.NONE, filmSounds = if (sound == film.sound) filmSounds - film.id else filmSounds + (film.id to sound))
     fun withFilm(id: String) = copy(profileId = id, adjustments = adjustmentsOf(id), filmAdjustments = kept(), recipeId = null)
     fun withRecipe(r: Recipe, p: LensProfile?): AppSettings {
         val s = copy(profileId = r.profileId, adjustments = r.adjustments, filmAdjustments = kept(), recipeId = r.id)
@@ -138,7 +147,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 8 }
+    companion object { const val VERSION = 9 }
 }
 
 /** Réglages de prise de vue en place à la dernière utilisation. */
@@ -229,7 +238,7 @@ interface HapticFeedbackManager {
 
 interface SoundManager {
     fun click()
-    fun shutter()
+    fun shutter(sound: ShutterSound)
     fun load()
 }
 

@@ -69,5 +69,6 @@
     "sharpness": 0.25
   },
   "suggestedFormat": "R1_1",
-  "display": "DIGITAL"
+  "display": "DIGITAL",
+  "sound": "DIGITAL"
 }

@@ -49,6 +49,7 @@ fun IrolumaApp(model: AppModel) {
                             Screen.RecipeReceived -> ReceivedRecipeScreen(model, s, skins)
                             is Screen.Body -> BodyScreen(model, s, target.id)
                             Screen.BodyAdd -> BodyAddScreen(model)
+                            Screen.Films -> FilmsScreen(model, s)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
                             Screen.Display -> DisplayScreen(model, s)
                             Screen.Cache -> CacheScreen(model)

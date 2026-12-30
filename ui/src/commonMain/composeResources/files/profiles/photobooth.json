@@ -57,5 +57,6 @@
     "dust": 0.06
   },
   "display": "CINE",
-  "frame": "BOOTH"
+  "frame": "BOOTH",
+  "sound": "BOOTH"
 }

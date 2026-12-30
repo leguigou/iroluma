@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "fisheye",
+  "name": "Fish Eye",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Objectif fish-eye : image ronde et bombée, couleurs franches. Approchez-vous du sujet.",
+      "en": "Fisheye lens: a round, bulging picture with bold colours. Get close.",
+      "es": "Objetivo ojo de pez: imagen redonda y abombada, colores vivos. Acérquese.",
+      "it": "Obiettivo fisheye: immagine rotonda e bombata, colori decisi. Avvicinatevi.",
+      "de": "Fischauge: rundes, gewölbtes Bild mit kräftigen Farben. Gehen Sie nah heran.",
+      "ja": "魚眼レンズ。丸くふくらんだ画面と鮮やかな色。被写体に近づいて。"
+    }
+  },
+  "cartridge": {
+    "base": "#1E3E8C",
+    "ink": "#FFFFFF",
+    "stripes": [
+      "#F0C419",
+      "#D8332A"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.08,
+      "contrast": 0.3,
+      "shoulder": 0.4,
+      "saturation": 1.18,
+      "shadowTint": [
+        -0.01,
+        0.004,
+        0.02
+      ],
+      "highlightTint": [
+        0.016,
+        0.006,
+        -0.014
+      ]
+    },
+    "grain": {
+      "amount": 0.2,
+      "size": 1.05,
+      "color": 0.3
+    },
+    "bloom": 0.14,
+    "vignette": 0.12,
+    "aberration": 0.35,
+    "halation": 0.1,
+    "dust": 0.03,
+    "fisheye": 1
+  },
+  "display": "CINE",
+  "sound": "REFLEX"
+}

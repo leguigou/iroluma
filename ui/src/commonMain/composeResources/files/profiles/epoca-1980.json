@@ -82,5 +82,6 @@
     "weave": 0.08,
     "flicker": 0.06
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

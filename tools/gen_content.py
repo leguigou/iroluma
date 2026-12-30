@@ -11,10 +11,16 @@ def prof(id, name, speed, base, ink, stripes, look, fr, en, es, it, de, ja, prem
     d["display"] = DISPLAY.get(id, "CINE")
     if id == "vhs-1995": d["dated"] = True
     if frame: d["frame"] = frame
+    if id == "cctv": d["dated"] = True
+    d["sound"] = SOUND.get(id, "REFLEX")
     return d
 
 # Affichage de l'appareil qui allait avec l'image ; les autres pellicules prennent le viseur ciné et le dos dateur.
-DISPLAY = {"vhs-1995": "CAMCORDER", "epoca-1990": "CAMCORDER", "minidv-2003": "MINIDV", "epoca-2000": "MINIDV", "epoca-2010": "DIGITAL", "epoca-2020": "DIGITAL", "original": "DIGITAL"}
+DISPLAY = {"vhs-1995": "CAMCORDER", "epoca-1990": "CAMCORDER", "minidv-2003": "MINIDV", "epoca-2000": "MINIDV", "epoca-2010": "DIGITAL", "epoca-2020": "DIGITAL", "original": "DIGITAL", "cctv": "SURVEILLANCE"}
+# Bruit de déclencheur du même appareil ; les autres sont des reflex.
+SOUND = {"vhs-1995": "CAMCORDER", "epoca-1990": "CAMCORDER", "minidv-2003": "CAMCORDER", "cctv": "CAMCORDER", "epoca-2000": "DIGITAL", "epoca-2010": "DIGITAL", "epoca-2020": "DIGITAL", "original": "DIGITAL",
+  "super-8": "CINE", "epoca-1930": "CINE", "epoca-1940": "CINE", "epoca-1950": "CINE", "cinema-500": "CINE", "mono-80": "RANGEFINDER", "mono-1600": "RANGEFINDER", "sakura-100": "MEDIUM", "chrome-64": "MEDIUM",
+  "instant": "INSTANT", "instant-camera": "INSTANT", "photobooth": "BOOTH"}
 
 P = [
  prof("soleil-200","Soleil","200","#E9A92B","#2A1A0C",["#B5341C","#7A2413"],
@@ -110,6 +116,19 @@ P = [
   "Quatre poses sépia réunies sur une seule feuille, comme en cabine. Photo seulement.","Four sepia poses on a single sheet, like a photo booth. Photo only.",
   "Cuatro poses sepia en una sola hoja, como en un fotomatón. Solo foto.","Quattro pose seppia su un solo foglio, come in cabina. Solo foto.",
   "Vier Sepia-Posen auf einem Blatt, wie im Fotoautomaten. Nur Foto.","セピア調の4枚を1枚にまとめる、証明写真機スタイル。写真専用。",premium=False,frame="BOOTH"),
+ prof("cctv","Surveillance","","#2A2F2C","#BFE3C6",["#5E6B62","#A32018"],
+  dict(color=dict(exposure=.1,contrast=.22,blackLift=.05,whitePoint=.94,saturation=.16,tint=-.05,shadowTint=[-.012,.012,.002],highlightTint=[-.012,.016,-.006]),
+   bloom=.28,vignette=.24,sharpness=-.35,visualFps=8,
+   analog=dict(amount=1,lines=220,chromaBleed=.5,chromaShift=.3,lineJitter=.18,noise=.85,headSwitch=.25,scanlines=.3,tracking=.35,dropouts=.22,border=0)),
+  "Caméra de surveillance : image terne et saccadée, nom de caméra, date et heure à la seconde.","Security camera: dull, jerky picture with camera name, date and time to the second.",
+  "Cámara de seguridad: imagen apagada y entrecortada, con nombre de cámara, fecha y hora.","Telecamera di sorveglianza: immagine spenta e a scatti, con nome, data e ora.",
+  "Überwachungskamera: flaues, ruckelndes Bild mit Kameraname, Datum und Uhrzeit.","防犯カメラ。くすんだコマ落ちの映像に、カメラ名と秒までの日時。",premium=False,kind="TAPE"),
+ prof("fisheye","Fish Eye","","#1E3E8C","#FFFFFF",["#F0C419","#D8332A"],
+  dict(color=dict(exposure=.08,contrast=.3,shoulder=.4,saturation=1.18,shadowTint=[-.01,.004,.02],highlightTint=[.016,.006,-.014]),
+   grain=dict(amount=.2,size=1.05,color=.3),bloom=.14,vignette=.12,aberration=.35,halation=.1,dust=.03,fisheye=1),
+  "Objectif fish-eye : image ronde et bombée, couleurs franches. Approchez-vous du sujet.","Fisheye lens: a round, bulging picture with bold colours. Get close.",
+  "Objetivo ojo de pez: imagen redonda y abombada, colores vivos. Acérquese.","Obiettivo fisheye: immagine rotonda e bombata, colori decisi. Avvicinatevi.",
+  "Fischauge: rundes, gewölbtes Bild mit kräftigen Farben. Gehen Sie nah heran.","魚眼レンズ。丸くふくらんだ画面と鮮やかな色。被写体に近づいて。",premium=False),
  prof("original","Original","","#C9CBCD","#1C1C1E",["#8A8D90"],dict(),
   "Le rendu naturel de la caméra, sans effet.","The camera's natural image, no effect.","La imagen natural de la cámara, sin efectos.",
   "L'immagine naturale della fotocamera, senza effetti.","Das natürliche Kamerabild ohne Effekt.","カメラ本来の自然な画、効果なし。",premium=False),

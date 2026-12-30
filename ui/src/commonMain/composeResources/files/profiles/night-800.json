@@ -79,5 +79,6 @@
     "sharpness": -0.08,
     "aberration": 0.15
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "REFLEX"
 }

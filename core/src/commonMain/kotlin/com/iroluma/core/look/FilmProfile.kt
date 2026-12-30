@@ -23,6 +23,8 @@ data class FilmProfile(
     val dated: Boolean = false,
     /** Pellicule réservée à la photo, et son papier. */
     val frame: PrintFrame? = null,
+    /** Bruit de l'appareil qui allait avec cette image. */
+    val sound: ShutterSound = ShutterSound.REFLEX,
 ) {
     val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
 }
@@ -56,6 +58,8 @@ data class FilmLook(
     /** Cadence visuelle simulée, 0 = cadence de capture. Le fichier garde sa cadence réelle. */
     val visualFps: Int = 0,
     val analog: AnalogVideo = AnalogVideo(),
+    /** Objectif fish-eye : image ronde et bombée, noir autour. 0 = absent. */
+    val fisheye: Float = 0f,
 )
 
 /** Transformation colorimétrique, cuite dans une LUT 3D par [LutBaker]. */

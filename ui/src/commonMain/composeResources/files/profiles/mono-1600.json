@@ -44,5 +44,6 @@
     "dust": 0.12,
     "sparkle": 0.3
   },
-  "display": "CINE"
+  "display": "CINE",
+  "sound": "RANGEFINDER"
 }

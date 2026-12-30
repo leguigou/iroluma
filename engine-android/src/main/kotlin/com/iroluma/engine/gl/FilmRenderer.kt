@@ -175,7 +175,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         val now = if (base == null) System.currentTimeMillis() else if (still) base else base + timeNs / 1_000_000
         val shown = o.indicators == Indicators.VIDEO
         val elapsed = when { !shown -> 0; still -> -1; !live -> (timeNs / 1_000_000_000).toInt().coerceAtLeast(0); recordingSinceNs == Long.MIN_VALUE -> -1; else -> ((timeNs - recordingSinceNs) / 1_000_000_000).toInt().coerceAtLeast(0) }
-        val tick = if (!o.stamped) 0L else if (o.time && o.style == DisplayStyle.MINIDV) now / 1000 else now / 60_000
+        val tick = if (!o.stamped) 0L else if (o.time && (o.style == DisplayStyle.MINIDV || o.style == DisplayStyle.SURVEILLANCE)) now / 1000 else now / 60_000
         if (t.osdOverlay != o || t.osdLifted != look.watermark || t.osdTick != tick || t.osdElapsed != elapsed || t.osdW != sw || t.osdH != sh) {
             t.osdOverlay = o; t.osdLifted = look.watermark; t.osdTick = tick; t.osdElapsed = elapsed; t.osdW = sw; t.osdH = sh
             val k = OSD_SIDE / minOf(sw, sh); val bw = (sw * k).toInt(); val bh = (sh * k).toInt()

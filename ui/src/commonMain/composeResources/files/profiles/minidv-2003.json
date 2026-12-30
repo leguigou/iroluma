@@ -59,5 +59,6 @@
     }
   },
   "suggestedFormat": "R4_3",
-  "display": "MINIDV"
+  "display": "MINIDV",
+  "sound": "CAMCORDER"
 }

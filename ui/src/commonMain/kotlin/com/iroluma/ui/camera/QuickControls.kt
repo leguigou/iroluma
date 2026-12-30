@@ -5,6 +5,7 @@ import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.QuickSetting
 import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Overlay
@@ -67,6 +68,7 @@ val QuickSetting.title: StringResource
         QuickSetting.TEMPERATURE -> Res.string.q_temperature
         QuickSetting.DATE -> Res.string.d_date
         QuickSetting.INDICATORS -> Res.string.d_indicators
+        QuickSetting.SOUND -> Res.string.q_sound
     }
 
 val WhiteBalance.title: StringResource
@@ -189,6 +191,22 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
         QuickSetting.INDICATORS -> QuickControl(q, label, listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_viewfinder), stringResource(Res.string.d_video)), s.overlay.indicators.ordinal) { i ->
             model.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.entries[i])) }
         }
+        QuickSetting.SOUND -> model.content.profile(s.profileId).let { film ->
+            QuickControl(q, label, ShutterSound.entries.map { stringResource(it.title) }, (if (s.shutterSound) s.soundOf(film) else ShutterSound.NONE).ordinal, origin = film.sound.ordinal) { i -> model.setSound(film, ShutterSound.entries[i]) }
+        }
         else -> off()
     }
 }
+
+val ShutterSound.title: StringResource
+    get() = when (this) {
+        ShutterSound.REFLEX -> Res.string.snd_reflex
+        ShutterSound.RANGEFINDER -> Res.string.snd_rangefinder
+        ShutterSound.MEDIUM -> Res.string.snd_medium
+        ShutterSound.INSTANT -> Res.string.snd_instant
+        ShutterSound.BOOTH -> Res.string.snd_booth
+        ShutterSound.CINE -> Res.string.snd_cine
+        ShutterSound.CAMCORDER -> Res.string.snd_camcorder
+        ShutterSound.DIGITAL -> Res.string.snd_digital
+        ShutterSound.NONE -> Res.string.snd_none
+    }

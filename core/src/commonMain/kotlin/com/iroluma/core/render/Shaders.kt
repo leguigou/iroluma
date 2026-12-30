@@ -109,7 +109,7 @@ uniform vec4 uAnalogA;     // quantité, lignes, bavure chroma, décalage chroma
 uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibles
 uniform vec4 uTape;        // décrochage, sa hauteur, pertes de signal, bords noirs
 uniform vec4 uLens;        // recadrage, barillet, flou des bords, flou tournant
-uniform vec4 uLensB;       // traînées, contraste, auréoles
+uniform vec4 uLensB;       // traînées, contraste, auréoles, fish-eye
 uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -149,6 +149,17 @@ vec2 lens(vec2 uv, float ratio) {
   vec2 d = uv - 0.5, i = d * vec2(ratio, 1.0);
   float r2 = dot(i, i) / (0.25 * (ratio * ratio + 1.0));
   return 0.5 + d * (1.0 + uLens.y * r2) / ((1.0 + uLens.y) * uLens.x);
+}
+
+// Fish-eye : le centre est grossi, les bords se tassent jusqu'au cercle. Rend la lecture (xy) et le rayon (z), 1 au bord du cercle.
+vec3 fisheye(vec2 uv, float ratio) {
+  vec2 unit = 0.5 * min(ratio, 1.0) / vec2(ratio, 1.0); // demi petit côté
+  vec2 e = (uv - 0.5) / unit / 0.985;
+  float r = length(e);
+  // Au bord du cercle, la lecture va jusqu'au bout du grand côté aussi : rien de l'image n'est perdu.
+  vec2 far = 0.5 / unit;
+  vec2 q = e * mix(0.52, 1.0, min(r * r, 1.0)) * mix(vec2(1.0), far, min(r * r * r, 1.0));
+  return vec3(clamp(0.5 + q * unit, 0.0, 1.0), r);
 }
 
 // Bords doux et flou tournant : seize lectures, décalées au hasard d'un pixel à l'autre pour ne pas dessiner de fantômes.
@@ -251,6 +262,13 @@ void main() {
   float r2 = dot(d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)), d * vec2(min(ratio, 1.6), min(1.0 / ratio, 1.6)));
   vec2 px = uUnit / uRes;
   if (uLens.x != 1.0 || uLens.y != 0.0) uv = lens(uv, ratio);
+  float rim = 1.0;
+  if (uLensB.w > 0.0) {
+    vec3 f = fisheye(uv, ratio);
+    uv = f.xy;
+    // Le verre assombrit et teinte l'image juste avant son bord.
+    rim = (1.0 - smoothstep(0.985, 1.0, f.z)) * (1.0 - 0.55 * smoothstep(0.80, 1.0, f.z));
+  }
 
   // --- Optique
   vec3 col = src(uv);
@@ -391,6 +409,7 @@ void main() {
     float m = (1.0 - smoothstep(w * 0.4, w * 1.4, x)) * q.z * gap;
     col = mix(col, q.y > 0.0 ? vec3(0.93, 0.94, 0.88) : vec3(0.06, 0.05, 0.05), m);
   }
+  col *= rim;
   if (uAnalogA.x > 0.0 && uAnalogB.w > 0.0) {
     col *= 1.0 - uAnalogA.x * uAnalogB.w * (0.5 - 0.5 * cos(vScene.y * uAnalogA.y * 6.2831853));
   }

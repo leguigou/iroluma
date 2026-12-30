@@ -73,5 +73,6 @@
     }
   },
   "suggestedFormat": "R4_3",
-  "display": "CAMCORDER"
+  "display": "CAMCORDER",
+  "sound": "CAMCORDER"
 }
