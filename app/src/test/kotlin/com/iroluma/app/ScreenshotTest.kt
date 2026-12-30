@@ -75,6 +75,15 @@ class ScreenshotTest {
         val film = { model.settings.value!!.profileId }
         drag(.5f, y, .5f, y - 60); kotlin.test.assertEquals("instant-camera", film())
         drag(.8f, y, .2f, y); kotlin.test.assertNotEquals("instant-camera", film(), "glissement ignoré à ${v.width}×${v.height}, y=$y")
+        // Téléphone ralenti : le geste entier arrive d'un bloc, ou en un seul déplacement.
+        fun late(steps: Int) {
+            model.selectFilm(content.profile("instant-camera")); idle()
+            val t = android.os.SystemClock.uptimeMillis(); val e = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, v.width * .8f, y, 0); v.dispatchTouchEvent(e)
+            val m = android.view.MotionEvent.obtain(t, t + 16, android.view.MotionEvent.ACTION_MOVE, v.width * (.8f - .6f / steps), y, 0)
+            for (i in 2..steps) m.addBatch(t + i * 16, v.width * (.8f - .6f * i / steps), y, 1f, 1f, 0)
+            v.dispatchTouchEvent(m); v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + steps * 16 + 1, android.view.MotionEvent.ACTION_UP, v.width * .2f, y, 0)); idle()
+        }
+        for (n in listOf(1, 20)) { late(n); kotlin.test.assertNotEquals("instant-camera", film(), "geste en $n points arrivé d'un bloc") }
         job.cancel()
     }
 

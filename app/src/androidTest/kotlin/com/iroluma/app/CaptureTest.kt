@@ -262,9 +262,10 @@ class CaptureTest {
         // Glisser dans le bord blanc, sous l'image, change de pellicule.
         val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
         val y = at[1] + view.height + view.height / 12
-        // Lire la sortie jusqu'au bout : fermer le tuyau tout de suite peut arrêter la commande avant le geste.
-        withContext(Dispatchers.IO) { android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input swipe ${at[0] + view.width * 4 / 5} $y ${at[0] + view.width / 5} $y 700")).use { it.readBytes() } }
-        withTimeout(20_000) { m.settings.first { it!!.profileId != "instant-camera" } }
+        val swiped = withContext(Dispatchers.IO) { swipe(at[0] + view.width * .8f, at[0] + view.width * .2f, y.toFloat()) }
+        if (withTimeoutOrNull(20_000) { m.settings.first { it!!.profileId != "instant-camera" } } == null) {
+            screenshot("ecran-glissement"); fail("glissement sans effet à y=$y, image ${at.toList()} ${view.width}×${view.height}, envoyé : $swiped, ${m.engine.value.recording}")
+        }
         // Une autre pellicule rend la vidéo.
         m.selectFilm(m.content.profile("soleil-200"))
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
@@ -275,6 +276,18 @@ class CaptureTest {
     @Test fun boothMakesOneSheetFromFourPoses(): Unit = run(300_000) { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("photobooth")
         m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
+    }
+
+    /** Un vrai toucher, passé par le système ; chaque point attend que l'application l'ait reçu. @return faux si l'un d'eux est refusé */
+    private fun swipe(x0: Float, x1: Float, y: Float): Boolean {
+        val t = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int, x: Float): Boolean {
+            val e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }
+            return instrumentation.uiAutomation.injectInputEvent(e, true).also { e.recycle() }
+        }
+        var ok = send(android.view.MotionEvent.ACTION_DOWN, x0)
+        for (i in 1..8) ok = send(android.view.MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 8) && ok
+        return send(android.view.MotionEvent.ACTION_UP, x1) && ok
     }
 
     private suspend fun AppModel.loadPrint(id: String) {
