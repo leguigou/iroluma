@@ -116,13 +116,16 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             if (e.halation > 0f || e.bloom > 0f || e.diffusion > 0f || look.optics.streak > 0f || look.optics.mist > 0f) glow(target, src)
         }
         uniforms.update(look, d)
+        val osd = look.overlay.baked && !taped
+        // Avant de brancher l'image : créer la texture de la date occupe l'unité 0, celle de uSrc.
+        if (osd) overlay(target, look, sw, sh, timeNs)
         finish.use(identity, bufferToScene)
         bind(0, GL_TEXTURE_2D, target.src!!.tex, finish, "uSrc")
         bind(1, GL_TEXTURE_2D, target.near[0]!!.tex, finish, "uNear")
         bind(2, GL_TEXTURE_2D, target.far[1]!!.tex, finish, "uFar")
         bind(3, GL_TEXTURE_2D, grain, finish, "uGrain")
         bind(4, GL_TEXTURE_2D, lut, finish, "uLut")
-        bind(5, GL_TEXTURE_2D, stamp, finish, "uStamp")
+        bind(5, GL_TEXTURE_2D, if (osd) target.osdTex else stamp, finish, "uStamp")
         bind(6, GL_TEXTURE_2D, mark, finish, "uMark")
         val u = uniforms
         glUniform1f(finish["uLutSize"], p.size.toFloat())
@@ -141,8 +144,6 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
             glUniform4f(finish["uMarkRect"], 1f - mw - 0.03f * minOf(sw, sh) / sw, 0.03f * minOf(sw, sh) / sh, mw, mh)
         } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
-        val osd = look.overlay.baked && !taped
-        if (osd) { overlay(target, look, sw, sh, timeNs); bind(5, GL_TEXTURE_2D, target.osdTex, finish, "uStamp") }
         glUniform4f(finish["uStampRect"], 0f, 0f, if (osd) 1f else 0f, if (osd) 1f else 0f)
         output(framebuffer, width, height); quad()
         finishFrame(GL_TEXTURE_2D)

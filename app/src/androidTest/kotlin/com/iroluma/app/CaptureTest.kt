@@ -255,7 +255,7 @@ class CaptureTest {
 
     /** Instantané : bord blanc. Photobooth : quatre poses, une seule photo. La vidéo revient ensuite toute seule. */
     @Test fun instantFilmMakesAPaperSheet(): Unit = run { m ->
-        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("instant-camera"); screenshot("ecran-instant")
+        m.ready("soleil-200", AspectFormat.R3_4, overlay = com.iroluma.core.look.Overlay(date = true, time = true)); m.loadPrint("instant-camera"); screenshot("ecran-instant")
         // Un flash forcé ne doit pas empêcher la photo.
         if (m.engine.value.capabilities.flash) { m.nextLight(); m.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
@@ -274,7 +274,7 @@ class CaptureTest {
 
     /** L'émulateur développe une photo en vingt-cinq secondes : quatre poses et leur feuille en demandent plus de cent vingt. */
     @Test fun boothMakesOneSheetFromFourPoses(): Unit = run(300_000) { m ->
-        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("photobooth")
+        m.ready("soleil-200", AspectFormat.R3_4, overlay = com.iroluma.core.look.Overlay(date = true, time = true)); m.loadPrint("photobooth")
         m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
     }
 

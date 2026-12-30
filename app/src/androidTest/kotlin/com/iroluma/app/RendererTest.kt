@@ -97,13 +97,28 @@ class RendererTest {
         }
     }
 
+    /** La date ne change que sa place : partout ailleurs, la photo datée est la même que sans date, dès la première image. */
+    @Test fun aDateLeavesThePictureAlone() {
+        val src = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(src).apply { drawColor(0xFFE0C8A0.toInt()); drawRect(0f, 480f, 360f, 960f, android.graphics.Paint().apply { color = 0xFF806050.toInt() }) }
+        val plain = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
+        for (profile in listOf(plain, plain.copy(look = FilmLook(bloom = .3f, diffusion = .2f, halation = .08f, sharpness = -.2f)))) for (style in DisplayStyle.entries - DisplayStyle.AUTO) {
+            fun shot(o: Overlay) = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = o))
+            val without = shot(Overlay(tape = false)); val dated = shot(Overlay(style, date = true, corner = Corner.BOTTOM_LEFT, direction = Direction.HORIZONTAL, indicators = Indicators.OFF, tape = false))
+            for ((x, y) in listOf(360 to 100, 100 to 300, 600 to 300, 200 to 600, 600 to 600)) {
+                val a = without.getPixel(x, y); val b = dated.getPixel(x, y)
+                for (s in listOf(16, 8, 0)) assertTrue(abs((a shr s and 255) - (b shr s and 255)) <= 6, "$style ${profile.look.bloom} en $x,$y : ${Integer.toHexString(a)} sans date, ${Integer.toHexString(b)} avec")
+            }
+        }
+    }
+
     /** Chaque affichage d'époque s'écrit dans l'image, à l'endroit et sans déborder sur le centre. */
     @Test fun periodDisplaysAreBakedIntoThePicture() {
         val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
         val src = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
         for (style in DisplayStyle.entries - DisplayStyle.AUTO) {
             val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), overlay = Overlay(style, date = true, time = true, corner = Corner.BOTTOM_LEFT, direction = Direction.HORIZONTAL, indicators = Indicators.VIDEO)))
-            fun changed(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(out.getPixel(x, y)) - 0x30) > 60 } }
+            fun changed(xs: IntRange, ys: IntRange) = ys.sumOf { y -> xs.count { x -> abs(android.graphics.Color.red(out.getPixel(x, y)) - 0x30) > 30 } }
             assertTrue(changed(30..400, 860..930) > 150, "$style : date absente en bas à gauche")
             assertTrue(changed(20..700, 20..110) > 60, "$style : témoins absents en haut")
             assertEquals(0, changed(200..600, 300..700), "$style : le centre doit rester libre")

@@ -32,6 +32,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Limite : couleurs, matières et choix de modèles fournis ; pas d'images envoyées (marques copiées, contenus à modérer). D'autres dispositions des commandes seraient à dessiner dans l'application.
 
 ## Problèmes connus
+- Photos datées noires ou sombres (téléphone, v50) : cause trouvée et corrigée (une texture créée au mauvais moment dans `FilmRenderer`), à confirmer sur le téléphone. Comparer aussi l'exposition viseur/photo : la caméra règle elle-même la photo fixe, un petit écart reste possible.
 - Lecture d'un QR Code : depuis la v46, « Filmer un QR Code » marche sur le téléphone de l'utilisateur, pas le viseur principal, qui n'avait que la première voie. La seconde y est ajoutée en v48, à confirmer sur téléphone ; la ligne technique de l'écran de recherche (A : caméra, B : viseur ; images, taille, sombre–clair, durée) dira ce que reçoit le lecteur. À retirer une fois la panne comprise.
 - Flash et lampe : à essayer sur un vrai téléphone (l'émulateur n'éclaire rien). Pas de flash quand l'exposition est réglée à la main : la touche disparaît.
 - Écran de démarrage sans plaque blanche : à vérifier sur un téléphone Samsung.

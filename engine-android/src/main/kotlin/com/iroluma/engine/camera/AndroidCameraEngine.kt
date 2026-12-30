@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+@file:androidx.annotation.OptIn(ExperimentalCamera2Interop::class, androidx.camera.video.ExperimentalPersistentRecording::class)
 
 package com.iroluma.engine.camera
 
@@ -118,11 +118,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         processor.onCode = { _events.tryEmit(EngineEvent.CodeRead(it)) }
         scope.launch(Dispatchers.Main) { watch() }
         // Caméra rendue par une autre application ou service caméra relancé : on repart sans attendre un geste.
-        cameras?.registerAvailabilityCallback(main, object : CameraManager.AvailabilityCallback() {
+        cameras?.registerAvailabilityCallback(object : CameraManager.AvailabilityCallback() {
             override fun onCameraAvailable(cameraId: String) {
                 if (view != null && _state.value.status.let { it == EngineStatus.ERROR || it == EngineStatus.NO_CAMERA }) { attempts = 0; recover("caméra $cameraId de retour") }
             }
-        })
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
         if (Build.VERSION.SDK_INT >= 29) app.getSystemService(PowerManager::class.java)?.addThermalStatusListener(main) { onThermal(it) }
         scope.launch {
             while (isActive) { delay(1000); if (camera != null) measure(); withContext(Dispatchers.Main) { supervise() } }
