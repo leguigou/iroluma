@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "forest",
+  "name": "Forest",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Cuir vert britannique, laiton",
+      "en": "British green leather, brass",
+      "es": "Cuero verde británico, latón",
+      "it": "Pelle verde britannico, ottone",
+      "de": "Britischgrünes Leder, Messing",
+      "ja": "ブリティッシュグリーンの革、真鍮"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Carnet de voyage",
+      "en": "Travel photography",
+      "es": "Fotografía de viaje",
+      "it": "Fotografia di viaggio",
+      "de": "Reisefotografie",
+      "ja": "旅の写真"
+    }
+  },
+  "metal": {
+    "texture": "metal_brushed",
+    "base": "#C6A55C",
+    "edgeLight": "#FFF0BF",
+    "edgeDark": "#6B5120",
+    "sheen": 0.5
+  },
+  "leather": {
+    "texture": "leather_pebble",
+    "base": "#17402C",
+    "stitch": "#C9A45A"
+  },
+  "engraving": "#1D1706",
+  "engravingMuted": "#4C3C14",
+  "icon": "#1D1706",
+  "filmIcon": "#1D1706",
+  "accent": "#B3260E",
+  "button": {
+    "top": "#E9CD87",
+    "bottom": "#A98740",
+    "rim": "#6F5524",
+    "brushed": true,
+    "ink": "#1D1706",
+    "corner": 0.17
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#F6DC98",
+    "crownDark": "#5E4517",
+    "knurls": 72
+  },
+  "panel": {
+    "background": "#0F1F17",
+    "cell": "#1B3226",
+    "cellEdge": "#365543",
+    "text": "#F4F0DF",
+    "textMuted": "#B9C4AE",
+    "active": "#E3B653"
+  },
+  "shadowStrength": 0.55,
+  "logo": "DARK_ON_LIGHT"
+}

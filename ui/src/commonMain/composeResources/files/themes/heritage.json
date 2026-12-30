@@ -2,56 +2,67 @@
   "schema": 1,
   "id": "heritage",
   "name": "Heritage",
-  "premium": true,
+  "premium": false,
   "description": {
     "values": {
-      "fr": "Champagne, cuir cognac, laiton",
-      "en": "Champagne, cognac leather, brass",
-      "es": "Champán, cuero coñac, latón",
-      "it": "Champagne, pelle cognac, ottone",
-      "de": "Champagner, Cognacleder, Messing",
-      "ja": "シャンパン、コニャック革、真鍮"
+      "fr": "Cuir orange cognac, aluminium brossé",
+      "en": "Cognac orange leather, brushed aluminium",
+      "es": "Cuero naranja coñac, aluminio cepillado",
+      "it": "Pelle arancio cognac, alluminio spazzolato",
+      "de": "Cognac-oranges Leder, gebürstetes Aluminium",
+      "ja": "コニャックオレンジの革、ヘアラインアルミ"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Japonais premium",
+      "en": "Japanese premium",
+      "es": "Japonesa premium",
+      "it": "Giapponese premium",
+      "de": "Japanische Premiumklasse",
+      "ja": "日本の高級機"
     }
   },
   "metal": {
-    "texture": "metal_matte",
-    "base": "#E6DCC6",
-    "edgeLight": "#FFFBEF",
-    "edgeDark": "#8F7F5F",
-    "sheen": 0.35
+    "texture": "metal_brushed",
+    "base": "#CFCDCA",
+    "edgeLight": "#FFFFFF",
+    "edgeDark": "#74706B",
+    "sheen": 0.6
   },
   "leather": {
     "texture": "leather",
-    "base": "#8A4820"
+    "base": "#B94A12"
   },
-  "engraving": "#2E1D10",
-  "engravingMuted": "#6A5440",
-  "icon": "#2E1D10",
-  "filmIcon": "#2E1D10",
+  "engraving": "#17120E",
+  "engravingMuted": "#4E4640",
+  "icon": "#17120E",
+  "filmIcon": "#17120E",
   "accent": "#E8740C",
   "button": {
-    "top": "#F8F2E3",
-    "bottom": "#D3C7AC",
-    "rim": "#A08F6C",
-    "brushed": false,
-    "ink": "#2E1D10"
+    "top": "#F1EFEC",
+    "bottom": "#ADA9A4",
+    "rim": "#7C7770",
+    "brushed": true,
+    "ink": "#17120E",
+    "corner": 0.17
   },
   "shutter": {
     "lacquer": "#C80A0E",
     "lacquerDark": "#6E0205",
     "highlight": "#FF8A7A",
-    "crownLight": "#F3DDA2",
-    "crownDark": "#6B5122",
-    "knurls": 96
+    "crownLight": "#F6F4F1",
+    "crownDark": "#5A5550",
+    "knurls": 110
   },
   "panel": {
-    "background": "#241910",
-    "cell": "#35261A",
-    "cellEdge": "#57412D",
-    "text": "#F8F0E0",
-    "textMuted": "#CDBCA3",
-    "active": "#F0A81C"
+    "background": "#20140D",
+    "cell": "#342218",
+    "cellEdge": "#5C3D2A",
+    "text": "#F9F0E4",
+    "textMuted": "#CDB8A4",
+    "active": "#F59A2C"
   },
-  "shadowStrength": 0.5,
+  "shadowStrength": 0.55,
   "logo": "DARK_ON_LIGHT"
 }

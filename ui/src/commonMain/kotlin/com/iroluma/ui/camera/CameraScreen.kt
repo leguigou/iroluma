@@ -86,7 +86,7 @@ private fun BodyColumn(
     )
     val end = if (endInset) WindowInsets.displayCutout.union(WindowInsets.navigationBars).asPaddingValues().calculateEndPadding(LayoutDirection.Ltr) else 0.dp
     Box(modifier.fillMaxWidth()) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(leatherHeight).leather(skin).padding(end = end)) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(leatherHeight).leather(skin, 21.dp).padding(end = end)) {
             LeatherRow(model, e, Modifier.fillMaxWidth().padding(bottom = bottomInset, top = 12.dp).align(Alignment.Center))
         }
         Box(Modifier.padding(bottom = leatherHeight - 12.dp).fillMaxWidth().height(height).shadow(10.dp, RoundedCornerShape(14.dp), clip = false)) {

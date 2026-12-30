@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "sakura",
+  "name": "Sakura",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Ivoire, cuir rose poudré",
+      "en": "Ivory, powder-pink leather",
+      "es": "Marfil, cuero rosa empolvado",
+      "it": "Avorio, pelle rosa cipria",
+      "de": "Elfenbein, puderrosa Leder",
+      "ja": "アイボリー、パウダーピンクの革"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Japon contemporain",
+      "en": "Contemporary Japan",
+      "es": "Japón contemporáneo",
+      "it": "Giappone contemporaneo",
+      "de": "Japan von heute",
+      "ja": "現代の日本"
+    }
+  },
+  "metal": {
+    "texture": "metal_matte",
+    "base": "#F1EADD",
+    "edgeLight": "#FFFFFF",
+    "edgeDark": "#B3A493",
+    "sheen": 0.3
+  },
+  "leather": {
+    "texture": "leather_fine",
+    "base": "#CF9A9C"
+  },
+  "engraving": "#43282D",
+  "engravingMuted": "#7A5A5E",
+  "icon": "#43282D",
+  "filmIcon": "#43282D",
+  "accent": "#C8102E",
+  "button": {
+    "top": "#FFFBF4",
+    "bottom": "#E2D6C6",
+    "rim": "#B9A794",
+    "brushed": false,
+    "ink": "#43282D",
+    "corner": 0.26
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#F7DDD2",
+    "crownDark": "#8C6459",
+    "knurls": 140
+  },
+  "panel": {
+    "background": "#2A1B1F",
+    "cell": "#3D292E",
+    "cellEdge": "#664850",
+    "text": "#FBF1EF",
+    "textMuted": "#DABFC1",
+    "active": "#F2A3A8"
+  },
+  "shadowStrength": 0.36,
+  "logo": "DARK_ON_LIGHT"
+}

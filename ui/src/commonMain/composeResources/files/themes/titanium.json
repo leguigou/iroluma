@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "titanium",
+  "name": "Titanium",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Titane naturel, d'un seul bloc",
+      "en": "Natural titanium, one single block",
+      "es": "Titanio natural, de una sola pieza",
+      "it": "Titanio naturale, in un solo blocco",
+      "de": "Naturtitan, aus einem Block",
+      "ja": "天然チタンの一体構造"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Minimalisme moderne",
+      "en": "Modern minimalism",
+      "es": "Minimalismo moderno",
+      "it": "Minimalismo moderno",
+      "de": "Moderner Minimalismus",
+      "ja": "モダンミニマリズム"
+    }
+  },
+  "metal": {
+    "texture": "metal_matte",
+    "base": "#B4AFA8",
+    "edgeLight": "#E9E5DF",
+    "edgeDark": "#635E57",
+    "sheen": 0.28
+  },
+  "leather": {
+    "texture": "metal_matte",
+    "base": "#857F78"
+  },
+  "engraving": "#1C1A18",
+  "engravingMuted": "#4A4641",
+  "icon": "#1C1A18",
+  "filmIcon": "#1C1A18",
+  "accent": "#D9500E",
+  "button": {
+    "top": "#C9C4BD",
+    "bottom": "#99938B",
+    "rim": "#6C665F",
+    "brushed": false,
+    "ink": "#1C1A18",
+    "corner": 0.32
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#D8D3CC",
+    "crownDark": "#5B564F",
+    "knurls": 48
+  },
+  "panel": {
+    "background": "#1C1B1A",
+    "cell": "#2B2A28",
+    "cellEdge": "#4B4844",
+    "text": "#F3F1EE",
+    "textMuted": "#B8B4AE",
+    "active": "#E8E0D2"
+  },
+  "shadowStrength": 0.4,
+  "logo": "DARK_ON_LIGHT"
+}

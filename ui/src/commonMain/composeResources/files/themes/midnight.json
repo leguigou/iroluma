@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Cuir bleu nuit, chrome poli",
+      "en": "Midnight-blue leather, polished chrome",
+      "es": "Cuero azul noche, cromo pulido",
+      "it": "Pelle blu notte, cromo lucido",
+      "de": "Nachtblaues Leder, poliertes Chrom",
+      "ja": "ミッドナイトブルーの革、磨いたクロム"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Cinéma nocturne",
+      "en": "Night cinema",
+      "es": "Cine nocturno",
+      "it": "Cinema notturno",
+      "de": "Nachtkino",
+      "ja": "夜の映画"
+    }
+  },
+  "metal": {
+    "texture": "metal_matte",
+    "base": "#C3C9D1",
+    "edgeLight": "#FFFFFF",
+    "edgeDark": "#4A525E",
+    "sheen": 0.7,
+    "polished": true
+  },
+  "leather": {
+    "texture": "leather",
+    "base": "#152342"
+  },
+  "engraving": "#0D1422",
+  "engravingMuted": "#3B4558",
+  "icon": "#0D1422",
+  "filmIcon": "#0D1422",
+  "accent": "#D8480C",
+  "button": {
+    "top": "#F2F5F9",
+    "bottom": "#98A2B0",
+    "rim": "#5C6675",
+    "brushed": false,
+    "ink": "#0D1422",
+    "corner": 0.17
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#FFFFFF",
+    "crownDark": "#3E4654",
+    "knurls": 120
+  },
+  "panel": {
+    "background": "#0D1424",
+    "cell": "#182238",
+    "cellEdge": "#33415F",
+    "text": "#EEF2FA",
+    "textMuted": "#A9B4C9",
+    "active": "#8FB8F2"
+  },
+  "shadowStrength": 0.65,
+  "logo": "DARK_ON_LIGHT"
+}

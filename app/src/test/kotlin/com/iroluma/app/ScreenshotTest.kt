@@ -41,9 +41,16 @@ class ScreenshotTest {
 
     private val fr = AppSettings(language = "fr")
 
-    @Test fun silver() = shot("01-classic-silver", fr)
+    @Test fun silver() = shot("01-classic", fr.copy(themeId = "classic-silver"))
     @Test fun graphite() = shot("02-graphite", fr.copy(themeId = "graphite"))
     @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))
+    @Test fun sakura() = shot("24-sakura", fr.copy(themeId = "sakura"))
+    @Test fun forest() = shot("25-forest", fr.copy(themeId = "forest"))
+    @Test fun midnight() = shot("26-midnight", fr.copy(themeId = "midnight"))
+    @Test fun burgundy() = shot("27-burgundy", fr.copy(themeId = "burgundy"))
+    @Test fun titanium() = shot("28-titanium", fr.copy(themeId = "titanium"))
+    @Test fun lightBodySettings() = shot("29-sakura-parametres", fr.copy(themeId = "sakura"), screen = Screen.Settings)
+    @Test fun lightBodyPremium() = shot("30-sakura-premium", fr.copy(themeId = "sakura"), screen = Screen.Premium, premium = false)
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
     @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)

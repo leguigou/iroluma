@@ -27,8 +27,13 @@
     "original"
   ],
   "themes": [
+    "heritage",
     "classic-silver",
     "graphite",
-    "heritage"
+    "sakura",
+    "forest",
+    "midnight",
+    "burgundy",
+    "titanium"
   ]
 }

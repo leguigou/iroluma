@@ -1,16 +1,26 @@
 {
   "schema": 1,
   "id": "classic-silver",
-  "name": "Classic Silver",
+  "name": "Classic",
   "premium": false,
   "description": {
     "values": {
-      "fr": "Aluminium brossé, cuir noir",
-      "en": "Brushed aluminium, black leather",
-      "es": "Aluminio cepillado, cuero negro",
-      "it": "Alluminio spazzolato, pelle nera",
-      "de": "Gebürstetes Aluminium, schwarzes Leder",
-      "ja": "ヘアラインアルミ、黒革"
+      "fr": "Cuir noir, aluminium argenté",
+      "en": "Black leather, silver aluminium",
+      "es": "Cuero negro, aluminio plateado",
+      "it": "Pelle nera, alluminio argentato",
+      "de": "Schwarzes Leder, silbernes Aluminium",
+      "ja": "黒革、シルバーアルミ"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Années 70",
+      "en": "The seventies",
+      "es": "Años setenta",
+      "it": "Anni settanta",
+      "de": "Siebzigerjahre",
+      "ja": "1970年代"
     }
   },
   "metal": {
@@ -26,15 +36,16 @@
   },
   "engraving": "#161616",
   "engravingMuted": "#4A4A4A",
-  "icon": "#1A1A1A",
-  "filmIcon": "#1A1A1A",
+  "icon": "#161616",
+  "filmIcon": "#161616",
   "accent": "#E8740C",
   "button": {
     "top": "#EDECEB",
     "bottom": "#A9A8A7",
     "rim": "#777675",
     "brushed": true,
-    "ink": "#161616"
+    "ink": "#161616",
+    "corner": 0.17
   },
   "shutter": {
     "lacquer": "#C80A0E",

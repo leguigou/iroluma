@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 3 boîtiers.
+- Socle, pipeline GPU, LUT, `.cube`, 24 pellicules (dont « Epoca » 1930 à 2020), 8 boîtiers.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
 - Moteur Android (CameraX, OpenGL ES 3, Media3), achats Google Play côté application.
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).

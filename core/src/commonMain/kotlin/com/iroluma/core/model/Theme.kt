@@ -15,7 +15,10 @@ data class BodyTheme(
     val schema: Int = 1,
     val id: String,
     val name: String,
+    /** Matières, lues par le lecteur d'écran. */
     val description: LocalizedText,
+    /** Univers du boîtier, affiché sous son nom. */
+    val inspiration: LocalizedText,
     val premium: Boolean = false,
     val metal: Metal,
     val leather: Leather,
@@ -32,13 +35,20 @@ data class BodyTheme(
     val sound: String = "default",
 ) {
     @Serializable
-    data class Metal(val texture: String, val base: String, val edgeLight: String, val edgeDark: String, val sheen: Float)
+    data class Metal(val texture: String, val base: String, val edgeLight: String, val edgeDark: String, val sheen: Float,
+        /** Chrome poli : l'horizon s'y reflète. */
+        val polished: Boolean = false)
 
     @Serializable
-    data class Leather(val texture: String, val base: String)
+    data class Leather(
+        val texture: String, val base: String,
+        /** Couleur du fil de couture ; absent = sans couture. */
+        val stitch: String? = null)
 
     @Serializable
-    data class ButtonMaterial(val top: String, val bottom: String, val rim: String, val brushed: Boolean, val ink: String)
+    data class ButtonMaterial(val top: String, val bottom: String, val rim: String, val brushed: Boolean, val ink: String,
+        /** Arrondi des touches carrées, en part de leur taille. */
+        val corner: Float = 0.17f)
 
     @Serializable
     data class Shutter(

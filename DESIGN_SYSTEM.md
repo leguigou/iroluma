@@ -3,6 +3,7 @@
 Références : `references/boitiers.jpg`, `menus.jpg`, `logo.jpg`. Objectifs de rendu, jamais utilisées comme images de fond.
 
 - **Matières** (`Materials.kt`) : `metalPlate`, `leather`, `cell`, `groove`. Lumière toujours en haut à gauche.
+- **Boîtiers** : huit, décrits dans `tools/gen_content.py` (`body`) : métal, cuir, couture, couronne, forme des touches, inspiration. L'ergonomie est commune ; seules les matières changent. **Heritage** (cuir cognac, aluminium) est l'identité principale : icône, boîtier par défaut, captures du Store. Contrastes vérifiés par `ContentTest.everyBodyIsReadable`.
 - **Commandes** : `PhysicalKey`, `ShutterButton`, `ExposureRuler`, `DialRuler`, `SelectMark`, `Screw`, `CartridgeView`.
 - **Tiroirs** : la plaque de commandes s'ouvre vers le haut ; viseur et déclencheur restent visibles.
 - **Typographie** : Barlow (gravures, valeurs), Yellowtail (étiquettes de cartouche seulement).

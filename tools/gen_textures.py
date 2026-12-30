@@ -45,8 +45,20 @@ def leather(n=512, cells=2300, depth=1.0, rough=.25, seed=3):
     a = .18 + diff * .36 + spec * .16
     a *= .55 + .45 * np.clip(h, 0, 1)
     return a - a.mean() + .5
+def saffiano(n=512, step=8):
+    """Cuir pressé à fines hachures croisées, façon maroquinerie."""
+    r = np.random.default_rng(12); yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    wob = norm(gblur(r.standard_normal((n, n)), 14, 14)) * .45
+    k = 2 * np.pi / step
+    # Deux trames à ±45°, relief en galets, puis éclairage venu d'en haut à gauche.
+    h = np.maximum(np.cos(((xx + yy) + wob) * k / 2), 0) ** .7 * .5 + np.maximum(np.cos(((xx - yy) + wob) * k / 2), 0) ** .7
+    h = gblur(h, .8, .8) + norm(gblur(r.standard_normal((n, n)), 20, 20)) * .05 + norm(gblur(r.standard_normal((n, n)), 1, 1)) * .05
+    dx = np.roll(h, -1, 1) - np.roll(h, 1, 1); dy = np.roll(h, -1, 0) - np.roll(h, 1, 0)
+    a = (dx * .35 + dy * .62) * .26 + (h - h.mean()) * .07
+    return .5 + a
 MAKE = {
     "metal_brushed": brushed, "metal_matte": matte, "leather": leather,
+    "leather_pebble": lambda: leather(cells=900, depth=.9, seed=5), "leather_saffiano": saffiano,
     "leather_fine": lambda: leather(cells=6000, depth=.45, seed=9),
 }
 for name in sys.argv[1:] or MAKE:  # `gen_textures.py metal_brushed` ne régénère que celle-ci

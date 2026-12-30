@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "burgundy",
+  "name": "Burgundy",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Cuir bordeaux, champagne",
+      "en": "Burgundy leather, champagne",
+      "es": "Cuero burdeos, champán",
+      "it": "Pelle bordeaux, champagne",
+      "de": "Bordeauxrotes Leder, Champagner",
+      "ja": "ボルドーの革、シャンパン"
+    }
+  },
+  "inspiration": {
+    "values": {
+      "fr": "Luxe italien",
+      "en": "Italian luxury",
+      "es": "Lujo italiano",
+      "it": "Lusso italiano",
+      "de": "Italienischer Luxus",
+      "ja": "イタリアの贅"
+    }
+  },
+  "metal": {
+    "texture": "metal_matte",
+    "base": "#E3D3B4",
+    "edgeLight": "#FFF9E8",
+    "edgeDark": "#8D7850",
+    "sheen": 0.45
+  },
+  "leather": {
+    "texture": "leather_saffiano",
+    "base": "#5A1220",
+    "stitch": "#E3CFA4"
+  },
+  "engraving": "#35101A",
+  "engravingMuted": "#6D4A4A",
+  "icon": "#35101A",
+  "filmIcon": "#35101A",
+  "accent": "#B4122A",
+  "button": {
+    "top": "#F8EDD6",
+    "bottom": "#CDB98F",
+    "rim": "#9A8458",
+    "brushed": false,
+    "ink": "#35101A",
+    "corner": 0.2
+  },
+  "shutter": {
+    "lacquer": "#C80A0E",
+    "lacquerDark": "#6E0205",
+    "highlight": "#FF8A7A",
+    "crownLight": "#F8E6BE",
+    "crownDark": "#74592C",
+    "knurls": 128
+  },
+  "panel": {
+    "background": "#220A10",
+    "cell": "#381520",
+    "cellEdge": "#623040",
+    "text": "#FAEFE2",
+    "textMuted": "#D6B9B0",
+    "active": "#E9BE72"
+  },
+  "shadowStrength": 0.55,
+  "logo": "DARK_ON_LIGHT"
+}

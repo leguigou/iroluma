@@ -159,7 +159,7 @@
     <string name="e_pause">一時停止</string>
     <string name="p_title">IROLUMA プレミアム</string>
     <string name="p_line_films">10の時代を含むすべてのフィルム</string>
-    <string name="p_line_bodies">GraphiteとHeritageのボディ</string>
+    <string name="p_line_bodies">GraphiteからTitaniumまで、さらに6つのボディ</string>
     <string name="p_line_4k">対応端末での4K録画</string>
     <string name="p_line_tools">レシピ、LUT読み込み、詳細設定</string>
     <string name="p_monthly">月額</string>
@@ -184,4 +184,5 @@
     <string name="s_check_now">更新を確認</string>
     <string name="privacy_updates">更新：このバージョンは、新しいバージョンの有無を確認するため、アプリを開いたときに iroluma.deloffre.fr に接続します。識別子は送信しませんが、通常のウェブサイトと同様にサーバーにはIPアドレスが見えます。設定で無効にできます。</string>
     <string name="up_latest">IROLUMAは最新です</string>
+    <string name="lang">ja</string>
 </resources>

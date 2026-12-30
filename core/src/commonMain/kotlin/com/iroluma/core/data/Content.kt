@@ -71,7 +71,9 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
                 t.accent, t.button.top, t.button.bottom, t.button.rim, t.button.ink, t.shutter.lacquer, t.shutter.lacquerDark,
                 t.shutter.highlight, t.shutter.crownLight, t.shutter.crownDark, t.panel.background, t.panel.cell, t.panel.cellEdge,
                 t.panel.text, t.panel.textMuted, t.panel.active,
+                *listOfNotNull(t.leather.stitch).toTypedArray(),
             ).forEach { if (!isColor(it)) throw ContentException("Thème ${t.id} : couleur $it invalide") }
+            if (t.shutter.knurls !in 24..180 || t.button.corner !in 0.05f..0.5f || t.metal.sheen !in 0f..1f) throw ContentException("Thème ${t.id} : forme hors limites")
             return t
         }
 
@@ -82,7 +84,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>) {
 
 /** Règles de la version gratuite, centralisées pour être testées. */
 object Entitlements {
-    const val FREE_THEME = "classic-silver"
+    const val FREE_THEME = "heritage"
 
     /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
     fun enforce(s: AppSettings, content: Content, premium: Boolean): AppSettings {

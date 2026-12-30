@@ -218,6 +218,7 @@ fun CompareKey(model: AppModel, onHold: (Boolean) -> Unit = model.camera::setByp
 fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
+    val lang = stringResource(Res.string.lang)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         model.content.themes.forEach { t ->
             val on = t.id == s.themeId
@@ -229,19 +230,26 @@ fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 skins[t.id]?.let { BodySwatch(it) }
-                BasicText(t.name, Modifier.weight(1f).padding(start = 18.dp), style = fonts.title.copy(color = skin.text, fontSize = 21.sp), maxLines = 1)
+                Column(Modifier.weight(1f).padding(start = 16.dp, end = 6.dp)) {
+                    BasicText(t.name, style = fonts.title.copy(color = skin.text, fontSize = 20.sp), maxLines = 1)
+                    val materials = t.description[lang]
+                    BasicText(t.inspiration[lang], Modifier.semantics { contentDescription = t.inspiration[lang] + ". " + materials }, style = fonts.label.copy(color = skin.textMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted) else SelectMark(on)
             }
         }
     }
 }
 
-/** Échantillon de matière : métal au-dessus, cuir en dessous. */
+/** Échantillon de matière : métal au-dessus, cuir en dessous, couronne du déclencheur. */
 @Composable
 fun BodySwatch(s: Skin, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(7.dp)
-    Column(modifier.size(112.dp, 52.dp).clip(shape).border(1.dp, Color.White.copy(alpha = .28f), shape)) {
-        Box(Modifier.fillMaxWidth().weight(1f).metalPlate(s, 0.dp))
-        Box(Modifier.fillMaxWidth().weight(1f).leather(s).drawBehind { drawLine(Color.Black, Offset.Zero, Offset(size.width, 0f), 2f) })
+    Box(modifier.size(112.dp, 52.dp).clip(shape).border(1.dp, Color.White.copy(alpha = .28f), shape)) {
+        Column {
+            Box(Modifier.fillMaxWidth().height(21.dp).metalPlate(s, 0.dp))
+            Box(Modifier.fillMaxWidth().weight(1f).leather(s, 6.dp).drawBehind { drawLine(Color.Black, Offset.Zero, Offset(size.width, 0f), 2f) })
+        }
+        CompositionLocalProvider(LocalSkin provides s) { ShutterCrown(Modifier.align(Alignment.Center).padding(top = 6.dp).size(36.dp)) }
     }
 }

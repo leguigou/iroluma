@@ -36,22 +36,43 @@ fun Modifier.metalPlate(skin: Skin, radius: Dp = 14.dp): Modifier = drawWithCach
         start = Offset.Zero, end = Offset(size.width, size.height * 0.35f),
     )
     val fall = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.14f * sheen), 0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.14f))
+    // Chrome : ciel clair, horizon sombre, sol qui remonte. Assez discret pour que les gravures restent lisibles.
+    val mirror = if (skin.theme.metal.polished) Brush.verticalGradient(
+        0f to Color.White.copy(alpha = .55f), .22f to Color.White.copy(alpha = .12f), .455f to Color.Black.copy(alpha = .13f), .47f to Color.Black.copy(alpha = .24f),
+        .50f to Color.White.copy(alpha = .42f), .72f to Color.White.copy(alpha = .06f), 1f to Color.Black.copy(alpha = .16f),
+    ) else null
     val px = 1.dp.toPx()
     val edge = Brush.verticalGradient(0f to skin.edgeLight, 0.12f to skin.edgeLight.copy(alpha = 0.25f), 0.85f to skin.edgeDark.copy(alpha = 0.4f), 1f to skin.edgeDark)
     onDrawBehind {
         drawRoundRect(skin.metal, cornerRadius = r)
+        mirror?.let { drawRoundRect(it, cornerRadius = r) }
         drawRoundRect(glow, cornerRadius = r)
         drawRoundRect(fall, cornerRadius = r)
         drawRoundRect(edge, Offset(px / 2, px / 2), Size(size.width - px, size.height - px), r, style = Stroke(px))
     }
 }
 
-/** Cuir : texture et ombre portée par la plaque métallique qui le surplombe. */
-fun Modifier.leather(skin: Skin): Modifier = drawWithCache {
+/** Cuir : texture et ombre portée par la plaque métallique qui le surplombe. [stitchAt] : hauteur de la couture, si le boîtier en a une. */
+fun Modifier.leather(skin: Skin, stitchAt: Dp? = null): Modifier = drawWithCache {
     val shade = Brush.verticalGradient(
         0f to Color.Black.copy(alpha = skin.shadow), 0.07f to Color.Black.copy(alpha = 0.12f), 0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f),
     )
-    onDrawBehind { drawRect(skin.leather); drawRect(shade) }
+    val thread = skin.stitch?.takeIf { stitchAt != null }
+    val y = stitchAt?.toPx() ?: 0f; val w = 1.7.dp.toPx(); val on = 6.5.dp.toPx(); val gap = 3.5.dp.toPx()
+    onDrawBehind {
+        drawRect(skin.leather); drawRect(shade)
+        if (thread != null) {
+            // Le fil tire le cuir : sillon sombre, points bombés, lumière sur leur arête haute.
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .38f), Color.Transparent), y - w * 2.4f, y + w * 2.4f), Offset(0f, y - w * 2.4f), Size(size.width, w * 4.8f))
+            var x = -on / 2
+            while (x < size.width) {
+                drawLine(Color.Black.copy(alpha = .5f), Offset(x, y + w * .75f), Offset(x + on, y + w * .75f), w, StrokeCap.Round)
+                drawLine(thread, Offset(x, y), Offset(x + on, y), w, StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = .35f), Offset(x + w * .4f, y - w * .28f), Offset(x + on - w * .4f, y - w * .28f), w * .32f, StrokeCap.Round)
+                x += on + gap + w
+            }
+        }
+    }
 }
 
 /** Gorge gravée séparant deux rangées ou deux commandes. */
@@ -101,7 +122,7 @@ fun PhysicalKey(
     val skin = LocalSkin.current
     val source = remember { MutableInteractionSource() }
     val depth by pressDepth(source)
-    val shape = if (round) CircleShape else RoundedCornerShape(size * 0.17f)
+    val shape = if (round) CircleShape else RoundedCornerShape(size * skin.theme.button.corner)
     Box(
         modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(source, null, enabled, role = Role.Button, onClick = onClick)
@@ -194,6 +215,21 @@ fun ShutterButton(recording: Boolean, busy: Boolean, label: String, onClick: () 
                 }
             },
     )
+}
+
+/** Déclencheur en réduction, pour les échantillons : mêmes couleurs, sans les crans, invisibles à cette taille. */
+@Composable
+fun ShutterCrown(modifier: Modifier = Modifier) {
+    val sh = LocalSkin.current.theme.shutter
+    Box(modifier.drawWithCache {
+        val r = size.minDimension / 2; val light = hex(sh.crownLight); val dark = hex(sh.crownDark); val mid = lerp(light, dark, .5f)
+        val crown = Brush.sweepGradient(listOf(mid, dark, mid, light, mid, light, mid))
+        val red = Brush.verticalGradient(listOf(lerp(hex(sh.lacquer), hex(sh.highlight), .3f), hex(sh.lacquer), hex(sh.lacquerDark)), size.height / 2 - r * .72f, size.height / 2 + r * .72f)
+        onDrawBehind {
+            drawCircle(Brush.radialGradient(.8f to Color.Black.copy(alpha = .6f), 1f to Color.Transparent, center = center + Offset(0f, r * .08f), radius = r), r, center + Offset(0f, r * .08f))
+            drawCircle(crown, r * .92f); drawCircle(Color.Black, r * .75f); drawCircle(red, r * .7f)
+        }
+    })
 }
 
 /** Vis de façade. */

@@ -42,7 +42,7 @@ data class AppSettings(
     val favoriteProfiles: Set<String> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
     val luts: List<LutRef> = emptyList(),
-    val themeId: String = "classic-silver",
+    val themeId: String = "heritage",
     val grid: Boolean = false,
     val level: Boolean = false,
     val haptics: Boolean = true,

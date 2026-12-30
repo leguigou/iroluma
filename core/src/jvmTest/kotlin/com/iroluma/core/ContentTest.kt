@@ -15,12 +15,26 @@ class ContentTest {
 
     @Test fun shippedContentIsValid() = runTest {
         val c = content()
-        assertEquals(24, c.profiles.size); assertEquals(3, c.themes.size)
+        assertEquals(24, c.profiles.size); assertEquals(8, c.themes.size)
         assertEquals(c.profiles.size, c.profiles.map { it.id }.toSet().size)
-        // Offre gratuite annoncée : cinq pellicules, un boîtier.
-        assertEquals(5, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME), c.themes.filter { !it.premium }.map { it.id })
+        // Offre gratuite annoncée : cinq pellicules, deux boîtiers.
+        assertEquals(5, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })
+        assertEquals(8, c.themes.size); assertEquals(Entitlements.FREE_THEME, AppSettings().themeId); assertEquals(Entitlements.FREE_THEME, c.theme(null).id)
         val langs = setOf("fr", "en", "es", "it", "de", "ja")
-        (c.profiles.map { it.description } + c.themes.map { it.description }).forEach { assertEquals(langs, it.values.keys) }
+        (c.profiles.map { it.description } + c.themes.flatMap { listOf(it.description, it.inspiration) }).forEach { assertEquals(langs, it.values.keys) }
+    }
+
+    /** Gravures et textes lisibles sur chaque boîtier (WCAG : 4,5 pour le texte, 3 pour les repères). */
+    @Test fun everyBodyIsReadable() = runTest {
+        fun lum(hex: String): Double = listOf(1, 3, 5).map { hex.substring(it, it + 2).toInt(16) / 255.0 }
+            .map { if (it <= .03928) it / 12.92 else Math.pow((it + .055) / 1.055, 2.4) }.let { (r, g, b) -> .2126 * r + .7152 * g + .0722 * b }
+        fun contrast(a: String, b: String): Double { val x = lum(a); val y = lum(b); return (maxOf(x, y) + .05) / (minOf(x, y) + .05) }
+        content().themes.forEach { t ->
+            fun check(what: String, a: String, b: String, min: Double) = contrast(a, b).let { assertTrue(it >= min, "${t.id} : $what ${(it * 10).toInt() / 10.0} < $min") }
+            check("gravure", t.engraving, t.metal.base, 4.5); check("gravure atténuée", t.engravingMuted, t.metal.base, 3.0); check("icône", t.icon, t.metal.base, 4.5)
+            check("touche haut", t.button.ink, t.button.top, 4.5); check("touche bas", t.button.ink, t.button.bottom, 4.5)
+            check("texte", t.panel.text, t.panel.cell, 7.0); check("texte atténué", t.panel.textMuted, t.panel.cell, 4.5); check("actif", t.panel.active, t.panel.cell, 4.5)
+        }
     }
 
     @Test fun filmsAreVisiblyDifferent() = runTest {
@@ -47,10 +61,10 @@ class ContentTest {
 
     @Test fun freeVersionIsEnforcedWithoutLosingChoices() = runTest {
         val c = content()
-        val s = AppSettings(profileId = "night-800", themeId = "heritage", capture = CaptureConfig(resolution = VideoResolution.UHD4K),
+        val s = AppSettings(profileId = "night-800", themeId = "midnight", capture = CaptureConfig(resolution = VideoResolution.UHD4K),
             adjustments = LookAdjustments(lutId = "x", halation = .9f, grain = .2f))
         val e = Entitlements.enforce(s, c, false)
-        assertFalse(c.profile(e.profileId).premium); assertEquals("classic-silver", e.themeId); assertEquals(VideoResolution.FHD1080, e.capture.resolution)
+        assertFalse(c.profile(e.profileId).premium); assertEquals("heritage", e.themeId); assertEquals(VideoResolution.FHD1080, e.capture.resolution)
         assertNull(e.adjustments.lutId); assertEquals(.2f, e.adjustments.grain); assertEquals(s, Entitlements.enforce(s, c, true))
     }
 

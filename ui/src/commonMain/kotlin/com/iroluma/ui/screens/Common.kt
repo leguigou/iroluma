@@ -23,7 +23,8 @@ import org.jetbrains.compose.resources.stringResource
 fun Page(model: AppModel, title: String, trailing: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     model.platform.OnBack(true) { model.back() }
-    Column(Modifier.fillMaxSize().leather(skin)) {
+    // Cuir clair ou vif : assombri, pour que les textes posés dessus restent lisibles.
+    Column(Modifier.fillMaxSize().leather(skin).background(skin.pageVeil)) {
         Row(
             Modifier.fillMaxWidth().metalPlate(skin, 0.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(62.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

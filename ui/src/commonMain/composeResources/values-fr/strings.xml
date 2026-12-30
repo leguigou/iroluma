@@ -159,7 +159,7 @@
     <string name="e_pause">Pause</string>
     <string name="p_title">IROLUMA Premium</string>
     <string name="p_line_films">Toutes les pellicules, dont les dix décennies</string>
-    <string name="p_line_bodies">Boîtiers Graphite et Heritage</string>
+    <string name="p_line_bodies">Six boîtiers de plus, de Graphite à Titanium</string>
     <string name="p_line_4k">Enregistrement 4K si le téléphone le permet</string>
     <string name="p_line_tools">Recettes, import de LUT, réglages avancés</string>
     <string name="p_monthly">Mensuel</string>
@@ -184,4 +184,5 @@
     <string name="s_check_now">Rechercher une mise à jour</string>
     <string name="privacy_updates">Mises à jour : cette version consulte iroluma.deloffre.fr pour savoir s'il existe une version plus récente, à l'ouverture de l'application. Aucun identifiant n'est envoyé ; comme pour tout site web, le serveur voit votre adresse IP. Vous pouvez désactiver cette recherche dans les paramètres.</string>
     <string name="up_latest">IROLUMA est à jour</string>
+    <string name="lang">fr</string>
 </resources>

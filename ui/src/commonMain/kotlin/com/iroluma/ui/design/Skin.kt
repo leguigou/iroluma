@@ -42,6 +42,8 @@ class Skin(
     val textMuted = hex(theme.panel.textMuted)
     val active = hex(theme.panel.active)
     val shadow = theme.shadowStrength
+    val pageVeil = if (hex(theme.leather.base).luminance() > .03f) panel.copy(alpha = .74f) else Color.Transparent
+    val stitch = theme.leather.stitch?.let(::hex)
     val metal: ShaderBrush = tinted(metalTexture, metalBase)
     val leather: ShaderBrush = tinted(leatherTexture, hex(theme.leather.base))
 
@@ -89,6 +91,8 @@ private val textures: Map<String, DrawableResource> = mapOf(
     "metal_matte" to Res.drawable.metal_matte,
     "leather" to Res.drawable.leather,
     "leather_fine" to Res.drawable.leather_fine,
+    "leather_pebble" to Res.drawable.leather_pebble,
+    "leather_saffiano" to Res.drawable.leather_saffiano,
 )
 
 @Composable

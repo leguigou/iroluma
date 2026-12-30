@@ -159,7 +159,7 @@
     <string name="e_pause">Pause</string>
     <string name="p_title">IROLUMA Premium</string>
     <string name="p_line_films">Alle Filme, auch die zehn Jahrzehnte</string>
-    <string name="p_line_bodies">Gehäuse Graphite und Heritage</string>
+    <string name="p_line_bodies">Sechs weitere Gehäuse, von Graphite bis Titanium</string>
     <string name="p_line_4k">4K-Aufnahme, sofern das Telefon es kann</string>
     <string name="p_line_tools">Rezepte, LUT-Import, erweiterte Regler</string>
     <string name="p_monthly">Monatlich</string>
@@ -184,4 +184,5 @@
     <string name="s_check_now">Nach Updates suchen</string>
     <string name="privacy_updates">Updates: Diese Version fragt beim Öffnen bei iroluma.deloffre.fr nach einer neueren Version. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server Ihre IP-Adresse. In den Einstellungen abschaltbar.</string>
     <string name="up_latest">IROLUMA ist aktuell</string>
+    <string name="lang">de</string>
 </resources>

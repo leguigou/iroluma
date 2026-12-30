@@ -4,7 +4,7 @@
 |---|---|---|
 | Moteur | `:core:jvmTest` | profils, thèmes, LUT, intensité, recadrages, orientation, cadence, capacités, droits, traductions |
 | Application | `:app:testDebugUnitTest` | états de capture, erreurs, recettes, achats, sauvegarde |
-| Visuel | `:app:recordRoborazziDebug` | tous les écrans, trois boîtiers, paysage, petit écran, allemand, japonais |
+| Visuel | `:app:recordRoborazziDebug` | tous les écrans, huit boîtiers, paysage, petit écran, allemand, japonais |
 | Appareil | `:app:connectedDebugAndroidTest` | filme réellement, vérifie pistes, dimensions, effet présent, viseur contre fichier |
 
 Les tests visuels utilisent `DemoPlatform` (dossier de test) et une scène dessinée : elle n'existe pas dans l'application.
