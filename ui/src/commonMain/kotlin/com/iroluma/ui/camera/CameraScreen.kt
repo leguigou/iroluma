@@ -136,25 +136,28 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
     val lens = model.content.lens(s.lens.id)
     val a11yFilm = stringResource(Res.string.a11y_film, film.fullName) + ", " + stringResource(Res.string.a11y_lens, lens.name)
     val dim by animateFloatAsState(if (quiet) .38f else 1f, label = "dim")
-    Column(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    BoxWithConstraints(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
+        // En paysage la plaque est étroite : elle se resserre pour que les noms se lisent en entier.
+        val narrow = maxWidth < 345.dp
+        Column {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = if (narrow) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             PhysicalKey({ model.toggle(Panel.QUICK) }, stringResource(Res.string.q_title), Modifier.alpha(dim), size = 44.dp) {
                 BasicText("Q", style = fonts.value.copy(color = skin.buttonInk, fontSize = 22.sp))
             }
-            Box(Modifier.padding(horizontal = 14.dp).size(3.dp, 32.dp).groove(skin, true))
+            Box(Modifier.padding(horizontal = if (narrow) 7.dp else 14.dp).size(3.dp, 32.dp).groove(skin, true))
             Row(
                 Modifier.weight(1f).fillMaxHeight().alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.FILMS) }
                     .semantics(mergeDescendants = true) { contentDescription = a11yFilm },
                 Arrangement.Center, Alignment.CenterVertically,
             ) {
-                GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = 32.dp)
-                Column(Modifier.padding(start = 11.dp, end = 5.dp).weight(1f, fill = false)) {
-                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(12.sp, 17.sp, .5.sp))
-                    BasicText(lens.name.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                GlyphIcon(Glyph.CARTRIDGE, skin.filmIcon, size = if (narrow) 26.dp else 32.dp)
+                Column(Modifier.padding(start = if (narrow) 7.dp else 11.dp, end = if (narrow) 0.dp else 5.dp).weight(1f, fill = false)) {
+                    BasicText(film.fullName.uppercase(), style = fonts.engraved.copy(color = skin.engraving, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 17.sp, .5.sp))
+                    BasicText(lens.name.uppercase(), style = fonts.label.copy(color = skin.engraving.copy(alpha = .78f), fontSize = 12.sp, letterSpacing = if (narrow) .5.sp else 1.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 12.sp, .5.sp))
                 }
-                GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
+                if (!narrow) GlyphIcon(Glyph.CHEVRON, skin.engraving, size = 21.dp)
             }
-            Box(Modifier.padding(horizontal = 9.dp).size(3.dp, 32.dp).groove(skin, true))
+            Box(Modifier.padding(horizontal = if (narrow) 4.dp else 9.dp).size(3.dp, 32.dp).groove(skin, true))
             Box(
                 Modifier.size(48.dp).alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { if (e.recording.isBusy) model.say(Notice.LOCKED) else { model.click(); model.open(Screen.Settings) } },
                 Alignment.Center,
@@ -176,7 +179,7 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -279,7 +282,9 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
         // Une photo instantanée se compose dans son bord blanc ; l'image garde la même place dans la mise en page.
         val ratio = s.capture.format.oriented(landscape).ratio
         val sheet = if (frame == PrintFrame.INSTANT) PrintLayout.of(frame, ratio, 1f) else null
-        val (pw, ph) = Framing.fit(maxWidth.value, maxHeight.value - if (sheet != null) 34f else 0f, sheet?.ratio ?: ratio)
+        // L'image commence sous la barre d'état : l'heure du téléphone cacherait une date ou un témoin écrit tout en haut.
+        val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value
+        val (pw, ph) = Framing.fit(maxWidth.value, maxHeight.value - maxOf(bar, if (sheet != null) 34f else 0f), sheet?.ratio ?: ratio)
         val k = pw / (sheet?.width ?: ratio); val iw = ratio * k; val ih = k; val cell = sheet?.cells?.first()
         val gap = maxHeight.value - ph
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
@@ -298,7 +303,7 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
                 }
             e.status == EngineStatus.NO_CAMERA -> Message(stringResource(Res.string.no_camera), null, null) {}
             e.status == EngineStatus.ERROR -> Message(stringResource(Res.string.camera_error), null, stringResource(Res.string.retry)) { model.camera.configure(model.captureConfig(s)) }
-            // Un petit reste de hauteur va sous la barre d'état ; l'image touche alors le boîtier.
+            // Un petit reste de hauteur va derrière la barre d'état ; l'image touche alors le boîtier.
             permissions.camera == Permission.GRANTED -> Box(
                 if (gap > 72) Modifier.align(Alignment.Center).size(pw.dp, ph.dp)
                 else Modifier.align(Alignment.BottomCenter).size(pw.dp, ph.dp),

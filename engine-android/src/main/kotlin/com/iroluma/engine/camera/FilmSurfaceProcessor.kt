@@ -57,6 +57,9 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     /** Heure (System.nanoTime) de la dernière image reçue de la caméra. */
     @Volatile var lastFrameNanos = 0L; private set
 
+    /** La caméra ouverte sera montrée et enregistrée en miroir. */
+    @Volatile var mirrored = false
+
     private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean, val preview: Boolean) {
         val matrix = FloatArray(16)
         val orient = FloatArray(4)
@@ -108,7 +111,8 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         var broken: SurfaceOutput? = null
         for ((o, out) in outputs) {
             // Le flux partagé viseur + vidéo arrive dans le sens du capteur ; CameraX le redresse ensuite.
-            Orientation.bufferToScene(upright, out.matrix, out.orient)
+            // Seul ce flux partagé est retourné après nous ; un aperçu séparé porte déjà le miroir dans sa matrice.
+            Orientation.bufferToScene(upright, out.matrix, out.orient, mirrored && out.video && out.preview)
             if (!out.announced) {
                 out.announced = true
                 onVideoSize(Framing.rotated(out.size.width, out.size.height, if (Orientation.swapsAxes(out.orient)) 90 else 0))

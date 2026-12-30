@@ -110,6 +110,8 @@ data class AppSettings(
         if (version < 9) s = s.copy(quickSettings = s.quickSettings + (listOf(QuickSetting.SOUND) - s.quickSettings.toSet()))
         // Les témoins sont désormais dans la vidéo d'office. Un « Non » choisi avant ne se distingue pas de l'ancien réglage d'origine.
         if (version < 10 && s.overlay.indicators == Indicators.OFF) s = s.copy(overlay = s.overlay.copy(indicators = Indicators.VIDEO))
+        // Le fichier montre désormais ce que montrait le viseur selfie. L'ancien réglage d'origine ne se distingue pas d'un choix.
+        if (version < 11) s = s.copy(capture = s.capture.copy(mirrorSelfie = true))
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -152,7 +154,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 10 }
+    companion object { const val VERSION = 11 }
 }
 
 /** Réglages de prise de vue en place à la dernière utilisation. */

@@ -374,6 +374,8 @@ class AppModelTest {
         m.selectFilm(content.profile("instant-camera")); assertEquals(Indicators.OFF, shown()); m.selectFilm(content.profile("vhs-1995")); assertEquals(Indicators.VIDEO, shown())
         // Une installation d'avant les reçoit une fois ; un « Non » choisi ensuite tient.
         fun kept(version: Int) = model(DemoPlatform(AppSettings(version = version, overlay = Overlay()))).settings.value!!.overlay.indicators
+        assertTrue(model(DemoPlatform(AppSettings(version = 10, capture = CaptureConfig(mirrorSelfie = false)))).settings.value!!.capture.mirrorSelfie)
+        assertFalse(model(DemoPlatform(AppSettings(capture = CaptureConfig(mirrorSelfie = false)))).settings.value!!.capture.mirrorSelfie)
         assertEquals(Indicators.VIDEO, kept(9)); assertEquals(Indicators.OFF, kept(AppSettings.VERSION))
     }
 

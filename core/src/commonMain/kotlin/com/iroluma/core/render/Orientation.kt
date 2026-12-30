@@ -13,8 +13,15 @@ object Orientation {
     /**
      * Matrice 2×2 {a, b, c, d} (x' = a·x + b·y, y' = c·x + d·y) menant du tampon centré à la scène centrée.
      * Le résultat est une rotation pure par quarts de tour (un éventuel miroir reste dans l'image, pas dans les effets).
+     * @param flipped CameraX retournera ce tampon après nous (caméra avant, viseur et vidéo partagés) : la scène est
+     * celle qu'on verra à la fin, pour que la date s'y lise à l'endroit.
      */
-    fun bufferToScene(upright: FloatArray, buffer: FloatArray, out: FloatArray) {
+    fun bufferToScene(upright: FloatArray, buffer: FloatArray, out: FloatArray, flipped: Boolean = false) {
+        turn(upright, buffer, out)
+        if (flipped) { out[0] = -out[0]; out[1] = -out[1] }
+    }
+
+    private fun turn(upright: FloatArray, buffer: FloatArray, out: FloatArray) {
         // P⁻¹·V sur les parties linéaires.
         val pa = upright[0]; val pb = upright[4]; val pc = upright[1]; val pd = upright[5]
         val det = pa * pd - pb * pc
@@ -48,7 +55,7 @@ object Orientation {
 
     /** Matrice de texture vue depuis la scène droite : T · (scène → tampon). */
     fun sceneTextureMatrix(texture: FloatArray, bufferToScene: FloatArray, out: FloatArray) {
-        // Inverse d'une rotation = transposée ; recentrage sur (0,5 ; 0,5).
+        // Inverse d'une rotation, même retournée = transposée ; recentrage sur (0,5 ; 0,5).
         val a = bufferToScene[0]; val b = bufferToScene[2]; val c = bufferToScene[1]; val d = bufferToScene[3]
         val ox = 0.5f - (a + b) * 0.5f; val oy = 0.5f - (c + d) * 0.5f
         for (r in 0..3) {

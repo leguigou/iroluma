@@ -92,7 +92,7 @@
     <string name="s_audio">Grabar sonido</string>
     <string name="s_grid">Cuadrícula</string>
     <string name="s_level">Nivel electrónico</string>
-    <string name="s_mirror">Reflejar vídeos selfie</string>
+    <string name="s_mirror">Cámara selfie en espejo</string>
     <string name="s_fullscreen">Ocultar el cuerpo (pantalla completa)</string>
     <string name="show_body">Mostrar el cuerpo</string>
     <string name="s_minimal">Pantalla mínima al grabar</string>

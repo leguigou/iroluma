@@ -90,7 +90,8 @@ data class CaptureConfig(
     val resolution: VideoResolution = VideoResolution.FHD1080,
     val fps: Int = 30,
     val stabilization: Boolean = false,
-    val mirrorSelfie: Boolean = false,
+    /** Caméra avant en miroir, dans le viseur comme dans le fichier. */
+    val mirrorSelfie: Boolean = true,
     /** Déduit du mode de sauvegarde : le fichier reste sans effet, le viseur garde la pellicule. */
     @kotlinx.serialization.Transient val rawVideo: Boolean = false,
 )

@@ -8,7 +8,7 @@ const [,, input, output, ids, frame = '1', width = '540'] = process.argv;
 const out = path.join(__dirname, 'out');
 (async () => {
   const lab = JSON.parse(fs.readFileSync(path.join(out, 'lab.json')));
-  const looks = lab.looks.filter(l => !ids || ids === 'all' || ids.split(',').includes(l.id));
+  const looks = lab.looks.filter(l => !ids || ids === 'all' || ids.split(',').some(i => i.endsWith('*') ? l.id.startsWith(i.slice(0, -1)) : i === l.id));
   const b64 = f => fs.readFileSync(f).toString('base64');
   const data = { ...lab, looks: looks.map(l => ({ ...l, u: l.frames[+frame], bytes: b64(path.join(out, l.id + '.lut')) })),
     grain: b64(path.join(out, 'grain.bin')), image: 'data:image/png;base64,' + b64(input), width: +width };
@@ -25,7 +25,7 @@ const out = path.join(__dirname, 'out');
       if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     const prog = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, d.vertex)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
       gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
-    const P = { source: prog(d.source), high: prog(d.highlights), blur: prog(d.blur), finish: prog(d.finish) };
+    const P = { source: prog(d.source), high: prog(d.highlights), blur: prog(d.blur), finish: prog(d.finish), lens: prog(d.lens), stamp: prog(d.stamp) };
     const tex = (w, h, data, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       for (const [k, v] of [['MIN_FILTER', gl.LINEAR], ['MAG_FILTER', gl.LINEAR], ['WRAP_S', wrap], ['WRAP_T', wrap]]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], v); return t; };
@@ -48,7 +48,7 @@ const out = path.join(__dirname, 'out');
       for (const [k, v] of Object.entries(u || {})) { const l = loc(k); if (l) (v.length > 4 ? gl.uniform4fv(l, v) : gl[`uniform${v.length}fv`](l, v)); }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     const D = 4, N = Math.min(W, H);
-    const s = fbo(W, H), n1 = fbo(W/D|0, H/D|0), n2 = fbo(W/D|0, H/D|0), f1 = fbo(W/D/3|0, H/D/3|0), f2 = fbo(W/D/3|0, H/D/3|0);
+    const s = fbo(W, H), bare = fbo(W, H), n1 = fbo(W/D|0, H/D|0), n2 = fbo(W/D|0, H/D|0), f1 = fbo(W/D/3|0, H/D/3|0), f2 = fbo(W/D/3|0, H/D/3|0);
     const cols = Math.min(5, d.looks.length), rows = Math.ceil(d.looks.length / cols);
     const sheet = document.createElement('canvas'); sheet.width = W * cols; sheet.height = (H + 26) * rows; const c = sheet.getContext('2d'); c.font = '18px sans-serif'; c.fillStyle = '#fff';
     d.looks.forEach((l, i) => {
@@ -56,16 +56,24 @@ const out = path.join(__dirname, 'out');
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB10_A2, d.lut * d.lut, d.lut, 0, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV, new Uint32Array(raw.buffer));
       const pic = document.createElement('canvas'); pic.width = W; pic.height = H; const pc = pic.getContext('2d'); pc.drawImage(img, 0, 0, W, H);
       const rgba = n => `rgba(${n >>> 16 & 255},${n >>> 8 & 255},${n & 255},${(n >>> 24) / 255})`;
-      pc.translate(0, H - 4 / 3 * N); pc.scale(N / 1000, N / 1000); pc.lineCap = pc.lineJoin = 'round'; // la date est calée en bas à gauche
-      for (const o of l.osd || []) { const p = new Path2D(o.d); if (o.h) { pc.strokeStyle = rgba(o.h); pc.lineWidth = o.hw; pc.stroke(p); }
-        if (o.s) { pc.strokeStyle = rgba(o.c); pc.lineWidth = o.s; pc.stroke(p); } else { pc.fillStyle = rgba(o.c); pc.fill(p); } }
+      // La date, dessinée à part comme FilmRenderer.overlay ; l'image doit être en 3:4.
+      const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const od = oc.getContext('2d');
+      od.scale(N / 1000, N / 1000); od.lineCap = od.lineJoin = 'round';
+      for (const o of l.osd || []) { const p = new Path2D(o.d); od.save(); od.translate(o.x, o.y); od.rotate(o.a * Math.PI / 180);
+        if (o.h) for (let n = 1; n <= o.n; n++) { od.strokeStyle = rgba(o.h); od.lineWidth = o.hw * n / o.n; od.stroke(p); }
+        if (o.s) { od.strokeStyle = rgba(o.c); od.lineWidth = o.s; od.stroke(p); } else { od.fillStyle = rgba(o.c); od.fill(p); } od.restore(); }
+      const date = tex(1, 1, null); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, oc); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      const dated = !!(l.osd || []).length, taped = dated && l.taped, L = l.u.uLens, bent = taped && (L[0] != 1 || L[1] != 0 || L[2] > 0 || L[3] > 0);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      run(P.source, s, [['uSrc', src]]);
+      run(P.source, bent ? bare : s, [['uSrc', src]]);
+      if (bent) run(P.lens, s, [['uSrc', bare.t]], { uRes: [W, H], uLens: L, uSharp: [l.u.uAnalogA[0]] });
+      if (taped) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); run(P.stamp, s, [['uStamp', date]]); gl.disable(gl.BLEND); }
       run(P.high, n1, [['uSrc', s.t]], { uStep: [1/W, 1/H] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });
       run(P.blur, f1, [['uSrc', n1.t]], { uStep: [1.6/f1.w, 0] }); run(P.blur, f2, [['uSrc', f1.t]], { uStep: [0, 1.6/f1.h] });
-      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', stamp], ['uLut', lut], ['uMark', mark]],
-        { ...l.u, uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: [0, 0, 0, 0],
+      run(P.finish, null, [['uSrc', s.t], ['uNear', n1.t], ['uFar', f2.t], ['uGrain', grain], ['uStamp', dated && !taped ? date : stamp], ['uLut', lut], ['uMark', mark]],
+        { ...l.u, ...(bent ? { uLens: [1, 0, 0, 0] } : {}), uLutSize: [d.lut], uRes: [W, H], uUnit: [N/1080], uStampRect: dated && !taped ? [0, 0, 1, 1] : [0, 0, 0, 0],
           uMarkRect: l.mark ? [1 - .26 * N / W, .03 * N / H, .23 * N / W, .23 * N * 120 / 640 / H] : [0, 0, 0, 0] });
       const e = gl.getError(); if (e) throw new Error('GL ' + e);
       const x = (i % cols) * W, y = (i / cols | 0) * (H + 26); c.drawImage(cv, x, y + 26); c.fillText(l.id, x + 6, y + 19);

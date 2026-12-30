@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(ExperimentalCamera2Interop::class, androidx.camera.video.ExperimentalPersistentRecording::class)
+@file:androidx.annotation.OptIn(ExperimentalCamera2Interop::class, androidx.camera.video.ExperimentalPersistentRecording::class, androidx.camera.core.ExperimentalMirrorMode::class)
 
 package com.iroluma.engine.camera
 
@@ -277,15 +277,18 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
         val fourThirds = c.format.prefersFourThirdsSensor
         val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
+        // Le viseur suit le même choix que le fichier : ce qu'on y lit est ce qui sera enregistré. (Avant Android 13, CameraX le garde en miroir.)
+        val mirror = if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
+        processor.mirrored = c.mirrorSelfie && lens.facing == LensFacing.FRONT
         val recorder = Recorder.Builder().setExecutor(io)
             .setQualitySelector(QualitySelector.from(c.resolution.quality, FallbackStrategy.lowerQualityOrHigherThan(c.resolution.quality)))
             .setTargetVideoEncodingBitRate(bitrate(c))
             .setAspectRatio(if (fourThirds) AspectRatio.RATIO_4_3 else AspectRatio.RATIO_16_9).build()
         val v = running ?: VideoCapture.Builder(recorder).setTargetRotation(rotation)
-            .setMirrorMode(if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF)
+            .setMirrorMode(mirror)
             .apply { CapabilityReader.fpsRange(info, c.fps)?.let(::setTargetFrameRate) }
             .apply { if (c.stabilization) setVideoStabilizationEnabled(true) }.build()
-        val preview = Preview.Builder().setTargetRotation(rotation).setResolutionSelector(
+        val preview = Preview.Builder().setTargetRotation(rotation).setMirrorMode(mirror).setResolutionSelector(
             ResolutionSelector.Builder().setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build(),
         ).build()
         // En mode photo, la caméra n'a que deux flux à fournir : la pleine définition est alors possible partout.

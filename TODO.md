@@ -66,7 +66,9 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
 - Partage des images vers Instagram et du fichier `.iroluma` par message.
-- Signature lisible à l'endroit en caméra avant, viseur en miroir compris.
+- Date, témoins et signature à l'endroit en caméra avant, viseur et fichier, téléphone debout et couché ; date VHS entière avec Portrait 50.
+- Fluidité de VHS et Surveillance avec un objectif qui déforme (une passe de rendu de plus).
+- Formats hauts : rien d'écrit sous la barre d'état.
 - Fluidité avec « Epoca 1930 », la pellicule la plus lourde depuis l'ajout de l'usure.
 - Passage répété entre « effets » et « original + effets », sans image noire.
 - Correspondance viseur/fichier, orientation, caméra avant, miroir.

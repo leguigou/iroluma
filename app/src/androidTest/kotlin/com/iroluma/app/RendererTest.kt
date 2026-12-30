@@ -129,6 +129,20 @@ class RendererTest {
         assertTrue(lit(630..700, 90..400) > 150, "date verticale absente"); assertEquals(0, lit(0..600, 0..959))
     }
 
+    /** Sur une bande, la date garde sa place et sa taille derrière un objectif qui recadre ou qui courbe. */
+    @Test fun aTapedDateIsNeverCutByTheLens() {
+        val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"), look = FilmLook(analog = AnalogVideo(dropouts = .01f)))
+        val src = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
+        fun box(lens: LensLook): List<Int> {
+            val out = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), lens = lens, overlay = Overlay(DisplayStyle.CAMCORDER, date = true, time = true)))
+            val lit = (0 until 960).flatMap { y -> (0 until 720).filter { x -> android.graphics.Color.red(out.getPixel(x, y)) > 150 }.map { it to y } }
+            assertTrue(lit.size > 500, "date absente"); return listOf(lit.minOf { it.first }, lit.minOf { it.second }, lit.maxOf { it.first }, lit.maxOf { it.second })
+        }
+        val plain = box(LensLook()); assertTrue(plain[0] > 30 && plain[3] < 930, "marges : $plain")
+        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f)))
+            box(l).zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> ${box(l)}") }
+    }
+
     /** Comme en service : une image externe, avec la matrice de sa surface. */
     @Test fun scannerReadsACodeFromACameraSurface() = readCode(true)
 

@@ -68,6 +68,18 @@ class RenderTest {
         }
     }
 
+    /** Tampon que CameraX retournera ensuite : la scène est celle de l'image finale. */
+    @Test fun laterMirrorIsAnticipated() {
+        for (p in listOf(0, 90, 180, 270)) for (v in listOf(0, 90, 180, 270)) {
+            val up = rot(p); val buf = rot(v); val o = FloatArray(4); val scene = FloatArray(16)
+            Orientation.bufferToScene(up, buf, o, flipped = true); Orientation.sceneTextureMatrix(buf, o, scene)
+            for ((x, y) in listOf(.1f to .2f, .9f to .3f)) {
+                val a = map(up, 1 - x, y); val b = map(scene, x, y)
+                assertEquals(a.first, b.first, 1e-5f, "$p/$v"); assertEquals(a.second, b.second, 1e-5f, "$p/$v")
+            }
+        }
+    }
+
     @Test fun mirroredBufferKeepsUprightEffects() {
         val mirror = floatArrayOf(-1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 1f, 0f, 0f, 1f)
         val o = FloatArray(4); Orientation.bufferToScene(rot(0), mirror, o)

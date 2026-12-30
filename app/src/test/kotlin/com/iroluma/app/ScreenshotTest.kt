@@ -162,6 +162,8 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeValues() = shot("91-paysage-valeurs", edited, Panel.LOOK)
     @Test fun instant() = shot("92-instant-camera", fr.copy(profileId = "instant-camera"))
     @Test fun photobooth() = shot("93-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
+    /** Noms entiers sur la plaque étroite, date de la cassette au-dessus du zoom. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeTape() = shot("124-paysage-vhs", fr.copy(profileId = "vhs-1995", lens = LensChoice("portrait-50")))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeBooth() = shot("94-paysage-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeInstant() = shot("95-paysage-instant", fr.copy(profileId = "instant-camera"))
     @Test fun recipeValues() = shot("42-valeurs-recette", edited, Panel.LOOK)

@@ -87,16 +87,30 @@ class CaptureTest {
     @Test fun dateStampIsUpright(): Unit = run { m ->
         m.ready("original", AspectFormat.R3_4)
         m.platform.settings.update { it.copy(overlay = com.iroluma.core.look.Overlay(com.iroluma.core.look.DisplayStyle.CINE, date = true, time = true, corner = com.iroluma.core.look.Corner.BOTTOM_LEFT, direction = com.iroluma.core.look.Direction.HORIZONTAL)) }; delay(1500)
-        val f = check(m.film(2), .75f, "video-date").copy(Bitmap.Config.ARGB_8888, false)
-        fun orange(x0: Float, y0: Float): Int {
-            var n = 0
-            for (y in 0 until f.height / 8 step 2) for (x in 0 until f.width / 2 step 2) {
-                val c = f.getPixel((x0 * f.width).toInt() + x, (y0 * f.height).toInt() + y)
-                if ((c shr 16 and 255) > 200 && (c and 255) < 120 && (c shr 8 and 255) in 60..190) n++
-            }
-            return n
-        }
-        val good = orange(0f, .875f); assertTrue(good > 60 && good > orange(.5f, 0f) * 3, "date absente ou mal placée : $good")
+        orangeAtBottomLeft(check(m.film(2), .75f, "video-date"), "fichier")
+    }
+
+    /** Caméra avant, image en miroir : la date se lit à l'endroit et à sa place, dans le viseur comme dans le fichier. */
+    @Test fun dateReadsForwardsOnTheFrontCamera(): Unit = run { m ->
+        try {
+            m.ready("original", AspectFormat.R3_4)
+            m.platform.settings.update { it.copy(overlay = com.iroluma.core.look.Overlay(com.iroluma.core.look.DisplayStyle.CINE, date = true, time = true, corner = com.iroluma.core.look.Corner.BOTTOM_LEFT, direction = com.iroluma.core.look.Direction.HORIZONTAL)) }
+            m.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING && it.output != null }; m.lit()
+            assertTrue(m.engine.value.active.mirrorSelfie); screenshot("ecran-date-avant")
+            val seen = assertNotNull(findPreview(app.platform)?.bitmap); save(seen, "viseur-date-avant"); orangeAtBottomLeft(seen, "viseur")
+            orangeAtBottomLeft(check(m.film(2), .75f, "video-date-avant"), "fichier")
+        } finally { m.capture { it.copy(facing = LensFacing.BACK) } }
+    }
+
+    /** Lisible, la date commence par une apostrophe, haute et étroite : à gauche, il y a donc moins d'encre en bas qu'en haut. */
+    private fun orangeAtBottomLeft(b: Bitmap, where: String) {
+        val f = b.copy(Bitmap.Config.ARGB_8888, false)
+        fun orange(x: Int, y: Int): Boolean { val c = f.getPixel(x, y); return (c shr 16 and 255) > 200 && (c and 255) < 120 && (c shr 8 and 255) in 60..190 }
+        fun count(x0: Float, y0: Float): Int = (0 until f.height / 8 step 2).sumOf { y -> (0 until f.width / 2 step 2).count { x -> orange((x0 * f.width).toInt() + x, (y0 * f.height).toInt() + y) } }
+        val good = count(0f, .875f); assertTrue(good > 60 && good > count(.5f, 0f) * 3 && good > count(.5f, .875f) * 3, "$where : date absente ou mal placée : $good")
+        val ys = (f.height * 7 / 8 until f.height); val points = ys.flatMap { y -> (0 until f.width / 2).filter { orange(it, y) }.map { it to y } }
+        val left = points.minOf { it.first }; val top = points.minOf { it.second }; val bottom = points.maxOf { it.second }; val mark = points.filter { it.first < left + f.width * .01f }
+        assertTrue(mark.count { it.second > (top + bottom) / 2 } < mark.size / 5, "$where : la date ne commence pas par son apostrophe, elle est retournée")
     }
 
     private fun mean(b: Bitmap): FloatArray {

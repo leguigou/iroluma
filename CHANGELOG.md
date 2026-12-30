@@ -1,6 +1,10 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Caméra avant : la date, les témoins et la signature se lisent à l'endroit, dans le viseur comme dans la vidéo. Le miroir est désormais le même des deux côtés, activé d'office et réglable (« Caméra selfie en miroir »).
+- VHS et Surveillance : la date n'est plus agrandie ni coupée par un objectif qui recadre ou déforme (Portrait 50, Swirl, Toy Lens…).
+- Formats hauts : l'image commence sous la barre d'état du téléphone, qui pouvait cacher une date ou un témoin.
+- Paysage : les noms de la pellicule et de l'objectif se lisent en entier sur la plaque.
 - La version du site n'embarque plus la bibliothèque d'achats de Google, qui envoyait des statistiques d'usage à Google depuis la première version. Aucun achat n'y était possible.
 - Corrige les photos avec date incrustée : la date prenait la place de l'image. Photobooth sortait noire, Instant Camera sombre et floue.
 - Corrige un appel absent d'Android 8.0 et 8.1 au démarrage de la caméra.

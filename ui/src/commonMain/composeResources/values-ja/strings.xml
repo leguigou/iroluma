@@ -92,7 +92,7 @@
     <string name="s_audio">音声を録音</string>
     <string name="s_grid">グリッド表示</string>
     <string name="s_level">電子水準器</string>
-    <string name="s_mirror">自撮り動画を左右反転</string>
+    <string name="s_mirror">自撮りカメラを左右反転</string>
     <string name="s_fullscreen">ボディを隠す(全画面)</string>
     <string name="show_body">ボディを表示</string>
     <string name="s_minimal">録画中は表示を最小限にする</string>
