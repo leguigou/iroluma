@@ -17,12 +17,14 @@ import java.security.MessageDigest
 fun createSeasonFeed(app: Context, scope: CoroutineScope): SeasonFeed = SiteSeasonFeed(PrintLab.artFolder(app), scope)
 
 /**
- * Pellicules du moment, depuis iroluma.deloffre.fr/apk/films.json. La demande ne contient aucun identifiant.
+ * Pellicules du moment, depuis iroluma.deloffre.fr/apk/films.json. La demande ne contient aucun identifiant ;
+ * en mode essai seulement, elle porte le code de l'administration, le même pour tous les téléphones d'essai.
  * La liste et les dessins restent sur le téléphone : sans réseau, une pellicule déjà reçue arrive et repart à sa date.
  */
 class SiteSeasonFeed(
     private val folder: File, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val open: (String) -> InputStream = SiteUpdateManager::openHttps,
+    private val openTrial: (String, String) -> InputStream = { path, code -> SiteUpdateManager.openHttps(path, code) },
+    private val open: (String) -> InputStream = { SiteUpdateManager.openHttps(it) },
 ) : SeasonFeed {
     override val supported = true
     private val _catalog = MutableStateFlow(SeasonCatalog.EMPTY)
@@ -31,9 +33,12 @@ class SiteSeasonFeed(
     override val past: StateFlow<List<FilmProfile>> = _past
     private val list = File(folder, "films.json")
     private val seen = File(folder, "seen")
+    private val secret = File(folder, "trial")
+    private val _trial = MutableStateFlow(false)
+    override val trial: StateFlow<Boolean> = _trial
     private var job: Job? = null
 
-    override suspend fun load() = withContext(io) { show(kept()) }
+    override suspend fun load() = withContext(io) { _trial.value = secret.isFile; show(kept()) }
 
     private fun kept() = list.takeIf { it.isFile }?.let { SeasonCatalog.parse(it.readText()) } ?: SeasonCatalog.EMPTY
 
@@ -47,15 +52,36 @@ class SiteSeasonFeed(
     override fun refresh(language: String) {
         if (job?.isActive == true) return
         job = scope.launch {
-            try { withContext(io) { fetch(language) } }
+            try { withContext(io) { fetch(language, code()) } }
+            // Code d'essai changé dans l'administration : ce téléphone redevient comme les autres.
+            catch (e: RefusedBySite) { if (_trial.value) forget(language) }
             // Hors ligne ou site en panne : ce qui est sur le téléphone continue de servir.
             catch (e: IOException) { Log.i(TAG, "Pellicules du moment : ${e.message}") }
         }
     }
 
-    private suspend fun fetch(language: String) {
-        val text = open("films.json").use { with(SiteUpdateManager) { it.readAtMost(SeasonCatalog.MAX_BYTES) } }.decodeToString()
-        val next = SeasonCatalog.parse(text) ?: return
+    private fun code() = secret.takeIf { it.isFile }?.readText()
+
+    override suspend fun enterTrial(code: String, language: String): TrialResult {
+        // Une demande déjà partie remettrait la liste ordinaire par-dessus.
+        job?.cancelAndJoin()
+        return try {
+            withContext(io) { fetch(language, code); write(secret, code) }
+            _trial.value = true; TrialResult.OK
+        } catch (e: RefusedBySite) { TrialResult.UNKNOWN } catch (e: IOException) { Log.i(TAG, "Mode essai : ${e.message}"); TrialResult.UNREACHABLE }
+    }
+
+    override fun leaveTrial(language: String) { val before = job; job = scope.launch { before?.cancelAndJoin(); forget(language) } }
+
+    /** Hors ligne aussi : sans la liste de tout le monde, mieux vaut n'avoir aucune pellicule du moment que des brouillons. */
+    private suspend fun forget(language: String) {
+        withContext(io) { secret.delete(); _trial.value = false; show(SeasonCatalog.EMPTY); list.delete() }
+        try { withContext(io) { fetch(language, null) } } catch (e: IOException) { Log.i(TAG, "Pellicules du moment : ${e.message}") }
+    }
+
+    private suspend fun fetch(language: String, code: String?) {
+        val text = (if (code != null) openTrial("trial.json", code) else open("films.json")).use { with(SiteUpdateManager) { it.readAtMost(SeasonCatalog.MAX_BYTES) } }.decodeToString()
+        val next = SeasonCatalog.parse(text) ?: if (code != null) throw IOException("liste illisible") else return
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("dossier refusé")
         for (name in next.seasons.flatMap { next.files(it, language) }.distinct()) {
             currentCoroutineContext().ensureActive()

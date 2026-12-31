@@ -430,6 +430,12 @@ class ScreenshotTest {
     @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shutter() } }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun seasonLandscape() = season("207-paysage-jungle", "ev-jungle", com.iroluma.core.look.OsdClock(2027, 8, 1, 10, 0, 0)) { it.shutter() }
     @Test fun seasonEnded() = season("208-pellicule-finie", "ev-christmas", christmas) { m -> (m.platform as DemoPlatform).today = com.iroluma.core.look.OsdClock(2028, 1, 1, 0, 0, 5); m.checkDay() }
+    /** Mode essai : la liste telle que le site l'envoie, dates neutralisées. Toutes sont là, quel que soit le jour. */
+    private fun trial(name: String, screen: Screen, act: (AppModel) -> Unit = {}) = shot(name, fr, screen = screen) { m ->
+        val text = java.io.File("../tools/films-exemple.json").readText().replace(Regex("\"from\":\"[0-9-]+\""), "\"from\":\"2020-01-01\"").replace(Regex("\"until\":\"[0-9-]+\""), "\"until\":\"2099-12-31\"").replace("\"showEnd\":true", "\"showEnd\":false")
+        val p = m.platform as DemoPlatform; p.feed.trial.value = true; p.feed.catalog.value = com.iroluma.core.data.SeasonCatalog.parse(text)!!; p.today = christmas; m.checkDay(); check(m.content.seasons.size == 12); act(m) }
+    @Test @Config(qualifiers = "w384dp-h1100dp-420dpi") fun seasonTrial() = trial("209-mode-essai", Screen.Films)
+    @Test fun seasonTrialSetting() = trial("210-mode-essai-reglage", Screen.Settings) { it.settingsQuery = "essai" }
     @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscape() = shot("17-paysage", fr.copy(capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeQuick() = shot("18-paysage-q", fr, Panel.QUICK)

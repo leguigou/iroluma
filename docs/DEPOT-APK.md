@@ -98,6 +98,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 1. Douze modèles sont fournis, avec leurs dates 2027. Quand une langue a son propre dessin (le français des modèles de saison), elle ne reçoit pas le texte anglais ; un texte saisi pour cette langue s'ajoute au dessin.
    Partir d'un modèle ou de « Créer une pellicule ». Tout commence en brouillon.
 2. Régler les dates (dernier jour inclus), les noms, la cartouche, les cartes et le rendu. L'image anglaise est obligatoire ; les autres langues prennent la leur si elle existe.
+   Pour tout voir avant d'activer : « Tout voir sur mon téléphone » donne un QR Code à viser avec IROLUMA, ou un bouton si l'administration est ouverte sur le téléphone. Il montre brouillons, suspendues, passées et modèles, sans dates, la dernière modifiée en premier, et se met à jour à chaque retour dans l'application. En sortir : Paramètres, « Mode essai ». « Changer ce QR Code » en fait sortir tous les téléphones.
 3. « Enregistrer et activer ». Les téléphones la reçoivent à leur prochaine ouverture avec internet, quelques jours avant le début (réglage « jours à l'avance »).
 
 - Image d'une carte : PNG ou WebP, 1 200 à 2 400 points de large, fenêtres transparentes à la place des photos (trouvées toutes seules), 4096 points et 6 Mo au plus.

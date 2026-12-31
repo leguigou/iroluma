@@ -169,6 +169,10 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         val asked = mutableListOf<String>()
         override suspend fun load() = Unit
         override fun refresh(language: String) { asked += language }
+        override val trial = MutableStateFlow(false)
+        var answer = TrialResult.OK
+        override suspend fun enterTrial(code: String, language: String) = answer.also { if (it == TrialResult.OK) { trial.value = true; catalog.value = DEMO_SEASONS } }
+        override fun leaveTrial(language: String) { trial.value = false; catalog.value = SeasonCatalog.EMPTY }
     }
     /** Dessins de démonstration, lus dans les modèles du site. */
     override suspend fun seasonArt(name: String, side: Int): ImageBitmap? = File("../site/assets/modeles/$name").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path).asImageBitmap() }

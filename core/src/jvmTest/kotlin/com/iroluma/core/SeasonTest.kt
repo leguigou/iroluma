@@ -42,6 +42,12 @@ class SeasonTest {
         val ski = season("ev-ski").film; assertEquals(ski.localized("en").cartridge.art, ski.localized("fr").cartridge.art); assertNotEquals(ski.localized("en").cards, ski.localized("fr").cards)
     }
 
+    @Test fun theTrialCodeIsNotAnotherCode() {
+        val c = "a".repeat(27); assertEquals(c, TrialCode.parse(TrialCode.LINK + c)); assertEquals(c, TrialCode.parse(TrialCode.SCHEME + c + " "))
+        for (bad in listOf(c, TrialCode.LINK + "court", UnlockCode.LINK + c, "https://ailleurs.example/t/#$c")) assertNull(TrialCode.parse(bad), bad)
+        assertNull(UnlockCode.parse(TrialCode.LINK + c)); assertNull(SponsorKey.parse(TrialCode.LINK + c))
+    }
+
     @Test fun daysIncludeTheLastOne() {
         val s = season("ev-midnight"); assertEquals(Day(2027, 10, 1) to Day(2027, 10, 31), s.from to s.until)
         assertFalse(s.on(Day(2027, 9, 30))); assertTrue(s.on(s.from)); assertTrue(s.on(s.until)); assertFalse(s.on(Day(2027, 11, 1)))

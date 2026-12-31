@@ -80,6 +80,16 @@ class SeasonCatalog(val seasons: List<Season>, val hidden: Set<String>, /** Dess
     }
 }
 
+/** QR Code de l'administration : ce téléphone montre toutes les pellicules du site, brouillons compris, sans leurs dates. */
+object TrialCode {
+    const val LINK = Site.URL + "/t/#"
+    const val SCHEME = "iroluma://trial?"
+    private val code = Regex("[A-Za-z0-9_-]{27}")
+    fun parse(text: String): String? = text.trim().let { t -> (Site.path(t)?.takeIf { it.startsWith("/t/#") }?.substring(4) ?: t.takeIf { it.startsWith(SCHEME) }?.substring(SCHEME.length))?.takeIf(code::matches) }
+}
+
+enum class TrialResult { OK, UNKNOWN, UNREACHABLE }
+
 /** Pellicules du moment, venues du site. Le téléphone garde la liste et les dessins : sans réseau, les dates s'appliquent quand même. */
 interface SeasonFeed {
     /** Faux dans la version Google Play, qui n'accède pas au réseau. */
@@ -92,6 +102,11 @@ interface SeasonFeed {
     suspend fun load()
     /** Demande la liste au site, puis les dessins qui manquent dans [language]. */
     fun refresh(language: String)
+    /** Mode essai : la liste vient avec les brouillons, sans dates, la dernière modifiée en premier. */
+    val trial: StateFlow<Boolean>
+    suspend fun enterTrial(code: String, language: String): TrialResult
+    /** Oublie le code et retrouve la liste de tout le monde. */
+    fun leaveTrial(language: String)
 }
 
 object NoSeasons : SeasonFeed {
@@ -100,4 +115,7 @@ object NoSeasons : SeasonFeed {
     override val past: StateFlow<List<FilmProfile>> = MutableStateFlow(emptyList())
     override suspend fun load() = Unit
     override fun refresh(language: String) = Unit
+    override val trial: StateFlow<Boolean> = MutableStateFlow(false)
+    override suspend fun enterTrial(code: String, language: String) = TrialResult.UNKNOWN
+    override fun leaveTrial(language: String) = Unit
 }

@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import struct
@@ -26,6 +27,8 @@ DISPLAYS = {"CINE": "Film", "CAMCORDER": "Caméscope", "MINIDV": "MiniDV", "DIGI
 STATES = ("draft", "on", "off")
 MAX_CELLS, MAX_SIDE, MAX_IMAGE, MAX_DOC = 8, 4096, 6 * 1024 * 1024, 256 * 1024
 LEAD_DAYS = 7
+# Liste d'essai : elle reste sous ce que l'application accepte de lire (SeasonCatalog.MAX_BYTES).
+MAX_TRIAL = 400 * 1024
 FILE = re.compile(r"[0-9a-f]{64}\.(?:webp|png)")
 ID = re.compile(r"ev-[a-z0-9-]{1,40}")
 DAY = re.compile(r"20\d\d-\d\d-\d\d")
@@ -296,6 +299,11 @@ class Films:
         full = os.path.join(self.folder, name)
         return full if FILE.fullmatch(name) and os.path.isfile(full) else None
 
+    def picture(self, name):
+        """Une image à montrer : celle d'une pellicule, ou d'un modèle que personne n'a encore repris."""
+        full = os.path.join(self.models, name)
+        return self.image(name) or (full if FILE.fullmatch(name) and os.path.isfile(full) else None)
+
     def _sweep(self, c):
         """Retire les images qu'aucune pellicule n'emploie. Celles de la journée restent : un éditeur est peut-être ouvert."""
         used = set().union(*(files_of(json.loads(r["doc"])) for r in c.execute("SELECT doc FROM films")))
@@ -399,6 +407,35 @@ class Films:
             for name, value in (("lead", lead), ("hidden", hidden)):
                 c.execute("INSERT OR REPLACE INTO facts VALUES(?,?)", (name, json.dumps(value)))
 
+    # --- Mode essai : l'administration montre tout sur ses propres téléphones
+    def trial_code(self, renew=False):
+        """Le secret du QR Code d'essai. Le renouveler fait sortir du mode essai tous les téléphones qui avaient l'ancien."""
+        with self.db() as c:
+            code = self._fact(c, "trial", "")
+            if renew or not code:
+                code = secrets.token_urlsafe(20)
+                c.execute("INSERT OR REPLACE INTO facts VALUES('trial',?)", (json.dumps(code),))
+            return code
+
+    def trial(self, code):
+        """Tout ce qui existe, brouillons, suspendues, passées et modèles, sans leurs dates, la dernière modifiée en premier. `None` si le code n'est pas le bon."""
+        with self.db() as c:
+            good, hidden = self._fact(c, "trial", ""), self._fact(c, "hidden", [])
+            rows = c.execute("SELECT id,doc FROM films ORDER BY at DESC, rowid DESC").fetchall()
+        if not good or not secrets.compare_digest(good.encode(), code.encode("utf-8", "replace")):
+            return None
+        docs = [(r["id"], json.loads(r["doc"])) for r in rows]
+        names = {d["names"]["en"] for _, d in docs}
+        docs += [("ev-" + m["id"], clean(m["doc"])) for m in reversed(self.model_list()) if m["doc"]["names"]["en"] not in names]
+        films, size = [], 0
+        for key, doc in docs:
+            it = {**public(key, doc), "from": "2020-01-01", "until": "2099-12-31", "showEnd": False, "countdown": 0}
+            size += len(json.dumps(it))
+            if size > MAX_TRIAL:
+                break
+            films.append(it)
+        return self._listed(films, hidden)
+
     def catalog(self, today):
         """Ce que lisent les téléphones : les pellicules actives, quelques jours avant leur début, pour ceux qui seront sans réseau ce jour-là."""
         with self.db() as c:
@@ -406,7 +443,9 @@ class Films:
             # Il est déjà demain au Japon et encore hier à Hawaï : la date exacte se juge sur chaque téléphone.
             rows = c.execute("SELECT id,doc FROM films WHERE state='on' AND first<=? AND last>=? ORDER BY last, id",
                              ((today + timedelta(days=lead + 1)).isoformat(), (today - timedelta(days=1)).isoformat())).fetchall()
-        films = [public(r["id"], json.loads(r["doc"])) for r in rows]
+        return self._listed([public(r["id"], json.loads(r["doc"])) for r in rows], hidden)
+
+    def _listed(self, films, hidden):
         used = {f for it in films for part in (it["film"]["cartridge"], *it["film"].get("cards", [])) for f in part.get("art", {}).get("values", {}).values()}
-        sizes = {f: os.path.getsize(os.path.join(self.folder, f)) for f in sorted(used) if self.image(f)}
+        sizes = {f: os.path.getsize(self.picture(f)) for f in sorted(used) if self.picture(f)}
         return {"schema": 1, "films": films, "hidden": hidden, "files": sizes}

@@ -16,6 +16,7 @@ Un seul service (une image, un conteneur) qui sert deux choses :
      POST /apk/upload    → dépôt (corps = fichier brut), en-tête X-Admin-Token
 
 3. Premium ouvert à distance, pour une durée
+     GET  /apk/trial.json → toutes les pellicules, pour un téléphone en mode essai (en-tête X-Iroluma-Trial)
      GET  /adminluma/    → page protégée : créer un QR Code à usage unique
      POST /apk/redeem    → l'application échange le contenu du QR Code (PUBLIC)
 
@@ -570,7 +571,8 @@ def film_picture(cartridge, where):
 
 def render_films(message="", error=""):
     with LOCK:
-        films, settings = FILMS.every(), FILMS.settings()
+        films, settings, trial = FILMS.every(), FILMS.settings(), FILMS.trial_code()
+    image = "data:image/png;base64," + b64encode(qr_png(f"{BASE_URL or 'https://iroluma.deloffre.fr'}/t/#{trial}")).decode()
     today = datetime.now().date().isoformat()
 
     def button(action, key, label, extra="", style="plate"):
@@ -597,6 +599,12 @@ def render_films(message="", error=""):
 <p class="sub">Elles apparaissent dans l'application à leur date et s'en vont toutes seules, sans mise à jour.</p>
 <p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
 <a class="key red" href="{FILMS_PATH}/editer">Créer une pellicule</a>
+<details class="trial"><summary>Tout voir sur mon téléphone</summary>
+<p class="sub">Visez ce QR Code avec IROLUMA, ou touchez le bouton si cette page est ouverte sur le téléphone. Il montre alors toutes les pellicules, brouillons et modèles compris, sans tenir compte des dates, la dernière modifiée en premier. Les autres téléphones ne changent pas.</p>
+<div class="print"><img src="{image}" alt="QR Code du mode essai"><p>À garder pour vous : il montre vos brouillons à qui le filme.</p></div>
+<a class="key red open" href="/t/#{trial}">Ouvrir sur ce téléphone</a>
+<p class="sub">Pour en sortir : Paramètres de l'application, « Mode essai ».</p>
+{button("trial", "", "Changer ce QR Code")}</details>
 {lists}
 {f'<h2>Partir d&rsquo;un modèle</h2><div class="models">{models}</div>' if models else ""}
 <h2>Réglages</h2>
@@ -611,6 +619,7 @@ FILM_STYLE = """
 .season{align-items:flex-start} .season small{margin-top:2px} .film{width:74px;height:112px;object-fit:contain;flex:none} .chip{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-bottom:16px;border-radius:8px;border-block:10px solid #111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)} .chip i{height:6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .acts .key{min-height:46px;padding:8px 14px;font-size:16px} details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;padding:0 8px;color:#f0c79a} .warn{color:#8d0f0a}
 .models{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px} .model button{width:100%;padding:12px 6px;border-radius:10px;border:1px solid #5b4636;background:#0e0a07;color:#fff6e6;font:600 16px Barlow,system-ui,sans-serif;cursor:pointer;display:grid;gap:8px;justify-items:center} .model button:hover{border-color:#f2992e} .model button:focus-visible{outline:3px solid #f2992e}
+.trial{margin:14px 0 20px;padding:4px 14px;border:1px solid #5b4636;border-radius:10px} .trial[open]{padding-bottom:14px} .trial .key{width:100%} .trial .open{margin:0 0 18px}
 .tier{flex-wrap:wrap} .hide .check{font-size:16px} .hide{margin:0 0 10px}
 """
 
@@ -912,6 +921,9 @@ class Handler(BaseHTTPRequestHandler):
                     done, said = FILMS.duplicate(key), "Copie créée en brouillon, un an plus tard. Vérifiez ses dates et ses textes."
                 elif action == "model":
                     done, said = FILMS.from_model(key), "Modèle ajouté en brouillon. Choisissez ses dates, puis activez-le."
+                elif action == "trial":
+                    FILMS.trial_code(renew=True)
+                    done, said = True, "Nouveau QR Code d'essai : les téléphones qui avaient l'ancien quittent le mode essai à leur prochaine ouverture."
                 else:
                     FILMS.set_settings(int(form.get("lead") or 0), [k[5:] for k in form if k.startswith("hide_")], {p["id"] for p in shipped_films()})
                     done, said = True, "Réglages enregistrés."
@@ -1168,9 +1180,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(503, {"error": "indisponible"})
             return
 
+        # Mode essai : le code vient du QR Code de l'administration, dans un en-tête pour ne pas finir dans les journaux.
+        if path == "/apk/trial.json":
+            try:
+                with LOCK:
+                    found = FILMS.trial(self.headers.get("X-Iroluma-Trial", ""))
+                self.reply(200 if found else 403, found or {"error": "code d'essai inconnu"})
+            except (OSError, ValueError, sqlite3.Error):
+                self.reply(503, {"error": "indisponible"})
+            return
+
         if path.startswith("/apk/films/"):
             name = path[len("/apk/films/"):]
-            full = FILMS.image(name)
+            full = FILMS.picture(name)
             if not full:
                 self.reply(404, {"error": "image inconnue"})
                 return
@@ -1317,7 +1339,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if action in ("save", "image"):
                 self.films_send(action)
-            elif action in ("state", "duplicate", "delete", "model", "settings"):
+            elif action in ("state", "duplicate", "delete", "model", "settings", "trial"):
                 self.films_action(action)
             else:
                 self.reply(404, {"error": "route inconnue"})

@@ -677,6 +677,16 @@ class AppModelTest {
         m.edit { it.copy(language = "ja") }; assertEquals("クリスマス", m.content.profile("ev-christmas").name); assertEquals("ja", p.feed.asked.last())
     }
 
+    /** Un code vu en passant est proposé ; ouvert, il montre tout. Jamais pendant une prise. */
+    @Test fun theTrialCodeShowsEveryFilm() = runBlocking<Unit> {
+        val link = com.iroluma.core.data.TrialCode.LINK + "T".repeat(27); val p = DemoPlatform(AppSettings(seasonFilms = false)); val m = model(p)
+        p.camera.events.emit(EngineEvent.CodeRead(link)); assertEquals(FoundKind.TRIAL, m.found.value?.kind); assertFalse(m.trial.value)
+        m.openFound(); assertTrue(m.trial.value); assertEquals(Notice.TRIAL_ON, m.notice.value?.second); assertTrue(m.settings.value!!.seasonFilms)
+        p.feed.asked.clear(); m.returned(); assertEquals(1, p.feed.asked.size); m.leaveTrial(); assertFalse(m.trial.value); m.returned(); assertEquals(1, p.feed.asked.size)
+        p.feed.answer = com.iroluma.core.data.TrialResult.UNKNOWN; m.receive(link); assertEquals(Notice.UNLOCK_UNKNOWN, m.notice.value?.second); assertFalse(m.trial.value)
+        p.feed.answer = com.iroluma.core.data.TrialResult.OK; m.shutter(); assertTrue(m.engine.value.recording.isBusy); m.receive(link); assertEquals(Notice.LOCKED, m.notice.value?.second); assertFalse(m.trial.value)
+    }
+
     /** Le dernier jour passé, la pellicule choisie laisse la place à une autre, et cela se dit. */
     @Test fun anEndedFilmGivesWay() {
         val p = feast(); val m = model(p); assertTrue(m.selectFilm(m.content.profile("ev-midnight")))

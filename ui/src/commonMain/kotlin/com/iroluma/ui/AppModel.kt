@@ -48,11 +48,11 @@ sealed interface Screen {
     data object Licenses : Screen
 }
 
-enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
+enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR, TRIAL }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { FILM_ENDED, UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
+enum class Notice { TRIAL_ON, FILM_ENDED, UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -250,6 +250,27 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
         if (platform.seasons.supported && s.seasonFilms && !engine.value.recording.isBusy) platform.seasons.refresh(s.language ?: platform.systemLanguage)
     }
     fun showSeasons(on: Boolean) { edit { it.copy(seasonFilms = on) }; if (on) scope.launch { stored.first { it.seasonFilms }; refreshSeasons() } }
+
+    // --- Mode essai : toutes les pellicules de l'administration sur ce téléphone, sans leurs dates
+    val trial: StateFlow<Boolean> = platform.seasons.trial
+    private var entering = false
+    private fun enterTrial(code: String) {
+        if (entering) return
+        entering = true; toCamera()
+        scope.launch {
+            try {
+                val s = stored.first()
+                say(when (platform.seasons.enterTrial(code, s.language ?: platform.systemLanguage)) {
+                    TrialResult.OK -> { edit { it.copy(seasonFilms = true) }; Notice.TRIAL_ON }
+                    TrialResult.UNKNOWN -> Notice.UNLOCK_UNKNOWN
+                    TrialResult.UNREACHABLE -> Notice.UNLOCK_OFFLINE
+                })
+            } finally { entering = false }
+        }
+    }
+    fun leaveTrial() { scope.launch { platform.seasons.leaveTrial(stored.first().language ?: platform.systemLanguage) } }
+    /** De retour après un passage par l'administration : en mode essai, la dernière modification se voit tout de suite. */
+    fun returned() { if (trial.value) scope.launch { refreshSeasons() } }
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
@@ -468,6 +489,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
         if (text.startsWith(Backups.PREFIX)) return backups.open(text.removePrefix(Backups.PREFIX))
         val token = UnlockCode.parse(text)
         if (token != null && platform.unlock.supported) { if (engine.value.recording.isBusy) say(Notice.LOCKED) else redeem(token); return }
+        TrialCode.parse(text)?.takeIf { platform.seasons.supported }?.let { return if (engine.value.recording.isBusy) say(Notice.LOCKED) else enterTrial(it) }
         if (platform.referral.supported) {
             // Bouton du site : l'écran seulement, rien n'est demandé au site sans un geste.
             if (text.trim().trimEnd('/', '?') == SponsorKey.SCREEN) return showReferral(Screen.Referral)
@@ -578,6 +600,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
         val f = when {
             UnlockCode.parse(text) != null -> if (platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
             platform.referral.supported && InviteCode.parse(text) != null -> Found(text, FoundKind.INVITE, "")
+            platform.seasons.supported && TrialCode.parse(text) != null -> Found(text, FoundKind.TRIAL, "")
             platform.referral.supported && SponsorKey.parse(text) != null -> Found(text, FoundKind.SPONSOR, "")
             else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: OverlayCode.parse(text)?.let { Found(text, FoundKind.OVERLAY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, locked(it)) } ?: return stranger(text)
         }

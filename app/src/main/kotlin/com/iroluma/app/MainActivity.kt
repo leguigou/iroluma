@@ -51,7 +51,8 @@ class MainActivity : ComponentActivity() {
     private var leftAt = -AWAY_MS
     override fun onStart() {
         super.onStart()
-        if (SystemClock.elapsedRealtime() - leftAt >= AWAY_MS) lifecycleScope.launch { app.model.await().checkForUpdates() }
+        val away = SystemClock.elapsedRealtime() - leftAt >= AWAY_MS
+        lifecycleScope.launch { app.model.await().run { if (away) checkForUpdates() else returned() } }
     }
     override fun onStop() { leftAt = SystemClock.elapsedRealtime(); super.onStop() }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); app.platform.onRotation(this) }

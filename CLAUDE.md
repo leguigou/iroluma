@@ -3,7 +3,7 @@
 Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 
 ## Produit
-- Caméra vidéo argentique, hors ligne. Seules exceptions, dans `app/src/site` et absentes de la version Play, toutes sur iroluma.deloffre.fr/apk : la recherche de mise à jour, la validation d'un QR Code ouvrant Premium au moment où il est filmé, les pellicules du moment (liste et dessins lus sans aucun identifiant, gardés sur le téléphone, réglage pour couper, aucune demande lancée pendant une prise), et le parrainage pour ceux qui y participent (jamais avant leur accord, jamais pendant une prise). Pas de backend, compte, télémétrie, publicité, ni IA.
+- Caméra vidéo argentique, hors ligne. Seules exceptions, dans `app/src/site` et absentes de la version Play, toutes sur iroluma.deloffre.fr/apk : la recherche de mise à jour, la validation d'un QR Code ouvrant Premium au moment où il est filmé, les pellicules du moment (liste et dessins lus sans aucun identifiant, gardés sur le téléphone, réglage pour couper, aucune demande lancée pendant une prise ; un téléphone d'essai, qui a filmé le QR Code de l'administration, envoie ce code, le même pour tous), et le parrainage pour ceux qui y participent (jamais avant leur accord, jamais pendant une prise). Pas de backend, compte, télémétrie, publicité, ni IA.
 - Le viseur est l'écran d'accueil. L'arrêt de l'enregistrement reste toujours accessible.
 - Priorités, dans l'ordre : stabilité de la capture, fidélité viseur/fichier, qualité graphique, fonctions secondaires.
 

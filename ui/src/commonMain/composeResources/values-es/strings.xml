@@ -564,4 +564,6 @@
     <string name="season_new">NUEVO</string>
     <string name="film_ended">Esta película ya no está disponible. Tus fotos y vídeos no cambian.</string>
     <string name="privacy_seasons">Películas del momento: al abrirse, esta versión pide a iroluma.deloffre.fr las películas del momento y sus dibujos, y los guarda en tu teléfono. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.</string>
+    <string name="s_trial">Modo de prueba</string>
+    <string name="trial_on">Modo de prueba: están todas las películas, sin sus fechas</string>
 </resources>

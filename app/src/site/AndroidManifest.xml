@@ -14,6 +14,8 @@
                 <!-- Invitation d'un parrain, puis sa clé de secours. Sa page de suivi, /p/, reste dans le navigateur. -->
                 <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/i/" />
                 <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/s/" />
+                <!-- Mode essai des pellicules, pour l'administration. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/t/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -23,6 +25,7 @@
                 <data android:scheme="iroluma" android:host="invite" />
                 <data android:scheme="iroluma" android:host="sponsor" />
                 <data android:scheme="iroluma" android:host="referral" />
+                <data android:scheme="iroluma" android:host="trial" />
             </intent-filter>
         </activity>
         <provider

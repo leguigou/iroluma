@@ -651,6 +651,7 @@ private val Notice.text get() = when (this) {
     Notice.UNSUPPORTED -> Res.string.unsupported
     Notice.SAVED -> Res.string.saved
     Notice.UNLOCKED -> Res.string.un_done
+    Notice.TRIAL_ON -> Res.string.trial_on
     Notice.UNLOCK_USED -> Res.string.un_used
     Notice.UNLOCK_UNKNOWN -> Res.string.un_unknown
     Notice.UNLOCK_OFFLINE -> Res.string.un_offline

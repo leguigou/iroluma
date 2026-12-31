@@ -149,6 +149,9 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     Link(stringResource(Res.string.s_reset_all), "") { confirmReset = true }
                     Value(stringResource(Res.string.s_version), model.platform.version, Modifier.pointerInput(Unit) { detectTapGestures { model.tapVersion() } })
                     if (model.platform.seasons.supported) Switch(model, stringResource(Res.string.s_seasons), s.seasonFilms) { v -> model.showSeasons(v) }
+                    // Seulement sur un téléphone qui a filmé le QR Code de l'administration.
+                    val trial by model.trial.collectAsState()
+                    if (trial) Switch(model, stringResource(Res.string.s_trial), true) { model.leaveTrial() }
                     if (model.platform.updates.supported) {
                         val up by model.platform.updates.state.collectAsState()
                         Switch(model, stringResource(Res.string.s_check_updates), s.checkUpdates) { v -> model.edit { it.copy(checkUpdates = v) } }

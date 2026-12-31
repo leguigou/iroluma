@@ -114,12 +114,14 @@ class SiteUpdateManager(
         private const val TAG = "IrolumaUpdate"
         private const val BASE = Site.URL + "/apk/"
 
-        internal fun openHttps(name: String): InputStream {
+        internal fun openHttps(name: String): InputStream = openHttps(name, null)
+        /** [trial] : code du mode essai, seul ajout possible à une demande. */
+        internal fun openHttps(name: String, trial: String?): InputStream {
             val c = URL(BASE + name).openConnection() as HttpsURLConnection
             // Aucune redirection : le fichier vient de ce site ou n'est pas pris.
             c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
-            c.setRequestProperty("User-Agent", "IROLUMA")
-            if (c.responseCode != 200) { c.disconnect(); if (c.responseCode == 404 && name.endsWith(".json")) return "".byteInputStream(); throw IOException("HTTP ${c.responseCode}") }
+            c.setRequestProperty("User-Agent", "IROLUMA"); if (trial != null) c.setRequestProperty("X-Iroluma-Trial", trial)
+            if (c.responseCode != 200) { c.disconnect(); if (c.responseCode == 404 && name.endsWith(".json")) return "".byteInputStream(); if (c.responseCode == 403) throw RefusedBySite(); throw IOException("HTTP ${c.responseCode}") }
             return c.inputStream
         }
 
@@ -130,3 +132,6 @@ class SiteUpdateManager(
         }
     }
 }
+
+/** Le site répond, et refuse. */
+internal class RefusedBySite : IOException("HTTP 403")

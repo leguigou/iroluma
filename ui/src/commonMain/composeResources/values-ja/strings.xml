@@ -564,4 +564,6 @@
     <string name="season_new">NEW</string>
     <string name="film_ended">このフィルムは終了しました。撮影した写真と動画はそのままです。</string>
     <string name="privacy_seasons">期間限定フィルム:このバージョンは起動時にiroluma.deloffre.frから期間限定フィルムとそのイラストを受け取り、スマートフォンに保存します。識別子は送信されません。ほかのウェブサイトと同様に、サーバーにはIPアドレスが伝わります。設定でオフにできます。</string>
+    <string name="s_trial">お試しモード</string>
+    <string name="trial_on">お試しモード:すべてのフィルムを日付に関係なく表示しています</string>
 </resources>

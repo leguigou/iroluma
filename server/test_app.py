@@ -579,6 +579,44 @@ class SeasonFilms(Unlocks):
         self.call("POST", "/adminluma/pellicules/state", {"id": key, "state": "off"}, self.cookie)
         self.assertEqual([], self.catalog()["films"])
 
+    def trial(self, code):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("GET", "/apk/trial.json", headers={"X-Iroluma-Trial": code} if code is not None else {})
+        r = c.getresponse()
+        out = r.status, json.loads(r.read())
+        c.close()
+        return out
+
+    def test_trial_phones_see_everything_the_latest_first(self):
+        keys = []
+        for name, state, begin, end in (("Vieille", "off", -400, -300), ("Loin", "draft", 300, 310), ("Active", "on", 0, 5)):
+            status, answer = self.send("save", json.dumps({"id": "", "doc": self.film(begin, end, names={"en": name}), "state": state}))
+            self.assertEqual(200, status, answer)
+            keys.append(answer["id"])
+        page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
+        self.assertIn("QR Code du mode essai", page)
+        code = app.FILMS.trial_code()
+        self.assertRegex(code, r"^[A-Za-z0-9_-]{27}$")
+        for bad in (None, "", "faux", code[:-1]):
+            self.assertEqual(403, self.trial(bad)[0], bad)
+        with app.FILMS.db() as c:  # la première enregistrée est la dernière modifiée
+            for key, at in zip(keys, (300, 100, 200)):
+                c.execute("UPDATE films SET at=? WHERE id=?", (at, key))
+        status, got = self.trial(code)
+        ids = [f["film"]["id"] for f in got["films"]]
+        self.assertEqual((200, [keys[0], keys[2], keys[1]]), (status, ids[:3]))
+        self.assertEqual(3 + len(app.FILMS.model_list()), len(ids))  # puis les modèles
+        self.assertEqual({("2020-01-01", "2099-12-31", False)}, {(f["from"], f["until"], f["showEnd"]) for f in got["films"]})
+        for f in got["files"]:
+            self.assertEqual(200, self.call_status(f"/apk/films/{f}"))
+        self.assertEqual([keys[2]], [f["film"]["id"] for f in self.catalog()["films"]])  # les autres téléphones n'y gagnent rien
+        # Un modèle déjà repris ne se montre pas deux fois.
+        self.call("POST", "/adminluma/pellicules/model", {"id": "football"}, self.cookie)
+        self.assertEqual(len(ids), len(self.trial(code)[1]["films"]))
+        self.assertEqual(403, self.call("POST", "/adminluma/pellicules/trial", {})[0])
+        self.assertEqual(200, self.call("POST", "/adminluma/pellicules/trial", {}, self.cookie)[0])
+        self.assertEqual(403, self.trial(code)[0])
+
     def test_dates_and_days_ahead(self):
         for begin, end, seen in ((0, 0, True), (5, 9, True), (20, 30, False), (-9, -3, False), (-9, -1, True)):
             status, answer = self.send("save", json.dumps({"id": "", "doc": self.film(begin, end), "state": "on"}))
