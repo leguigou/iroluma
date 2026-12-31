@@ -10,6 +10,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.Corner
+import com.iroluma.core.look.LookAdjustments
+import com.iroluma.core.look.LookResolver
 import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.PrintLayout
@@ -183,6 +186,15 @@ class CaptureTest {
         }.filterNotNull().first()
         val late = check(dev, .75f, "video-developpee"); m.same(seen, late, "développement mono-80"); m.same(raw.grey(), late.grey(), "cadrage du développement", mean = 60f, p95 = 120f, live = false)
         val c = mean(late); assertTrue(abs(c[0] - c[2]) < 4, "développement sans effet ${c.toList()}")
+        // Publier l'original : une copie signée en haut à gauche, même image, même son, et rien de plus dans la planche.
+        assertFalse(original.isSigned); assertEquals(Corner.TOP_LEFT, original.room); assertTrue(dev.isSigned)
+        val count = m.library.value.size; val look = LookResolver.resolve(m.content.profile(Content.ORIGINAL), LookAdjustments(), watermark = true).copy(markAt = Corner.TOP_LEFT)
+        val uri = assertNotNull(m.platform.signedCopy(original, look) {}, "copie signée")
+        val signed = check(original.copy(uri = uri), .75f, "video-signee"); m.same(raw, signed, "copie signée", live = false); assertEquals(count, m.library.value.size)
+        fun gap(x: Float, y: Float): Float { val u = signed.width / 1000f; var sum = 0f; var n = 0
+            for (i in 0 until 230 step 3) for (j in 0 until 43 step 3) { val px = ((x + i) * u).toInt(); val py = ((y + j) * u).toInt(); sum += abs(android.graphics.Color.green(signed.getPixel(px, py)) - android.graphics.Color.green(raw.getPixel(px, py))); n++ }
+            return sum / n }
+        assertTrue(gap(30f, 30f) > gap(400f, 30f) + 8, "signature absente : ${gap(30f, 30f)} contre ${gap(400f, 30f)}")
     }
 
     /** Le même réglage donne une image debout ou large selon l'écran, et le zoom survit au quart de tour. */

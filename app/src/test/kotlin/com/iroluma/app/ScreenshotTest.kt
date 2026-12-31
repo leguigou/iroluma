@@ -408,6 +408,15 @@ class ScreenshotTest {
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))
     @Test fun fullscreen() = shot("15-plein-ecran", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
+    /** Écran de lecture, panneau de publication ouvert. */
+    private fun publishing(name: String, id: String, s: AppSettings = fr, premium: Boolean = true, act: (AppModel, com.iroluma.core.data.MediaEntry) -> Unit = { _, _ -> }) =
+        shot(name, s, screen = Screen.Player(id), premium = premium) { m -> val e = m.library.value.first { it.id == id }; m.toggleShare(e); act(m, e) }
+    @Test fun publishSigned() = publishing("180-publier", "p1")
+    @Test fun publishOriginal() = publishing("181-publier-original", "m2")
+    @Test fun publishFree() = publishing("182-publier-gratuit", "m2", premium = false)
+    @Test fun publishGerman() = publishing("183-publier-allemand", "m2", AppSettings(language = "de"))
+    @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.publish(e, m.targets.value.first(), true) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
     @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscape() = shot("17-paysage", fr.copy(capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeQuick() = shot("18-paysage-q", fr, Panel.QUICK)

@@ -170,12 +170,14 @@ data class ResolvedLook(
     val userLut: CubeLut?,
     /** Part de l'objectif propre à la géométrie ; le reste est déjà ajouté à [effects]. */
     val optics: LensLook = LensLook(),
-    /** Signature IROLUMA en bas à droite. */
+    /** Signature IROLUMA, dans le coin [markAt]. */
     val watermark: Boolean = false,
     /** Date et témoins, style déjà choisi. */
     val overlay: Overlay = Overlay(),
     /** Début de la prise pour une vidéo existante ; `null` = en direct. */
     val shotAt: Long? = null,
+    /** En bas à droite, sauf sur une copie à publier ([Signature.room]). */
+    val markAt: Corner = Corner.BOTTOM_RIGHT,
 ) {
     val isNeutral: Boolean
         get() = userLut == null && color == ColorLook() && effects.copy(color = ColorLook()) == FilmLook() && optics == LensLook() && !overlay.baked && !adjustments.altersColour && !watermark

@@ -649,6 +649,7 @@ private val Notice.text get() = when (this) {
     Notice.TOO_SHORT -> Res.string.err_short
     Notice.FAILED -> Res.string.err_record
     Notice.EXPORT_FAILED -> Res.string.err_export
+    Notice.PUBLISH_FAILED -> Res.string.err_publish
     Notice.LUT_ERROR -> Res.string.err_lut
     Notice.IMPORT_ERROR -> Res.string.err_import
     Notice.HEAT -> Res.string.warn_heat

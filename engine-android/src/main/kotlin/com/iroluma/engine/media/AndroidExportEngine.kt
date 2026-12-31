@@ -42,6 +42,12 @@ class AndroidExportEngine private constructor(private val app: Context) {
             val engine = AndroidExportEngine(app)
             return DevelopQueue(scope, { it is ExportException && it.errorCode in TRANSIENT }, { Log.e("IrolumaExport", "Export", it) }, engine::develop)
         }
+
+        /** Copie vers [out], hors de la file et de la galerie : la planche ne la montre pas. */
+        suspend fun copy(app: Context, request: ExportRequest, out: File, progress: (Float) -> Unit) = withContext(Dispatchers.Main) {
+            val slot = LookSlot().also { withContext(Dispatchers.Default) { it.setNow(request.look) } }
+            AndroidExportEngine(app).transform(request, slot, out, progress)
+        }
     }
 
     private suspend fun develop(request: ExportRequest, progress: (Float) -> Unit): MediaEntry = withContext(Dispatchers.Main) {
@@ -100,6 +106,6 @@ class AndroidExportEngine private constructor(private val app: Context) {
             if (Build.VERSION.SDK_INT >= 29) resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
         } catch (e: IOException) { resolver.delete(uri, null, null); throw e }
         val duration = (r.endMs ?: r.source.durationMs) - r.startMs
-        return MediaEntry("d$now", uri.toString(), now, duration, file.length(), size.width, size.height, MediaKind.DEVELOPED, r.look.profile.id, r.look.adjustments, sourceId = r.source.id)
+        return MediaEntry("d$now", uri.toString(), now, duration, file.length(), size.width, size.height, MediaKind.DEVELOPED, r.look.profile.id, r.look.adjustments, sourceId = r.source.id).marked(r.look.watermark, r.look.overlay)
     }
 }
