@@ -43,12 +43,6 @@ class FinderTest {
         assertTrue(FinderScale.meter(scene(117, 250), 32) < window / 2, "les bords pèsent trop")
         assertTrue(FinderScale.meter(ByteArray(32 * 32 * 4), 32) < -4f)
     }
-    /** L'aiguille regarde ce qu'il y a derrière elle, et ne clignote pas entre deux couleurs. */
-    @Test fun needleContrastsWithItsBackground() {
-        val right = ByteArray(32 * 32 * 4) { (if (it / 4 % 32 >= 28) 230 else 10).toByte() }; assertEquals(230 / 255f, FinderScale.edge(right, 32), .01f)
-        assertEquals(10 / 255f, FinderScale.edge(right.reversedArray(), 32), .01f)
-        assertTrue(FinderScale.inked(.9f, false)); assertTrue(!FinderScale.inked(.1f, true)); for (was in listOf(true, false)) { assertEquals(was, FinderScale.inked(.5f, was)); assertEquals(was, FinderScale.inked(null, was)) }
-    }
     @Test fun lampLightsWhenHandsWouldShake() {
         assertTrue(FinderScale.dim(40_000_000, 0f)); assertTrue(FinderScale.dim(8_000_000, -1.5f)); assertTrue(!FinderScale.dim(20_000_000, -.5f)); assertTrue(!FinderScale.dim(null, null))
     }

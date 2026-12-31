@@ -17,9 +17,8 @@ class LightMeter {
     private var pending = false
     private var last = 0L
     private val scene = FloatArray(16)
-    /** Écart à une exposition moyenne, en valeurs, et clarté du bord droit : dernier relevé rendu par [offer]. */
+    /** Écart à une exposition moyenne, en valeurs : dernier relevé rendu par [offer]. */
     var ev = 0f; private set
-    var edge = 0f; private set
 
     /**
      * @param matrix texture du viseur, avec son cadrage
@@ -47,7 +46,7 @@ class LightMeter {
         val data = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, px.size, GL_MAP_READ_BIT) as? ByteBuffer
         data?.get(px); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0)
         if (data == null) return false
-        ev = FinderScale.meter(px, SIDE); edge = FinderScale.edge(px, SIDE)
+        ev = FinderScale.meter(px, SIDE)
         return true
     }
 

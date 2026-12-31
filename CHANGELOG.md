@@ -9,7 +9,7 @@
 - Photo : une échelle à gauche estime la distance du sujet net, de 20 cm à l'infini. Sans chiffres si l'objectif n'est pas étalonné, absente si sa mise au point est fixe. Jamais dans les photos ; la distance estimée rejoint leurs informations.
 - La réserve de film ne s'affiche plus qu'en vidéo, où elle a un sens.
 - Deux viseurs de plus : Moyen format 57 (dépoli carré quadrillé, sans témoin) et Instantané 77 (cadre blanc, lampe rouge quand la lumière manque).
-- Reflex 76 : bande et aiguille noires sur un fond clair, blanches sur un fond sombre, d'après l'image derrière elles.
+- Reflex 76 : bande, repères et aiguille toujours noirs, cernés d'un contour clair.
 - Le posemètre des viseurs mesure exactement ce que montre l'écran, zoom et format compris.
 - Slit Scan : si la caméra cale un instant, la photo l'attend au lieu de se remplir d'un bloc immobile.
 - Télémètre 84 redessiné : cadres à quatre côtés séparés et coins ouverts, plage centrale pleine, deux flèches rouges qui se font face.

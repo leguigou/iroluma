@@ -142,7 +142,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     }
 
     /** Demandé par un viseur optique : la lumière de la scène, quelques fois par seconde. */
-    @Volatile var onLight: ((ev: Float, edge: Float) -> Unit)? = null
+    @Volatile var onLight: ((ev: Float) -> Unit)? = null
     private var light: LightMeter? = null
     private fun measure(tex: Int, timeNs: Long) {
         val report = onLight
@@ -150,7 +150,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         val r = renderer ?: return
         // Ce que montre le viseur, cadrage et sens compris.
         val out = outputs.values.firstOrNull { it.preview } ?: return
-        try { val m = light ?: LightMeter().also { light = it }; if (m.offer(r, tex, out.matrix, out.orient, timeNs)) report(m.ev, m.edge) } catch (e: RuntimeException) { Log.e(TAG, "Posemètre", e) }
+        try { val m = light ?: LightMeter().also { light = it }; if (m.offer(r, tex, out.matrix, out.orient, timeNs)) report(m.ev) } catch (e: RuntimeException) { Log.e(TAG, "Posemètre", e) }
     }
 
     private fun scan(tex: Int, matrix: FloatArray, w: Int, h: Int, timeNs: Long) {

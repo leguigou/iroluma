@@ -82,8 +82,7 @@ private val Finder.help: StringResource
  * @param focus endroit de la mise au point, en fraction de l'image
  */
 data class FinderState(val shutterNs: Long?, val aperture: Float?, val sharp: FocusState, val ev: Float?, val focal: Float?,
-    val focus: Offset = Offset(.5f, .5f), /** Le bord gauche porte déjà la réserve de film ou l'échelle de distance. */ val gauge: Boolean = false,
-    /** Clarté du bord droit de l'image affichée, de 0 à 1, ou `null` si elle n'est pas connue. */ val back: Float? = null)
+    val focus: Offset = Offset(.5f, .5f), /** Le bord gauche porte déjà la réserve de film ou l'échelle de distance. */ val gauge: Boolean = false)
 
 /** Collimateur sous le doigt, ou `null`. */
 fun pointAt(focus: Offset, size: Size): Int? = size.minDimension.let { m -> FinderScale.point((focus.x - .5f) * size.width / m, (focus.y - .5f) * size.height / m) }
@@ -101,10 +100,6 @@ fun FinderView(finder: Finder, s: FinderState, modifier: Modifier = Modifier, to
     val blurred = s.sharp == FocusState.SEARCHING || s.sharp == FocusState.MISSED
     val blur by animateFloatAsState(if (blurred) 1f else 0f, if (motion) tween(220) else snap(), label = "net")
     val needle by needle(s.ev)
-    // Noir sur un fond clair, blanc sur un fond sombre.
-    val inked = remember { mutableStateOf(FinderScale.inked(s.back, false)) }
-    LaunchedEffect(s.back) { inked.value = FinderScale.inked(s.back, inked.value) }
-    val ink by animateFloatAsState(if (inked.value) 1f else 0f, if (motion) tween(320) else snap(), label = "encre")
     val label = listOfNotNull(s.shutterNs?.let { FinderScale.digitalSpeed(it).let { v -> if ('"' in v) v else "1/$v" } }, s.aperture?.let { "f/" + FinderScale.aperture(it) }).joinToString(", ")
     Canvas(modifier.then(if (small) Modifier else Modifier.semantics { contentDescription = label })) {
         val pen = FinderPen(this, measurer, hud, small, top.toPx(), bottom.toPx())
@@ -112,7 +107,7 @@ fun FinderView(finder: Finder, s: FinderState, modifier: Modifier = Modifier, to
             Finder.NONE -> Unit
             Finder.REFLEX_82 -> pen.reflex82(s, blur)
             Finder.RANGEFINDER_84 -> pen.rangefinder(s, blur)
-            Finder.REFLEX_76 -> pen.reflex76(blur, needle, ink)
+            Finder.REFLEX_76 -> pen.reflex76(blur, needle)
             Finder.AUTOFOCUS_94 -> pen.autofocus(s)
             Finder.MEDIUM_57 -> pen.medium(blur)
             Finder.INSTANT_77 -> pen.instant(s)
@@ -227,19 +222,17 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
         arrow(c.x - gx, 1f, l != null && !l.over); arrow(c.x + gx, -1f, l != null && !l.under)
     }
 
-    /** @param ink 0 : tout en blanc, 1 : tout en noir */
-    fun reflex76(blur: Float, ev: Float, ink: Float) {
-        val color = lerp(LIGHT, INK, ink); val outline = lerp(dark, bright, ink)
+    fun reflex76(blur: Float, ev: Float) {
         prisms(mm(2.5f), 0f, blur); circle(mm(2.5f))
-        // Une seule couleur, sans fond.
+        // Tout est noir, sans fond ; un contour clair le détache des images sombres.
         val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 42f); val left = w - ww;
-        fun mark(at: Offset, size: Size) { d.drawRect(outline, at - Offset(edge, edge), Size(size.width + edge * 2, size.height + edge * 2)); d.drawRect(color, at, size) }
+        fun mark(at: Offset, size: Size) { d.drawRect(bright, at - Offset(edge, edge), Size(size.width + edge * 2, size.height + edge * 2)); d.drawRect(INK, at, size) }
         // Bande coupée au milieu : l'aiguille doit tomber dans la coupure.
         val x = w - dp(if (small) 5f else 20f); val bw = dp(if (small) 1.6f else 3.2f)
         mark(Offset(x - bw / 2, c.y - half), Size(bw, half - notch)); mark(Offset(x - bw / 2, c.y + notch), Size(bw, half - notch))
         if (!small) for ((up, y) in listOf(true to c.y - half - dp(12f), false to c.y + half + dp(12f))) {
             val k = dp(4f); val t = dp(1.6f); val arms = if (up) listOf(Size(k * 2, t), Size(t, k * 2)) else listOf(Size(k * 2, t))
-            for ((r, col) in listOf(edge to outline, 0f to color)) for (a in arms) d.drawRect(col, Offset(x - a.width / 2 - r, y - a.height / 2 - r), Size(a.width + r * 2, a.height + r * 2))
+            for ((r, col) in listOf(edge to bright, 0f to INK)) for (a in arms) d.drawRect(col, Offset(x - a.width / 2 - r, y - a.height / 2 - r), Size(a.width + r * 2, a.height + r * 2))
         }
         // Le pivot est loin hors de l'image, à droite : la pointe, effilée, décrit un arc.
         val r = half * 3.2f; val angle = (ev / 3f).coerceIn(-1.04f, 1.04f) * asin(.94f / 3.2f); val pivot = Offset(left + dp(if (small) 2f else 6f) + r, c.y)
@@ -249,7 +242,7 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
             d.drawPath(Path().apply { moveTo(tip.x + a.x, tip.y + a.y); lineTo(foot.x + b.x, foot.y + b.y); lineTo(foot.x - b.x, foot.y - b.y); lineTo(tip.x - a.x, tip.y - a.y); close() }, color)
         }
         // Le contour sépare l'aiguille de la bande, de la même couleur.
-        d.clipRect { hand(edge, outline); hand(0f, color) }
+        d.clipRect { hand(edge, bright); hand(0f, INK) }
     }
 
     fun autofocus(s: FinderState) {
@@ -310,7 +303,7 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
 fun FindersPanel(model: AppModel, s: AppSettings, tight: Boolean) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val state = rememberLazyListState((s.finder.ordinal - 1).coerceAtLeast(0))
-    val sample = remember { FinderState(8_000_000, 1.8f, FocusState.SHARP, 0f, 26f, back = .7f) }
+    val sample = remember { FinderState(8_000_000, 1.8f, FocusState.SHARP, 0f, 26f) }
     Column(Modifier.padding(top = 12.dp)) {
         LazyRow(Modifier.weight(1f), state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(Finder.entries, key = { it }) { f ->

@@ -82,8 +82,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     @Volatile private var readings = false
     override fun setReading(on: Boolean, light: Boolean) {
         readings = on
-        processor.onLight = if (on && light) { ev, edge -> _reading.update { it.copy(light = ev, edge = edge) }; if (!readings) _reading.value = CameraReading() } else null
-        if (!on) _reading.value = CameraReading() else if (!light) _reading.update { it.copy(light = null, edge = null) }
+        processor.onLight = if (on && light) { ev -> _reading.update { it.copy(light = ev) }; if (!readings) _reading.value = CameraReading() } else null
+        if (!on) _reading.value = CameraReading() else if (!light) _reading.update { it.copy(light = null) }
     }
 
     /** Ce que la caméra écrit à côté de chaque image. Lu cinq fois par seconde au plus : à chaque image, ce serait du travail et de la mémoire pour rien. */

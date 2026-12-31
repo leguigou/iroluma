@@ -543,7 +543,7 @@
     <string name="finder_none_help">Nur das Bild, mit den Fokusmarken.</string>
     <string name="finder_reflex_82_help">Die Mikroprismen flimmern, bis das Bild scharf ist. Zeit links, Blende oben, Belichtungsanzeige rechts.</string>
     <string name="finder_rangefinder_84_help">Die hellen Rahmen zeigen, was längere Brennweiten ergäben. Beide Felder verschmelzen, wenn das Bild scharf ist. Zwei leuchtende Pfeile: Die Belichtung stimmt.</string>
-    <string name="finder_reflex_76_help">Der schlichteste: Mikroprismen in der Mitte, rechts eine Nadel. In der Lücke stimmt die Belichtung. Vor hellem Grund ist sie schwarz, vor dunklem weiß.</string>
+    <string name="finder_reflex_76_help">Der schlichteste: Mikroprismen in der Mitte, rechts eine Nadel. In der Lücke stimmt die Belichtung.</string>
     <string name="finder_autofocus_94_help">Tippe auf einen der fünf Punkte, um dort scharf zu stellen: Er wird rot, sobald es scharf ist. Zeit und Blende unten, Belichtung rechts.</string>
     <string name="finder_medium_57_help">Quadratische Mattscheibe mit feinem Gitter, ohne Anzeigen. Die schrägen Hälften schließen sich, wenn das Bild scharf ist. Nur eine Hilfe: Deine Bilder behalten ihr Format.</string>
     <string name="finder_instant_77_help">Ein weißer Rahmen und ein Kreis für das Gesicht. Die rote Lampe leuchtet, wenn das Licht nicht reicht: Halte still oder nutze den Blitz.</string>

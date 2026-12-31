@@ -543,7 +543,7 @@
     <string name="finder_none_help">L'image seule, avec les repères de mise au point.</string>
     <string name="finder_reflex_82_help">Les microprismes scintillent tant que l'image est floue. Vitesse à gauche, ouverture en haut, témoins d'exposition à droite.</string>
     <string name="finder_rangefinder_84_help">Les cadres clairs montrent ce que donneraient des focales plus longues. Les deux plages se rejoignent quand l'image est nette. Deux flèches allumées : l'exposition est juste.</string>
-    <string name="finder_reflex_76_help">Le plus dépouillé : des microprismes au centre et une aiguille à droite. Dans la coupure, l'exposition est juste. Elle est noire sur un fond clair, blanche sur un fond sombre.</string>
+    <string name="finder_reflex_76_help">Le plus dépouillé : des microprismes au centre et une aiguille à droite. Dans la coupure, l'exposition est juste.</string>
     <string name="finder_autofocus_94_help">Touchez l'un des cinq repères pour y faire la mise au point : il devient rouge une fois net. Vitesse et ouverture en bas, exposition à droite.</string>
     <string name="finder_medium_57_help">Un dépoli carré finement quadrillé, sans aucun témoin. Les deux moitiés en biais se rejoignent quand l'image est nette. Le carré sert de guide : vos images gardent le format choisi.</string>
     <string name="finder_instant_77_help">Un cadre blanc et un rond pour placer un visage. La lampe rouge s'allume quand la lumière manque : ne bougez plus, ou utilisez le flash.</string>

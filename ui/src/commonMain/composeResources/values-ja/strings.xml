@@ -543,7 +543,7 @@
     <string name="finder_none_help">画像とピントマークだけを表示します。</string>
     <string name="finder_reflex_82_help">ピントが合うまでマイクロプリズムがちらつきます。左にシャッター速度、上に絞り、右に露出ランプ。</string>
     <string name="finder_rangefinder_84_help">明るい枠は、より長い焦点距離で写る範囲です。ピントが合うと二つの像が重なります。矢印が両方点灯していれば適正露出です。</string>
-    <string name="finder_reflex_76_help">最もシンプルなファインダー。中央にマイクロプリズム、右に指針。切れ目にあれば適正露出です。明るい背景では黒、暗い背景では白になります。</string>
+    <string name="finder_reflex_76_help">最もシンプルなファインダー。中央にマイクロプリズム、右に指針。切れ目にあれば適正露出です。</string>
     <string name="finder_autofocus_94_help">5つの測距点のどれかに触れると、そこにピントを合わせ、合うと赤く光ります。下に速度と絞り、右に露出。</string>
     <string name="finder_medium_57_help">細かい格子の入った正方形のすりガラス。表示ランプはありません。ピントが合うと斜めの像が重なります。正方形は目安で、写真は選んだ比率のままです。</string>
     <string name="finder_instant_77_help">白い枠と、顔を合わせる丸。光が足りないと赤いランプが点灯します。動かずに構えるか、フラッシュを使ってください。</string>

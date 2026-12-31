@@ -20,7 +20,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
-- À vérifier sur téléphone : tailles de photo proposées, couleur de l'aiguille du Reflex 76 selon le fond, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
+- À vérifier sur téléphone : tailles de photo proposées, lisibilité du Reflex 76 noir dans une scène sombre, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
 - Passport : planche décorative, pas aux normes d'un document officiel.
 - Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.
 - Développement qui continue application fermée : demanderait un service et une notification Android. À décider.
