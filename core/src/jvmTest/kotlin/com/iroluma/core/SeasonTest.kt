@@ -35,7 +35,7 @@ class SeasonTest {
 
     /** Les dessins français d'origine portent leurs mots ; l'anglais et les autres langues ont les leurs. */
     @Test fun theSeasonsSpeakBothLanguages() {
-        for ((id, en, fr) in listOf(Triple("football", "Football", "Foot"), Triple("spring", "Spring", "Printemps"), Triple("easter", "Easter", "Pâques"), Triple("summer", "Summer", "Été"), Triple("autumn", "Autumn", "Automne"))) {
+        for ((id, en, fr) in listOf(Triple("football", "Soccer", "Foot"), Triple("spring", "Spring", "Printemps"), Triple("easter", "Easter", "Pâques"), Triple("summer", "Summer", "Été"), Triple("autumn", "Autumn", "Automne"))) {
             val f = season("ev-$id").film; assertEquals(en, f.localized("en").name); assertEquals(fr, f.localized("fr").name)
             assertNotEquals(f.localized("en").cartridge.art, f.localized("fr").cartridge.art, id); assertEquals(f.localized("en").art, f.localized("pt").art)
         }
