@@ -12,6 +12,7 @@
 - Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
 - Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
 - Originaux au choix, développements repris après une fermeture, sauvegarde, restauration et transfert (`.iroluma`).
+- Quatre viseurs optiques (vitesse, ouverture et mise au point réelles), jamais dans les fichiers.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
 ## En cours
@@ -30,6 +31,7 @@
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.
 - Moteur de capture iOS : non écrit. Le code partagé iOS n'a jamais été compilé.
 - Mode gaucher.
+- Viseurs optiques : faire confirmer par un professionnel du droit, avant une vente, jusqu'où leur dessin peut s'inspirer d'appareils existants. Disposition tirée d'extraits de manuels, à comparer aux manuels complets.
 
 ## Projet : boîtiers personnalisés et galerie communautaire (demande produit, étape 1 faite)
 Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets compressé) : il tient dans un QR Code.
@@ -75,6 +77,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Date, témoins et signature à l'endroit en caméra avant, viseur et fichier, téléphone debout et couché ; date VHS entière avec Portrait 50.
 - Fluidité de VHS et Surveillance avec un objectif qui déforme (une passe de rendu de plus).
 - Formats hauts : rien d'écrit sous la barre d'état.
+- Viseurs optiques : vitesse et ouverture crédibles, réaction des repères à la mise au point, collimateur touché, lisibilité en plein soleil.
 - Zoom à deux doigts sur une photo : fluidité et finesse.
 - Transfert entre deux téléphones par le partage à proximité, puis ouverture du fichier reçu depuis la notification ; sauvegarde de plusieurs gigaoctets.
 - Développement long interrompu en fermant l'application, puis en la laissant en arrière-plan.

@@ -7,7 +7,7 @@ import com.iroluma.core.model.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class Panel { NONE, QUICK, FILMS, LENSES, BODY, LOOK }
+enum class Panel { NONE, QUICK, FILMS, LENSES, BODY, FINDER, LOOK }
 
 /** Options d'une pellicule, ou d'une recette si [recipeId] est donné. */
 data class FilmMenu(val filmId: String, val recipeId: String? = null)
@@ -118,6 +118,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { combine(settings.filterNotNull().map { it.flash }, _lamp) { f, l -> f to l }.distinctUntilChanged().collect { (f, l) -> camera.setLight(f, l) } }
         // La lampe chauffe et vide la batterie : elle ne se rallume jamais seule en revenant à la vidéo ou à la caméra arrière.
         scope.launch { engine.map { it.active.mode == CaptureMode.VIDEO && it.capabilities.flash }.distinctUntilChanged().collect { if (!it) _lamp.value = false } }
+        scope.launch { settings.filterNotNull().map { it.finder != Finder.NONE }.distinctUntilChanged().collect { camera.setReading(it) } }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }

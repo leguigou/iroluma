@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iroluma.core.look.Finder
 import com.iroluma.core.data.*
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.model.*
@@ -76,6 +77,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (lenses.size > 1) Choice(model, stringResource(Res.string.s_lens), lenses.map { it.focalEquivalent?.let { f -> "$f mm" } ?: it.id }, lenses.indexOfFirst { it.id == c.lensId }.coerceAtLeast(0)) { i -> model.capture { it.copy(lensId = lenses[i].id) } }
                     if (caps.stabilization) Switch(model, stringResource(Res.string.s_stabilization), c.stabilization) { v -> model.capture { it.copy(stabilization = v) } }
                     Switch(model, stringResource(Res.string.s_audio), s.audio) { v -> model.edit { it.copy(audio = v) }; if (v && model.platform.permissions.value.microphone != Permission.GRANTED) model.platform.requestMicrophone() }
+                    Link(stringResource(Res.string.finder_title), stringResource(s.finder.title), keywords = Finder.entries.map { stringResource(it.title) }) { model.click(); model.toCamera(Panel.FINDER) }
                     Switch(model, stringResource(Res.string.s_grid), s.grid) { v -> model.edit { it.copy(grid = v) } }
                     Switch(model, stringResource(Res.string.s_level), s.level) { v -> model.edit { it.copy(level = v) } }
                     Switch(model, stringResource(Res.string.s_mirror), c.mirrorSelfie) { v -> model.capture { it.copy(mirrorSelfie = v) } }
@@ -112,10 +114,11 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 }
 
                 Group(stringResource(Res.string.s_storage)) {
+                    Switch(model, stringResource(Res.string.s_save_photo), s.photoSaveMode != SaveMode.EFFECTS, keywords = listOf(stringResource(Res.string.kind_original))) { v -> model.edit { it.copy(photoSaveMode = if (v) SaveMode.BOTH else SaveMode.EFFECTS) } }
+                    Note(stringResource(if (s.photoSaveMode != SaveMode.EFFECTS) Res.string.save_photo_on else Res.string.save_photo_off))
                     Choice(model, stringResource(Res.string.s_save_mode), listOf(stringResource(Res.string.save_effects), stringResource(Res.string.save_original), stringResource(Res.string.save_both)), s.saveMode.ordinal) { i -> model.edit { it.copy(saveMode = SaveMode.entries[i]) } }
-                    Choice(model, stringResource(Res.string.s_save_photo), listOf(stringResource(Res.string.save_effects), stringResource(Res.string.save_original), stringResource(Res.string.save_both)), s.photoSaveMode.ordinal) { i -> model.edit { it.copy(photoSaveMode = SaveMode.entries[i]) } }
                     if (s.saveMode == SaveMode.BOTH) Note(stringResource(Res.string.save_both_help))
-                    if (s.saveMode == SaveMode.EFFECTS || s.photoSaveMode == SaveMode.EFFECTS) Note(stringResource(Res.string.save_effects_help))
+                    if (s.saveMode == SaveMode.EFFECTS) Note(stringResource(Res.string.save_effects_help))
                     Choice(model, stringResource(Res.string.s_codec), listOf("H.264", "H.265"), s.exportCodec.ordinal) { i -> model.edit { it.copy(exportCodec = ExportCodec.entries[i]) } }
                     Choice(model, stringResource(Res.string.s_export_quality), listOf(stringResource(Res.string.exp_compact), stringResource(Res.string.exp_standard), stringResource(Res.string.exp_master)), s.exportQuality.ordinal) { i -> model.edit { it.copy(exportQuality = ExportQuality.entries[i]) } }
                     val free = stringResource(Res.string.s_free_space)

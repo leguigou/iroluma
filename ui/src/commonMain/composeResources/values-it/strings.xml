@@ -294,7 +294,7 @@
     <string name="mode_video">Film</string>
     <string name="a11y_mode">Film o foto</string>
     <string name="a11y_photo">Scatta una foto</string>
-    <string name="s_save_photo">Foto salvate</string>
+    <string name="s_save_photo">Salva anche la foto originale</string>
     <string name="done">Fine</string>
     <string name="a11y_pause">Metti in pausa</string>
     <string name="a11y_resume">Riprendi la registrazione</string>
@@ -502,4 +502,18 @@
     <string name="bk_save_failed">Impossibile scrivere il backup. Scegli un'altra posizione.</string>
     <string name="bk_restore_failed">Il ripristino si è interrotto. Ciò che è già stato ripristinato resta.</string>
     <string name="bk_again">Riprova</string>
+    <string name="finder_title">Mirino</string>
+    <string name="finder_none">Nessuno</string>
+    <string name="finder_reflex_82">Reflex 82</string>
+    <string name="finder_rangefinder_84">Telemetro 84</string>
+    <string name="finder_reflex_76">Reflex 76</string>
+    <string name="finder_autofocus_94">Autofocus 94</string>
+    <string name="finder_none_help">Solo l'immagine, con i riferimenti di messa a fuoco.</string>
+    <string name="finder_reflex_82_help">I microprismi brillano finché l'immagine è sfocata. Tempo a sinistra, diaframma in alto, spie di esposizione a destra.</string>
+    <string name="finder_rangefinder_84_help">Le cornici chiare mostrano cosa darebbero focali più lunghe. Le due zone si uniscono quando l'immagine è nitida. Due frecce accese: nessuna correzione dell'esposizione.</string>
+    <string name="finder_reflex_76_help">Il più essenziale: microprismi al centro e un ago a destra. Nell'apertura, nessuna correzione dell'esposizione.</string>
+    <string name="finder_autofocus_94_help">Tocca uno dei cinque punti per mettere a fuoco lì: diventa rosso quando è nitido. Tempo e diaframma in basso, correzione dell'esposizione a destra.</string>
+    <string name="finder_note">Visibile solo durante l'inquadratura: mai nelle foto né nei video.</string>
+    <string name="save_photo_on">Ogni foto dà due immagini nella galleria del telefono: quella sviluppata e l'originale senza pellicola.</string>
+    <string name="save_photo_off">Viene salvata solo la foto sviluppata: non si potrà più toglierle la pellicola.</string>
 </resources>

@@ -2,6 +2,7 @@ package com.iroluma.core.data
 
 import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.FilmProfile
+import com.iroluma.core.look.Finder
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensProfile
 import com.iroluma.core.look.LookAdjustments
@@ -74,6 +75,8 @@ data class AppSettings(
     val overlay: Overlay = Overlay(indicators = Indicators.VIDEO),
     val flash: FlashMode = FlashMode.OFF,
     val grid: Boolean = false,
+    /** Viseur optique dessiné sur l'image, jamais dans le fichier. */
+    val finder: Finder = Finder.NONE,
     val level: Boolean = false,
     val haptics: Boolean = true,
     val sounds: Boolean = false,
@@ -114,6 +117,8 @@ data class AppSettings(
         if (version < 10 && s.overlay.indicators == Indicators.OFF) s = s.copy(overlay = s.overlay.copy(indicators = Indicators.VIDEO))
         // Le fichier montre désormais ce que montrait le viseur selfie. L'ancien réglage d'origine ne se distingue pas d'un choix.
         if (version < 11) s = s.copy(capture = s.capture.copy(mirrorSelfie = true))
+        // « Originale seule » a laissé place à un interrupteur ; garder les deux ne fait rien perdre.
+        if (version < 12 && s.photoSaveMode == SaveMode.ORIGINAL) s = s.copy(photoSaveMode = SaveMode.BOTH)
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -157,7 +162,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 11 }
+    companion object { const val VERSION = 12 }
 }
 
 /** Réglages de prise de vue en place à la dernière utilisation. */

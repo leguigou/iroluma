@@ -294,7 +294,7 @@
     <string name="mode_video">Film</string>
     <string name="a11y_mode">Film ou photo</string>
     <string name="a11y_photo">Prendre une photo</string>
-    <string name="s_save_photo">Photos enregistrées</string>
+    <string name="s_save_photo">Enregistrer aussi la photo originale</string>
     <string name="done">Terminé</string>
     <string name="a11y_pause">Mettre en pause</string>
     <string name="a11y_resume">Reprendre l'enregistrement</string>
@@ -502,4 +502,18 @@
     <string name="bk_save_failed">La sauvegarde n'a pas pu être écrite. Choisissez un autre emplacement.</string>
     <string name="bk_restore_failed">La restauration s'est arrêtée. Ce qui était déjà restauré reste.</string>
     <string name="bk_again">Réessayer</string>
+    <string name="finder_title">Viseur</string>
+    <string name="finder_none">Aucun</string>
+    <string name="finder_reflex_82">Reflex 82</string>
+    <string name="finder_rangefinder_84">Télémètre 84</string>
+    <string name="finder_reflex_76">Reflex 76</string>
+    <string name="finder_autofocus_94">Autofocus 94</string>
+    <string name="finder_none_help">L'image seule, avec les repères de mise au point.</string>
+    <string name="finder_reflex_82_help">Les microprismes scintillent tant que l'image est floue. Vitesse à gauche, ouverture en haut, témoins d'exposition à droite.</string>
+    <string name="finder_rangefinder_84_help">Les cadres clairs montrent ce que donneraient des focales plus longues. Les deux plages se rejoignent quand l'image est nette. Deux flèches allumées : aucune correction d'exposition.</string>
+    <string name="finder_reflex_76_help">Le plus dépouillé : des microprismes au centre et une aiguille à droite. Dans la coupure, aucune correction d'exposition.</string>
+    <string name="finder_autofocus_94_help">Touchez l'un des cinq repères pour y faire la mise au point : il devient rouge une fois net. Vitesse et ouverture en bas, correction d'exposition à droite.</string>
+    <string name="finder_note">Visible pendant le cadrage seulement : jamais sur les photos ni les vidéos.</string>
+    <string name="save_photo_on">Chaque photo donne deux images dans la galerie du téléphone : la développée, et l'originale sans pellicule.</string>
+    <string name="save_photo_off">Seule la photo développée est enregistrée : on ne pourra plus lui retirer sa pellicule.</string>
 </resources>

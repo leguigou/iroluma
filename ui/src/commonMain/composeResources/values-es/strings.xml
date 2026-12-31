@@ -294,7 +294,7 @@
     <string name="mode_video">Película</string>
     <string name="a11y_mode">Película o foto</string>
     <string name="a11y_photo">Hacer una foto</string>
-    <string name="s_save_photo">Fotos guardadas</string>
+    <string name="s_save_photo">Guardar también la foto original</string>
     <string name="done">Listo</string>
     <string name="a11y_pause">Pausar la grabación</string>
     <string name="a11y_resume">Reanudar la grabación</string>
@@ -502,4 +502,18 @@
     <string name="bk_save_failed">No se pudo escribir la copia. Elige otra ubicación.</string>
     <string name="bk_restore_failed">La restauración se detuvo. Lo ya restaurado se queda.</string>
     <string name="bk_again">Reintentar</string>
+    <string name="finder_title">Visor</string>
+    <string name="finder_none">Ninguno</string>
+    <string name="finder_reflex_82">Réflex 82</string>
+    <string name="finder_rangefinder_84">Telémetro 84</string>
+    <string name="finder_reflex_76">Réflex 76</string>
+    <string name="finder_autofocus_94">Autofoco 94</string>
+    <string name="finder_none_help">Solo la imagen, con las marcas de enfoque.</string>
+    <string name="finder_reflex_82_help">Los microprismas brillan hasta que la imagen es nítida. Velocidad a la izquierda, abertura arriba, luces de exposición a la derecha.</string>
+    <string name="finder_rangefinder_84_help">Los marcos claros muestran lo que darían focales más largas. Las dos zonas se unen cuando la imagen es nítida. Dos flechas encendidas: sin corrección de exposición.</string>
+    <string name="finder_reflex_76_help">El más sobrio: microprismas en el centro y una aguja a la derecha. En la abertura, sin corrección de exposición.</string>
+    <string name="finder_autofocus_94_help">Toca uno de los cinco puntos para enfocar ahí: se pone rojo cuando está nítido. Velocidad y abertura abajo, corrección de exposición a la derecha.</string>
+    <string name="finder_note">Visible solo al encuadrar: nunca en las fotos ni en los vídeos.</string>
+    <string name="save_photo_on">Cada foto da dos imágenes en la galería del teléfono: la revelada y la original sin película.</string>
+    <string name="save_photo_off">Solo se guarda la foto revelada: ya no se podrá quitar su película.</string>
 </resources>

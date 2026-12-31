@@ -30,6 +30,7 @@ import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.Content
 import com.iroluma.core.look.DisplayStyle
+import com.iroluma.core.look.Finder
 import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Osd
 import com.iroluma.core.look.OsdState
@@ -101,7 +102,7 @@ private fun BodyColumn(
 ) {
     val skin = LocalSkin.current; val motion = LocalMotion.current
     val height by animateDpAsState(
-        if (panel == Panel.NONE) PLATE else minOf((if (panel == Panel.LOOK) TUNE else DRAWER) + if (s.recipeModified && panel != Panel.BODY) RECIPE_BAR else 0.dp, maxDrawer),
+        if (panel == Panel.NONE) PLATE else minOf((if (panel == Panel.LOOK) TUNE else DRAWER) + if (s.recipeModified && panel != Panel.BODY && panel != Panel.FINDER) RECIPE_BAR else 0.dp, maxDrawer),
         if (motion) spring(dampingRatio = .86f, stiffness = 420f) else snap(), label = "drawer",
     )
     // En paysage, le tiroir ne peut pas grandir : la barre de recette prend alors la place de la réglette.
@@ -123,6 +124,7 @@ private fun BodyColumn(
                     Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s, tight) }
                     Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s, tight) }
                     Panel.BODY -> KitDrawer(model, Panel.BODY) { BodyPanel(model, s, skins) }
+                    Panel.FINDER -> KitDrawer(model, Panel.FINDER) { FindersPanel(model, s, tight) }
                 }
             }
         }
@@ -351,12 +353,14 @@ private fun Message(title: String, text: String?, action: String?, onAction: () 
 private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, zoomLift: Dp) {
     val state by rememberUpdatedState(e)
     val motion = LocalMotion.current
-    var focus by remember { mutableStateOf(Offset(.5f, .47f)) }
+    // Un viseur optique a son repère au milieu exact de l'image.
+    val home = if (s.finder == Finder.NONE) Offset(.5f, .47f) else Offset(.5f, .5f)
+    var focus by remember(home) { mutableStateOf(home) }
     var touched by remember { mutableStateOf(0) }
     val pulse = remember { Animatable(1f) }
     LaunchedEffect(touched) { if (touched > 0 && motion) { pulse.snapTo(1.35f); pulse.animateTo(1f, spring(dampingRatio = .6f, stiffness = 500f)) } }
     // Le repère revient au centre une fois l'autofocus continu repris (5 s côté moteur).
-    LaunchedEffect(touched, e.focusLocked) { if (touched > 0 && !e.focusLocked) { delay(5000); focus = Offset(.5f, .47f) } }
+    LaunchedEffect(touched, e.focusLocked, home) { if (touched > 0 && !e.focusLocked) { delay(5000); focus = home } }
 
     Box(
         Modifier.fillMaxSize()
@@ -402,6 +406,8 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                     val c = Color.White.copy(alpha = .38f)
                     drawLine(c, Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height)); drawLine(c, Offset(0f, size.height * i / 3), Offset(size.width, size.height * i / 3))
                 }
+                // Le viseur optique a les siens ; les équerres ne reviennent que là où l'on a touché.
+                if (s.finder != Finder.NONE && (focus == home || s.finder == Finder.AUTOFOCUS_94 && pointAt(focus, size) != null)) return@drawBehind
                 // Repères de mise au point : quatre équerres.
                 val bw = size.minDimension * .115f * pulse.value; val bh = bw * .94f; val l = bw * .34f
                 val c = Offset(focus.x * size.width, focus.y * size.height)
@@ -416,6 +422,20 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                 }
             },
     )
+    if (s.finder != Finder.NONE && e.status == EngineStatus.RUNNING) {
+        val reading by model.camera.reading.collectAsState(); val manual by model.manual.collectAsState()
+        val lens = e.capabilities.lenses.let { l -> l.firstOrNull { it.id == e.active.lensId } ?: l.firstOrNull { it.facing == e.active.facing } }
+        FinderView(
+            s.finder,
+            FinderState(
+                reading.shutterNs, reading.aperture, reading.focus,
+                // Pose réglée à la main : le téléphone ne mesure plus la lumière, le posemètre reste éteint.
+                e.ev.takeIf { !manual.manualExposure }, lens?.focalEquivalent?.let { it * e.zoom }, focus,
+                gauge = s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
+            ),
+            Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
+        )
+    }
     if (s.overlay.indicators == Indicators.VIEWFINDER) {
         // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
         val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()

@@ -294,7 +294,7 @@
     <string name="mode_video">Film</string>
     <string name="a11y_mode">Film oder Foto</string>
     <string name="a11y_photo">Foto aufnehmen</string>
-    <string name="s_save_photo">Gespeicherte Fotos</string>
+    <string name="s_save_photo">Originalfoto auch speichern</string>
     <string name="done">Fertig</string>
     <string name="a11y_pause">Aufnahme pausieren</string>
     <string name="a11y_resume">Aufnahme fortsetzen</string>
@@ -502,4 +502,18 @@
     <string name="bk_save_failed">Die Sicherung konnte nicht geschrieben werden. Bitte einen anderen Ort wählen.</string>
     <string name="bk_restore_failed">Die Wiederherstellung wurde abgebrochen. Bereits Wiederhergestelltes bleibt.</string>
     <string name="bk_again">Erneut versuchen</string>
+    <string name="finder_title">Sucher</string>
+    <string name="finder_none">Keiner</string>
+    <string name="finder_reflex_82">Reflex 82</string>
+    <string name="finder_rangefinder_84">Messsucher 84</string>
+    <string name="finder_reflex_76">Reflex 76</string>
+    <string name="finder_autofocus_94">Autofokus 94</string>
+    <string name="finder_none_help">Nur das Bild, mit den Fokusmarken.</string>
+    <string name="finder_reflex_82_help">Die Mikroprismen flimmern, bis das Bild scharf ist. Zeit links, Blende oben, Belichtungsanzeige rechts.</string>
+    <string name="finder_rangefinder_84_help">Die hellen Rahmen zeigen, was längere Brennweiten ergäben. Beide Felder verschmelzen, wenn das Bild scharf ist. Zwei leuchtende Pfeile: keine Belichtungskorrektur.</string>
+    <string name="finder_reflex_76_help">Der schlichteste: Mikroprismen in der Mitte, rechts eine Nadel. In der Lücke gibt es keine Belichtungskorrektur.</string>
+    <string name="finder_autofocus_94_help">Tippe auf einen der fünf Punkte, um dort scharf zu stellen: Er wird rot, sobald es scharf ist. Zeit und Blende unten, Belichtungskorrektur rechts.</string>
+    <string name="finder_note">Nur beim Bildaufbau sichtbar: nie in Fotos oder Videos.</string>
+    <string name="save_photo_on">Jedes Foto ergibt zwei Bilder in der Galerie des Telefons: das entwickelte und das Original ohne Film.</string>
+    <string name="save_photo_off">Nur das entwickelte Foto wird gespeichert: Der Film lässt sich nicht mehr entfernen.</string>
 </resources>

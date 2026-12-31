@@ -8,6 +8,10 @@ import android.content.Context
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest as R
 import android.hardware.camera2.CameraMetadata as M
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.ColorSpaceTransform
 import android.hardware.camera2.params.RggbChannelVector
 import android.os.Build
@@ -20,6 +24,7 @@ import android.view.Surface
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.*
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -69,6 +74,31 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     override val events: SharedFlow<EngineEvent> = _events
     private val _diagnostics = MutableStateFlow(Diagnostics())
     override val diagnostics: StateFlow<Diagnostics> = _diagnostics
+    private val _reading = MutableStateFlow(CameraReading())
+    override val reading: StateFlow<CameraReading> = _reading
+    @Volatile private var readings = false
+    override fun setReading(on: Boolean) { readings = on; if (!on) _reading.value = CameraReading() }
+
+    /** Ce que la caméra écrit à côté de chaque image. Lu cinq fois par seconde au plus : à chaque image, ce serait du travail et de la mémoire pour rien. */
+    private val meter = object : CameraCaptureSession.CaptureCallback() {
+        private var last = 0L
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+            if (!readings) return
+            val now = System.nanoTime(); if (now - last < READING_NS) return
+            last = now
+            _reading.value = CameraReading(
+                result.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.takeIf { it > 0 }, result.get(CaptureResult.LENS_APERTURE)?.takeIf { it > 0 },
+                when (result.get(CaptureResult.CONTROL_AF_STATE)) {
+                    CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED, CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED -> FocusState.SHARP
+                    CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN, CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN -> FocusState.SEARCHING
+                    CaptureResult.CONTROL_AF_STATE_PASSIVE_UNFOCUSED, CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> FocusState.MISSED
+                    else -> FocusState.UNKNOWN
+                },
+            )
+            // Coupé pendant la lecture : ne pas laisser une mesure périmée.
+            if (!readings) _reading.value = CameraReading()
+        }
+    }
 
     private val main = ContextCompat.getMainExecutor(app)
     private val io = Executors.newSingleThreadExecutor()
@@ -290,7 +320,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             .apply { if (c.stabilization) setVideoStabilizationEnabled(true) }.build()
         val preview = Preview.Builder().setTargetRotation(rotation).setMirrorMode(mirror).setResolutionSelector(
             ResolutionSelector.Builder().setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build(),
-        ).build()
+        ).also { Camera2Interop.Extender(it).setSessionCaptureCallback(meter) }.build()
         // En mode photo, la caméra n'a que deux flux à fournir : la pleine définition est alors possible partout.
         // Le ViewPort impose le même recadrage au viseur et au fichier.
         val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(photo ?: v).addEffect(if (c.rawVideo || photo != null) previewOnly else developed)
@@ -709,6 +739,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         private const val TAG = "IrolumaCamera"
         /** Délai laissé aux images pour revenir avant de relancer la caméra. */
         private const val RETURN_MS = 1_200L
+        private const val READING_NS = 200_000_000L
         private const val STALL_NS = 8_000_000_000L
         private const val STABLE_NS = 12_000_000_000L
         private const val MAX_ATTEMPTS = 5

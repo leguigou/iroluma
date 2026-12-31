@@ -327,6 +327,19 @@ class ScreenshotTest {
         repeat(2) { val d = android.os.SystemClock.uptimeMillis(); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)); idle(20); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + 20, android.view.MotionEvent.ACTION_UP, cx, cy, 0)); idle(80) }
         idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); job.cancel()
     }
+    private fun finder(name: String, s: AppSettings, r: com.iroluma.core.camera.CameraReading? = null, act: (AppModel) -> Unit = {}) = shot(name, s) { m -> r?.let { (m.camera as DemoCamera).reading.value = it }; act(m) }
+    @Test fun finderReflex82() = finder("153-viseur-reflex-82", fr.copy(finder = Finder.REFLEX_82))
+    @Test fun finderReflex82Blurred() = finder("154-viseur-reflex-82-flou", fr.copy(finder = Finder.REFLEX_82), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING)) { it.camera.setExposure(1f) }
+    @Test fun finderRangefinder() = finder("155-viseur-telemetre-84", fr.copy(finder = Finder.RANGEFINDER_84))
+    @Test fun finderReflex76() = finder("156-viseur-reflex-76", fr.copy(finder = Finder.REFLEX_76)) { it.camera.setExposure(1f) }
+    @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { it.camera.setExposure(-1f) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWide() = finder("158-viseur-paysage", fr.copy(finder = Finder.REFLEX_82, capture = CaptureConfig(format = AspectFormat.R16_9)))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideAutofocus() = finder("159-viseur-autofocus-paysage", fr.copy(finder = Finder.AUTOFOCUS_94, capture = CaptureConfig(format = AspectFormat.R16_9)))
+    @Test fun finders() = shot("160-viseurs", fr.copy(finder = Finder.RANGEFINDER_84), Panel.FINDER)
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun findersSmall() = shot("161-viseurs-petit-ecran", AppSettings(language = "ja", finder = Finder.REFLEX_82), Panel.FINDER)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun findersWide() = shot("162-viseurs-paysage", AppSettings(language = "de", finder = Finder.AUTOFOCUS_94), Panel.FINDER)
+    @Test fun saveOriginalPhoto() = search("163-photo-originale", "photo originale", fr)
+    @Test fun saveDevelopedOnly() = search("164-photo-developpee-seule", "photo originale", fr.copy(photoSaveMode = com.iroluma.core.model.SaveMode.EFFECTS))
     @Test fun spareOriginals() = shot("149-originaux-inutiles", fr) { m -> kotlinx.coroutines.runBlocking { m.demo().media.edit { l -> l.copy(entries = l.entries.map { if (it.id == "p1") it.copy(original = "x", originalBytes = 9_400_000) else it }) } }; m.open(Screen.Cache) }
     @Test @Config(qualifiers = "w891dp-h411dp-land-420dpi") fun backupWide() = shot("150-sauvegarde-paysage", fr.copy(language = "ja")) { it.open(Screen.Backup) }
     @Test fun cache() = shot("87-cache", fr) { it.open(Screen.Cache) }

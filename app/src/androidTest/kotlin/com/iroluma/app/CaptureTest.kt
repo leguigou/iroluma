@@ -147,6 +147,20 @@ class CaptureTest {
         }
     }
 
+    /** Le viseur optique affiche de vraies mesures et ne laisse rien dans l'image filmée. */
+    @Test fun finderReadsTheCameraAndStaysOutOfTheFile(): Unit = run(300_000) { m ->
+        try {
+            m.ready("original", AspectFormat.R3_4); val plain = assertNotNull(findPreview(app.platform)?.bitmap)
+            assertNull(m.camera.reading.value.shutterNs, "rien n'est lu sans viseur")
+            m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.AUTOFOCUS_94) }
+            val r = m.camera.reading.first { it.shutterNs != null }; File(out, "mesures.txt").writeText("$r")
+            assertTrue(r.shutterNs!! in 1_000..2_000_000_000, "pose $r"); delay(1000); screenshot("ecran-viseur-94")
+            m.same(plain, check(m.film(2), .75f, "video-viseur-94"), "vidéo avec viseur 94")
+            m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.RANGEFINDER_84) }; delay(1000); screenshot("ecran-viseur-84")
+        } finally { m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.NONE) } }
+        m.camera.reading.first { it.shutterNs == null }; Unit
+    }
+
     @Test fun keepsOriginalThenDevelopsIt(): Unit = run { m ->
         m.ready("mono-80", AspectFormat.R3_4, SaveMode.BOTH)
         // Le viseur garde le noir et blanc pendant que le fichier reste en couleur.

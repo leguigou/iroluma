@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Viseurs optiques au choix (Paramètres, Caméra, ou l'onglet « Viseur » à côté du boîtier) : Reflex 82, Télémètre 84, Reflex 76 et Autofocus 94. Vitesse, ouverture et mise au point sont celles du téléphone. « Aucun » d'office ; jamais dans les photos ni les vidéos.
+- « Enregistrer aussi la photo originale » : un interrupteur, activé d'office, remplace le choix à trois positions des photos. L'ancien « Originale » seule garde désormais les deux.
 - Photo de la planche : on l'agrandit à deux doigts (jusqu'à 8 fois), on s'y déplace d'un doigt, un double appui s'approche ou revient.
 - Sauvegarde et transfert (Paramètres, Stockage) : préférences, recettes, boîtiers, incrustations et projets dans un seul fichier, rangé où l'on veut ou envoyé vers un autre téléphone. La restauration ajoute sans rien remplacer, passe ce qui est déjà là et reprend où elle s'était arrêtée. Un projet seul part depuis ses informations.
 - Développements interrompus : la demande est écrite sur le téléphone et repart au démarrage suivant avec ses réglages, son recadrage et sa coupe. Après trois départs sans arrivée, la planche propose « Reprendre » ou « Abandonner ».

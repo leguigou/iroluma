@@ -272,6 +272,24 @@ class AppModelTest {
         m.setMode(CaptureMode.VIDEO); m.shutter(); assertTrue(m.engine.value.recording is RecordingState.Active)
     }
 
+    @Test fun originalPhotoIsKeptUnlessTurnedOff() = runBlocking {
+        assertEquals(SaveMode.BOTH, AppSettings().photoSaveMode)
+        val p = DemoPlatform(AppSettings(profileId = "jade-400", photoSaveMode = SaveMode.EFFECTS)); val m = model(p); val before = p.media.library.first().entries.size
+        m.setMode(CaptureMode.PHOTO); m.shutter(); assertEquals(PhotoRequest(developed = true, original = false), p.camera.photos.single().copy(note = null))
+        p.camera.events.emit(EngineEvent.Saved(CapturedMedia("x:1", 0, 10, 3000, 4000, photo = true), applyEffects = true))
+        val l = p.media.library.first().entries; assertEquals(before + 1, l.size); assertNull(l.last().original)
+        // L'ancien choix « originale seule » garde désormais les deux ; « développée seule » reste coupé.
+        fun kept(s: SaveMode) = model(DemoPlatform(AppSettings(version = 11, photoSaveMode = s))).settings.value!!.photoSaveMode
+        assertEquals(SaveMode.BOTH, kept(SaveMode.ORIGINAL)); assertEquals(SaveMode.EFFECTS, kept(SaveMode.EFFECTS))
+    }
+
+    /** Les mesures ne sont relevées que pour un viseur qui les montre. */
+    @Test fun readingsOnlyForAFinder() {
+        val p = DemoPlatform(); val m = model(p); assertFalse(p.camera.readings)
+        m.edit { it.copy(finder = Finder.REFLEX_82) }; assertTrue(p.camera.readings)
+        m.edit { it.copy(finder = Finder.NONE) }; assertFalse(p.camera.readings)
+    }
+
     @Test fun premiumFilmOpensOfferInFreeVersion() {
         val m = model(DemoPlatform(premiumOwned = false))
         m.selectFilm(content.profile("night-800"))

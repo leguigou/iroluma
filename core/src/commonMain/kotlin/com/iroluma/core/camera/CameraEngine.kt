@@ -20,6 +20,8 @@ interface CameraEngine {
     val state: StateFlow<EngineState>
     val events: SharedFlow<EngineEvent>
     val diagnostics: StateFlow<Diagnostics>
+    /** Mesures en cours, vides tant que [setReading] ne les a pas demandées. */
+    val reading: StateFlow<CameraReading>
 
     fun configure(config: CaptureConfig)
     fun setLook(look: ResolvedLook)
@@ -34,6 +36,8 @@ interface CameraEngine {
     fun clearFocusLock()
     /** Aperçu sans effet tant que `true` (comparaison avant/après). N'affecte jamais le fichier. */
     fun setBypassPreview(bypass: Boolean)
+    /** Relève la pose, l'ouverture et la mise au point quelques fois par seconde, pour un viseur qui les affiche. */
+    fun setReading(on: Boolean)
     /** Cherche un QR Code dans le viseur ; chaque lecture arrive par [EngineEvent.CodeRead]. */
     fun setScanning(on: Boolean)
     fun startRecording(request: RecordingRequest)
@@ -119,6 +123,11 @@ data class EngineState(
     /** Poses de la cabine photo en attente des suivantes. */
     val poses: List<String> = emptyList(),
 )
+
+/** Ce que la caméra dit de la dernière image. `null` : elle ne le communique pas. */
+data class CameraReading(val shutterNs: Long? = null, val aperture: Float? = null, val focus: FocusState = FocusState.UNKNOWN)
+/** [UNKNOWN] : mise au point fixe ou manuelle, dont le téléphone ne juge pas la netteté. */
+enum class FocusState { UNKNOWN, SEARCHING, SHARP, MISSED }
 
 enum class RecordError { NO_SPACE, INTERRUPTED, ENCODER, NO_DATA, UNKNOWN }
 
