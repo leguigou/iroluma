@@ -199,6 +199,24 @@ class ScreenshotTest {
     @Test fun filmValues() = shot("90-valeurs-pellicule", fr.copy(filmAdjustments = mapOf("soleil-200" to com.iroluma.core.look.LookAdjustments(vignette = .6f)), adjustments = com.iroluma.core.look.LookAdjustments(vignette = .6f)), Panel.LOOK)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeValues() = shot("91-paysage-valeurs", edited, Panel.LOOK)
     @Test fun instant() = shot("92-instant-camera", fr.copy(profileId = "instant-camera"))
+    /** Les réglages montrent le choix qu'on vient de faire, même caméra à l'arrêt. */
+    @Test fun settingsFollowTheChoice() = shot("180-reglages-choix", fr, screen = Screen.Settings) { m ->
+        (m.camera as DemoCamera).asleep = true; m.capture { it.copy(resolution = com.iroluma.core.model.VideoResolution.HD720) }; m.capture { it.copy(fps = 60) }
+    }
+    @Test fun stereo() = shot("166-stereo", fr.copy(profileId = "stereo-3d")) { it.shutter() }
+    @Test fun kaleido() = shot("167-kaleido", fr.copy(profileId = "kaleido"))
+    @Test fun slitScan() = shot("168-slit-scan", fr.copy(profileId = "slit-scan")) { it.shutter() }
+    @Test fun doubleExposure() = shot("169-double-exposure", fr.copy(profileId = "double-exposure")) { it.shutter() }
+    @Test fun halfFrame() = shot("170-half-frame", fr.copy(profileId = "half-frame")) { it.shutter() }
+    @Test fun postcard() = shot("171-postcard", fr.copy(profileId = "postcard"))
+    @Test fun passport() = shot("172-passport", fr.copy(profileId = "passport"))
+    @Test fun memoryStrip() = shot("173-memory-strip", fr.copy(profileId = "memory-strip")) { m -> repeat(2) { m.shutter() } }
+    @Test fun negativeColor() = shot("174-negative", fr.copy(profileId = "negative-color"))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeStereo() = shot("175-paysage-stereo", AppSettings(language = "de", profileId = "stereo-3d")) { it.shutter() }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeMemory() = shot("176-paysage-memory", fr.copy(profileId = "memory-strip")) { it.shutter() }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapePostcard() = shot("177-paysage-postcard", fr.copy(profileId = "postcard"))
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun smallStereo() = shot("178-petit-ecran-stereo", AppSettings(language = "ja", profileId = "stereo-3d")) { it.shutter() }
+    @Test fun fisheye() = shot("179-objectif-fisheye", fr.copy(lens = LensChoice("fisheye")), Panel.LENSES)
     @Test fun photobooth() = shot("93-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
     /** Noms entiers sur la plaque étroite, date de la cassette au-dessus du zoom. */
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeTape() = shot("124-paysage-vhs", fr.copy(profileId = "vhs-1995", lens = LensChoice("portrait-50")))
@@ -329,11 +347,12 @@ class ScreenshotTest {
         idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); job.cancel()
     }
     private fun finder(name: String, s: AppSettings, r: com.iroluma.core.camera.CameraReading? = null, act: (AppModel) -> Unit = {}) = shot(name, s) { m -> r?.let { (m.camera as DemoCamera).reading.value = it }; act(m) }
+    private fun lit(m: AppModel, light: Float) { (m.camera.reading as kotlinx.coroutines.flow.MutableStateFlow).let { it.value = it.value.copy(light = light) } }
     @Test fun finderReflex82() = finder("153-viseur-reflex-82", fr.copy(finder = Finder.REFLEX_82))
-    @Test fun finderReflex82Blurred() = finder("154-viseur-reflex-82-flou", fr.copy(finder = Finder.REFLEX_82), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING)) { it.camera.setExposure(1f) }
+    @Test fun finderReflex82Blurred() = finder("154-viseur-reflex-82-flou", fr.copy(finder = Finder.REFLEX_82), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING)) { lit(it, 1f) }
     @Test fun finderRangefinder() = finder("155-viseur-telemetre-84", fr.copy(finder = Finder.RANGEFINDER_84))
-    @Test fun finderReflex76() = finder("156-viseur-reflex-76", fr.copy(finder = Finder.REFLEX_76)) { it.camera.setExposure(1f) }
-    @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { it.camera.setExposure(-1f) }
+    @Test fun finderReflex76() = finder("156-viseur-reflex-76", fr.copy(finder = Finder.REFLEX_76)) { lit(it, 1f) }
+    @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { lit(it, -1f) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWide() = finder("158-viseur-paysage", fr.copy(finder = Finder.REFLEX_82, capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideAutofocus() = finder("159-viseur-autofocus-paysage", fr.copy(finder = Finder.AUTOFOCUS_94, capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test fun finders() = shot("160-viseurs", fr.copy(finder = Finder.RANGEFINDER_84), Panel.FINDER)

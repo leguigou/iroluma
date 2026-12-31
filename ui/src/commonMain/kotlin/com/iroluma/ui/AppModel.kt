@@ -47,7 +47,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
+enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -581,6 +581,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun shutter() {
         // Une touche de volume peut déclencher pendant la recherche : la touche d'arrêt ne doit jamais rester masquée.
         if (_scanning.value) return scan(false)
+        if (camera.slit.value != null) { haptic(); return camera.hurrySlit() }
         val s = settings.value ?: return
         val e = engine.value
         when (val r = e.recording) {
@@ -593,8 +594,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                     if (e.active.mode != CaptureMode.PHOTO) return
                     shutterFeedback(); _panel.value = Panel.NONE
                     val film = content.profile(s.profileId); val frame = film.frame
-                    val finish = if (frame != PrintFrame.BOOTH) null else LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = s.watermark, overlay = s.overlay.on(film).copy(indicators = Indicators.OFF))
-                    return camera.takePhoto(PhotoRequest(developed = frame != null || s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS, note = photoNote(s, e), frame = frame, finish = finish))
+                    val written = s.overlay.on(film).copy(indicators = Indicators.OFF).let { if (frame == PrintFrame.MEMORY) it.copy(date = false, time = false, counter = false) else it }
+                    val finish = if (frame?.late != true) null else LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = s.watermark, overlay = written)
+                    return camera.takePhoto(PhotoRequest(developed = frame != null || s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS && frame != PrintFrame.SLIT, note = photoNote(s, e), frame = frame, finish = finish))
                 }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
@@ -618,7 +620,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** Le doigt se pose : la prise démarre ou reprend tout de suite. */
     fun press() {
         val r = engine.value.recording
-        held = r == RecordingState.Idle || (r as? RecordingState.Active)?.paused == true
+        held = camera.slit.value != null || r == RecordingState.Idle || (r as? RecordingState.Active)?.paused == true
         if (held) shutter()
     }
     /** Le doigt se lève. Un appui long filme tant qu'il dure ; un appui bref lance la prise mains libres, le suivant la suspend. */
@@ -637,13 +639,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /**
      * Réglages en vigueur. Une pellicule à tirage impose la photo et son format, sans toucher aux choix enregistrés :
-     * ils reviennent avec la pellicule suivante. La cabine pose date et signature sur la feuille, pas sur chaque pose.
+     * ils reviennent avec la pellicule suivante. Quand elle réunit plusieurs poses, date et signature vont sur la photo finie, pas sur chacune.
      * En photo, les témoins de vidéo s'effacent aussi.
      */
     fun framed(s: AppSettings): AppSettings {
         val f = content.profile(s.profileId).frame ?: return if (s.capture.mode == CaptureMode.PHOTO) s.copy(overlay = s.overlay.still) else s
         val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.shape(s.capture.format))
-        return if (f == PrintFrame.BOOTH) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c, overlay = s.overlay.still)
+        return if (f.late) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c, overlay = s.overlay.still)
     }
 
     fun setMode(mode: CaptureMode) {
@@ -694,8 +696,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val m = e.media
                 // L'original d'une photo rejoint la galerie du téléphone ; la planche ne montre que la photo développée, qui suit et s'en souvient.
                 if (m.photo && !e.applyEffects && s.photoSaveMode == SaveMode.BOTH) { rawPhoto = m; return }
-                // La cabine réunit quatre poses : aucune n'est « l'original » de la feuille.
-                val raw = rawPhoto?.takeIf { m.photo && content.profile(s.profileId).frame != PrintFrame.BOOTH }; rawPhoto = null
+                // Une photo qui réunit plusieurs poses n'a pas d'« original » unique.
+                val raw = rawPhoto?.takeIf { m.photo && content.profile(s.profileId).frame?.gathered != true }; rawPhoto = null
                 val both = s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo
                 val now = platform.nowMs()
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
@@ -719,6 +721,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 edit { s -> if (s.capture.facing == f) s else s.withCapture { it.copy(facing = f, lensId = null) } }
                 say(Notice.SWITCH_REFUSED)
             }
+            EngineEvent.WideRefused -> say(Notice.WIDE_REFUSED)
             is EngineEvent.FocusResult -> Unit
         }
     }

@@ -185,6 +185,8 @@ object LutBaker {
         val sh = (1f - y) * (1f - y) * smooth(0f, 0.12f, y + 0.04f)
         val hi = y * y * (1f - 0.5f * smooth(0.9f, 1f, y))
         for (i in 0..2) rgb[i] = (rgb[i] + c.shadowTint[i] * sh + c.highlightTint[i] * hi).coerceIn(0f, 1f)
+        // 7. Négatif : chaque couche noircit avec la lumière reçue, devant un support teinté qui ne laisse jamais tout à fait passer ni bloquer.
+        c.negative?.let { base -> for (i in 0..2) rgb[i] = base[i] * (.07f + .93f * (1f - rgb[i]).pow(1.2f)) }
     }
 
     private fun selective(c: ColorLook, rgb: FloatArray) {

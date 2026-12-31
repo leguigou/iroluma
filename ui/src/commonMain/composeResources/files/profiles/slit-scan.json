@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "slit-scan",
+  "name": "Slit Scan",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "La photo se construit ligne par ligne en cinq secondes : ce qui bouge se tord. Photo seulement.",
+      "en": "The photo builds up line by line in five seconds: whatever moves gets bent. Photo only.",
+      "es": "La foto se construye línea a línea en cinco segundos: lo que se mueve se deforma. Solo foto.",
+      "it": "La foto si costruisce riga per riga in cinque secondi: ciò che si muove si deforma. Solo foto.",
+      "de": "Das Foto entsteht Zeile für Zeile in fünf Sekunden: Was sich bewegt, verbiegt sich. Nur Foto.",
+      "ja": "5秒かけて1行ずつ写真を描く。動くものは歪んで写る。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#26303B",
+    "ink": "#E9F0F2",
+    "stripes": [
+      "#F0B63A",
+      "#7E93A6"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.08,
+      "temperature": -0.09,
+      "contrast": 0.2,
+      "shoulder": 0.5,
+      "blackLift": 0.03,
+      "saturation": 0.9,
+      "shadowTint": [
+        -0.012,
+        0.004,
+        0.02
+      ],
+      "highlightTint": [
+        0.012,
+        0.006,
+        -0.01
+      ]
+    },
+    "grain": {
+      "amount": 0.14,
+      "size": 1,
+      "color": 0.2
+    },
+    "bloom": 0.12,
+    "vignette": 0.14
+  },
+  "display": "CINE",
+  "frame": "SLIT",
+  "sound": "MEDIUM"
+}

@@ -41,3 +41,12 @@ fun OsdView(o: Overlay, s: OsdState, date: Boolean, indicators: Boolean, mark: B
         }
     })
 }
+
+/** Tracés communs au viseur et au fichier, quand le petit côté de l'image fait [unit] dp pour 1000. */
+@Composable
+fun OsdPaths(paths: List<OsdPath>, unit: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Spacer(modifier.drawWithCache {
+        val parsed = paths.map { it to PathParser().parsePathString(it.data).toPath() }; val k = unit.toPx() / 1000f
+        onDrawBehind { scale(k, Offset.Zero) { for ((p, path) in parsed) drawPath(path, Color(p.color), style = if (p.stroke > 0f) Stroke(p.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round) else Fill) } }
+    })
+}

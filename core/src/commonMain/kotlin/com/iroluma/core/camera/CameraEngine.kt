@@ -22,6 +22,8 @@ interface CameraEngine {
     val diagnostics: StateFlow<Diagnostics>
     /** Mesures en cours, vides tant que [setReading] ne les a pas demandées. */
     val reading: StateFlow<CameraReading>
+    /** Avancée d'une photo à fente, de 0 à 1 ; `null` quand aucune ne se construit. */
+    val slit: StateFlow<Float?>
 
     fun configure(config: CaptureConfig)
     fun setLook(look: ResolvedLook)
@@ -36,7 +38,7 @@ interface CameraEngine {
     fun clearFocusLock()
     /** Aperçu sans effet tant que `true` (comparaison avant/après). N'affecte jamais le fichier. */
     fun setBypassPreview(bypass: Boolean)
-    /** Relève la pose, l'ouverture et la mise au point quelques fois par seconde, pour un viseur qui les affiche. */
+    /** Relève la pose, l'ouverture, la lumière et la mise au point quelques fois par seconde, pour un viseur qui les affiche. */
     fun setReading(on: Boolean)
     /** Cherche un QR Code dans le viseur ; chaque lecture arrive par [EngineEvent.CodeRead]. */
     fun setScanning(on: Boolean)
@@ -49,7 +51,9 @@ interface CameraEngine {
     fun restore(zoom: Float, ev: Float)
     /** Une photo en pleine définition, développée comme le viseur. L'état passe par [RecordingState.Finalizing]. */
     fun takePhoto(request: PhotoRequest)
-    /** Retire la dernière pose de la cabine photo. */
+    /** Photo à fente en cours : prend d'un coup les lignes qui restent. */
+    fun hurrySlit()
+    /** Retire la dernière pose de la pellicule en place. */
     fun dropPose()
 }
 
@@ -125,7 +129,8 @@ data class EngineState(
 )
 
 /** Ce que la caméra dit de la dernière image. `null` : elle ne le communique pas. */
-data class CameraReading(val shutterNs: Long? = null, val aperture: Float? = null, val focus: FocusState = FocusState.UNKNOWN)
+data class CameraReading(val shutterNs: Long? = null, val aperture: Float? = null, val focus: FocusState = FocusState.UNKNOWN,
+    /** Lumière du centre de l'image, voir [com.iroluma.core.look.FinderScale.meter]. */ val light: Float? = null)
 /** [UNKNOWN] : mise au point fixe ou manuelle, dont le téléphone ne juge pas la netteté. */
 enum class FocusState { UNKNOWN, SEARCHING, SHARP, MISSED }
 
@@ -140,6 +145,8 @@ sealed interface EngineEvent {
     data object ThermalWarning : EngineEvent
     /** L'autre caméra ne peut pas continuer la prise suspendue : elle reste sur la première. */
     data object SwitchRefused : EngineEvent
+    /** L'ultra grand-angle n'a pas répondu : retour à 1×. */
+    data object WideRefused : EngineEvent
 }
 
 data class CapturedMedia(val uri: String, val durationMs: Long, val sizeBytes: Long, val width: Int, val height: Int, val photo: Boolean = false)

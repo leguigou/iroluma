@@ -51,7 +51,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
                 "halation" to l.halation, "bloom" to l.bloom, "diffusion" to l.diffusion, "vignette" to l.vignette,
                 "aberration" to l.aberration, "dust" to l.dust, "sparkle" to l.sparkle, "scratches" to l.scratches, "lightLeaks" to l.lightLeaks,
                 "weave" to l.weave, "flicker" to l.flicker, "grain.amount" to l.grain.amount, "grain.color" to l.grain.color,
-                "analog.amount" to l.analog.amount, "analog.tracking" to l.analog.tracking, "analog.dropouts" to l.analog.dropouts, "analog.border" to l.analog.border, "fisheye" to l.fisheye,
+                "analog.amount" to l.analog.amount, "analog.tracking" to l.analog.tracking, "analog.dropouts" to l.analog.dropouts, "analog.border" to l.analog.border, "fisheye" to l.fisheye, "mirrors" to l.mirrors,
             )
             unit.forEach { (k, v) -> check(v in 0f..1f, "$k hors de [0,1]") }
             check(l.grain.size in 0.4f..4f, "grain.size hors de [0.4,4]")
@@ -60,6 +60,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
             check(c.shadowTint.size == 3 && c.highlightTint.size == 3, "virage incomplet")
             check(listOf(c.hueShift, c.hueSat, c.hueLum).all { it.size == 6 }, "6 teintes attendues")
             check(c.monoMix == null || c.monoMix.size == 3 && c.monoMix.sum() > 0f, "monoMix invalide")
+            check(c.negative == null || c.negative.size == 3 && c.negative.all { it in .2f..1f }, "support de négatif invalide")
             check(c.contrast in -1f..1f, "contraste hors de [-1,1]")
             check(c.blackLift in 0f..0.4f && c.whitePoint in 0.6f..1f, "noirs ou blancs hors limites")
             (listOf(p.cartridge.base, p.cartridge.ink) + p.cartridge.stripes).forEach { check(isColor(it), "couleur $it invalide") }
@@ -95,7 +96,7 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
             check(p.schema in 1..SCHEMA, "schéma non pris en charge")
             check(expectedId == null || p.id == expectedId, "identifiant différent du fichier")
             val l = p.look
-            check(l.crop in 1f..2f && l.distortion in 0f..0.5f, "géométrie hors limites")
+            check(l.crop in 1f..2f && l.distortion in 0f..2f, "géométrie hors limites")
             check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast).all { it in 0f..1f }, "valeur hors de [0,1]")
             check(listOf(p.barrel.body, p.barrel.ring, p.barrel.coating).all(::isColor), "couleur invalide")
             return p

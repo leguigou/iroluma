@@ -15,10 +15,10 @@ class ContentTest {
 
     @Test fun shippedContentIsValid() = runTest {
         val c = content()
-        assertEquals(28, c.profiles.size); assertEquals(8, c.themes.size)
+        assertEquals(38, c.profiles.size); assertEquals(8, c.themes.size)
         assertEquals(c.profiles.size, c.profiles.map { it.id }.toSet().size)
         // Offre gratuite annoncée : cinq pellicules, deux boîtiers.
-        assertEquals(9, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })
+        assertEquals(19, c.profiles.count { !it.premium }); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })
         assertEquals(8, c.themes.size); assertEquals(Entitlements.FREE_THEME, AppSettings().themeId); assertEquals(Entitlements.FREE_THEME, c.theme(null).id)
         val langs = setOf("fr", "en", "es", "it", "de", "ja")
         (c.profiles.map { it.description } + c.themes.flatMap { listOf(it.description, it.inspiration) }).forEach { assertEquals(langs, it.values.keys) }
@@ -39,8 +39,8 @@ class ContentTest {
 
     @Test fun lensesAreValidAndStayInFrame() = runTest {
         val c = content()
-        assertEquals(9, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
-        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(9, c.lenses.map { it.look }.toSet().size)
+        assertEquals(10, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
+        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(10, c.lenses.map { it.look }.toSet().size)
         c.lenses.forEach { assertEquals(setOf("fr", "en", "es", "it", "de", "ja"), it.description.values.keys) }
         // Force nulle : l'image de la pellicule, inchangée. Force pleine : aucun effet ne sort de ses bornes.
         val film = c.profile("epoca-1930")

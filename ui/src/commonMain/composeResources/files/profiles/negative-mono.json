@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "negative-mono",
+  "name": "Negative Mono",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Négatif noir et blanc : ombres claires, lumières noires, perforations. Photo seulement.",
+      "en": "Black-and-white negative: light shadows, dark highlights, sprocket holes. Photo only.",
+      "es": "Negativo en blanco y negro: sombras claras, luces negras, perforaciones. Solo foto.",
+      "it": "Negativo in bianco e nero: ombre chiare, luci scure, perforazioni. Solo foto.",
+      "de": "Schwarzweißnegativ: helle Schatten, dunkle Lichter, Perforation. Nur Foto.",
+      "ja": "モノクロネガ。明るい影、黒いハイライト、パーフォレーション。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#8F9290",
+    "ink": "#141414",
+    "stripes": [
+      "#141414",
+      "#D9DAD6"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "monoMix": [
+        0.3,
+        0.55,
+        0.15
+      ],
+      "exposure": 0.04,
+      "contrast": 0.06,
+      "shoulder": 0.4,
+      "negative": [
+        0.93,
+        0.935,
+        0.92
+      ]
+    },
+    "grain": {
+      "amount": 0.18,
+      "size": 1.05
+    },
+    "vignette": 0.05
+  },
+  "display": "CINE",
+  "frame": "NEGATIVE",
+  "sound": "REFLEX"
+}

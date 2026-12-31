@@ -153,12 +153,15 @@ class CaptureTest {
             m.ready("original", AspectFormat.R3_4); val plain = assertNotNull(findPreview(app.platform)?.bitmap)
             assertNull(m.camera.reading.value.shutterNs, "rien n'est lu sans viseur")
             m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.AUTOFOCUS_94) }
-            val r = m.camera.reading.first { it.shutterNs != null }; File(out, "mesures.txt").writeText("$r")
-            assertTrue(r.shutterNs!! in 1_000..2_000_000_000, "pose $r"); delay(1000); screenshot("ecran-viseur-94")
+            val r = m.camera.reading.first { it.shutterNs != null && it.light != null }; File(out, "mesures.txt").writeText("$r")
+            assertTrue(r.shutterNs!! in 1_000..2_000_000_000, "pose $r")
+            // La scène de l'émulateur bouge un peu : le posemètre doit rendre plusieurs mesures, pas une valeur figée au départ.
+            val lights = mutableListOf<Float>(); withTimeoutOrNull(12_000) { m.camera.reading.first { x -> x.light?.let { if (it !in lights) lights += it }; lights.size > 3 } }
+            File(out, "mesures.txt").appendText("\nlumière $lights"); assertTrue(lights.size > 1 && lights.all { it in -6f..3f }, "posemètre $lights"); delay(1000); screenshot("ecran-viseur-94")
             m.same(plain, check(m.film(2), .75f, "video-viseur-94"), "vidéo avec viseur 94")
             m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.RANGEFINDER_84) }; delay(1000); screenshot("ecran-viseur-84")
         } finally { m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.NONE) } }
-        m.camera.reading.first { it.shutterNs == null }; Unit
+        m.camera.reading.first { it.shutterNs == null && it.light == null }; Unit
     }
 
     @Test fun keepsOriginalThenDevelopsIt(): Unit = run { m ->
@@ -320,6 +323,25 @@ class CaptureTest {
         m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
     }
 
+    /** Deux prises réunies en une photo en relief : même format que le viseur, sans papier, et rien d'éteint. */
+    @Test fun stereoJoinsTwoViews(): Unit = run(300_000) { m ->
+        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("stereo-3d")
+        val c = mean(m.sheet("photo-stereo", 2, .75f, paper = false)); assertTrue(c.all { it > 8 }, "un œil manque ${c.toList()}")
+    }
+
+    /** La photo se construit pendant que la caméra tourne, puis se range seule ; le viseur reprend. */
+    @Test fun slitScanFillsThePictureLineByLine(): Unit = run(300_000) { m ->
+        m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("slit-scan")
+        val before = m.library.value.map { it.id }.toSet(); m.shutter()
+        val half = m.camera.slit.first { it != null && it > .3f }!!; assertTrue(half < 1f); screenshot("ecran-slit-scan")
+        val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; assertTrue(e.photo)
+        val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
+        save(Bitmap.createScaledBitmap(b, 720, 960, true), "photo-slit-scan"); assertEquals(.75f, b.width.toFloat() / b.height, .02f, "${b.width}×${b.height}")
+        // Chaque bande a reçu son image : aucune n'est restée noire.
+        for (i in 0 until 10) { val band = Bitmap.createBitmap(b, 0, b.height * i / 10, b.width, b.height / 10); assertTrue(mean(band).sum() > 20, "bande $i vide") }
+        assertNull(m.camera.slit.first { it == null }); m.engine.first { it.status == EngineStatus.RUNNING && it.recording == RecordingState.Idle }; m.lit()
+    }
+
     /** Un vrai toucher, passé par le système ; chaque point attend que l'application l'ait reçu. @return faux si l'un d'eux est refusé */
     private fun swipe(x0: Float, x1: Float, y: Float): Boolean {
         val t = android.os.SystemClock.uptimeMillis()
@@ -337,7 +359,7 @@ class CaptureTest {
         engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; lit()
     }
 
-    private suspend fun AppModel.sheet(name: String, shots: Int, ratio: Float) {
+    private suspend fun AppModel.sheet(name: String, shots: Int, ratio: Float, paper: Boolean = true): Bitmap {
         val before = library.value.map { it.id }.toSet()
         repeat(shots) { i ->
             // Un appui pendant une relance de la caméra est ignoré : le viseur doit être vivant.
@@ -349,9 +371,8 @@ class CaptureTest {
         engine.first { it.poses.isEmpty() && it.recording == RecordingState.Idle }
         val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
         assertEquals(ratio, b.width.toFloat() / b.height, .02f, "$name ${b.width}×${b.height}")
-        val paper = b.getPixel(b.width / 2, 4)
-        assertTrue(android.graphics.Color.red(paper) > 225 && android.graphics.Color.blue(paper) > 210, "$name : bord ${Integer.toHexString(paper)}")
-        save(Bitmap.createScaledBitmap(b, 720, 720 * b.height / b.width, true), name)
+        if (paper) b.getPixel(b.width / 2, 4).let { assertTrue(android.graphics.Color.red(it) > 225 && android.graphics.Color.blue(it) > 210, "$name : bord ${Integer.toHexString(it)}") }
+        return Bitmap.createScaledBitmap(b, 720, 720 * b.height / b.width, true).also { save(it, name) }
     }
 
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "passport",
+  "name": "Passport",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Une pose, six portraits à découper sur une planche à l'ancienne. Pour le plaisir, pas pour des papiers officiels. Photo seulement.",
+      "en": "One shot, six portraits to cut out on an old-style sheet. For fun, not for official documents. Photo only.",
+      "es": "Una toma, seis retratos para recortar en una hoja a la antigua. Por gusto, no para documentos oficiales. Solo foto.",
+      "it": "Uno scatto, sei ritratti da ritagliare su un foglio all'antica. Per divertimento, non per documenti ufficiali. Solo foto.",
+      "de": "Eine Aufnahme, sechs Porträts zum Ausschneiden auf einem Bogen wie früher. Zum Spaß, nicht für Ausweise. Nur Foto.",
+      "ja": "1枚の撮影で、切り取り用の昔風ポートレートを6枚。遊び用で、公的書類には使えません。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#5E2630",
+    "ink": "#E9D9B0",
+    "stripes": [
+      "#C9A45A",
+      "#2E1218"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "monoMix": [
+        0.42,
+        0.44,
+        0.14
+      ],
+      "exposure": 0.42,
+      "contrast": 0.18,
+      "shoulder": 0.6,
+      "blackLift": 0.05,
+      "whitePoint": 0.97,
+      "shadowTint": [
+        0.014,
+        0.006,
+        -0.008
+      ],
+      "highlightTint": [
+        0.008,
+        0.004,
+        -0.012
+      ]
+    },
+    "grain": {
+      "amount": 0.14,
+      "size": 1.1
+    },
+    "bloom": 0.16,
+    "diffusion": 0.14,
+    "vignette": 0.06,
+    "sharpness": -0.06
+  },
+  "display": "CINE",
+  "frame": "PASSPORT",
+  "sound": "BOOTH"
+}

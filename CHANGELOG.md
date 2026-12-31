@@ -1,6 +1,11 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Dix pellicules réservées à la photo : Stereo 3D, Kaleido, Slit Scan, Double Exposure, Half Frame, Postcard, Passport, Memory Strip, Negative Color et Negative Mono. Les poses déjà prises attendent sur le téléphone ; la première reste visible en transparence pour cadrer la seconde (Stereo 3D, Double Exposure).
+- Objectif Fisheye : image bombée et coins sombres, plus large encore avec le zoom 0,5×.
+- Viseurs optiques : le posemètre mesure la lumière au centre de l'image, cinq fois par seconde, y compris en pose manuelle. Il n'indiquait jusque-là que la correction réglée.
+- Zoom 0,5× : il ne disparaît plus de la bague quand l'ultra grand-angle tarde à répondre, ni quand on l'avait choisi dans « Caméra du téléphone ». S'il ne répond pas, un message le dit et on peut réessayer.
+- Paramètres : la résolution et la fréquence d'images choisies s'affichent aussitôt. L'écran montrait l'état de la caméra, à l'arrêt à ce moment-là.
 - Plus de batterie dans le bandeau du viseur : le téléphone l'affiche déjà. La touche du flash garde toujours sa place, grisée quand la caméra n'a pas de flash ou que la pose est manuelle ; la toucher dit pourquoi.
 - Viseurs optiques au choix (Paramètres, Caméra, ou l'onglet « Viseur » à côté du boîtier) : Reflex 82, Télémètre 84, Reflex 76 et Autofocus 94. Vitesse, ouverture et mise au point sont celles du téléphone. « Aucun » d'office ; jamais dans les photos ni les vidéos.
 - « Enregistrer aussi la photo originale » : un interrupteur, activé d'office, remplace le choix à trois positions des photos. L'ancien « Originale » seule garde désormais les deux.

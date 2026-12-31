@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "kaleido",
+  "name": "Kaleido",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Trois miroirs répètent la scène en étoile, dans le viseur comme sur la photo. Photo seulement.",
+      "en": "Three mirrors repeat the scene as a star, in the viewfinder and in the photo. Photo only.",
+      "es": "Tres espejos repiten la escena en estrella, en el visor y en la foto. Solo foto.",
+      "it": "Tre specchi ripetono la scena a stella, nel mirino e nella foto. Solo foto.",
+      "de": "Drei Spiegel wiederholen die Szene sternförmig, im Sucher wie auf dem Foto. Nur Foto.",
+      "ja": "3枚の鏡が景色を星形に映し返す。ファインダーも写真も同じ像。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#5B2A6E",
+    "ink": "#FBE9C6",
+    "stripes": [
+      "#E8A33A",
+      "#2FA79B",
+      "#D9445A"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.14,
+      "contrast": 0.24,
+      "shoulder": 0.5,
+      "blackLift": 0.012,
+      "saturation": 1.24,
+      "hueSat": [
+        1.1,
+        1.06,
+        1.04,
+        1.12,
+        1.1,
+        1.14
+      ]
+    },
+    "grain": {
+      "amount": 0.1,
+      "size": 1,
+      "color": 0.2
+    },
+    "bloom": 0.24,
+    "halation": 0.1,
+    "vignette": 0.42,
+    "mirrors": 0.62
+  },
+  "display": "CINE",
+  "frame": "KALEIDO",
+  "sound": "REFLEX"
+}

@@ -334,10 +334,13 @@
     <string name="sto_others">Otras aplicaciones y sistema</string>
     <string name="sto_cache">Caché</string>
     <string name="switch_refused">Este vídeo no puede continuar con el otro objetivo. Termínalo primero.</string>
+    <string name="wide_refused">El ultra gran angular no respondió. Tócalo de nuevo para reintentar.</string>
     <string name="d_tape">Fecha siempre (VHS, vigilancia)</string>
     <string name="photo_only">Esta película solo hace fotos</string>
-    <string name="booth_progress">Fotomatón: %1$d de %2$d fotos hechas</string>
+    <string name="booth_progress">%1$d de %2$d fotos hechas</string>
     <string name="booth_undo">Quitar la última foto</string>
+    <string name="stereo_step">Muévete unos 6 cm a la derecha, sin girar, y toma la segunda vista</string>
+    <string name="a11y_slit">Terminar la foto ahora</string>
     <string name="q_sound">Sonido disparo</string>
     <string name="s_shutter_sound">Sonido del disparador</string>
     <string name="snd_reflex">Réflex</string>

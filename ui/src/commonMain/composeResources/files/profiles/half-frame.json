@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "half-frame",
+  "name": "Half Frame",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Deux photos verticales côte à côte sur un même négatif, séparées par un trait noir. Photo seulement.",
+      "en": "Two vertical photos side by side on one negative, split by a black line. Photo only.",
+      "es": "Dos fotos verticales juntas en un mismo negativo, separadas por una línea negra. Solo foto.",
+      "it": "Due foto verticali affiancate sullo stesso negativo, separate da una linea nera. Solo foto.",
+      "de": "Zwei Hochformate nebeneinander auf einem Negativ, durch eine schwarze Linie getrennt. Nur Foto.",
+      "ja": "縦位置の2枚を1コマに並べ、細い黒線で仕切る。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#31564A",
+    "ink": "#F4EBD3",
+    "stripes": [
+      "#E0B24A",
+      "#1B2F29"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "temperature": 0.12,
+      "tint": -0.03,
+      "contrast": 0.2,
+      "shoulder": 0.45,
+      "blackLift": 0.035,
+      "whitePoint": 0.97,
+      "saturation": 1.02,
+      "shadowTint": [
+        -0.006,
+        0.014,
+        0.004
+      ],
+      "highlightTint": [
+        0.03,
+        0.016,
+        -0.04
+      ],
+      "hueSat": [
+        1.08,
+        1.04,
+        0.84,
+        0.9,
+        0.9,
+        1
+      ]
+    },
+    "grain": {
+      "amount": 0.36,
+      "size": 1.7,
+      "color": 0.3
+    },
+    "halation": 0.16,
+    "bloom": 0.14,
+    "vignette": 0.24,
+    "sharpness": -0.16,
+    "dust": 0.05
+  },
+  "display": "CINE",
+  "frame": "HALF",
+  "sound": "RANGEFINDER"
+}

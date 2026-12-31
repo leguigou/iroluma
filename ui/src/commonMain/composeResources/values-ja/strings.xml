@@ -334,10 +334,13 @@
     <string name="sto_others">他のアプリとシステム</string>
     <string name="sto_cache">キャッシュ</string>
     <string name="switch_refused">この動画は別のレンズでは続けられません。先に終了してください。</string>
+    <string name="wide_refused">超広角カメラが応答しませんでした。もう一度タップしてください。</string>
     <string name="d_tape">常に日付を表示（VHS・防犯カメラ）</string>
     <string name="photo_only">このフィルムは写真専用です</string>
-    <string name="booth_progress">フォトブース：%2$d枚中%1$d枚撮影済み</string>
+    <string name="booth_progress">%2$d枚中%1$d枚撮影済み</string>
     <string name="booth_undo">最後の写真を削除</string>
+    <string name="stereo_step">向きを変えずに右へ約6cm動いて、2枚目を撮影</string>
+    <string name="a11y_slit">写真を今すぐ仕上げる</string>
     <string name="q_sound">シャッター音</string>
     <string name="s_shutter_sound">シャッター音</string>
     <string name="snd_reflex">一眼レフ</string>

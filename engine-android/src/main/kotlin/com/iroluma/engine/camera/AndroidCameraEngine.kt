@@ -5,6 +5,7 @@ package com.iroluma.engine.camera
 import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest as R
 import android.hardware.camera2.CameraMetadata as M
@@ -44,10 +45,12 @@ import com.iroluma.core.model.*
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
+import com.iroluma.core.look.DateOrder
 import com.iroluma.core.look.PrintFrame
+import com.iroluma.core.render.SlitScan
 import com.iroluma.engine.gl.CodeScanner
-import com.iroluma.engine.media.BoothRoll
 import com.iroluma.engine.media.PhotoLab
+import com.iroluma.engine.media.PoseRoll
 import com.iroluma.engine.media.PrintLab
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -66,9 +69,10 @@ private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwa
  * quitter l'écran caméra libère le capteur. Appels sur le fil principal.
  */
 class AndroidCameraEngine(private val app: Context, private val scope: CoroutineScope) : CameraEngine {
-    private val booth = BoothRoll(app)
-    private fun poses() = booth.list().map { android.net.Uri.fromFile(it).toString() }
-    private val _state = MutableStateFlow(EngineState(poses = poses()))
+    /** Poses en attente, une réserve par pellicule : changer de pellicule n'en perd aucune. */
+    private val rolls = PrintFrame.entries.filter { it.gathered }.associateWith { PoseRoll(app, it) }
+    private fun poses() = rolls[rendered?.profile?.frame]?.list().orEmpty().map { android.net.Uri.fromFile(it).toString() }
+    private val _state = MutableStateFlow(EngineState())
     override val state: StateFlow<EngineState> = _state
     private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 16)
     override val events: SharedFlow<EngineEvent> = _events
@@ -77,7 +81,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private val _reading = MutableStateFlow(CameraReading())
     override val reading: StateFlow<CameraReading> = _reading
     @Volatile private var readings = false
-    override fun setReading(on: Boolean) { readings = on; if (!on) _reading.value = CameraReading() }
+    override fun setReading(on: Boolean) {
+        readings = on
+        processor.onLight = if (on) { v -> _reading.update { it.copy(light = v) }; if (!readings) _reading.value = CameraReading() } else null
+        if (!on) _reading.value = CameraReading()
+    }
 
     /** Ce que la caméra écrit à côté de chaque image. Lu cinq fois par seconde au plus : à chaque image, ce serait du travail et de la mémoire pour rien. */
     private val meter = object : CameraCaptureSession.CaptureCallback() {
@@ -86,15 +94,14 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             if (!readings) return
             val now = System.nanoTime(); if (now - last < READING_NS) return
             last = now
-            _reading.value = CameraReading(
-                result.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.takeIf { it > 0 }, result.get(CaptureResult.LENS_APERTURE)?.takeIf { it > 0 },
-                when (result.get(CaptureResult.CONTROL_AF_STATE)) {
-                    CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED, CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED -> FocusState.SHARP
-                    CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN, CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN -> FocusState.SEARCHING
-                    CaptureResult.CONTROL_AF_STATE_PASSIVE_UNFOCUSED, CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> FocusState.MISSED
-                    else -> FocusState.UNKNOWN
-                },
-            )
+            val shutter = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.takeIf { it > 0 }; val aperture = result.get(CaptureResult.LENS_APERTURE)?.takeIf { it > 0 }
+            val focus = when (result.get(CaptureResult.CONTROL_AF_STATE)) {
+                CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED, CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED -> FocusState.SHARP
+                CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN, CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN -> FocusState.SEARCHING
+                CaptureResult.CONTROL_AF_STATE_PASSIVE_UNFOCUSED, CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> FocusState.MISSED
+                else -> FocusState.UNKNOWN
+            }
+            _reading.update { it.copy(shutterNs = shutter, aperture = aperture, focus = focus) }
             // Coupé pendant la lecture : ne pas laisser une mesure périmée.
             if (!readings) _reading.value = CameraReading()
         }
@@ -261,7 +268,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         if (view == null || recovery?.isActive == true) return
         if (attempts >= MAX_ATTEMPTS) { Log.w(TAG, "Abandon : $reason"); _state.update { it.copy(status = final) }; return }
         // L'ultra grand-angle ne répond pas : la caméra principale, elle, doit rester utilisable.
-        if (wide && attempts > 0) { refused = true; keep = 1f to _state.value.ev }
+        // Elle garde sa place sur la bague, et un nouvel essai se fait en y retournant.
+        if (wide && attempts > 0) { refused = true; attempts = 0; keep = 1f to _state.value.ev; _events.tryEmit(EngineEvent.WideRefused) }
         val wait = 400L shl attempts++
         Log.w(TAG, "Reprise $attempts dans $wait ms : $reason")
         _state.update { it.copy(status = EngineStatus.STARTING) }
@@ -292,14 +300,17 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
         if (infos.isEmpty()) { recover("aucune caméra listée", EngineStatus.NO_CAMERA); return }
-        val (base, baseInfo) = infos.firstOrNull { it.first.id == wanted.lensId }
+        // L'ultra grand-angle choisi dans les réglages est celui que la bague atteint déjà : le prendre pour base ferait disparaître le reste de l'échelle.
+        val first = infos.firstOrNull { it.first.facing == wanted.facing }
+        val reached = first?.let { (l, i) -> WideLens.of(infos.map { it.first }, l, i.zoomState.value?.minZoomRatio ?: 1f)?.id }
+        val (base, baseInfo) = infos.firstOrNull { it.first.id == wanted.lensId && it.first.id != reached }
             ?: infos.firstOrNull { it.first.facing == wanted.facing } ?: infos.first()
         val before = _state.value
         // Même caméra : tourner le téléphone ne doit pas faire perdre le cadrage.
         keep = if (bound == base.id) (keep ?: (before.zoom to before.ev)) else if (bound == null) last else null
-        aux = if (refused) null else if (pretendWide) infos.firstOrNull { it.first.facing != base.facing }?.let { WideLens(it.first.id, .5f) }
+        aux = if (pretendWide) infos.firstOrNull { it.first.facing != base.facing }?.let { WideLens(it.first.id, .5f) }
             else WideLens.of(infos.map { it.first }, base, baseInfo.zoomState.value?.minZoomRatio ?: 1f)
-        wide = aux != null && WideLens.wanted(keep?.first ?: 1f, wide && bound == base.id)
+        wide = aux != null && !refused && WideLens.wanted(keep?.first ?: 1f, wide && bound == base.id)
         val (lens, info) = if (wide) infos.first { it.first.id == aux!!.id } else base to baseInfo
         val selector = CameraSelector.Builder().addCameraFilter { l -> l.filter { CapabilityReader.id(it) == lens.id } }.build()
         val caps = CapabilityReader.read(info, infos.map { it.first })
@@ -407,7 +418,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     // --- Réglages
 
-    override fun setLook(look: ResolvedLook) { rendered = look; this.look.set(look) }
+    override fun setLook(look: ResolvedLook) {
+        val other = look.profile.frame != rendered?.profile?.frame
+        rendered = look; this.look.set(look)
+        if (other) _state.update { it.copy(poses = poses()) }
+    }
     override fun setQuality(tier: QualityTier) { this.tier = tier; processor.tier = if (hot) QualityTier.ECO else tier }
     @Volatile private var watched = ScanPath()
     override fun setScanning(on: Boolean) {
@@ -456,6 +471,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         _state.update { it.copy(zoom = z) }
         // Pendant une réouverture, la valeur gardée sera rendue une fois la caméra prête.
         if (aux != null && !fixed && keep == null && WideLens.wanted(z, wide) != wide) {
+            refused = false
             keep = z to _state.value.ev
             val c = config
             if (recording != null && c != null) swap(c) else rebind()
@@ -576,7 +592,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     private var pausing = false
     private var interrupted = false
-    private fun interrupt() { if (recording == null || _state.value.recording == RecordingState.Finalizing) return; interrupted = true; stopRecording() }
+    private fun interrupt() { slitShot?.let(processor::cancelSlit); if (recording == null || _state.value.recording == RecordingState.Finalizing) return; interrupted = true; stopRecording() }
     override fun pauseRecording() = pause(true)
     override fun resumeRecording() = pause(false)
 
@@ -644,9 +660,11 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val takenAt = System.currentTimeMillis()
         shooting = true
         _state.update { it.copy(recording = RecordingState.Finalizing) }
+        if (request.frame == PrintFrame.SLIT) return slitScan(request, look, takenAt)
+        val roll = rolls[request.frame]
         // La feuille n'avait pas pu être tirée la fois d'avant : on réessaie, sans reprendre de pose.
-        if (request.frame == PrintFrame.BOOTH && booth.list().size >= PrintFrame.BOOTH.shots) {
-            io.execute { val saved = try { listOf(printBooth(request, takenAt)) } catch (e: Throwable) { listOf(failed(e)) }; main.execute { done(saved) } }
+        if (roll?.full == true) {
+            io.execute { val saved = try { listOf(gather(roll, request, takenAt)) } catch (e: Throwable) { listOf(failed(e)) }; main.execute { done(saved) } }
             return
         }
         capture.takePicture(io, object : ImageCapture.OnImageCapturedCallback() {
@@ -656,14 +674,15 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                     val time = image.imageInfo.timestamp
                     val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
                     if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true, null), false)
-                    val frame = request.frame
+                    // Kaléidoscope et négatif sont des images entières : elles se développent comme une photo ordinaire.
+                    val frame = request.frame?.takeIf { it.paper || it.gathered }
                     if (frame != null) {
                         val small = PrintLab.reduce(raw, PrintLab.side(frame)).also { if (it !== raw) raw.recycle() }
                         val image = PhotoLab.develop(small, look, time, takenAt); small.recycle()
-                        if (frame == PrintFrame.BOOTH) {
-                            booth.add(image, takenAt); image.recycle()
-                            if (booth.list().size >= frame.shots) saved += printBooth(request, takenAt)
-                        } else saved += EngineEvent.Saved(PhotoLab.save(app, PrintLab.compose(frame, image.width, image.height) { image }, takenAt, false, request.note), true)
+                        if (roll != null) {
+                            roll.add(image, takenAt); image.recycle()
+                            if (roll.full) saved += gather(roll, request, takenAt)
+                        } else saved += finished(PrintLab.compose(frame, image.width, image.height) { image }, request, takenAt)
                     } else if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false, request.note), true)
                 } catch (e: Throwable) {
                     saved += failed(e)
@@ -680,18 +699,43 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         Log.e(TAG, "Photo", e); return EngineEvent.Failed(RecordError.UNKNOWN)
     }
 
-    /** Les poses ne sont effacées qu'une fois la feuille dans la galerie. */
-    private fun printBooth(request: PhotoRequest, takenAt: Long): EngineEvent {
-        val sheet = booth.sheet()
+    /** Les poses ne sont effacées qu'une fois la photo finie dans la galerie. */
+    private fun gather(roll: PoseRoll, request: PhotoRequest, takenAt: Long): EngineEvent =
+        finished(roll.sheet(request.finish?.overlay?.order ?: DateOrder.YMD), request, takenAt).also { roll.clear() }
+
+    /** Date et signature se posent sur l'image finie, quand la pellicule en réunit plusieurs. */
+    private fun finished(image: Bitmap, request: PhotoRequest, takenAt: Long): EngineEvent {
         val finish = request.finish?.takeIf { !it.isNeutral }
-        val media = PhotoLab.save(app, if (finish == null) sheet else PhotoLab.develop(sheet, finish, takenAt * 1_000_000 % 3_600_000_000_000, takenAt), takenAt, false, request.note)
-        booth.clear()
-        return EngineEvent.Saved(media, true)
+        return EngineEvent.Saved(PhotoLab.save(app, if (finish == null) image else PhotoLab.develop(image, finish, takenAt * 1_000_000 % 3_600_000_000_000, takenAt), takenAt, false, request.note), true)
     }
 
     override fun dropPose() {
         if (shooting) return
-        booth.removeLast(); _state.update { it.copy(poses = poses()) }
+        rolls[rendered?.profile?.frame]?.removeLast(); _state.update { it.copy(poses = poses()) }
+    }
+
+    // --- Photo à fente
+
+    private val _slit = MutableStateFlow<Float?>(null)
+    override val slit: StateFlow<Float?> = _slit
+    private var slitShot: FilmSurfaceProcessor.SlitShot? = null
+    override fun hurrySlit() { slitShot?.scan?.hurry = true }
+
+    /** Les lignes viennent du flux du viseur : l'appareil photo, lui, ne sait donner qu'un instant. Le développement est celui de toutes les photos. */
+    private fun slitScan(request: PhotoRequest, look: ResolvedLook, takenAt: Long) {
+        _slit.value = 0f
+        val shot = FilmSurfaceProcessor.SlitShot({ p -> _slit.update { if (it == null) null else p } }) { raw ->
+            main.execute { _slit.value = null; slitShot = null }
+            io.execute {
+                val saved = if (raw == null) EngineEvent.Failed(RecordError.INTERRUPTED) else try {
+                    EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, takenAt * 1_000_000 % 3_600_000_000_000, takenAt), takenAt, false, request.note), true)
+                } catch (e: Throwable) { failed(e) }
+                main.execute { done(listOf(saved)) }
+            }
+        }
+        slitShot = shot; processor.startSlit(shot)
+        // Une caméra qui se tait ne doit pas bloquer le déclencheur.
+        scope.launch { delay((SlitScan.SECONDS * 1000).toLong() + 6000); processor.cancelSlit(shot) }
     }
 
     private fun done(events: List<EngineEvent>) {

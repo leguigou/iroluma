@@ -332,10 +332,13 @@ sto_originals	of which originals	dont originaux	de ellos, originales	di cui orig
 sto_others	Other apps and system	Autres applications et système	Otras aplicaciones y sistema	Altre app e sistema	Andere Apps und System	他のアプリとシステム
 sto_cache	Cache	Cache	Caché	Cache	Cache	キャッシュ
 switch_refused	This video can't continue with the other lens. Finish it first.	Cette vidéo ne peut pas continuer avec l'autre objectif. Terminez-la d'abord.	Este vídeo no puede continuar con el otro objetivo. Termínalo primero.	Questo video non può continuare con l'altro obiettivo. Terminalo prima.	Dieses Video kann mit dem anderen Objektiv nicht weiterlaufen. Beende es zuerst.	この動画は別のレンズでは続けられません。先に終了してください。
+wide_refused	The ultra-wide camera didn't respond. Tap it again to retry.	L'ultra grand-angle n'a pas répondu. Touchez-le de nouveau pour réessayer.	El ultra gran angular no respondió. Tócalo de nuevo para reintentar.	L'ultragrandangolare non ha risposto. Toccalo di nuovo per riprovare.	Die Ultraweitwinkelkamera hat nicht reagiert. Tippe erneut darauf.	超広角カメラが応答しませんでした。もう一度タップしてください。
 d_tape	Date always on VHS and security camera	Date d'office (VHS, surveillance)	Fecha siempre (VHS, vigilancia)	Data sempre (VHS, sorveglianza)	Datum immer (VHS, Überwachung)	常に日付を表示（VHS・防犯カメラ）
 photo_only	This film only takes photos	Cette pellicule ne prend que des photos	Esta película solo hace fotos	Questa pellicola scatta solo foto	Dieser Film macht nur Fotos	このフィルムは写真専用です
-booth_progress	Photobooth: %1$d of %2$d photos taken	Photobooth : %1$d photos prises sur %2$d	Fotomatón: %1$d de %2$d fotos hechas	Photobooth: %1$d foto su %2$d scattate	Photobooth: %1$d von %2$d Fotos aufgenommen	フォトブース：%2$d枚中%1$d枚撮影済み
+booth_progress	%1$d of %2$d photos taken	%1$d photos prises sur %2$d	%1$d de %2$d fotos hechas	%1$d foto su %2$d scattate	%1$d von %2$d Fotos aufgenommen	%2$d枚中%1$d枚撮影済み
 booth_undo	Remove the last photo	Retirer la dernière photo	Quitar la última foto	Rimuovi l'ultima foto	Letztes Foto entfernen	最後の写真を削除
+stereo_step	Now move about 6 cm to the right, without turning, and take the second view	Décalez-vous d'environ 6 cm vers la droite, sans tourner, et prenez la seconde vue	Muévete unos 6 cm a la derecha, sin girar, y toma la segunda vista	Spostati di circa 6 cm a destra, senza girarti, e scatta la seconda vista	Geh etwa 6 cm nach rechts, ohne dich zu drehen, und nimm die zweite Ansicht auf	向きを変えずに右へ約6cm動いて、2枚目を撮影
+a11y_slit	Finish the photo now	Terminer la photo maintenant	Terminar la foto ahora	Completa subito la foto	Foto jetzt abschließen	写真を今すぐ仕上げる
 q_sound	Shutter sound	Son déclencheur	Sonido disparo	Suono scatto	Auslöserton	シャッター音
 s_shutter_sound	Shutter sound	Son du déclencheur	Sonido del disparador	Suono dell'otturatore	Auslösergeräusch	シャッター音
 snd_reflex	SLR	Reflex	Réflex	Reflex	Spiegelreflex	一眼レフ

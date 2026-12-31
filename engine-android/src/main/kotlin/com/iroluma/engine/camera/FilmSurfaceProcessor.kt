@@ -17,9 +17,11 @@ import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.Orientation
 import com.iroluma.core.render.PixelSize
+import com.iroluma.core.render.SlitScan
 import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.gl.Egl
 import com.iroluma.engine.gl.FilmRenderer
+import com.iroluma.engine.gl.LightMeter
 import com.iroluma.engine.gl.LookSlot
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
@@ -60,6 +62,13 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     /** La caméra ouverte sera montrée et enregistrée en miroir. */
     @Volatile var mirrored = false
 
+    /** Photo à fente demandée au viseur. [onDone] reçoit l'image entière, ou `null` si le viseur s'est arrêté avant. Appels depuis le fil GL. */
+    class SlitShot(val onProgress: (Float) -> Unit, val onDone: (android.graphics.Bitmap?) -> Unit) { val scan = SlitScan() }
+    @Volatile private var slit: SlitShot? = null
+    fun startSlit(s: SlitShot) { handler.post { slit = s } }
+    fun cancelSlit(s: SlitShot) { handler.post { if (slit === s) endSlit(null) } }
+    private fun endSlit(image: android.graphics.Bitmap?) { val s = slit ?: return; slit = null; s.onDone(image) }
+
     private class Output(val egl: EGLSurface, val target: FilmRenderer.Target, val size: PixelSize, val video: Boolean, val preview: Boolean) {
         val matrix = FloatArray(16)
         val orient = FloatArray(4)
@@ -83,7 +92,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
             egl?.makeIdle()
             it.updateTexImage()
             val t = it.timestamp
-            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t); scan(tex, matrix, request.resolution.width, request.resolution.height, t) }
+            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t); measure(tex, matrix, t); scan(tex, matrix, request.resolution.width, request.resolution.height, t) }
         }, handler)
         request.setTransformationInfoListener(executor) { Orientation.upright(it.rotationDegrees, upright) }
         request.provideSurface(surface, executor) {
@@ -104,7 +113,9 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     private fun render(tex: Int, matrix: FloatArray, timeNs: Long) {
         val r = renderer ?: return; val gl = egl ?: return
         val begin = System.nanoTime()
-        r.tier = tier
+        val shot = slit
+        // Une photo à fente garde toute la définition du viseur, même sur un téléphone chaud.
+        r.tier = if (shot != null) QualityTier.HIGH else tier
         if (!recording) r.recordingSinceNs = Long.MIN_VALUE else if (r.recordingSinceNs == Long.MIN_VALUE) r.recordingSinceNs = timeNs else if (paused) r.recordingSinceNs += timeNs - lastTime
         lastTime = timeNs
         for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
@@ -118,12 +129,26 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
                 onVideoSize(Framing.rotated(out.size.width, out.size.height, if (Orientation.swapsAxes(out.orient)) 90 else 0))
             }
             if (!gl.makeCurrent(out.egl)) { broken = o; continue }
-            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, (bypassPreview || searching) && !(out.video && recording))
+            r.draw(out.target, tex, out.matrix, out.orient, 0, out.size.width, out.size.height, timeNs, (bypassPreview || searching) && !(out.video && recording) && shot == null, shot?.scan?.takeIf { out.preview })
+            if (shot != null && out.preview && slit === shot) {
+                shot.onProgress(shot.scan.progress)
+                if (shot.scan.done) endSlit(try { r.source(out.target) } catch (e: Throwable) { if (e !is Exception && e !is OutOfMemoryError) throw e; Log.e(TAG, "Photo à fente", e); null })
+            }
             if (!gl.present(out.egl, timeNs)) broken = o else { if (out.video) stats.video(); if (out.preview) stats.preview() }
         }
         broken?.let(::drop)
         gl.makeIdle()
         stats.frame(timeNs, System.nanoTime() - begin)
+    }
+
+    /** Demandé par un viseur optique : la lumière de la scène, quelques fois par seconde. */
+    @Volatile var onLight: ((Float) -> Unit)? = null
+    private var light: LightMeter? = null
+    private fun measure(tex: Int, matrix: FloatArray, timeNs: Long) {
+        val report = onLight
+        if (report == null) { light?.let { egl?.makeIdle(); it.release(); light = null }; return }
+        val r = renderer ?: return
+        try { (light ?: LightMeter().also { light = it }).offer(r, tex, matrix, timeNs)?.let(report) } catch (e: RuntimeException) { Log.e(TAG, "Posemètre", e) }
     }
 
     private fun scan(tex: Int, matrix: FloatArray, w: Int, h: Int, timeNs: Long) {
@@ -136,13 +161,14 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
 
     private fun drop(o: SurfaceOutput) {
         val out = outputs.remove(o) ?: return
+        if (out.preview) endSlit(null)
         egl?.makeIdle(); out.target.release(); egl?.destroy(out.egl)
     }
 
     fun release() {
         handler.post {
             outputs.keys.toList().forEach { drop(it); it.close() }
-            egl?.makeIdle(); scanner?.release(); scanner = null
+            egl?.makeIdle(); scanner?.release(); scanner = null; light?.release(); light = null
             renderer?.release(); renderer = null; egl?.release(); egl = null
             thread.quitSafely()
         }

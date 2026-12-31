@@ -1,6 +1,7 @@
 package com.iroluma.core.look
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -12,7 +13,7 @@ import kotlin.math.sin
 
 /** Bordure posée sur l'image, sans la réduire. Mêmes unités que [Osd] : le petit côté vaut 1000. */
 @Serializable
-data class FilmBorder(val kind: BorderKind = BorderKind.NONE, /** De 0 à 1. */ val width: Float = .4f, val color: BorderColor = BorderColor.BLACK) {
+data class FilmBorder(val kind: BorderKind = BorderKind.NONE, /** De 0 à 1. */ val width: Float = .4f, val color: BorderColor = BorderColor.BLACK, /** Support d'un négatif posé sur une table lumineuse. */ @Transient val base: Int = 0) {
     class Insets(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
     val visible get() = kind != BorderKind.NONE
@@ -31,7 +32,7 @@ data class FilmBorder(val kind: BorderKind = BorderKind.NONE, /** De 0 à 1. */ 
 
     fun draw(w: Float, h: Float): List<OsdPath> {
         if (!visible) return emptyList()
-        val i = insets(w, h); val out = ArrayList<OsdPath>(2); val ink = color.argb.toInt(); val light = color.hole.toInt()
+        val i = insets(w, h); val out = ArrayList<OsdPath>(2); val ink = if (base != 0) base else color.argb.toInt(); val light = if (base != 0) TABLE else color.hole.toInt()
         val radius = when (kind) { BorderKind.PERFORATED -> 16f; BorderKind.SUPER8 -> 64f; BorderKind.GATE -> 38f; else -> 0f }
         out += OsdPath("M0 0H${w}V${h}H0Z" + window(i.left, i.top, w - i.right, h - i.bottom, radius, if (kind == BorderKind.GATE) 1f else 0f), ink)
         val holes = StringBuilder()
@@ -66,5 +67,11 @@ data class FilmBorder(val kind: BorderKind = BorderKind.NONE, /** De 0 à 1. */ 
         s.append("Q$r $b $r ${b - q}"); side(r, b - q, r, t + q, 3f)
         s.append("Q$r $t ${r - q} $t"); side(r - q, t, l + q, t, 4f)
         return s.append("Z").toString()
+    }
+
+    companion object {
+        private const val TABLE = 0xFFFDFBF4.toInt()
+        /** Bord d'un vrai négatif : masque orangé en couleur, gris clair en noir et blanc. */
+        fun negative(colour: Boolean) = FilmBorder(BorderKind.PERFORATED, .62f, base = if (colour) 0xFFDB8148.toInt() else 0xFFC9CAC7.toInt())
     }
 }

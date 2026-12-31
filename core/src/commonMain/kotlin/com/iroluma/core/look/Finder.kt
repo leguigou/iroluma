@@ -2,7 +2,9 @@ package com.iroluma.core.look
 
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.log2
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -33,7 +35,27 @@ object FinderScale {
 
     /** Cinq états avec trois diodes : deux voisines allumées disent « presque ». */
     fun lights(ev: Float) = MeterLights(ev > NEAR, abs(ev) < 1f, ev < -NEAR)
-    private const val NEAR = .2f
+    private const val NEAR = .3f
+
+    /** Poids de chaque point : le centre compte pour l'essentiel, comme dans un posemètre à prépondérance centrale. */
+    private fun weight(d2: Float) = .02f + exp(-d2 * 40f)
+
+    /**
+     * Lumière de la scène, en valeurs au-dessus ou au-dessous d'un gris moyen, telle que le téléphone l'expose en ce moment.
+     * Une fenêtre au centre la fait monter, un coin sombre la fait descendre ; une correction ou une pose manuelle s'y lisent aussi.
+     * @param rgba image carrée de [side] points de côté, sans pellicule
+     */
+    fun meter(rgba: ByteArray, side: Int): Float {
+        var sum = 0f; var total = 0f
+        for (y in 0 until side) for (x in 0 until side) {
+            val i = (y * side + x) * 4; fun c(k: Int) = (rgba[i + k].toInt() and 255) / 255f
+            val dx = (x + .5f) / side - .5f; val dy = (y + .5f) / side - .5f; val w = weight(dx * dx + dy * dy)
+            sum += w * (.2126f * c(0).pow(2.2f) + .7152f * c(1).pow(2.2f) + .0722f * c(2).pow(2.2f)); total += w
+        }
+        return log2((sum / total).coerceAtLeast(.004f) / MIDDLE)
+    }
+    /** Gris moyen, en lumière linéaire. */
+    private const val MIDDLE = .18f
 
     private val PAIRS = listOf(28 to 90, 35 to 135, 50 to 75)
     /**

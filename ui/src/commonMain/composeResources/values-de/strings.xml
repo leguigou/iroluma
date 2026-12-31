@@ -334,10 +334,13 @@
     <string name="sto_others">Andere Apps und System</string>
     <string name="sto_cache">Cache</string>
     <string name="switch_refused">Dieses Video kann mit dem anderen Objektiv nicht weiterlaufen. Beende es zuerst.</string>
+    <string name="wide_refused">Die Ultraweitwinkelkamera hat nicht reagiert. Tippe erneut darauf.</string>
     <string name="d_tape">Datum immer (VHS, Überwachung)</string>
     <string name="photo_only">Dieser Film macht nur Fotos</string>
-    <string name="booth_progress">Photobooth: %1$d von %2$d Fotos aufgenommen</string>
+    <string name="booth_progress">%1$d von %2$d Fotos aufgenommen</string>
     <string name="booth_undo">Letztes Foto entfernen</string>
+    <string name="stereo_step">Geh etwa 6 cm nach rechts, ohne dich zu drehen, und nimm die zweite Ansicht auf</string>
+    <string name="a11y_slit">Foto jetzt abschließen</string>
     <string name="q_sound">Auslöserton</string>
     <string name="s_shutter_sound">Auslösergeräusch</string>
     <string name="snd_reflex">Spiegelreflex</string>

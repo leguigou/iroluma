@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "stereo-3d",
+  "name": "Stereo 3D",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Deux vues prises à quelques centimètres d'écart, réunies en relief rouge et cyan. À regarder avec des lunettes 3D. Photo seulement.",
+      "en": "Two views taken a few centimeters apart, combined into a red and cyan 3D picture. Needs 3D glasses. Photo only.",
+      "es": "Dos vistas tomadas a unos centímetros, unidas en relieve rojo y cian. Se mira con gafas 3D. Solo foto.",
+      "it": "Due viste scattate a pochi centimetri, unite in rilievo rosso e ciano. Da guardare con occhiali 3D. Solo foto.",
+      "de": "Zwei Ansichten mit wenigen Zentimetern Abstand, als rot-cyanes 3D-Bild vereint. Für 3D-Brillen. Nur Foto.",
+      "ja": "数センチずらした2枚を赤とシアンの立体写真に。3Dメガネで鑑賞。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#1C2B33",
+    "ink": "#F3EDE0",
+    "stripes": [
+      "#D23A2E",
+      "#28A7B0"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.12,
+      "contrast": 0.14,
+      "shoulder": 0.5,
+      "blackLift": 0.02,
+      "saturation": 0.82,
+      "temperature": 0.03,
+      "shadowTint": [
+        0.004,
+        0.002,
+        -0.004
+      ]
+    },
+    "grain": {
+      "amount": 0.06,
+      "size": 0.9
+    },
+    "bloom": 0.08,
+    "vignette": 0.08,
+    "sharpness": 0.08
+  },
+  "display": "CINE",
+  "frame": "STEREO",
+  "sound": "REFLEX"
+}

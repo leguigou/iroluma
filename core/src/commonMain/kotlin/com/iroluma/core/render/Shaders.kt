@@ -115,7 +115,8 @@ vec3 edges(vec2 uv, float ratio) {
 """
 
     /**
-     * L'objectif seul, avant d'écrire la date sur une bande : un caméscope la pose sur l'image déjà formée.
+     * Ce qui précède la pellicule quand il faut une passe de plus : les miroirs d'un kaléidoscope, ou
+     * l'objectif seul, avant d'écrire la date sur une bande : un caméscope la pose sur l'image déjà formée.
      * Sans cette passe, un objectif qui recadre agrandirait la date et la couperait. FINISH reçoit alors un uLens neutre.
      */
     const val LENS = """#version 300 es
@@ -126,13 +127,31 @@ uniform sampler2D uSrc;
 uniform vec2 uRes;
 uniform vec4 uLens;
 uniform float uSharp; // part de netteté déjà perdue par le signal vidéo
+uniform float uMirrors; // côté des miroirs, en part du petit côté ; 0 = absents
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 """ + LENS_FUNCTIONS + """
+// Trois miroirs en triangle, l'un des sommets au centre : l'image se replie jusqu'à tomber dans le triangle,
+// étiré à la largeur de la scène. Chaque reflet perd un peu de lumière, comme sur un vrai miroir.
+vec3 kaleidoscope(vec2 uv, float ratio) {
+  vec2 unit = vec2(ratio, 1.0) / min(ratio, 1.0);
+  vec2 p = (uv - 0.5) * unit / uMirrors;
+  float n = 0.0;
+  for (int k = 0; k < 8; k++) {
+    float d = dot(p, vec2(0.8660254, 0.5));
+    if (d < 0.0) { p -= 2.0 * d * vec2(0.8660254, 0.5); n += 1.0; }
+    d = dot(p, vec2(-0.8660254, 0.5));
+    if (d < 0.0) { p -= 2.0 * d * vec2(-0.8660254, 0.5); n += 1.0; }
+    if (p.y > 0.8660254) { p.y = 1.7320508 - p.y; n += 1.0; }
+  }
+  return vec3(clamp(0.5 + (p - vec2(0.0, 0.4330127)) / unit, 0.0, 1.0), pow(0.95, n));
+}
 void main() {
   float ratio = uRes.x / uRes.y;
   vec2 uv = lens(vScene, ratio);
-  vec3 c = src(uv);
+  float lit = 1.0;
+  if (uMirrors > 0.0) { vec3 m = kaleidoscope(uv, ratio); uv = m.xy; lit = m.z; }
+  vec3 c = src(uv) * lit;
   float r = length((uv - 0.5) * vec2(ratio, 1.0)) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
   float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uSharp);
   if ((uLens.z > 0.0 || uLens.w > 0.0) && k > 0.0) c = mix(c, edges(uv, ratio), k);

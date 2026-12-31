@@ -33,4 +33,14 @@ class FinderTest {
         assertEquals(s, IrolumaJson.decodeFromString(AppSettings.serializer(), IrolumaJson.encodeToString(AppSettings.serializer(), s)))
         assertEquals(Finder.NONE, IrolumaJson.decodeFromString(AppSettings.serializer(), """{"finder":"PLUS_TARD"}""").finder); assertEquals(Finder.NONE, AppSettings().finder)
     }
+
+    /** Le posemètre suit ce qui est au centre : le reste de l'image compte peu. */
+    @Test fun meterFollowsTheCentreOfTheScene() {
+        fun scene(centre: Int, around: Int) = ByteArray(32 * 32 * 4) { i -> val p = i / 4; val x = p % 32 - 16; val y = p / 32 - 16; (if (x * x + y * y < 81) centre else around).toByte() }
+        val even = FinderScale.meter(scene(117, 117), 32); assertTrue(even in -.1f..(.1f), "gris moyen : $even")
+        val window = FinderScale.meter(scene(250, 117), 32); val corner = FinderScale.meter(scene(35, 117), 32)
+        assertTrue(window > 1.2f, "$window"); assertTrue(corner < -1f, "$corner"); assertTrue(FinderScale.lights(window).over && !FinderScale.lights(window).even); assertTrue(FinderScale.lights(corner).under)
+        assertTrue(FinderScale.meter(scene(117, 250), 32) < window / 2, "les bords pèsent trop")
+        assertTrue(FinderScale.meter(ByteArray(32 * 32 * 4), 32) < -4f)
+    }
 }

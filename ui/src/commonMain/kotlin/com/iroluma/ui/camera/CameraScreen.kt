@@ -41,6 +41,8 @@ import com.iroluma.ui.*
 import com.iroluma.ui.design.*
 import com.iroluma.ui.res.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -199,9 +201,11 @@ private fun LeatherRow(model: AppModel, e: EngineState, modifier: Modifier) {
 private fun Shutter(model: AppModel, e: EngineState, size: Dp) {
     val take = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
+    // Une photo à fente s'achève d'un second appui : la touche reste vivante.
+    val slit by remember { model.camera.slit.map { it != null }.distinctUntilChanged() }.collectAsState(false)
     ShutterButton(
-        take != null, take?.paused == true, e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting,
-        stringResource(when { take?.paused == true -> Res.string.a11y_resume; take != null -> Res.string.a11y_pause; photo -> Res.string.a11y_photo; else -> Res.string.a11y_record }),
+        take != null, take?.paused == true, !slit && (e.recording is RecordingState.Finalizing || e.recording is RecordingState.Starting),
+        stringResource(when { take?.paused == true -> Res.string.a11y_resume; take != null -> Res.string.a11y_pause; slit -> Res.string.a11y_slit; photo -> Res.string.a11y_photo; else -> Res.string.a11y_record }),
         model::shutter, model::press, model::release, size = size, photo = photo,
     )
 }
@@ -285,7 +289,7 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
         // Une photo instantanée se compose dans son bord blanc ; l'image garde la même place dans la mise en page.
         val ratio = s.capture.format.oriented(landscape).ratio
-        val sheet = if (frame == PrintFrame.INSTANT) PrintLayout.of(frame, ratio, 1f) else null
+        val sheet = if (frame?.mat == true) PrintLayout.of(frame, ratio, 1f) else null
         // L'image commence sous la barre d'état : l'heure du téléphone cacherait une date ou un témoin écrit tout en haut.
         val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value
         val (pw, ph) = Framing.fit(maxWidth.value, maxHeight.value - maxOf(bar, if (sheet != null) 34f else 0f), sheet?.ratio ?: ratio)
@@ -318,12 +322,18 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
                 if (gap > 72) Modifier.align(Alignment.Center).size(pw.dp, ph.dp)
                 else Modifier.align(Alignment.BottomCenter).size(pw.dp, ph.dp),
             ) {
-                if (sheet != null) Box(Modifier.fillMaxSize().paperSwipe(model).drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0xFFFBF9F3), Color(PrintLayout.PAPER), Color(0xFFE9E4D8)))) })
+                if (sheet != null) Box(Modifier.fillMaxSize().paperSwipe(model).drawBehind {
+                    val paper = Color(sheet.paper); drawRect(Brush.verticalGradient(listOf(lerp(paper, Color.White, .4f), paper, lerp(paper, Color.Black, .06f))))
+                })
+                if (sheet != null && sheet.marks.isNotEmpty()) OsdPaths(sheet.marks, minOf(iw, ih).dp, Modifier.fillMaxSize())
                 Box(Modifier.offset(((cell?.x ?: 0f) * k).dp, ((cell?.y ?: 0f) * k).dp).size(iw.dp, ih.dp)) {
                 val label = stringResource(Res.string.a11y_viewfinder)
                 model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })
+                if (frame?.ghost == true) e.poses.firstOrNull()?.let { Ghost(model, frame, it) }
+                if (frame == PrintFrame.PASSPORT) FaceGuide()
                 Overlays(model, s, e, zoomLift.dp)
-                if (frame == PrintFrame.BOOTH) BoothSheet(model, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
+                if (frame == PrintFrame.SLIT) SlitLine(model)
+                if (frame?.gathered == true) PoseSheet(model, frame, s, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
                 }
             }
         }
@@ -423,14 +433,13 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
             },
     )
     if (s.finder != Finder.NONE && e.status == EngineStatus.RUNNING) {
-        val reading by model.camera.reading.collectAsState(); val manual by model.manual.collectAsState()
+        val reading by model.camera.reading.collectAsState()
         val lens = e.capabilities.lenses.let { l -> l.firstOrNull { it.id == e.active.lensId } ?: l.firstOrNull { it.facing == e.active.facing } }
         FinderView(
             s.finder,
             FinderState(
                 reading.shutterNs, reading.aperture, reading.focus,
-                // Pose réglée à la main : le téléphone ne mesure plus la lumière, le posemètre reste éteint.
-                e.ev.takeIf { !manual.manualExposure }, lens?.focalEquivalent?.let { it * e.zoom }, focus,
+                reading.light, lens?.focalEquivalent?.let { it * e.zoom }, focus,
                 gauge = s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
             ),
             Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
@@ -443,7 +452,8 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
         OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging), false, true, s.watermark, Modifier.fillMaxSize())
     }
     // L'obturateur : l'image se ferme un instant au déclenchement.
-    val shot = e.active.mode == CaptureMode.PHOTO && e.recording is RecordingState.Finalizing
+    val slit by remember { model.camera.slit.map { it != null }.distinctUntilChanged() }.collectAsState(false)
+    val shot = e.active.mode == CaptureMode.PHOTO && e.recording is RecordingState.Finalizing && !slit
     val curtain = remember { Animatable(0f) }
     LaunchedEffect(shot) { if (shot) { curtain.snapTo(1f); curtain.animateTo(0f, tween(260, 60)) } else curtain.snapTo(0f) }
     if (curtain.value > 0f) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = curtain.value) })
@@ -451,32 +461,79 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
     ZoomRing(e.zoom, e.capabilities.zoomMin, e.capabilities.zoomMax, stringResource(Res.string.a11y_zoom), model.camera::setZoom, model::tick, Modifier.align(Alignment.BottomCenter).padding(bottom = zoomLift))
 }
 
-/** La feuille du photobooth, qui se remplit pose après pose. */
+/** La première pose, en transparence sur l'image en direct : même calcul que la photo finie. */
 @Composable
-private fun BoothSheet(model: AppModel, e: EngineState, landscape: Boolean, modifier: Modifier) {
+private fun Ghost(model: AppModel, frame: PrintFrame, uri: String) {
+    val first by produceState<ImageBitmap?>(null, uri) { value = model.platform.photo(uri, 1280) }
+    val image = first ?: return
+    val filter = remember(frame) {
+        val k = PrintFrame.DOUBLE_LIGHT
+        ColorFilter.colorMatrix(if (frame == PrintFrame.DOUBLE) ColorMatrix().apply { setToScale(k, k, k, 1f) }
+        else ColorMatrix(floatArrayOf(.299f, .587f, .114f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
+    }
+    Spacer(Modifier.fillMaxSize().drawBehind {
+        // Une pose prise dans l'autre sens est recadrée au centre, comme au tirage.
+        val k = minOf(image.width / size.width, image.height / size.height); val w = size.width * k; val h = size.height * k
+        if (frame == PrintFrame.DOUBLE) drawRect(Color.Black, alpha = 1f - PrintFrame.DOUBLE_LIGHT) else drawRect(Color.Cyan, blendMode = BlendMode.Multiply)
+        drawImage(image, IntOffset(((image.width - w) / 2).roundToInt(), ((image.height - h) / 2).roundToInt()), IntSize(w.roundToInt(), h.roundToInt()),
+            IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()), colorFilter = filter, blendMode = if (frame == PrintFrame.DOUBLE) BlendMode.Screen else BlendMode.Plus)
+    })
+}
+
+/** Où placer le visage d'une photo d'identité. Repère d'interface : jamais dans le fichier. */
+@Composable
+private fun FaceGuide() = Spacer(Modifier.fillMaxSize().drawBehind {
+    val h = size.minDimension * .74f; val w = h * .74f; val at = Offset((size.width - w) / 2, size.height * .46f - h / 2)
+    for ((c, t) in listOf(Color.Black.copy(alpha = .28f) to 3.4f, Color.White.copy(alpha = .75f) to 1.6f))
+        drawOval(c, at, Size(w, h), style = Stroke(t.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))))
+})
+
+/** La fente d'une photo qui se construit : au-dessus l'image est figée, au-dessous elle est encore en direct. */
+@Composable
+private fun SlitLine(model: AppModel) {
+    val at by model.camera.slit.collectAsState()
+    Spacer(Modifier.fillMaxSize().drawBehind {
+        val y = (at ?: return@drawBehind) * size.height
+        drawLine(Color.Black.copy(alpha = .35f), Offset(0f, y), Offset(size.width, y), 4.dp.toPx())
+        drawLine(Color(0xFFF0A81C), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx())
+    })
+}
+
+/** Les poses déjà prises, sur la feuille qui les attend. */
+@Composable
+private fun PoseSheet(model: AppModel, frame: PrintFrame, s: AppSettings, e: EngineState, landscape: Boolean, modifier: Modifier) {
     val fonts = LocalFonts.current
-    val shots = PrintFrame.BOOTH.shots; val n = e.poses.size.coerceAtMost(shots)
-    val side = 40f; val w = if (landscape) side * 4 / 3 else side; val h = if (landscape) side else side * 4 / 3
-    val l = PrintLayout.of(PrintFrame.BOOTH, w, h)
+    val shots = frame.shots; val n = e.poses.size.coerceAtMost(shots)
+    val ratio = s.capture.format.oriented(landscape).ratio; val side = if (frame == PrintFrame.MEMORY) 32f else 40f
+    val w = if (ratio > 1f) side * ratio else side; val h = if (ratio > 1f) side else side / ratio
+    // Deux poses fondues en une seule image n'ont pas de feuille : elles se comptent côte à côte.
+    val l = PrintLayout.of(if (frame.ghost) PrintFrame.HALF else frame, w, h)
     val label = stringResource(Res.string.booth_progress, n, shots)
-    Row(modifier, Arrangement.spacedBy(2.dp), Alignment.Bottom) {
-        Box(Modifier.size(l.width.dp, l.height.dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(PrintLayout.PAPER)).semantics { contentDescription = label }) {
-            l.cells.forEachIndexed { i, c ->
-                val uri = e.poses.getOrNull(i)
-                val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
-                Box(Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C)) else Modifier), Alignment.Center) {
-                    image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                        ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = 17.sp))
+    Column(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.size(l.width.dp, l.height.dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(l.paper)).semantics { contentDescription = label }) {
+                l.cells.forEachIndexed { i, c ->
+                    val uri = e.poses.getOrNull(i)
+                    val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
+                    Box(Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C)) else Modifier), Alignment.Center) {
+                        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                            ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = if (side < 40f) 14.sp else 17.sp))
+                    }
+                }
+            }
+            // Une pose ratée se refait sans recommencer les autres.
+            if (n > 0) {
+                val undo = stringResource(Res.string.booth_undo)
+                Box(Modifier.size(48.dp).clickable(enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) {
+                    Box(Modifier.size(34.dp).background(Color.Black.copy(alpha = .55f), CircleShape), Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 19.dp) }
                 }
             }
         }
-        // Une pose ratée se refait sans recommencer les autres.
-        if (n > 0) {
-            val undo = stringResource(Res.string.booth_undo)
-            Box(Modifier.size(48.dp).clickable(enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) {
-                Box(Modifier.size(34.dp).background(Color.Black.copy(alpha = .55f), CircleShape), Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 19.dp) }
-            }
-        }
+        // Sans ce pas de côté, il n'y aurait aucun relief.
+        if (frame == PrintFrame.STEREO && n == 1) BasicText(
+            stringResource(Res.string.stereo_step), Modifier.padding(top = 8.dp).widthIn(max = 210.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(5.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
+            style = fonts.body.copy(color = Color.White, fontSize = 14.sp),
+        )
     }
 }
 
@@ -583,6 +640,7 @@ private val Notice.text get() = when (this) {
     Notice.HEAT -> Res.string.warn_heat
     Notice.PHOTO_ONLY -> Res.string.photo_only
     Notice.SWITCH_REFUSED -> Res.string.switch_refused
+    Notice.WIDE_REFUSED -> Res.string.wide_refused
     Notice.AUDIO_LOST -> Res.string.warn_audio
     Notice.MIC_DENIED -> Res.string.mic_denied
     Notice.RECIPE_UNREADABLE -> Res.string.recipe_unreadable

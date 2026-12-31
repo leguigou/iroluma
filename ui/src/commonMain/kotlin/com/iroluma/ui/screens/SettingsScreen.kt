@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iroluma.core.camera.WideLens
 import com.iroluma.core.look.Finder
 import com.iroluma.core.data.*
 import com.iroluma.core.look.LookAdjustments
@@ -45,7 +46,8 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
     val developer by model.developer.collectAsState()
     val owned by model.platform.purchases.state.collectAsState()
     val caps = e.capabilities
-    val c = s.capture
+    // La caméra est à l'arrêt derrière cet écran : ce qui s'affiche est le choix, ramené à ce que le téléphone sait faire.
+    val c = caps.clamp(s.capture)
     var confirmReset by remember { mutableStateOf(false) }
     Box {
         Page(model, stringResource(Res.string.settings_title)) {
@@ -64,16 +66,17 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
 
                 Group(stringResource(Res.string.s_camera)) {
                     if (caps.resolutions.isNotEmpty()) {
-                        Choice(model, stringResource(Res.string.s_resolution), caps.resolutions.map { it.label }, caps.resolutions.indexOf(e.active.resolution)) { i ->
+                        Choice(model, stringResource(Res.string.s_resolution), caps.resolutions.map { it.label }, caps.resolutions.indexOf(c.resolution)) { i ->
                             val r = caps.resolutions[i]; if (r != VideoResolution.UHD4K || model.requirePremium()) model.capture { it.copy(resolution = r) }
                         }
-                        val rates = caps.frameRates[e.active.resolution].orEmpty()
-                        Choice(model, stringResource(Res.string.s_fps), rates.map { "$it" }, rates.indexOf(e.active.fps)) { i -> model.capture { it.copy(fps = rates[i]) } }
+                        val rates = caps.frameRates[c.resolution].orEmpty()
+                        Choice(model, stringResource(Res.string.s_fps), rates.map { "$it" }, rates.indexOf(c.fps)) { i -> model.capture { it.copy(fps = rates[i]) } }
                     }
                     val shapes = model.shapes(s)
                     Choice(model, stringResource(Res.string.s_format), shapes.map { it.oriented(true).label }, shapes.indexOf(model.framed(s).capture.format.oriented(false))) { i -> model.capture { it.copy(format = shapes[i]) } }
                     Note(stringResource(Res.string.s_format_help))
-                    val lenses = caps.lenses.filter { it.facing == c.facing }
+                    // L'ultra grand-angle que la bague de zoom atteint n'est pas un choix à part.
+                    val lenses = caps.lenses.filter { it.facing == c.facing }.let { l -> l.filter { it.id != l.firstOrNull()?.let { main -> WideLens.of(l, main, 1f)?.id } } }
                     if (lenses.size > 1) Choice(model, stringResource(Res.string.s_lens), lenses.map { it.focalEquivalent?.let { f -> "$f mm" } ?: it.id }, lenses.indexOfFirst { it.id == c.lensId }.coerceAtLeast(0)) { i -> model.capture { it.copy(lensId = lenses[i].id) } }
                     if (caps.stabilization) Switch(model, stringResource(Res.string.s_stabilization), c.stabilization) { v -> model.capture { it.copy(stabilization = v) } }
                     Switch(model, stringResource(Res.string.s_audio), s.audio) { v -> model.edit { it.copy(audio = v) }; if (v && model.platform.permissions.value.microphone != Permission.GRANTED) model.platform.requestMicrophone() }

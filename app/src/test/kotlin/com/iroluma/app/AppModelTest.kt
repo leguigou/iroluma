@@ -225,6 +225,24 @@ class AppModelTest {
         m.shutter(); assertFalse(m.selectFilm(content.profile("instant-camera"))); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("soleil-200", s().profileId)
     }
 
+    /** Chaque pellicule photo dit ce qui se fait pose par pose et ce qui se pose une fois sur l'image finie. */
+    @Test fun gatheredFilmsSignOnce() {
+        val p = DemoPlatform(AppSettings(photoSaveMode = SaveMode.BOTH, overlay = Overlay(date = true, time = true, order = DateOrder.DMY))); val m = model(p)
+        for (f in content.profiles.filter { it.frame != null }) {
+            val frame = f.frame!!; assertTrue(m.selectFilm(f), f.id); assertEquals(CaptureMode.PHOTO, m.captureConfig(m.settings.value!!).mode); val before = p.camera.photos.size
+            assertEquals(!frame.late, m.look.value!!.watermark, f.id); assertEquals(if (frame.late) false else true, m.look.value!!.overlay.stamped, f.id)
+            m.shutter(); val r = p.camera.photos.last(); assertEquals(before + 1, p.camera.photos.size); assertEquals(frame, r.frame); assertTrue(r.developed)
+            assertEquals(frame.late, r.finish != null, f.id); assertEquals(frame != PrintFrame.SLIT, r.original, f.id)
+            // La bande de souvenirs date déjà chaque pose : la date du jour ne s'y ajoute pas, mais son ordre compte.
+            r.finish?.let { assertEquals(frame != PrintFrame.MEMORY, it.overlay.date, f.id); assertEquals(DateOrder.DMY, it.overlay.order) }
+            if (frame == PrintFrame.SLIT) { m.press(); assertNull(m.camera.slit.value, "le second appui achève la photo"); assertEquals(before + 1, p.camera.photos.size) }
+            p.camera.state.value = p.camera.state.value.copy(poses = emptyList())
+        }
+    }
+
+    /** L'ultra grand-angle muet ne disparaît plus en silence. */
+    @Test fun aFailedWideLensSaysSo() = runBlocking { val p = DemoPlatform(); val m = model(p); p.camera.events.emit(EngineEvent.WideRefused); assertEquals(Notice.WIDE_REFUSED, m.notice.value?.second) }
+
     @Test fun eachFilmHasItsShutterSound() {
         val p = DemoPlatform(AppSettings(profileId = "photobooth")); val m = model(p); val film = content.profile("photobooth")
         m.shutter(); assertEquals(listOf(ShutterSound.BOOTH), p.played)

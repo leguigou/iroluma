@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "double-exposure",
+  "name": "Double Exposure",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "Deux poses fondues l'une dans l'autre : les ombres de la première accueillent la seconde. Photo seulement.",
+      "en": "Two shots melted into one: the shadows of the first make room for the second. Photo only.",
+      "es": "Dos tomas fundidas en una: las sombras de la primera acogen la segunda. Solo foto.",
+      "it": "Due scatti fusi in uno: le ombre del primo accolgono il secondo. Solo foto.",
+      "de": "Zwei Aufnahmen verschmelzen: In den Schatten der ersten erscheint die zweite. Nur Foto.",
+      "ja": "2枚の写真を1枚に重ねる。1枚目の影に2枚目が浮かぶ。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#D8D2C4",
+    "ink": "#33241C",
+    "stripes": [
+      "#8E3B46",
+      "#46708E"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.02,
+      "temperature": 0.08,
+      "tint": 0.03,
+      "contrast": 0.12,
+      "shoulder": 0.7,
+      "blackLift": 0.02,
+      "saturation": 0.92,
+      "highlightDesat": 0.2,
+      "shadowTint": [
+        0.014,
+        0.002,
+        0.016
+      ],
+      "highlightTint": [
+        0.02,
+        0.008,
+        -0.02
+      ]
+    },
+    "grain": {
+      "amount": 0.2,
+      "size": 1.1,
+      "color": 0.25
+    },
+    "bloom": 0.22,
+    "halation": 0.14,
+    "vignette": 0.16,
+    "sharpness": -0.08
+  },
+  "display": "CINE",
+  "frame": "DOUBLE",
+  "sound": "REFLEX"
+}

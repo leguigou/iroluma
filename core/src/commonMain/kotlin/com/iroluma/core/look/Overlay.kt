@@ -58,8 +58,9 @@ data class Overlay(
     val still get() = copy(indicators = if (indicators == Indicators.VIDEO) Indicators.OFF else indicators, counter = false)
     fun on(film: FilmProfile): Overlay {
         var o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
-        // Un tirage a déjà son bord de papier.
-        if (film.frame != null && border.visible) o = o.copy(border = FilmBorder())
+        // Un négatif montre toujours ses perforations ; un tirage a déjà son bord de papier.
+        if (film.frame == PrintFrame.NEGATIVE) o = o.copy(border = FilmBorder.negative(film.look.color.monoMix == null))
+        else if (film.frame != null && border.visible) o = o.copy(border = FilmBorder())
         return if (film.dated && tape && !date && !time) o.copy(date = true, time = true) else o
     }
 }
@@ -241,6 +242,12 @@ object Osd {
             else -> listOf(d.trim() + "  " + t.trim())
         }
         return if (o.counter) written + counter(elapsed ?: 0) else written
+    }
+
+    /** Date écrite au crayon, centrée en [x]. */
+    fun pencil(c: OsdClock, order: DateOrder, x: Float, y: Float, h: Float): OsdPath {
+        val t = ordered(order, "${c.year}", c, " / ") { it.two() }
+        return OsdPath(strokes(t, x - strokeWidth(t, h) / 2, y, h), 0xFFE9E1D0.toInt(), h * .085f)
     }
     private inline fun ordered(o: DateOrder, y: String, c: OsdClock, sep: String, n: (Int) -> String) = when (o) {
         DateOrder.YMD -> listOf(y, n(c.month), n(c.day)); DateOrder.DMY -> listOf(n(c.day), n(c.month), y); DateOrder.MDY -> listOf(n(c.month), n(c.day), y)

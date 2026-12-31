@@ -54,7 +54,9 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     )
     override val events = MutableSharedFlow<EngineEvent>()
     override val diagnostics = MutableStateFlow(Diagnostics())
-    override fun configure(config: CaptureConfig) { state.update { it.copy(active = it.capabilities.clamp(config), still = PixelSize(3000, 4000).takeIf { config.mode == CaptureMode.PHOTO }) } }
+    /** Caméra à l'arrêt, comme derrière les réglages : elle ne change plus d'état. */
+    var asleep = false
+    override fun configure(config: CaptureConfig) { if (!asleep) state.update { it.copy(active = it.capabilities.clamp(config), still = PixelSize(3000, 4000).takeIf { config.mode == CaptureMode.PHOTO }) } }
     val look = MutableStateFlow<ResolvedLook?>(null)
     override fun setLook(look: ResolvedLook) { this.look.value = look }
     override fun setQuality(tier: QualityTier) = Unit
@@ -68,12 +70,15 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     var searching = false
     override fun setScanning(on: Boolean) { searching = on }
     override fun setBypassPreview(bypass: Boolean) = Unit
-    override val reading = MutableStateFlow(CameraReading(8_000_000, 1.8f, FocusState.SHARP))
+    override val reading = MutableStateFlow(CameraReading(8_000_000, 1.8f, FocusState.SHARP, light = 0f))
     var readings = false
     override fun setReading(on: Boolean) { readings = on }
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     var photos = mutableListOf<PhotoRequest>()
-    override fun takePhoto(request: PhotoRequest) { photos += request; if (request.frame == com.iroluma.core.look.PrintFrame.BOOTH) state.update { it.copy(poses = if (it.poses.size == 3) emptyList() else it.poses + "pose:${photos.size}") } }
+    override fun takePhoto(request: PhotoRequest) { photos += request; if (request.frame == com.iroluma.core.look.PrintFrame.SLIT) slit.value = .4f
+        val shots = request.frame?.shots ?: 1; if (shots > 1) state.update { it.copy(poses = if (it.poses.size == shots - 1) emptyList() else it.poses + "pose:${photos.size}") } }
+    override val slit = MutableStateFlow<Float?>(null)
+    override fun hurrySlit() { slit.value = null }
     override fun dropPose() { state.update { it.copy(poses = it.poses.dropLast(1)) } }
     private fun paused(on: Boolean) = state.update { s -> s.copy(recording = (s.recording as RecordingState.Active).copy(paused = on)) }
     override fun pauseRecording() = paused(true)

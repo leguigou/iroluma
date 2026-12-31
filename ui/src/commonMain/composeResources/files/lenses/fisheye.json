@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "fisheye",
+  "name": "Fisheye",
+  "description": {
+    "values": {
+      "fr": "Image bombée, coins sombres. Plus large à 0,5×",
+      "en": "Bulging picture, dark corners. Wider at 0.5×",
+      "es": "Imagen abombada, esquinas oscuras. Más amplia a 0,5×",
+      "it": "Immagine bombata, angoli scuri. Più ampia a 0,5×",
+      "de": "Gewölbtes Bild, dunkle Ecken. Weiter bei 0,5×",
+      "ja": "ふくらむ画と暗い四隅。0.5倍でさらに広角"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#0E0F11",
+    "ring": "#C9CDD1",
+    "coating": "#5B4FB0"
+  },
+  "look": {
+    "distortion": 1.5,
+    "edgeBlur": 0.35,
+    "fringe": 0.7,
+    "vignette": 0.9
+  }
+}

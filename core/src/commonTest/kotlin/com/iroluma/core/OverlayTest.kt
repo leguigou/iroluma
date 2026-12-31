@@ -39,6 +39,39 @@ class OverlayTest {
         assertEquals(com.iroluma.core.model.AspectFormat.R3_4, PrintFrame.BOOTH.shape(com.iroluma.core.model.AspectFormat.R9_16))
     }
 
+    /** Chaque feuille tient ses images et ses filets, sans que deux images se touchent. */
+    @Test fun everySheetHoldsItsPictures() {
+        for (f in PrintFrame.entries.filter { it.paper }) for ((w, h) in listOf(3f to 4f, 4f to 3f, 1f to 1f)) {
+            val l = PrintLayout.of(f, w, h); val u = minOf(w, h) / 1000f
+            assertEquals(if (f == PrintFrame.PASSPORT) 6 else f.shots, l.cells.size, "$f")
+            for (p in l.cells) assertTrue(p.x > 0 && p.y > 0 && p.x + p.w < l.width && p.y + p.h < l.height, "$f")
+            for (a in l.cells) for (b in l.cells) if (a !== b) assertTrue(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, "$f")
+            for (m in l.marks) for (n in Regex("M(-?[0-9.E-]+) (-?[0-9.E-]+)").findAll(m.data)) assertTrue(n.groupValues[1].toFloat() * u in 0f..l.width && n.groupValues[2].toFloat() * u in 0f..l.height, "$f ${n.value}")
+        }
+        // Un demi-format garde ses vues verticales côte à côte ; la bande de souvenirs descend.
+        val half = PrintLayout.of(PrintFrame.HALF, 3f, 4f); assertEquals(half.cells[0].y, half.cells[1].y); assertTrue(half.cells[1].x - half.cells[0].x - 3f < .12f)
+        val strip = PrintLayout.of(PrintFrame.MEMORY, 1f, 1f); assertTrue(strip.ratio < .3f && strip.cells.map { it.x }.distinct().size == 1)
+    }
+
+    @Test fun eachMemoryKeepsItsOwnDate() {
+        val l = PrintLayout.of(PrintFrame.MEMORY, 500f, 500f); val days = List(4) { OsdClock(2026, 12, 28 + it, 10, 0, 0) }
+        val d = l.dates(days, DateOrder.DMY); assertEquals(4, d.size); assertEquals(4, d.map { it.data }.toSet().size)
+        for ((c, p) in l.cells.zip(d)) for (n in Regex("[ML](-?[0-9.E-]+) (-?[0-9.E-]+)").findAll(p.data)) {
+            val x = n.groupValues[1].toFloat() / 2; val y = n.groupValues[2].toFloat() / 2
+            assertTrue(x > c.x && x < c.x + c.w && y > c.y + c.h && y < l.height, "$x $y")
+        }
+        assertEquals(2, l.dates(days.take(2), DateOrder.YMD).size)
+    }
+
+    @Test fun negativesAlwaysShowTheirPerforations() {
+        val film = FilmProfile(id = "n", name = "N", description = com.iroluma.core.model.LocalizedText(mapOf("en" to "x")), cartridge = Cartridge("#000000", "#FFFFFF"), frame = PrintFrame.NEGATIVE, look = FilmLook(ColorLook(negative = listOf(.97f, .63f, .37f))))
+        for (o in listOf(Overlay(), Overlay(border = FilmBorder(BorderKind.GATE)))) { val b = o.on(film).border; assertEquals(BorderKind.PERFORATED, b.kind); assertTrue(o.on(film).baked); assertEquals(2, b.draw(1000f, 1333f).size) }
+        fun seen(r: Float, g: Float, b: Float) = floatArrayOf(r, g, b).also { LutBaker.apply(LookResolver.resolve(film, LookAdjustments()), it) }
+        val black = seen(0f, 0f, 0f); val white = seen(1f, 1f, 1f); val red = seen(1f, .1f, .1f)
+        // Le noir de la scène laisse voir le support orangé ; le blanc est opaque ; un rouge vire au cyan.
+        assertTrue(black[0] > .9f && black[0] > black[1] && black[1] > black[2]); assertTrue(LutBaker.luma(white) < .1f); assertTrue(red[0] < red[1])
+    }
+
     /** Rien ne sort de l'image, dans tous les formats et tous les coins. */
     @Test fun everythingStaysInsideTheFrame() {
         for (style in DisplayStyle.entries - DisplayStyle.AUTO) for (corner in Corner.entries) for (direction in Direction.entries) for (mark in listOf(true, false)) for ((w, h) in listOf(1000f to 1000f, 1000f to 1333f, 1000f to 1778f, 1778f to 1000f, 2390f to 1000f)) {

@@ -64,10 +64,10 @@ const out = path.join(__dirname, 'out');
         if (o.s) { od.strokeStyle = rgba(o.c); od.lineWidth = o.s; od.stroke(p); } else { od.fillStyle = rgba(o.c); od.fill(p); } od.restore(); }
       const date = tex(1, 1, null); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, oc); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      const dated = !!(l.osd || []).length, taped = dated && l.taped, L = l.u.uLens, bent = taped && (L[0] != 1 || L[1] != 0 || L[2] > 0 || L[3] > 0);
+      const dated = !!(l.osd || []).length, taped = dated && l.taped, L = l.u.uLens, bent = taped && (L[0] != 1 || L[1] != 0 || L[2] > 0 || L[3] > 0), folded = l.u.uMirrors[0] > 0;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pic); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      run(P.source, bent ? bare : s, [['uSrc', src]]);
-      if (bent) run(P.lens, s, [['uSrc', bare.t]], { uRes: [W, H], uLens: L, uSharp: [l.u.uAnalogA[0]] });
+      run(P.source, bent || folded ? bare : s, [['uSrc', src]]);
+      if (bent || folded) run(P.lens, s, [['uSrc', bare.t]], { uRes: [W, H], uMirrors: l.u.uMirrors, uLens: bent ? L : [1, 0, 0, 0], uSharp: [l.u.uAnalogA[0]] });
       if (taped) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); run(P.stamp, s, [['uStamp', date]]); gl.disable(gl.BLEND); }
       run(P.high, n1, [['uSrc', s.t]], { uStep: [.25/n1.w, .25/n1.h] });
       run(P.blur, n2, [['uSrc', n1.t]], { uStep: [1/n1.w, 0] }); run(P.blur, n1, [['uSrc', n2.t]], { uStep: [0, 1/n1.h] });

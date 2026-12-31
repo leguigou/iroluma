@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 27 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 9 objectifs virtuels, signature IROLUMA.
+- Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 10 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Parrainage par paliers (application, `/p/`, `/i/`, `/adminluma/parrains/`), fermé par défaut. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
@@ -12,13 +12,17 @@
 - Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
 - Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
 - Originaux au choix, développements repris après une fermeture, sauvegarde, restauration et transfert (`.iroluma`).
-- Quatre viseurs optiques (vitesse, ouverture et mise au point réelles), jamais dans les fichiers.
+- Quatre viseurs optiques (vitesse, ouverture, mise au point et lumière mesurées), jamais dans les fichiers.
+- Dix pellicules réservées à la photo, dont quatre à plusieurs poses.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
 ## En cours
 - Essais sur téléphone.
 
 ## Reste à faire
+- À vérifier sur téléphone : zoom 0,5× (la panne de l'ultra grand-angle ne se provoque pas sur émulateur), posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples.
+- Passport : planche décorative, pas aux normes d'un document officiel.
+- Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.
 - Développement qui continue application fermée : demanderait un service et une notification Android. À décider.
 - Page `/debloquer/` : développer l'achat (demande produit, plus tard).
 - `site/assets/films`, `ecrans` : confirmer le droit de publier la scène de démonstration, tirée des images fournies.

@@ -14,8 +14,24 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 `grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust` (saletés, taches, poils, densité inégale), `sparkle` (éclats d'argent), `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
 
 ## Objectifs virtuels
-Neuf JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
+Dix JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
 Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
+
+## Pellicules réservées à la photo
+`frame` choisit le tirage (`PrintFrame`), réuni par `PrintLab`.
+
+| Pellicule | Poses | Ce qui se passe |
+|---|---|---|
+| Instant Camera, Postcard | 1 | photo sur son papier |
+| Photobooth | 4 | quatre poses sur une feuille |
+| Stereo 3D | 2 | se décaler d'environ 6 cm vers la droite entre les deux ; vues calées puis teintées en rouge et cyan |
+| Double Exposure | 2 | la lumière des deux poses s'ajoute |
+| Half Frame | 2 | deux vues debout sur un négatif, fine bande noire |
+| Memory Strip | 4 | bande verticale, chaque souvenir garde sa date |
+| Passport | 1 | la même photo six fois ; repère de visage dans le viseur |
+| Kaleido | 1 | miroirs (`mirrors`) dans l'optique |
+| Slit Scan | 1 | cinq secondes, ligne par ligne ; un second appui achève |
+| Negative Color, Negative Mono | 1 | inversion (`color.negative`) et perforations |
 
 ## Affichage d'époque
 `display` (CINE, CAMCORDER, MINIDV, DIGITAL) : affichage proposé quand l'utilisateur laisse « Selon la pellicule ». `core/look/Overlay.kt` décrit chaque affichage en tracés, dessinés à l'identique par le moteur et par le viseur. Caractères originaux, sans police embarquée. Les dispositions s'inspirent des usages relevés dans des notices (dos dateurs, caméscopes, MiniDV, Super 8), sans copier un appareil précis. L'affichage « numérique 2010 » est une **interprétation**. La réserve de film Super 8 est calculée d'après la durée (15 m, 200 s à 18 i/s), pas mesurée.

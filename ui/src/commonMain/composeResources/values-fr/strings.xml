@@ -334,10 +334,13 @@
     <string name="sto_others">Autres applications et système</string>
     <string name="sto_cache">Cache</string>
     <string name="switch_refused">Cette vidéo ne peut pas continuer avec l'autre objectif. Terminez-la d'abord.</string>
+    <string name="wide_refused">L'ultra grand-angle n'a pas répondu. Touchez-le de nouveau pour réessayer.</string>
     <string name="d_tape">Date d'office (VHS, surveillance)</string>
     <string name="photo_only">Cette pellicule ne prend que des photos</string>
-    <string name="booth_progress">Photobooth : %1$d photos prises sur %2$d</string>
+    <string name="booth_progress">%1$d photos prises sur %2$d</string>
     <string name="booth_undo">Retirer la dernière photo</string>
+    <string name="stereo_step">Décalez-vous d'environ 6 cm vers la droite, sans tourner, et prenez la seconde vue</string>
+    <string name="a11y_slit">Terminer la photo maintenant</string>
     <string name="q_sound">Son déclencheur</string>
     <string name="s_shutter_sound">Son du déclencheur</string>
     <string name="snd_reflex">Reflex</string>

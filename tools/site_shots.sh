@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Images de la page d'accueil du site : la scène references/scene.jpg passée par les vrais shaders dans les 28 pellicules,
+# Images de la page d'accueil du site : la scène references/scene.jpg passée par les vrais shaders dans toutes les pellicules,
 # puis les vrais écrans de l'application autour. À relancer quand une pellicule ou un écran change.
 #   ANDROID_HOME=/opt/android-sdk bash tools/site_shots.sh        (Node avec Playwright, Python avec Pillow)
 set -eu
@@ -32,6 +32,7 @@ from PIL import Image
 for f in glob.glob('app/build/site/*.png'):
     n = os.path.basename(f)[:-4]; im = Image.open(f)
     if n.startswith('cartouche-'): im = im.convert('RGBA'); im.resize((176, round(176 * im.height / im.width)), Image.LANCZOS).save(f'site/assets/cartouches/{n[10:]}.webp', quality=82, method=6)
+    elif n.startswith('planche-'): im = im.convert('RGB'); im.resize((600, round(600 * im.height / im.width)), Image.LANCZOS).save(f'site/assets/films/{n[8:]}.webp', quality=78, method=6)
     else: im.convert('RGB').resize((640, round(640 * im.height / im.width)), Image.LANCZOS).save(f'site/assets/ecrans/{n}.webp', quality=80, method=6)
 # Noms et descriptions, dans les six langues, tels que l'application les affiche.
 import json

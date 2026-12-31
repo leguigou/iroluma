@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "negative-color",
+  "name": "Negative Color",
+  "speed": "",
+  "premium": false,
+  "description": {
+    "values": {
+      "fr": "La vue telle qu'elle est sur le film : couleurs inversées, support orangé, perforations. Photo seulement.",
+      "en": "The picture as it sits on the film: inverted colors, orange base, sprocket holes. Photo only.",
+      "es": "La imagen tal como está en la película: colores invertidos, base anaranjada, perforaciones. Solo foto.",
+      "it": "L'immagine com'è sulla pellicola: colori invertiti, supporto arancione, perforazioni. Solo foto.",
+      "de": "Das Bild, wie es auf dem Film liegt: umgekehrte Farben, orangefarbener Träger, Perforation. Nur Foto.",
+      "ja": "フィルム上のそのままの像。反転した色、オレンジ色のベース、パーフォレーション。写真専用。"
+    }
+  },
+  "cartridge": {
+    "base": "#C46A34",
+    "ink": "#1E120B",
+    "stripes": [
+      "#1E120B",
+      "#F0C89A"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.06,
+      "contrast": -0.1,
+      "shoulder": 0.4,
+      "saturation": 1.12,
+      "negative": [
+        0.97,
+        0.63,
+        0.37
+      ]
+    },
+    "grain": {
+      "amount": 0.14,
+      "size": 1,
+      "color": 0.4
+    },
+    "halation": 0.06,
+    "vignette": 0.05
+  },
+  "display": "CINE",
+  "frame": "NEGATIVE",
+  "sound": "REFLEX"
+}

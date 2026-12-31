@@ -45,6 +45,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private var markReady = false
     private var uploaded: PreparedLook? = null
     private val uniforms = FilmUniforms()
+    private val painter = OsdPainter()
     private val identity = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
     private val upright = FloatArray(4).also(Orientation::identity)
     private val scene = FloatArray(16)
@@ -53,7 +54,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     inner class Target {
         internal var w = 0; internal var h = 0; internal var scale = 0f
         internal var src: Buffer? = null
-        /** Image d'avant l'objectif, seulement quand la date s'écrit sur la bande derrière un objectif qui déforme. */
+        /** Image d'avant la passe LENS : miroirs du kaléidoscope, ou date écrite sur la bande derrière un objectif qui déforme. */
         internal var bare: Buffer? = null
         internal val near = arrayOfNulls<Buffer>(2)
         internal val far = arrayOfNulls<Buffer>(2)
@@ -86,13 +87,14 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
      * @param texMatrix matrice tampon de sortie → texture d'entrée
      * @param bufferToScene orientation du tampon par rapport à la scène droite ([Orientation])
      * @param framebuffer destination, 0 = surface EGL courante
+     * @param slit photo à fente en cours : les lignes déjà figées ne sont plus redessinées
      */
-    fun draw(target: Target, input: Int, texMatrix: FloatArray = identity, bufferToScene: FloatArray = upright, framebuffer: Int, width: Int, height: Int, timeNs: Long, bypass: Boolean) {
+    fun draw(target: Target, input: Int, texMatrix: FloatArray = identity, bufferToScene: FloatArray = upright, framebuffer: Int, width: Int, height: Int, timeNs: Long, bypass: Boolean, slit: SlitScan? = null) {
         val p = slot.current
         glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glDisable(GL_CULL_FACE)
         glBindVertexArray(vao)
         val kind = if (external) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GL_TEXTURE_2D
-        if (p == null || bypass || p.look.isNeutral) {
+        if (p == null || bypass || p.look.isNeutral && slit == null) {
             source.use(texMatrix, upright); bind(0, kind, input, source, "uSrc")
             output(framebuffer, width, height); quad()
             target.held = Long.MIN_VALUE
@@ -109,19 +111,22 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         val taped = look.overlay.baked && e.analog.dropouts > 0f && e.fisheye <= 0f
         val u = uniforms; u.update(look, d)
         val bent = taped && (u.lens[0] != 1f || u.lens[1] != 0f || u.lens[2] > 0f || u.lens[3] > 0f)
+        // Le kaléidoscope est devant la pellicule : halos, grain et date gardent leur place.
+        val folded = u.mirrors[0] > 0f
         // Cadence simulée : l'image captée est tenue jusqu'au cran suivant, le fichier garde sa cadence.
         if (e.visualFps == 0 || d.slot != target.held) {
             target.held = d.slot
             val src = target.src!!
             Orientation.sceneTextureMatrix(texMatrix, bufferToScene, scene)
             source.use(scene, upright); bind(0, kind, input, source, "uSrc")
-            if (bent) {
+            if (bent || folded) {
                 val bare = target.bare ?: Buffer(src.w, src.h).also { target.bare = it; bind(0, kind, input, source, "uSrc") }
                 bare.bind(); quad()
                 glass.use(identity, upright); bind(0, GL_TEXTURE_2D, bare.tex, glass, "uSrc")
-                glUniform2f(glass["uRes"], sw.toFloat(), sh.toFloat()); glUniform4fv(glass["uLens"], 1, u.lens, 0); glUniform1f(glass["uSharp"], u.analogA[0])
+                glUniform2f(glass["uRes"], sw.toFloat(), sh.toFloat()); if (bent) glUniform4fv(glass["uLens"], 1, u.lens, 0) else glUniform4f(glass["uLens"], 1f, 0f, 0f, 0f)
+                glUniform1f(glass["uSharp"], u.analogA[0]); glUniform1fv(glass["uMirrors"], 1, u.mirrors, 0)
             }
-            src.bind(); quad()
+            src.bind(); if (slit != null) freeze(slit, src, timeNs) else quad()
             if (taped) {
                 overlay(target, look, sw, sh, timeNs)
                 writing.use(identity, upright); bind(5, GL_TEXTURE_2D, target.osdTex, writing, "uStamp"); src.bind()
@@ -164,6 +169,32 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         finishFrame(GL_TEXTURE_2D)
     }
 
+    /** Les lignes au-dessus de la fente gardent leur instant ; celles qu'elle franchit passent de l'image d'avant à celle-ci. */
+    private fun freeze(s: SlitScan, src: Buffer, timeNs: Long) {
+        s.step(timeNs, src.h)
+        glEnable(GL_SCISSOR_TEST)
+        if (s.to < src.h) { glScissor(0, 0, src.w, src.h - s.to); quad() }
+        if (s.to > s.from) {
+            glEnable(GL_BLEND); glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA)
+            val n = if (s.hurry) 1 else minOf(SlitScan.STEPS, s.to - s.from)
+            for (i in 0 until n) {
+                val a = s.from + (s.to - s.from) * i / n; val b = s.from + (s.to - s.from) * (i + 1) / n
+                glBlendColor(0f, 0f, 0f, (i + 1f) / n); glScissor(0, src.h - b, src.w, b - a); quad()
+            }
+            glDisable(GL_BLEND)
+        }
+        glDisable(GL_SCISSOR_TEST)
+    }
+
+    /** L'image non développée d'une sortie, droite, relue une seule fois à la fin d'une photo à fente. */
+    fun source(t: Target): Bitmap? {
+        val b = t.src ?: return null
+        glBindFramebuffer(GL_FRAMEBUFFER, b.id)
+        val px = ByteBuffer.allocateDirect(b.w * b.h * 4); glReadPixels(0, 0, b.w, b.h, GL_RGBA, GL_UNSIGNED_BYTE, px); px.position(0)
+        val raw = Bitmap.createBitmap(b.w, b.h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(px) }
+        return Bitmap.createBitmap(raw, 0, 0, b.w, b.h, android.graphics.Matrix().apply { setScale(1f, -1f) }, false).also { if (it !== raw) raw.recycle() }
+    }
+
     private fun glow(t: Target, src: Buffer) {
         val n0 = t.near[0]!!; val n1 = t.near[1]!!; val f0 = t.far[0]!!; val f1 = t.far[1]!!
         highlights.use(identity, upright); bind(0, GL_TEXTURE_2D, src.tex, highlights, "uSrc")
@@ -200,23 +231,11 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             val bmp = t.osdBitmap!!
             if (!fresh) bmp.eraseColor(0)
             val canvas = Canvas(bmp).apply { scale(OSD_SIDE / 1000f, OSD_SIDE / 1000f) }
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
             val state = OsdState(clock(now), elapsed.takeIf { it >= 0 }, if (live && shown) battery() else null)
             val uw = bw * 1000f / OSD_SIDE; val uh = bh * 1000f / OSD_SIDE
-            fun put(paths: List<com.iroluma.core.look.OsdPath>) { for (p in paths) {
-                val path = PathParser.createPathFromPathData(p.data) ?: continue
-                canvas.save(); canvas.translate(p.x, p.y); canvas.rotate(p.angle)
-                if (p.halo != 0) {
-                    paint.style = Paint.Style.STROKE; paint.color = p.halo
-                    val n = if (p.soft) Osd.SOFT else 1
-                    for (i in 1..n) { paint.strokeWidth = p.haloWidth * i / n; canvas.drawPath(path, paint) }
-                }
-                paint.color = p.color; paint.strokeWidth = p.stroke; paint.style = if (p.stroke > 0f) Paint.Style.STROKE else Paint.Style.FILL
-                canvas.drawPath(path, paint); canvas.restore()
-            } }
-            put(o.border.draw(uw, uh))
+            painter.draw(canvas, o.border.draw(uw, uh))
             // L'opacité porte sur l'ensemble : trait et lueur ne doivent pas se voir l'un à travers l'autre.
-            canvas.saveLayerAlpha(null, (o.opacity.coerceIn(0f, 1f) * 255).toInt()); put(Osd.draw(o, state, uw, uh, true, shown, look.watermark)); canvas.restore()
+            canvas.saveLayerAlpha(null, (o.opacity.coerceIn(0f, 1f) * 255).toInt()); painter.draw(canvas, Osd.draw(o, state, uw, uh, true, shown, look.watermark)); canvas.restore()
             if (t.osdTex == 0) t.osdTex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, t.osdTex)
             if (fresh) GLUtils.texImage2D(GL_TEXTURE_2D, 0, bmp, 0) else GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bmp)

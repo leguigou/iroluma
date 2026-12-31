@@ -15,7 +15,7 @@ Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 
 ## Technique
 - `core` ne dépend ni d'Android ni de Compose. `ui` ne dépend ni de CameraX ni de Media3.
-- Aucune image vidéo dans Kotlin partagé ou Compose. Pas de lecture GPU → CPU par image (seule lecture admise : `CodeScanner`, une petite image par seconde dans le viseur au repos, trois pendant la recherche demandée d'un QR Code, et le viseur affiché relu une fois par seconde au repos, deux pendant cette recherche ; jamais pendant une prise). Pas d'allocation par image.
+- Aucune image vidéo dans Kotlin partagé ou Compose. Pas de lecture GPU → CPU par image (seule lecture admise : `CodeScanner`, une petite image par seconde dans le viseur au repos, trois pendant la recherche demandée d'un QR Code, et le viseur affiché relu une fois par seconde au repos, deux pendant cette recherche ; jamais pendant une prise ; `LightMeter`, 32 × 32 points cinq fois par seconde au plus quand un viseur optique est choisi, prise comprise ; la photo Slit Scan finie, relue une fois). Pas d'allocation par image.
 - Un seul moteur de rendu (`FilmRenderer`) pour viseur, enregistrement et export.
 - Tout effet temporel dépend du timestamp vidéo (`FrameDynamics`), jamais de l'horloge ou de l'écran.
 - Ne proposer que ce que `CameraCapabilities` a lu sur le matériel.

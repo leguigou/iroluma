@@ -60,6 +60,8 @@ data class FilmLook(
     val analog: AnalogVideo = AnalogVideo(),
     /** Objectif fish-eye : image ronde et bombée, noir autour. 0 = absent. */
     val fisheye: Float = 0f,
+    /** Kaléidoscope : côté de ses miroirs, en part du petit côté de l'image. 0 = absent. */
+    val mirrors: Float = 0f,
 )
 
 /** Transformation colorimétrique, cuite dans une LUT 3D par [LutBaker]. */
@@ -84,6 +86,8 @@ data class ColorLook(
     val hueLum: List<Float> = listOf(0f, 0f, 0f, 0f, 0f, 0f),
     /** Noir et blanc : poids RVB du mélangeur. `null` = couleur. */
     val monoMix: List<Float>? = null,
+    /** Image négative : couleur du support là où la scène est noire. `null` = positive. */
+    val negative: List<Float>? = null,
 )
 
 @Serializable

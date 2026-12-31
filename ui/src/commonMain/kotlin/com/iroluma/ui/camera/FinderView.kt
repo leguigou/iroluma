@@ -67,7 +67,7 @@ private val Finder.help: StringResource
     }
 
 /**
- * @param ev correction demandée, ou `null` si le téléphone ne mesure pas la lumière
+ * @param ev lumière au centre de l'image, en valeurs autour d'un gris moyen, ou `null` tant qu'elle n'est pas mesurée
  * @param focal focale équivalente en cours, zoom compris
  * @param focus endroit de la mise au point, en fraction de l'image
  */
