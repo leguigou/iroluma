@@ -556,4 +556,12 @@
     <string name="save_photo_on">Chaque photo donne deux images dans la galerie du téléphone : la développée, et l'originale sans pellicule.</string>
     <string name="save_photo_off">Seule la photo développée est enregistrée : on ne pourra plus lui retirer sa pellicule.</string>
     <string name="flash_manual">Pas de flash avec une pose manuelle</string>
+    <string name="s_seasons">Pellicules du moment</string>
+    <string name="films_seasons">Du moment</string>
+    <string name="season_until">Jusqu'au %1$s</string>
+    <string name="season_left">Plus que %1$s jours</string>
+    <string name="season_last">Dernier jour</string>
+    <string name="season_new">NOUVEAU</string>
+    <string name="film_ended">Cette pellicule n'est plus disponible. Vos photos et vidéos ne changent pas.</string>
+    <string name="privacy_seasons">Pellicules du moment : à l'ouverture, cette version demande à iroluma.deloffre.fr les pellicules du moment et leurs dessins, puis les garde sur votre téléphone. Aucun identifiant n'est envoyé ; comme pour tout site web, le serveur voit votre adresse IP. Vous pouvez désactiver cette recherche dans les paramètres.</string>
 </resources>

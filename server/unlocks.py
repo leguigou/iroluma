@@ -10,6 +10,9 @@ import json
 import os
 import sqlite3
 
+# Durée « à vie » : zéro mois, et une fin au 1er janvier 2100. Les applications déjà installées n'y voient qu'une date lointaine.
+LIFETIME, FOREVER = 0, 4102444800
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS codes(
   id TEXT PRIMARY KEY, months INTEGER NOT NULL, name TEXT NOT NULL DEFAULT '', at TEXT NOT NULL,
@@ -86,7 +89,7 @@ class Unlocks:
                 # Réponse perdue en route : la même installation la retrouve, sans gagner de temps.
                 return (200, {"until": code["until"]}) if code["device"] == who else (409, {"error": "code deja utilise"})
             # Un nouveau code prolonge celui en cours au lieu de l'écraser.
-            until = add_months(max(begin, self._until(c, who)), code["months"])
+            until = FOREVER if code["months"] == LIFETIME else add_months(max(begin, self._until(c, who)), code["months"])
             c.execute("UPDATE codes SET until=?, device=?, used=? WHERE id=?", (until, who, at, key))
             return 200, {"until": until}
 

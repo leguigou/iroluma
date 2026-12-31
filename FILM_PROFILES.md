@@ -33,6 +33,11 @@ Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il
 | Slit Scan | 1 | cinq secondes, ligne par ligne ; un second appui achève |
 | Negative Color, Negative Mono | 1 | inversion (`color.negative`) et perforations |
 
+## Pellicules du moment
+Même format JSON, reçu du site (`SeasonCatalog`), avec un identifiant en `ev-`. En plus : `names` (nom par langue), `cartridge.art` (dessin par langue ; `cartridge.label` si ce n'est que l'étiquette) et `cards`.
+
+Une carte (`FilmCard`) : `shape` (format demandé au viseur), `width` et `height` du dessin, `cells` (1 à 8 emplacements `x y w h r`, en points du dessin), `shots`, `art`, `above` (dessin devant les photos), `paper`. Une carte par format au plus. `PrintLab.card` agrandit le tirage pour que chaque photo garde environ 1 200 points de petit côté, dans la limite de 12 millions de points.
+
 ## Affichage d'époque
 `display` (CINE, CAMCORDER, MINIDV, DIGITAL) : affichage proposé quand l'utilisateur laisse « Selon la pellicule ». `core/look/Overlay.kt` décrit chaque affichage en tracés, dessinés à l'identique par le moteur et par le viseur. Caractères originaux, sans police embarquée. Les dispositions s'inspirent des usages relevés dans des notices (dos dateurs, caméscopes, MiniDV, Super 8), sans copier un appareil précis. L'affichage « numérique 2010 » est une **interprétation**. La réserve de film Super 8 est calculée d'après la durée (15 m, 200 s à 18 i/s), pas mesurée.
 

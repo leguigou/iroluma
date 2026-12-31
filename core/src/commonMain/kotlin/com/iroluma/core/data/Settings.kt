@@ -89,6 +89,8 @@ data class AppSettings(
     val minimalWhileRecording: Boolean = true,
     val language: String? = null,
     val checkUpdates: Boolean = true,
+    /** Demander au site les pellicules du moment, et les montrer. */
+    val seasonFilms: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
 ) {
     /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Q. */

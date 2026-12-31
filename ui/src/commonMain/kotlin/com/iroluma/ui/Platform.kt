@@ -33,6 +33,13 @@ interface AppPlatform {
     val updates: UpdateManager get() = NoUpdates
     val unlock: UnlockManager get() = NoUnlock
     val referral: ReferralManager get() = NoReferral
+    val seasons: SeasonFeed get() = NoSeasons
+    /** Dessin d'une pellicule du moment, gardé sur le téléphone. */
+    suspend fun seasonArt(name: String, side: Int): ImageBitmap? = null
+    /** « 14 févr. », dans la langue de l'application. */
+    fun formatDay(day: Day): String
+    /** Langue du téléphone, sur deux lettres. */
+    val systemLanguage: String
     val haptics: HapticFeedbackManager
     val sounds: SoundManager
     val vault: BackupVault

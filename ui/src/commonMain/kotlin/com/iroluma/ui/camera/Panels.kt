@@ -251,7 +251,8 @@ fun FilmStrip(
     @Suppress("NAME_SHADOWING") val recipes = if (photo) recipes else recipes.filter { model.content.profile(it.profileId).frame == null }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
-    val films = remember(favorites) { model.content.profiles.filter { photo || it.frame == null }.sortedByDescending { it.id in favorites } }
+    val content by model.contents.collectAsState()
+    val films = remember(favorites, content) { content.profiles.filter { photo || it.frame == null }.sortedByDescending { it.id in favorites } }
     // Dans le viseur, la recette chargée le reste pendant qu'on la modifie.
     val activeRecipe = if (onOptions != null) recipes.firstOrNull { it.id == recipeId } else recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
     val state = rememberLazyListState((recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)
@@ -260,14 +261,14 @@ fun FilmStrip(
             FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium && Entitlements.needsPremium(r, model.content), false, onOptions?.let { o -> { o(FilmMenu(r.profileId, r.id)) } }, cartridge, { onRecipe(r) })
         }
         items(films, key = { it.id }) { p ->
-            FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, onOptions?.let { o -> { o(FilmMenu(p.id)) } }, cartridge, { onFilm(p) })
+            FilmItem(p, p.fullName, p.id == profileId && activeRecipe == null, p.premium && !premium.premium, p.id in favorites, onOptions?.let { o -> { o(FilmMenu(p.id)) } }, cartridge, { onFilm(p) }, content.season(p.id)?.let { seasonNote(model, it) }, content.season(p.id)?.badge == true)
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onOptions: (() -> Unit)?, cartridge: Dp, onClick: () -> Unit) {
+internal fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: Boolean, favorite: Boolean, onOptions: (() -> Unit)?, cartridge: Dp, onClick: () -> Unit, note: String? = null, badge: Boolean = false) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val a11y = stringResource(Res.string.a11y_film, name); val options = stringResource(Res.string.options)
     Column(
@@ -277,6 +278,7 @@ internal fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: B
     ) {
         Box {
             CartridgeView(p, Modifier.alpha(if (locked) .62f else 1f), width = cartridge)
+            if (badge && !locked && !(selected && onOptions != null)) NewSeal(Modifier.align(Alignment.TopEnd).offset(x = cartridge * .12f, y = cartridge * .1f), cartridge * .42f)
             if (locked) Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .75f)).padding(3.dp)) { GlyphIcon(Glyph.LOCK, skin.text, size = 15.dp) }
             if (favorite) GlyphIcon(Glyph.STAR_ON, skin.active, Modifier.align(Alignment.TopStart), size = 17.dp)
             // L'appui long marche partout ; la touche visible le fait découvrir.
@@ -287,6 +289,7 @@ internal fun FilmItem(p: FilmProfile, name: String, selected: Boolean, locked: B
             }
         }
         BasicText(name, Modifier.padding(top = 3.dp), style = fonts.label.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        note?.let { BasicText(it, style = fonts.label.copy(color = skin.active, fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(2.5.dp).background(if (selected) skin.active else Color.Transparent))
     }
 }
@@ -361,6 +364,7 @@ private fun FilmOptions(model: AppModel, s: AppSettings, m: FilmMenu) {
         Column(Modifier.width(92.dp).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
             CartridgeView(film, width = 72.dp)
             BasicText(recipe?.name ?: film.fullName, Modifier.padding(top = 5.dp), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (recipe == null) model.content.season(film.id)?.let { seasonNote(model, it) }?.let { BasicText(it, style = fonts.label.copy(color = skin.active, fontSize = 12.sp, textAlign = TextAlign.Center)) }
             DarkKey(Glyph.BACK, stringResource(Res.string.back)) { model.showMenu(null) }
         }
         Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp, Alignment.CenterVertically)) {

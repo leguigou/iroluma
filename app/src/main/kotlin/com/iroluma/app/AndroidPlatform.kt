@@ -49,6 +49,7 @@ import com.iroluma.ui.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
+import com.iroluma.engine.media.PrintLab
 import java.io.File
 import kotlin.math.atan2
 
@@ -64,6 +65,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override val updates: UpdateManager = createUpdateManager(app, scope) { activity }
     override val unlock: UnlockManager = createUnlockManager(app, scope)
     override val referral: ReferralManager = createReferralManager(app, scope, unlock)
+    override val seasons: SeasonFeed = createSeasonFeed(app, scope)
     override val haptics = AndroidHaptics(app)
     override val sounds = AndroidSounds(app)
     override val vault = AndroidBackupVault(app, ::lutFile, ::placeFile, ::pickFile) { send("application/octet-stream") { it } }
@@ -166,6 +168,9 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override val isDebug = BuildConfig.DEBUG
     override fun nowMs() = System.currentTimeMillis()
     override fun formatDate(ms: Long): String = DateUtils.formatDateTime(activity ?: app, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+    override fun formatDay(day: Day): String = java.util.Locale.getDefault().let { l -> java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l, "dMMM"), l).format(java.util.GregorianCalendar(day.year, day.month - 1, day.day, 12, 0).time) }
+    override val systemLanguage: String get() = android.content.res.Resources.getSystem().configuration.locales[0].language
+    override suspend fun seasonArt(name: String, side: Int): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { Recipes.bitmap(app, File(PrintLab.artFolder(app), name).toUri(), side)?.asImageBitmap() }.getOrNull() }
     @Suppress("DEPRECATION") override fun freeSpaceBytes() = StatFs(Environment.getExternalStorageDirectory().path).availableBytes
     private val cache = CacheFiles(app.cacheDir).also { c -> val opened = System.currentTimeMillis(); storeScope.launch { c.sweep(opened) } }
     @Suppress("DEPRECATION")

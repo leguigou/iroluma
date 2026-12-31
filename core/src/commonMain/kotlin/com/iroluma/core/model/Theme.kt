@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 data class LocalizedText(val values: Map<String, String>) {
     operator fun get(language: String): String =
         values[language.take(2).lowercase()] ?: values["en"] ?: values.values.firstOrNull().orEmpty()
+    /** Le même texte, réduit à une langue. */
+    fun only(language: String) = LocalizedText(mapOf("en" to get(language)))
 }
 
 /** Boîtier. Entièrement décrit en JSON : ajouter un thème ne touche ni la caméra ni la logique. */

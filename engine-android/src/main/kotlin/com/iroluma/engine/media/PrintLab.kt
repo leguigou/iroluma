@@ -3,6 +3,8 @@ package com.iroluma.engine.media
 import android.content.Context
 import android.graphics.*
 import com.iroluma.core.look.DateOrder
+import com.iroluma.core.look.FilmCard
+import com.iroluma.core.look.Print
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.render.GrayImage
@@ -16,7 +18,7 @@ import kotlin.math.roundToInt
 /** Réunit les photos développées : sur leur papier, ou l'une dans l'autre. Appels bloquants, hors du fil principal. */
 object PrintLab {
     /** Petit côté d'une photo selon le tirage : plusieurs poses en pleine définition ne tiendraient pas en mémoire. */
-    fun side(frame: PrintFrame) = when (frame) {
+    fun side(print: Print) = print.card?.side ?: when (print.frame) {
         PrintFrame.BOOTH -> 1200; PrintFrame.MEMORY -> 1100; PrintFrame.PASSPORT -> 1000; PrintFrame.HALF -> 1600; PrintFrame.STEREO, PrintFrame.DOUBLE -> 2000; else -> 2400
     }
 
@@ -38,6 +40,7 @@ object PrintLab {
      * @param image rend la photo de chaque emplacement ; elle est libérée aussitôt posée.
      */
     fun compose(frame: PrintFrame, width: Int, height: Int, taken: List<Long> = emptyList(), order: DateOrder = DateOrder.YMD, image: (Int) -> Bitmap): Bitmap {
+        require(frame != PrintFrame.CARD) { "une carte se tire avec card()" }
         if (frame == PrintFrame.STEREO) return anaglyph(image(0), image(1))
         if (frame == PrintFrame.DOUBLE) return melt(image(0), image(1))
         val l = PrintLayout.of(frame, width.toFloat(), height.toFloat())
@@ -55,6 +58,46 @@ object PrintLab {
         val u = minOf(width, height) / 1000f; c.scale(u, u)
         OsdPainter().draw(c, l.marks + if (frame == PrintFrame.MEMORY) l.dates(taken.map(FilmRenderer::clock), order) else emptyList())
         return sheet
+    }
+
+    /**
+     * Carte illustrée. Les photos remplissent leurs emplacements, puis le dessin se pose dessus ou dessous.
+     * @param art dessin de la carte ; absent ou illisible, la prise échoue plutôt que de rendre une carte nue
+     */
+    fun card(card: FilmCard, art: Bitmap?, image: (Int) -> Bitmap): Bitmap {
+        val k = card.scale; val l = PrintLayout.of(card)
+        val sheet = Bitmap.createBitmap((l.width * k).roundToInt(), (l.height * k).roundToInt(), Bitmap.Config.ARGB_8888)
+        val whole = Rect(0, 0, sheet.width, sheet.height); val smooth = smooth()
+        val c = Canvas(sheet).apply { drawColor(l.paper.toInt()) }
+        if (!card.above && art != null) c.drawBitmap(art, null, whole, smooth)
+        for (n in 0 until card.shots) {
+            val b = image(n)
+            l.cells.forEachIndexed { i, p ->
+                if (i % card.shots != n) return@forEachIndexed
+                val to = RectF(p.x * k, p.y * k, (p.x + p.w) * k, (p.y + p.h) * k)
+                // Un arrondi se peint avec la photo comme encre : découper le tirage laisserait des bords en escalier.
+                val from = middle(b, p.w, p.h)
+                if (p.r <= 0f) c.drawBitmap(b, from, to, smooth) else {
+                    val ink = smooth().apply { shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setRectToRect(RectF(from), to, Matrix.ScaleToFit.FILL) }) } }
+                    c.drawRoundRect(to, p.r * k, p.r * k, ink)
+                }
+            }
+            b.recycle()
+        }
+        if (card.above && art != null) c.drawBitmap(art, null, whole, smooth)
+        return sheet
+    }
+
+    /** Dessin d'une pellicule du moment, gardé sur le téléphone. */
+    fun art(context: Context, name: String): Bitmap = BitmapFactory.decodeFile(File(artFolder(context), name).path) ?: throw IOException("dessin absent : $name")
+    /** Dossier des dessins et de la liste reçus du site. */
+    fun artFolder(context: Context) = File(context.filesDir, "seasons")
+
+    /** Le tirage demandé, quel qu'il soit. */
+    fun print(context: Context, print: Print, width: Int, height: Int, taken: List<Long> = emptyList(), order: DateOrder = DateOrder.YMD, image: (Int) -> Bitmap): Bitmap {
+        val card = print.card ?: return compose(print.frame, width, height, taken, order, image)
+        val art = card.art?.get("")?.let { art(context, it) }
+        return try { card(card, art, image) } finally { art?.recycle() }
     }
 
     /** Deux poses sur la même vue : la lumière s'ajoute, les ombres de l'une laissent voir l'autre. Même calcul que le viseur. */
@@ -99,11 +142,12 @@ object PrintLab {
 }
 
 /** Poses d'une pellicule en attente des suivantes. Gardées sur le téléphone : fermer l'application ne les perd pas. */
-class PoseRoll(context: Context, private val frame: PrintFrame) {
+class PoseRoll(private val context: Context, private val print: Print) {
+    constructor(context: Context, frame: PrintFrame) : this(context, Print(frame))
     // La cabine photo garde le dossier qu'elle avait quand elle était seule.
-    private val dir = if (frame == PrintFrame.BOOTH) File(context.filesDir, "photobooth") else File(File(context.filesDir, "poses"), frame.name.lowercase())
+    private val dir = if (print.frame == PrintFrame.BOOTH) File(context.filesDir, "photobooth") else File(File(context.filesDir, "poses"), print.id)
     fun list(): List<File> = dir.listFiles { f -> f.name.endsWith(".jpg") }.orEmpty().sortedBy { it.name }
-    val full get() = list().size >= frame.shots
+    val full get() = list().size >= print.shots
 
     fun add(b: Bitmap, takenAt: Long) {
         dir.mkdirs()
@@ -115,9 +159,9 @@ class PoseRoll(context: Context, private val frame: PrintFrame) {
     fun clear() { dir.listFiles()?.forEach { it.delete() } }
 
     fun sheet(order: DateOrder): Bitmap {
-        val files = list().take(frame.shots)
+        val files = list().take(print.shots)
         fun read(f: File) = BitmapFactory.decodeFile(f.path) ?: throw IOException("pose illisible")
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(files.first().path, it) }
-        return PrintLab.compose(frame, size.outWidth, size.outHeight, files.map { it.nameWithoutExtension.toLongOrNull() ?: it.lastModified() }, order) { read(files[it]) }
+        return PrintLab.print(context, print, size.outWidth, size.outHeight, files.map { it.nameWithoutExtension.toLongOrNull() ?: it.lastModified() }, order) { read(files[it]) }
     }
 }

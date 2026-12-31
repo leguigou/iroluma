@@ -1,0 +1,23 @@
+@font-face{font-family:Creepster;src:url(/assets/polices/creepster.woff2)}
+@font-face{font-family:"Lilita One";src:url(/assets/polices/lilita-one.woff2)}
+@font-face{font-family:"Playfair Display";src:url(/assets/polices/playfair-italique.woff2);font-style:italic;font-weight:700}
+@font-face{font-family:Yellowtail;src:url(/assets/polices/yellowtail.ttf)}
+@font-face{font-family:"Yusei Magic";src:url(/assets/polices/yusei-magic.woff2);unicode-range:U+3000-30FF,U+4E00-9FFF,U+FF00-FFEF}
+body{align-items:flex-start} main{max-width:760px;overflow:visible} header.plate{border-radius:20px 20px 0 0} .foot{border-radius:0 0 20px 20px}
+[hidden]{display:none!important}
+section{margin:0 0 14px;border:1px solid #45342a;border-radius:12px;background:#231811}
+section>h2{margin:0} section>h2>button{all:unset;box-sizing:border-box;width:100%;min-height:58px;padding:8px 18px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:19px;font-weight:600}
+section>h2>button::after{content:"";flex:none;width:9px;height:9px;border:solid #f0c79a;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s} section>h2>button[aria-expanded=true]::after{transform:rotate(-135deg)}
+section>h2 small{font-weight:500;margin-left:auto;text-align:right} .in{padding:4px 18px 18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 12px} .f{display:block} .f>span{display:block;margin:0 0 4px;color:#cbb9a0;font-size:16px} .f em{font-style:normal;color:#f0c79a}
+select.text{appearance:auto} input[type=color]{width:100%;height:52px;padding:4px;border-radius:9px;border:1px solid #5b4636;background:#0e0a07;cursor:pointer} textarea.text{min-height:76px;resize:vertical}
+.hint{margin:0 0 14px;color:#cbb9a0;font-size:16px} .btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px} .btns .key{min-height:46px;padding:8px 14px;font-size:16px}
+input[type=range]{width:100%;height:34px;margin:0;accent-color:#d3261c;cursor:pointer} .s>span{display:flex;justify-content:space-between;color:#f3e9d8} .s output{color:#f0c79a;font-variant-numeric:tabular-nums}
+.langs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px} .langs button{min-height:44px;padding:6px 13px;border-radius:9px;border:1px solid #5b4636;background:#0e0a07;color:#f3e9d8;font:600 16px Barlow,system-ui,sans-serif;cursor:pointer} .langs button[aria-pressed=true]{background:#a50f0a;border-color:#17100b;color:#fff} .langs button.own::after{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:#f0c79a}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f2992e;outline-offset:2px}
+.board{position:relative;margin:0 auto 14px;touch-action:pan-y;user-select:none;background:repeating-conic-gradient(#3a2b21 0 25%,#2c2019 0 50%) 0 0/22px 22px} .board canvas{position:absolute;inset:0;width:100%;height:100%}
+.box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;cursor:move;touch-action:none;background:none;padding:0} .box.t{border-style:dashed} .box.on{border-color:#ffb547;z-index:2} .box:focus-visible{outline:3px solid #f2992e}
+.box b{position:absolute;left:4px;top:4px;min-width:24px;height:24px;border-radius:12px;background:#000;color:#fff;font-size:15px;line-height:24px;text-align:center} .box.t b{display:none} .box i{position:absolute;right:-13px;bottom:-13px;width:26px;height:26px;border-radius:50%;background:#ffb547;border:2px solid #000;cursor:nwse-resize;touch-action:none;display:none} .box.on i{display:block}
+.part{margin:0 0 18px;padding:14px;border-radius:10px;border:1px solid #45342a;background:#1c140f} .part h3,.lay h3{margin:0 0 10px;font-size:18px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lay{padding:12px 0 2px;border-top:1px solid #45342a} details.g{border-top:1px solid #45342a} details.g summary{font-weight:600;padding:11px 0;display:list-item;cursor:pointer;min-height:46px} .file{position:relative;overflow:hidden} .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:60px} .file:focus-within{outline:3px solid #f2992e;outline-offset:2px}
+.bar{position:sticky;bottom:0;z-index:5;margin:18px -24px -22px;padding:12px 24px 16px;background:#1c140f;border-top:1px solid #45342a} .bar .msg{margin:0 0 8px;min-height:0} .bar .btns{margin:0} .bar .red{width:auto;flex:1 1 200px;margin:0} .bar .plate{flex:1 1 150px} .bar .key{min-height:52px} .key[disabled]{opacity:.55;cursor:default}

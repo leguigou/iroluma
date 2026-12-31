@@ -52,15 +52,37 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
+enum class Notice { FILM_ENDED, UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
  * Flux unidirectionnel : les écrans lisent des StateFlow et appellent des méthodes.
  */
-class AppModel(val platform: AppPlatform, val content: Content, private val scope: CoroutineScope) {
+class AppModel(val platform: AppPlatform, shipped: Content, private val scope: CoroutineScope) {
     val camera = platform.camera
     val engine: StateFlow<EngineState> = camera.state
+    private val stored = platform.settings.settings
+    private fun today() = Day.of(platform.clock(platform.nowMs()))
+
+    // --- Pellicules du moment
+    /** Le jour où l'on est : à minuit, les dates changent sans fermer l'application. */
+    private val _day = MutableStateFlow(today())
+    val day: StateFlow<Day> = _day
+    private fun assemble(c: SeasonCatalog, past: List<FilmProfile>, day: Day, on: Boolean, language: String?): Content {
+        if (!on || c === SeasonCatalog.EMPTY && past.isEmpty()) return base
+        val l = language ?: platform.systemLanguage
+        val all = c.seasons.map { it.copy(film = it.film.localized(l)) }; val (now, other) = all.partition { it.on(day) }
+        return base.with(now, c.hidden, past.map { it.localized(l) } + other.map { it.film })
+    }
+    private val base = shipped
+    private val _content = MutableStateFlow(assemble(platform.seasons.catalog.value, platform.seasons.past.value, _day.value, true, null))
+    /** Pellicules, boîtiers et objectifs. Les pellicules du moment y entrent et en sortent à leur date, jamais pendant une prise. */
+    val contents: StateFlow<Content> = _content
+    val content: Content get() = _content.value
+    /** Une prise en cours, ou une carte commencée, se termine avec sa pellicule. */
+    private val occupied = engine.map { it.recording.isBusy || it.poses.isNotEmpty() && content.season(_look.value?.profile?.id.orEmpty()) != null }.distinctUntilChanged()
+    /** Au retour dans l'application, et une fois par minute pendant qu'elle est ouverte. */
+    fun checkDay() { _day.value = today() }
     /** Droits en vigueur : un achat, ou un QR Code jusqu'à sa date de fin. Un code qui expire pendant une prise vaut jusqu'à la fin de cette prise. */
     val premium: StateFlow<PurchaseState> = platform.run {
         fun rights(p: PurchaseState, until: Long?) = if (until == null || p.premium) p else p.copy(premium = true, until = until)
@@ -70,9 +92,8 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             .stateIn(scope, SharingStarted.Eagerly, now)
     }
 
-    private val stored = platform.settings.settings
-    /** Préférences enregistrées, ramenées aux droits actuels. */
-    val settings: StateFlow<AppSettings?> = combine(stored, premium) { s, p -> Entitlements.enforce(s, content, p.premium) }
+    /** Préférences enregistrées, ramenées aux droits et aux pellicules du jour. */
+    val settings: StateFlow<AppSettings?> = combine(stored, premium, _content) { s, p, c -> Entitlements.enforce(s, c, p.premium) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val library: StateFlow<List<MediaEntry>> = platform.media.library
         .map { l -> l.entries.sortedByDescending { it.createdAt } }
@@ -100,10 +121,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             if (stored.first().version < AppSettings.VERSION) platform.settings.update { it.migrated() }
             stored.first().let { s ->
                 val start = s.defaultProfileId
-                if (start != null && start != s.profileId) platform.settings.update { it.withFilm(start) }
+                if (start != null && start != s.profileId && content.available(start)) platform.settings.update { it.withFilm(start) }
             }
-            settings.filterNotNull().map(::framed).distinctUntilChangedBy { listOf(it.profileId, it.adjustments, it.lens, it.watermark, it.overlay) }.collectLatest { s ->
-                val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay)
+            settings.filterNotNull().map(::framed).combine(_content) { s, c -> s to c.profile(s.profileId).print(s.capture.format) }
+                .distinctUntilChangedBy { (s, print) -> listOf(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay, print, content.profile(s.profileId)) }.collectLatest { (s, print) ->
+                val r = resolve(s.profileId, s.adjustments, s.lens, s.watermark, s.overlay).copy(print = print)
                 _look.value = r
                 camera.setLook(r)
             }
@@ -115,6 +137,19 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) }
         }
         scope.launch { resumeDevelopments() }
+        scope.launch {
+            val choice = stored.map { it.seasonFilms to it.language }.distinctUntilChanged()
+            combine(platform.seasons.catalog, platform.seasons.past, _day, choice, occupied) { c, past, day, (on, language), busy -> if (busy) null else assemble(c, past, day, on, language) }
+                .filterNotNull().collect { next ->
+                    val before = content; _content.value = next
+                    // Le choix enregistré suit : sans cela, la pellicule reviendrait d'elle-même l'année d'après.
+                    val lost = stored.first().profileId
+                    if (!next.available(lost) && (before.available(lost) || next.knows(lost))) { platform.settings.update { if (it.profileId == lost) it.withFilm(next.fallback.id) else it }; say(Notice.FILM_ENDED) }
+                }
+        }
+        if (platform.seasons.supported) scope.launch { while (true) { delay(60_000); checkDay() } }
+        // Une autre langue peut avoir ses propres dessins.
+        scope.launch { stored.map { it.language }.distinctUntilChanged().drop(1).collect { refreshSeasons() } }
         // Un filleul compte à sa cinquième prise. Hors ligne, le prochain démarrage réessaie.
         scope.launch {
             combine(platform.referral.state, engine) { r, e -> r.guest && r.takes >= GUEST_TAKES && !e.recording.isBusy }
@@ -209,9 +244,17 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     // --- Sauvegarde et transfert
     val backups = Backups(this, scope)
 
+    private suspend fun refreshSeasons() {
+        val s = stored.first()
+        // Rien n'est demandé au réseau pendant une prise : le prochain démarrage s'en chargera.
+        if (platform.seasons.supported && s.seasonFilms && !engine.value.recording.isBusy) platform.seasons.refresh(s.language ?: platform.systemLanguage)
+    }
+    fun showSeasons(on: Boolean) { edit { it.copy(seasonFilms = on) }; if (on) scope.launch { stored.first { it.seasonFilms }; refreshSeasons() } }
+
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
         platform.unlock.refresh()
+        checkDay(); scope.launch { refreshSeasons() }
         scope.launch {
             if (!platform.updates.supported || !settings.filterNotNull().first().checkUpdates || engine.value.recording.isBusy) return@launch
             platform.updates.check()
@@ -346,6 +389,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     /** L'écran cache le déclencheur : pas pendant une prise. */
     fun openFilms() { if (engine.value.recording.isBusy) say(Notice.LOCKED) else { click(); open(Screen.Films) } }
     fun selectFilm(p: FilmProfile): Boolean {
+        if (!content.available(p.id)) { say(Notice.FILM_ENDED); return false }
         if (p.premium && !requirePremium()) return false
         if (modeLocked(p.id)) { say(Notice.LOCKED); return false }
         click()
@@ -375,6 +419,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     fun toggleFavorite(id: String) = edit { it.copy(favoriteProfiles = if (id in it.favoriteProfiles) it.favoriteProfiles - id else it.favoriteProfiles + id) }
     fun selectRecipe(r: Recipe): Boolean {
+        if (content.knows(r.profileId) && !content.available(r.profileId)) { say(Notice.FILM_ENDED); return false }
         if (Entitlements.needsPremium(r, content) && !requirePremium()) return false
         val lens = r.lens?.let { content.lens(it.id) }
         if (lens != null && formatLocked(lens) || modeLocked(r.profileId)) { say(Notice.LOCKED); return false }
@@ -443,6 +488,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         }
         val r = RecipeCode.parse(text) ?: return say(Notice.RECIPE_UNREADABLE)
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
+        if (content.knows(r.filmId) && !content.available(r.filmId)) return say(Notice.FILM_ENDED)
         if (content.profiles.none { it.id == r.filmId } || r.lens?.let { l -> content.lenses.none { it.id == l.id } } == true) return say(Notice.RECIPE_NEWER)
         _received.value = r
         _panel.value = Panel.NONE
@@ -622,10 +668,10 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                     // Le viseur passe encore d'un mode à l'autre.
                     if (e.active.mode != CaptureMode.PHOTO) return
                     shutterFeedback(); _panel.value = Panel.NONE
-                    val film = content.profile(s.profileId); val frame = film.frame
+                    val film = content.profile(s.profileId); val print = film.print(s.capture.format); val frame = print?.frame
                     val written = s.overlay.on(film).copy(indicators = Indicators.OFF).let { if (frame == PrintFrame.MEMORY) it.copy(date = false, time = false, counter = false) else it }
-                    val finish = if (frame?.late != true) null else LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = s.watermark, overlay = written)
-                    return camera.takePhoto(PhotoRequest(developed = frame != null || s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS && frame != PrintFrame.SLIT, note = photoNote(s, e), frame = frame, finish = finish))
+                    val finish = if (print?.late != true) null else LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = s.watermark, overlay = written)
+                    return camera.takePhoto(PhotoRequest(developed = frame != null || s.photoSaveMode != SaveMode.ORIGINAL, original = s.photoSaveMode != SaveMode.EFFECTS && frame != PrintFrame.SLIT, note = photoNote(s, e), print = print, finish = finish))
                 }
                 val mic = platform.permissions.value.microphone
                 if (s.audio && mic == Permission.UNKNOWN) { platform.requestMicrophone(); return }
@@ -666,7 +712,11 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun captureConfig(s: AppSettings) = framed(s).capture.copy(rawVideo = s.saveMode != SaveMode.EFFECTS)
 
     /** Formats que la pellicule en place permet. */
-    fun shapes(s: AppSettings) = content.profile(s.profileId).frame?.shapes ?: AspectFormat.SHAPES
+    fun shapes(s: AppSettings) = content.profile(s.profileId).shapes ?: AspectFormat.SHAPES
+    /** Place du format en vigueur dans [shapes]. */
+    fun shapeIndex(s: AppSettings) = framed(s).capture.format.let { f -> shapes(s).let { l -> l.indexOf(f).takeIf { it >= 0 } ?: l.indexOf(f.oriented(false)) } }
+    /** Le format d'une carte a un sens ; les autres suivent le téléphone et se lisent dans le sens large. */
+    fun shapeLabels(s: AppSettings) = shapes(s).map { if (content.profile(s.profileId).cards.isNotEmpty()) it.label else it.oriented(true).label }
 
     /**
      * Réglages en vigueur. Une pellicule à tirage impose la photo et son format, sans toucher aux choix enregistrés :
@@ -674,13 +724,14 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
      * En photo, les témoins de vidéo s'effacent aussi.
      */
     fun framed(s: AppSettings): AppSettings {
-        val f = content.profile(s.profileId).frame ?: return if (s.capture.mode == CaptureMode.PHOTO) s.copy(overlay = s.overlay.still) else s
-        val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.shape(s.capture.format))
+        val f = content.profile(s.profileId).print(s.capture.format) ?: return if (s.capture.mode == CaptureMode.PHOTO) s.copy(overlay = s.overlay.still) else s
+        val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.card?.shape ?: f.frame.shape(s.capture.format), fixed = f.card != null)
         return if (f.late) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c, overlay = s.overlay.still)
     }
 
     /** L'échelle de distance remplace, en photo, la réserve de film ; sans témoins, elle disparaît aussi. */
-    fun showsDistance(s: AppSettings) = s.overlay.indicators != Indicators.OFF && framed(s).capture.mode == CaptureMode.PHOTO
+    /** L'échelle laisse sa place à la feuille d'une pellicule à plusieurs poses, posée au même endroit. */
+    fun showsDistance(s: AppSettings) = s.overlay.indicators != Indicators.OFF && framed(s).capture.let { it.mode == CaptureMode.PHOTO && content.profile(s.profileId).print(it.format)?.gathered != true }
 
     fun setMode(mode: CaptureMode) {
         if (settings.value?.let { content.profile(it.profileId).frame } != null) return say(Notice.PHOTO_ONLY)
@@ -731,7 +782,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 // L'original d'une photo rejoint la galerie du téléphone ; la planche ne montre que la photo développée, qui suit et s'en souvient.
                 if (m.photo && !e.applyEffects && s.photoSaveMode == SaveMode.BOTH) { rawPhoto = m; return }
                 // Une photo qui réunit plusieurs poses n'a pas d'« original » unique.
-                val raw = rawPhoto?.takeIf { m.photo && content.profile(s.profileId).frame?.gathered != true }; rawPhoto = null
+                val raw = rawPhoto?.takeIf { m.photo && content.profile(s.profileId).print(s.capture.format)?.gathered != true }; rawPhoto = null
                 val both = s.saveMode == SaveMode.BOTH && !e.applyEffects && !m.photo
                 val now = platform.nowMs()
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,

@@ -23,12 +23,13 @@ import org.jetbrains.compose.resources.stringResource
 fun FilmsScreen(model: AppModel, s: AppSettings) {
     val premium by model.premium.collectAsState()
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    val films = model.content.profiles
+    val content by model.contents.collectAsState(); val films = content.profiles
     // L'ordre reste celui de l'ouverture : une étoile touchée ne fait pas sauter la pellicule sous le doigt.
     val favorites = remember { films.filter { it.id in s.favoriteProfiles } }
-    val rest = films - favorites.toSet()
+    // Les pellicules du moment restent en tête, même en favori : elles ne seront pas là longtemps.
+    val now = content.seasons.map { it.film }; val rest = films - favorites.toSet() - now.toSet()
     val groups = listOf(
-        Res.string.films_favorites to favorites,
+        Res.string.films_favorites to favorites - now.toSet(),
         Res.string.films_photo to rest.filter { it.frame != null },
         Res.string.films_film to rest.filter { it.frame == null && it.cartridge.kind != "TAPE" },
         Res.string.films_tape to rest.filter { it.frame == null && it.cartridge.kind == "TAPE" },
@@ -50,19 +51,20 @@ fun FilmsScreen(model: AppModel, s: AppSettings) {
                     items(list, key = { it.id }) { p ->
                         val fav = p.id in s.favoriteProfiles
                         Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-                            FilmItem(p, p.fullName, p.id == s.profileId && s.recipe == null, p.premium && !premium.premium, false, null, 80.dp) { if (model.selectFilm(p)) model.toCamera() }
+                            FilmItem(p, p.fullName, p.id == s.profileId && s.recipe == null, p.premium && !premium.premium, false, null, 80.dp, { if (model.selectFilm(p)) model.toCamera() }, content.season(p.id)?.let { seasonNote(model, it) }, content.season(p.id)?.badge == true)
                             Box(Modifier.align(Alignment.TopStart).size(44.dp).offset((-6).dp, (-6).dp).clickable(role = Role.Checkbox) { model.tick(); model.toggleFavorite(p.id) }.semantics { contentDescription = label + ", " + p.fullName; selected = fav }, Alignment.Center) {
                                 GlyphIcon(if (fav) Glyph.STAR_ON else Glyph.STAR, if (fav) skin.active else skin.textMuted, size = 21.dp)
                             }
                         }
                     }
                 }
+                section(Res.string.films_seasons, now)
                 section(groups[0].first, groups[0].second)
                 if (s.recipes.isNotEmpty()) {
                     title("recipes") { stringResource(Res.string.films_recipes) }
                     items(s.recipes, key = { "recipe-" + it.id }) { r ->
                         Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-                            FilmItem(model.content.profile(r.profileId), r.name, r.id == s.recipeId, !premium.premium && Entitlements.needsPremium(r, model.content), false, null, 80.dp) { if (model.selectRecipe(r)) model.toCamera() }
+                            FilmItem(model.content.profile(r.profileId), r.name, r.id == s.recipeId, !premium.premium && Entitlements.needsPremium(r, model.content), false, null, 80.dp, { if (model.selectRecipe(r)) model.toCamera() })
                         }
                     }
                 }

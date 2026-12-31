@@ -556,4 +556,12 @@
     <string name="save_photo_on">Jedes Foto ergibt zwei Bilder in der Galerie des Telefons: das entwickelte und das Original ohne Film.</string>
     <string name="save_photo_off">Nur das entwickelte Foto wird gespeichert: Der Film lässt sich nicht mehr entfernen.</string>
     <string name="flash_manual">Kein Blitz bei manueller Belichtung</string>
+    <string name="s_seasons">Filme der Saison</string>
+    <string name="films_seasons">Nur für kurze Zeit</string>
+    <string name="season_until">Bis %1$s</string>
+    <string name="season_left">Noch %1$s Tage</string>
+    <string name="season_last">Letzter Tag</string>
+    <string name="season_new">NEU</string>
+    <string name="film_ended">Dieser Film ist nicht mehr verfügbar. Deine Fotos und Videos bleiben unverändert.</string>
+    <string name="privacy_seasons">Filme der Saison: Beim Öffnen fragt diese Version iroluma.deloffre.fr nach den aktuellen Filmen und ihren Bildern und speichert sie auf deinem Telefon. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server deine IP-Adresse. Du kannst das in den Einstellungen abschalten.</string>
 </resources>

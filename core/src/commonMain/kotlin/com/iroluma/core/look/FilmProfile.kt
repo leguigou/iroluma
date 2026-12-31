@@ -10,6 +10,8 @@ data class FilmProfile(
     val schema: Int = 1,
     val id: String,
     val name: String,
+    /** Nom traduit ; absent, [name] vaut partout. */
+    val names: LocalizedText? = null,
     /** Sensibilité affichée sur la cartouche, purement esthétique. */
     val speed: String = "",
     val description: LocalizedText,
@@ -23,10 +25,35 @@ data class FilmProfile(
     val dated: Boolean = false,
     /** Pellicule réservée à la photo, et son papier. */
     val frame: PrintFrame? = null,
+    /** Cartes illustrées, au plus une par format. Présentes, elles remplacent [frame]. */
+    val cards: List<FilmCard> = emptyList(),
     /** Bruit de l'appareil qui allait avec cette image. */
     val sound: ShutterSound = ShutterSound.REFLEX,
 ) {
     val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
+
+    /** Le tirage pour le format voulu, ou le premier que la pellicule propose. */
+    fun print(wanted: AspectFormat): Print? = when {
+        cards.isNotEmpty() -> (cards.firstOrNull { it.shape == wanted } ?: cards.firstOrNull { it.shape.oriented(false) == wanted.oriented(false) } ?: cards.first()).let { Print(PrintFrame.CARD, it, "$id-${it.shape.name.lowercase()}") }
+        else -> frame?.let { Print(it) }
+    }
+    /** Formats de prise de vue, ou `null` si la pellicule n'en impose aucun. */
+    val shapes: List<AspectFormat>? get() = if (cards.isNotEmpty()) cards.map { it.shape } else frame?.shapes
+
+    /** Nom et dessins dans une seule langue. */
+    fun localized(language: String) = copy(
+        name = names?.get(language) ?: name, cartridge = cartridge.copy(art = cartridge.art?.only(language)), cards = cards.map { it.copy(art = it.art?.only(language)) },
+    )
+    /** La pellicule réduite aux dessins présents, ou `null` s'il en manque un dans toutes les langues. */
+    fun having(files: Set<String>): FilmProfile? {
+        fun LocalizedText.kept() = LocalizedText(values.filterValues { it in files }).takeIf { it.values.isNotEmpty() }
+        return copy(
+            cartridge = cartridge.copy(art = cartridge.art?.let { it.kept() ?: return null }),
+            cards = cards.map { c -> c.copy(art = c.art?.let { it.kept() ?: return null }) },
+        )
+    }
+    /** Tous les dessins de cette pellicule, déjà ramenée à une langue. */
+    val art: List<String> get() = listOfNotNull(cartridge.art?.get("")) + cards.mapNotNull { it.art?.get("") }
 }
 
 @Serializable
@@ -35,6 +62,10 @@ data class Cartridge(
     val ink: String,
     val stripes: List<String> = emptyList(),
     val kind: String = "FILM",
+    /** Cartouche dessinée d'avance, une image par langue : elle remplace celle que l'application dessine. */
+    val art: LocalizedText? = null,
+    /** L'image n'est que l'étiquette, collée sur la cartouche dessinée par l'application. */
+    val label: Boolean = false,
 )
 
 @Serializable
@@ -176,6 +207,8 @@ data class ResolvedLook(
     val overlay: Overlay = Overlay(),
     /** Début de la prise pour une vidéo existante ; `null` = en direct. */
     val shotAt: Long? = null,
+    /** Tirage en place, s'il n'est pas celui que la pellicule impose toute seule. */
+    val print: Print? = profile.frame?.let { Print(it) },
     /** En bas à droite, sauf sur une copie à publier ([Signature.room]). */
     val markAt: Corner = Corner.BOTTOM_RIGHT,
 ) {

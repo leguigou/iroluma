@@ -46,6 +46,7 @@ import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
 import com.iroluma.core.look.DateOrder
+import com.iroluma.core.look.Print
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.media.PhotoLab
@@ -69,8 +70,9 @@ private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwa
  */
 class AndroidCameraEngine(private val app: Context, private val scope: CoroutineScope) : CameraEngine {
     /** Poses en attente, une réserve par pellicule : changer de pellicule n'en perd aucune. */
-    private val rolls = PrintFrame.entries.filter { it.gathered }.associateWith { PoseRoll(app, it) }
-    private fun poses() = rolls[rendered?.profile?.frame]?.list().orEmpty().map { android.net.Uri.fromFile(it).toString() }
+    /** Poses en attente de ce tirage, s'il en réunit plusieurs. */
+    private fun roll(p: Print?) = p?.takeIf { it.gathered }?.let { PoseRoll(app, it) }
+    private fun poses() = roll(rendered?.print)?.list().orEmpty().map { android.net.Uri.fromFile(it).toString() }
     private val _state = MutableStateFlow(EngineState())
     override val state: StateFlow<EngineState> = _state
     private val _events = MutableSharedFlow<EngineEvent>(extraBufferCapacity = 16)
@@ -303,7 +305,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
      * @param size taille d'image de cette prise
      */
     private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, view: PreviewView, wanted: CaptureConfig, running: VideoCapture<Recorder>? = null, size: android.util.Size? = null) {
-        val rotation = running?.targetRotation ?: rotation; val shape = if (running != null) _state.value.active.format else wanted.format.oriented(landscape)
+        val rotation = running?.targetRotation ?: rotation; val shape = if (running != null) _state.value.active.format else wanted.shape(landscape)
         unbind()
         val infos = p.availableCameraInfos.mapNotNull { i -> CapabilityReader.lens(i)?.let { it to i } }
         if (infos.isEmpty()) { recover("aucune caméra listée", EngineStatus.NO_CAMERA); return }
@@ -427,7 +429,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     // --- Réglages
 
     override fun setLook(look: ResolvedLook) {
-        val other = look.profile.frame != rendered?.profile?.frame
+        val other = look.print != rendered?.print
         rendered = look; this.look.set(look)
         if (other) _state.update { it.copy(poses = poses()) }
     }
@@ -654,7 +656,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val s = _state.value
         val wanted = config
         if (wanted != null && (wanted.facing != boundTo?.facing || wanted.lensId != boundTo?.lensId)) rebind()
-        else if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.format.oriented(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
+        else if (wanted != null && s.capabilities.clamp(wanted).copy(format = wanted.shape(landscape)) != s.active.copy(lensId = wanted.lensId, facing = wanted.facing)) rebind()
         else view?.display?.rotation?.let { if (it != (video?.targetRotation ?: still?.targetRotation)) { rotation = it; rebind() } }
     }
 
@@ -668,8 +670,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val takenAt = System.currentTimeMillis()
         shooting = true
         _state.update { it.copy(recording = RecordingState.Finalizing) }
-        if (request.frame == PrintFrame.SLIT) return slitScan(request, look, takenAt)
-        val roll = rolls[request.frame]
+        if (request.print?.frame == PrintFrame.SLIT) return slitScan(request, look, takenAt)
+        val roll = roll(request.print)
         // La feuille n'avait pas pu être tirée la fois d'avant : on réessaie, sans reprendre de pose.
         if (roll?.full == true) {
             io.execute { val saved = try { listOf(gather(roll, request, takenAt)) } catch (e: Throwable) { listOf(failed(e)) }; main.execute { done(saved) } }
@@ -683,14 +685,14 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                     val raw = image.use { i -> i.toBitmap().let { b -> PhotoLab.upright(b, i.cropRect, i.imageInfo.rotationDegrees, mirror).also { if (it !== b) b.recycle() } } }
                     if (request.original) saved += EngineEvent.Saved(PhotoLab.save(app, raw, takenAt, true, null), false)
                     // Kaléidoscope et négatif sont des images entières : elles se développent comme une photo ordinaire.
-                    val frame = request.frame?.takeIf { it.paper || it.gathered }
-                    if (frame != null) {
-                        val small = PrintLab.reduce(raw, PrintLab.side(frame)).also { if (it !== raw) raw.recycle() }
+                    val print = request.print?.takeIf { it.paper || it.gathered }
+                    if (print != null) {
+                        val small = PrintLab.reduce(raw, PrintLab.side(print)).also { if (it !== raw) raw.recycle() }
                         val image = PhotoLab.develop(small, look, time, takenAt); small.recycle()
                         if (roll != null) {
                             roll.add(image, takenAt); image.recycle()
                             if (roll.full) saved += gather(roll, request, takenAt)
-                        } else saved += finished(PrintLab.compose(frame, image.width, image.height) { image }, request, takenAt)
+                        } else saved += finished(PrintLab.print(app, print, image.width, image.height) { image }, request, takenAt)
                     } else if (request.developed) saved += EngineEvent.Saved(PhotoLab.save(app, PhotoLab.develop(raw, look, time, takenAt), takenAt, false, request.note), true)
                 } catch (e: Throwable) {
                     saved += failed(e)
@@ -719,7 +721,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
 
     override fun dropPose() {
         if (shooting) return
-        rolls[rendered?.profile?.frame]?.removeLast(); _state.update { it.copy(poses = poses()) }
+        roll(rendered?.print)?.removeLast(); _state.update { it.copy(poses = poses()) }
     }
 
     // --- Photo à fente

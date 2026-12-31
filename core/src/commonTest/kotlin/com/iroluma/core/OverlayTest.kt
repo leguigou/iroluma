@@ -41,7 +41,7 @@ class OverlayTest {
 
     /** Chaque feuille tient ses images et ses filets, sans que deux images se touchent. */
     @Test fun everySheetHoldsItsPictures() {
-        for (f in PrintFrame.entries.filter { it.paper }) for ((w, h) in listOf(3f to 4f, 4f to 3f, 1f to 1f)) {
+        for (f in PrintFrame.entries.filter { it.paper && it != PrintFrame.CARD }) for ((w, h) in listOf(3f to 4f, 4f to 3f, 1f to 1f)) {
             val l = PrintLayout.of(f, w, h); val u = minOf(w, h) / 1000f
             assertEquals(if (f == PrintFrame.PASSPORT) 6 else f.shots, l.cells.size, "$f")
             for (p in l.cells) assertTrue(p.x > 0 && p.y > 0 && p.x + p.w < l.width && p.y + p.h < l.height, "$f")

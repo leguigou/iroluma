@@ -34,6 +34,7 @@ import com.iroluma.core.look.Finder
 import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Osd
 import com.iroluma.core.look.OsdState
+import com.iroluma.core.look.Print
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.render.Framing
@@ -283,17 +284,20 @@ private fun Modifier.paperSwipe(model: AppModel) = pointerInput(model) {
 
 @Composable
 private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
-    val s = model.framed(chosen); val frame = model.content.profile(s.profileId).frame
+    val content by model.contents.collectAsState()
+    val s = model.framed(chosen); val print = content.profile(s.profileId).print(s.capture.format); val frame = print?.frame
     val permissions by model.platform.permissions.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
         // Une photo instantanée se compose dans son bord blanc ; l'image garde la même place dans la mise en page.
-        val ratio = s.capture.format.oriented(landscape).ratio
-        val sheet = if (frame?.mat == true) PrintLayout.of(frame, ratio, 1f) else null
+        val ratio = s.capture.shape(landscape).ratio
+        val sheet = if (print?.mat == true) print.layout(ratio, 1f) else null
         // L'image commence sous la barre d'état : l'heure du téléphone cacherait une date ou un témoin écrit tout en haut.
         val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value
         val (pw, ph) = Framing.fit(maxWidth.value, maxHeight.value - maxOf(bar, if (sheet != null) 34f else 0f), sheet?.ratio ?: ratio)
-        val k = pw / (sheet?.width ?: ratio); val iw = ratio * k; val ih = k; val cell = sheet?.cells?.first()
+        // Une carte a ses propres mesures : l'image prend la taille de son emplacement, pas l'inverse.
+        val k = pw / (sheet?.width ?: ratio); val cell = sheet?.cells?.first(); val iw = (cell?.w ?: ratio) * k; val ih = (cell?.h ?: 1f) * k
+        val art = seasonArt(model, print?.card?.takeIf { sheet != null }?.art?.get(""))
         val gap = maxHeight.value - ph
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
@@ -326,14 +330,18 @@ private fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState,
                     val paper = Color(sheet.paper); drawRect(Brush.verticalGradient(listOf(lerp(paper, Color.White, .4f), paper, lerp(paper, Color.Black, .06f))))
                 })
                 if (sheet != null && sheet.marks.isNotEmpty()) OsdPaths(sheet.marks, minOf(iw, ih).dp, Modifier.fillMaxSize())
-                Box(Modifier.offset(((cell?.x ?: 0f) * k).dp, ((cell?.y ?: 0f) * k).dp).size(iw.dp, ih.dp)) {
-                val label = stringResource(Res.string.a11y_viewfinder)
-                model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label })
+                val place = Modifier.offset(((cell?.x ?: 0f) * k).dp, ((cell?.y ?: 0f) * k).dp).size(iw.dp, ih.dp)
+                val label = stringResource(Res.string.a11y_viewfinder); val above = print?.card?.above != false
+                if (!above) CardArt(art)
+                Box(place.then(if ((cell?.r ?: 0f) > 0f) Modifier.clip(RoundedCornerShape((cell!!.r * k).dp)) else Modifier)) { model.platform.Viewfinder(Modifier.fillMaxSize().semantics { contentDescription = label }) }
+                // Le dessin passe sur l'image comme au tirage, et sous les commandes.
+                if (above) CardArt(art)
+                Box(place) {
                 if (frame?.ghost == true) e.poses.firstOrNull()?.let { Ghost(model, frame, it) }
                 if (frame == PrintFrame.PASSPORT) FaceGuide()
                 Overlays(model, s, e, zoomLift.dp)
                 if (frame == PrintFrame.SLIT) SlitLine(model)
-                if (frame?.gathered == true) PoseSheet(model, frame, s, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
+                if (print?.gathered == true) PoseSheet(model, print, s, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
                 }
             }
         }
@@ -506,27 +514,40 @@ private fun SlitLine(model: AppModel) {
     })
 }
 
+/** Dessin d'une carte, sur toute la place. Il laisse passer les gestes. */
+@Composable
+private fun CardArt(art: ImageBitmap?) {
+    art ?: return
+    Spacer(Modifier.fillMaxSize().drawBehind { drawImage(art, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium) })
+}
+
 /** Les poses déjà prises, sur la feuille qui les attend. */
 @Composable
-private fun PoseSheet(model: AppModel, frame: PrintFrame, s: AppSettings, e: EngineState, landscape: Boolean, modifier: Modifier) {
+private fun PoseSheet(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean, modifier: Modifier) {
     val fonts = LocalFonts.current
-    val shots = frame.shots; val n = e.poses.size.coerceAtMost(shots)
-    val ratio = s.capture.format.oriented(landscape).ratio; val side = if (frame == PrintFrame.MEMORY) 32f else 40f
+    val frame = print.frame; val shots = print.shots; val n = e.poses.size.coerceAtMost(shots)
+    val ratio = s.capture.shape(landscape).ratio; val side = if (frame == PrintFrame.MEMORY) 32f else 40f
     val w = if (ratio > 1f) side * ratio else side; val h = if (ratio > 1f) side else side / ratio
     // Deux poses fondues en une seule image n'ont pas de feuille : elles se comptent côte à côte.
-    val l = PrintLayout.of(if (frame.ghost) PrintFrame.HALF else frame, w, h)
+    val l = if (frame.ghost) PrintLayout.of(PrintFrame.HALF, w, h) else print.layout(w, h)
+    // Une carte garde ses mesures : on la réduit à la place d'une petite feuille.
+    val k = if (print.card == null) 1f else minOf(128f / l.height, 104f / l.width)
+    val art = seasonArt(model, print.card?.art?.get(""), 512); val above = print.card?.above != false
     val label = stringResource(Res.string.booth_progress, n, shots)
     Column(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.size(l.width.dp, l.height.dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(l.paper)).semantics { contentDescription = label }) {
-                l.cells.forEachIndexed { i, c ->
-                    val uri = e.poses.getOrNull(i)
+            Box(Modifier.size((l.width * k).dp, (l.height * k).dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(l.paper)).semantics { contentDescription = label }) {
+                if (!above) CardArt(art)
+                l.cells.forEachIndexed { at, c ->
+                    // Un emplacement de plus que de poses reprend les premières.
+                    val i = at % shots; val uri = e.poses.getOrNull(i)
                     val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
-                    Box(Modifier.offset(c.x.dp, c.y.dp).size(c.w.dp, c.h.dp).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C)) else Modifier), Alignment.Center) {
+                    Box(Modifier.offset((c.x * k).dp, (c.y * k).dp).size((c.w * k).dp, (c.h * k).dp).clip(RoundedCornerShape((c.r * k).dp)).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C), RoundedCornerShape((c.r * k).dp)) else Modifier), Alignment.Center) {
                         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                            ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = if (side < 40f) 14.sp else 17.sp))
+                            ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = if (side < 40f || k < 1f) 14.sp else 17.sp))
                     }
                 }
+                if (above) CardArt(art)
             }
             // Une pose ratée se refait sans recommencer les autres.
             if (n > 0) {
@@ -651,6 +672,7 @@ private val Notice.text get() = when (this) {
     Notice.IMPORT_ERROR -> Res.string.err_import
     Notice.HEAT -> Res.string.warn_heat
     Notice.PHOTO_ONLY -> Res.string.photo_only
+    Notice.FILM_ENDED -> Res.string.film_ended
     Notice.SWITCH_REFUSED -> Res.string.switch_refused
     Notice.WIDE_REFUSED -> Res.string.wide_refused
     Notice.AUDIO_LOST -> Res.string.warn_audio

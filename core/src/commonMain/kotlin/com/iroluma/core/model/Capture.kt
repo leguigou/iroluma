@@ -96,6 +96,10 @@ data class CaptureConfig(
     val mirrorSelfie: Boolean = true,
     /** Déduit du mode de sauvegarde : le fichier reste sans effet, le viseur garde la pellicule. */
     @kotlinx.serialization.Transient val rawVideo: Boolean = false,
+    /** Le format est celui d'un emplacement déjà dessiné : il ne tourne pas avec l'écran. */
+    @kotlinx.serialization.Transient val fixed: Boolean = false,
 ) {
+    /** Forme de l'image à l'écran. */
+    fun shape(landscape: Boolean) = if (fixed) format else format.oriented(landscape)
     companion object { const val PHOTO_MAX = 12 }
 }

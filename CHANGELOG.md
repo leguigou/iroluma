@@ -1,6 +1,10 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Pellicules du moment : elles arrivent et repartent à leurs dates, sans mise à jour, en tête des pellicules, avec « Jusqu'au… » puis un compte à rebours. Cartes illustrées à plusieurs photos, dans la langue du téléphone. Réglage pour ne pas les recevoir. Version du site seulement.
+- Administration, « Pellicules » : créer, dater, activer, suspendre, refaire l'an prochain ; cartouche, cartes par format, textes en six langues, rendu ; masquer une pellicule livrée. Six modèles prêts.
+- QR Code Premium « à vie ».
+- L'échelle de distance ne passe plus sous la feuille des pellicules à plusieurs poses.
 - Publier : « Partager » propose Instagram et Facebook d'un geste, s'ils sont sur le téléphone, et « Autre application » comme avant.
 - Une image sans signature IROLUMA (original, ou signature coupée) peut la recevoir dans une copie faite pour la publication. Le fichier d'origine ne change pas. Sur une vidéo, elle se place en haut, hors des boutons du réseau.
 - Parrainage : le filleul reçoit son Premium, et compte pour son parrain, après 5 photos ou vidéos. L'avancement s'affiche à chaque prise.

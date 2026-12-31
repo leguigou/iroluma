@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.iroluma.core.data.FOREVER
 import com.iroluma.core.data.OfferPeriod
 import com.iroluma.core.data.Site
 import com.iroluma.ui.*
@@ -42,7 +43,7 @@ fun PremiumScreen(model: AppModel) {
             when {
                 p.premium -> {
                     BasicText(stringResource(Res.string.p_active), style = fonts.body.copy(color = skin.active))
-                    p.until?.let { BasicText(stringResource(Res.string.p_until) + " " + model.platform.formatDate(it), style = fonts.body.copy(color = skin.text)) }
+                    p.until?.let { BasicText(if (it >= FOREVER) stringResource(Res.string.p_forever) else stringResource(Res.string.p_until) + " " + model.platform.formatDate(it), style = fonts.body.copy(color = skin.text)) }
                     // Google Play ne communique pas l'échéance à une application sans serveur : on renvoie vers elle plutôt que de la deviner.
                     p.plan?.let { plan ->
                         val end = stringResource(if (plan == OfferPeriod.LIFETIME) Res.string.p_forever else if (p.renews) Res.string.p_renews else Res.string.p_ends)
@@ -75,7 +76,7 @@ fun PremiumScreen(model: AppModel) {
 
 @Composable
 fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_privacy)) {
-    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + "\n\n" + stringResource(Res.string.rf_privacy) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
+    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + (if (model.platform.seasons.supported) "\n\n" + stringResource(Res.string.privacy_seasons) else "") + "\n\n" + stringResource(Res.string.rf_privacy) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
 }
 
 private val billing = "Google Play Billing Library — Google" to "Android Software Development Kit License"

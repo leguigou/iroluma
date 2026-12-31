@@ -146,7 +146,7 @@ fun ReferralScreen(model: AppModel) {
                 BasicText(stringResource(Res.string.rf_qr), Modifier.fillMaxWidth(), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
                 Column(Modifier.fillMaxWidth().cell(skin).padding(horizontal = 18.dp, vertical = 10.dp)) {
                     s.tiers.forEach { Entry(stringResource(Res.string.rf_tier, "${it.guests}"), months(it.months), s.guests >= it.guests) }
-                    s.until?.takeIf { it > model.platform.nowMs() }?.let { Entry(stringResource(Res.string.rf_until), model.platform.formatDate(it)) }
+                    s.until?.takeIf { it > model.platform.nowMs() && it < FOREVER }?.let { Entry(stringResource(Res.string.rf_until), model.platform.formatDate(it)) }
                 }
                 MetalButton(stringResource(Res.string.rf_page), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(s.page) }
                 Text(stringResource(Res.string.rf_page_help), skin.textMuted)

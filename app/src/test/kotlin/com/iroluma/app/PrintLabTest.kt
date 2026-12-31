@@ -29,7 +29,7 @@ class PrintLabTest {
 
     /** Chaque pose est à sa place, dans l'ordre, et le papier l'entoure. */
     @Test fun everySheetShowsItsPosesInOrder() {
-        for (f in PrintFrame.entries.filter { it.paper }) {
+        for (f in PrintFrame.entries.filter { it.paper && it != PrintFrame.CARD }) {
             val sheet = PrintLab.compose(f, 600, 800, List(f.shots) { 1_760_000_000_000 + it * 86_400_000L }) { plain(colors[it]) }
             val l = PrintLayout.of(f, 600f, 800f); assertEquals(l.ratio, sheet.width.toFloat() / sheet.height, .01f, f.name)
             l.cells.forEachIndexed { i, c -> near(colors[i % f.shots], sheet.getPixel((c.x + c.w / 2).toInt(), (c.y + c.h * .4f).toInt()), "$f pose $i") }
@@ -69,5 +69,26 @@ class PrintLabTest {
         val sheet = again.sheet(com.iroluma.core.look.DateOrder.YMD); val l = PrintLayout.of(PrintFrame.HALF, 600f, 800f)
         near(Color.RED, sheet.getPixel((l.cells[0].x + 300).toInt(), sheet.height / 2), "première pose"); near(Color.BLUE, sheet.getPixel((l.cells[1].x + 300).toInt(), sheet.height / 2), "seconde pose")
         again.removeLast(); assertEquals(1, roll.list().size); roll.clear(); assertTrue(roll.list().isEmpty())
+    }
+
+    /** Chaque modèle du site : les photos dans les fenêtres, dans l'ordre, et le dessin autour. */
+    @Test fun illustratedCardsHoldTheirPhotos() {
+        val app = RuntimeEnvironment.getApplication(); val folder = PrintLab.artFolder(app).apply { mkdirs() }
+        for (s in DEMO_SEASONS.seasons) {
+            val card = s.film.localized("en").cards.single(); val name = card.art!!.get(""); java.io.File("../site/assets/modeles/$name").copyTo(java.io.File(folder, name), true)
+            val asked = mutableListOf<Int>(); val out = PrintLab.print(app, com.iroluma.core.look.Print(PrintFrame.CARD, card, s.film.id), 600, 800) { asked += it; plain(colors[it]) }
+            assertEquals((0 until card.shots).toList(), asked, s.film.id); assertEquals(card.width.toFloat() / card.height, out.width.toFloat() / out.height, .01f, s.film.id)
+            card.cells.forEachIndexed { i, c -> near(colors[i], out.getPixel(((c.x + c.w / 2) * card.scale).toInt(), ((c.y + c.h / 2) * card.scale).toInt()), "${s.film.id} photo $i") }
+            // Le tour vient du dessin : aucune couleur de photo n'y déborde.
+            for (x in 0 until out.width step 40) { val p = out.getPixel(x, 2); assertTrue(p !in colors, "${s.film.id} bord") }
+            java.io.File("build/screens").mkdirs(); java.io.File("build/screens/carte-${s.film.id}.jpg").outputStream().use { Bitmap.createScaledBitmap(out, out.width / 5, out.height / 5, true).compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        }
+        assertFailsWith<java.io.IOException> { val c = DEMO_SEASONS.seasons[1].film.localized("fr").cards.single(); PrintLab.print(app, com.iroluma.core.look.Print(PrintFrame.CARD, c.copy(art = com.iroluma.core.model.LocalizedText(mapOf("en" to "absent.webp")))), 600, 800) { plain(Color.RED) } }
+    }
+
+    @Test fun aCardCanSitUnderItsPhotos() {
+        val c = com.iroluma.core.look.FilmCard(com.iroluma.core.model.AspectFormat.R1_1, 600, 600, listOf(com.iroluma.core.look.CardCell(100f, 100f, 400f, 400f, 60f)), above = false, paper = "#0000FF")
+        val out = PrintLab.card(c, null) { plain(Color.RED) }; val k = c.scale
+        near(Color.RED, out.getPixel((300 * k).toInt(), (300 * k).toInt()), "photo"); near(Color.BLUE, out.getPixel((104 * k).toInt(), (104 * k).toInt()), "coin arrondi"); near(Color.BLUE, out.getPixel((50 * k).toInt(), (300 * k).toInt()), "papier")
     }
 }

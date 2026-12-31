@@ -419,6 +419,17 @@ class ScreenshotTest {
     @Test fun publishGerman() = publishing("183-publier-allemand", "m2", AppSettings(language = "de"))
     @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.publish(e, m.targets.value.first(), true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
+    private fun season(name: String, id: String, day: com.iroluma.core.look.OsdClock, s: AppSettings = fr, screen: Screen? = null, panel: Panel = Panel.NONE, act: (AppModel) -> Unit = {}) = shot(name, s, panel, screen) { m ->
+        val p = m.platform as DemoPlatform; p.feed.catalog.value = DEMO_SEASONS; p.today = day; m.checkDay(); m.selectFilm(m.content.profile(id)); act(m) }
+    private val christmas = com.iroluma.core.look.OsdClock(2027, 12, 29, 10, 24, 35)
+    @Test fun seasonGallery() = season("201-pellicules-du-moment", "ev-christmas", christmas, screen = Screen.Films)
+    @Test fun seasonGalleryJapanese() = season("202-pellicules-du-moment-ja", "ev-christmas", christmas, AppSettings(language = "ja", themeId = "graphite"), Screen.Films)
+    @Test fun seasonStrip() = season("203-tiroir-du-moment", "ev-ho-ho-ho", christmas, panel = Panel.FILMS)
+    @Test fun seasonOptions() = season("204-options-du-moment", "ev-christmas", christmas, panel = Panel.FILMS) { it.showMenu(FilmMenu("ev-christmas")) }
+    @Test fun seasonFinder() = season("205-viseur-minuit", "ev-midnight", com.iroluma.core.look.OsdClock(2027, 10, 20, 21, 0, 0)) { it.shutter() }
+    @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shutter() } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun seasonLandscape() = season("207-paysage-jungle", "ev-jungle", com.iroluma.core.look.OsdClock(2027, 8, 1, 10, 0, 0)) { it.shutter() }
+    @Test fun seasonEnded() = season("208-pellicule-finie", "ev-christmas", christmas) { m -> (m.platform as DemoPlatform).today = com.iroluma.core.look.OsdClock(2028, 1, 1, 0, 0, 5); m.checkDay() }
     @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscape() = shot("17-paysage", fr.copy(capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeQuick() = shot("18-paysage-q", fr, Panel.QUICK)

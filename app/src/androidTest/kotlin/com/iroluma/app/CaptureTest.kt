@@ -345,6 +345,25 @@ class CaptureTest {
         m.sheet("photo-photobooth", 4, PrintLayout.of(PrintFrame.BOOTH, 3f, 4f).ratio); screenshot("ecran-photobooth")
     }
 
+    /** Une pellicule du moment, telle que le téléphone la garde : sa carte, ses deux poses, une seule photo. */
+    @Test fun seasonFilmFillsItsCard(): Unit = run(300_000) { m ->
+        val folder = com.iroluma.engine.media.PrintLab.artFolder(app).apply { mkdirs() }; val name = "ab".repeat(32) + ".png"
+        // La vraie liste du site ne doit pas remplacer celle de l'essai : ce dossier empêche de l'écrire.
+        val lock = File(folder, "films.json.part").apply { mkdirs() }; val list = File(folder, "films.json"); val art = File(folder, name)
+        try {
+            Bitmap.createBitmap(600, 1000, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(android.graphics.Color.rgb(200, 30, 20)); for (y in 50 until 850) for (x in 50 until 550) if (y !in 440 until 460) setPixel(x, y, 0)
+            }.let { b -> art.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            list.writeText("""{"schema":1,"files":{"$name":${art.length()}},"films":[{"from":"2020-01-01","until":"2099-12-31","film":{"schema":1,"id":"ev-essai","name":"Essai","speed":"","description":{"values":{"en":"x"}},
+                "cartridge":{"base":"#8E1B1B","ink":"#F5E6C8"},"look":{},"cards":[{"shape":"R4_3","width":600,"height":1000,"art":{"values":{"en":"$name"}},"cells":[{"x":48,"y":48,"w":504,"h":394},{"x":48,"y":458,"w":504,"h":394}]}]}}]}""")
+            m.ready("soleil-200", AspectFormat.R3_4); m.platform.seasons.load(); assertTrue(m.contents.first { it.available("ev-essai") }.season("ev-essai") != null)
+            m.loadPrint("ev-essai"); assertEquals(AspectFormat.R4_3, m.engine.value.active.format); screenshot("ecran-carte")
+            val b = m.sheet("photo-carte", 2, .6f, paper = false)
+            for ((x, y) in listOf(360 to 20, 20 to 600, 360 to 540, 360 to 1150)) b.getPixel(x, y).let { assertTrue(android.graphics.Color.red(it) > 180 && android.graphics.Color.green(it) < 60, "bord $x,$y ${Integer.toHexString(it)}") }
+            for (y in listOf(290, 780)) b.getPixel(360, y).let { assertTrue(!(android.graphics.Color.red(it) in 190..210 && android.graphics.Color.green(it) in 20..40), "photo absente en $y") }
+        } finally { m.selectFilm(m.content.profile("soleil-200")); lock.deleteRecursively(); list.delete(); art.delete() }
+    }
+
     /** Deux prises réunies en une photo en relief : même format que le viseur, sans papier, et rien d'éteint. */
     @Test fun stereoJoinsTwoViews(): Unit = run(300_000) { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("stereo-3d")

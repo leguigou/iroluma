@@ -1,9 +1,11 @@
 package com.iroluma.core.data
 
+import com.iroluma.core.look.FilmCard
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.LensChoice
 import com.iroluma.core.look.LensLook
 import com.iroluma.core.look.LensProfile
+import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.Recipe
 import com.iroluma.core.model.BodyTheme
 import kotlinx.serialization.Serializable
@@ -14,11 +16,27 @@ data class ContentIndex(val schema: Int = 1, val profiles: List<String>, val the
 
 class ContentException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
-class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val lenses: List<LensProfile>) {
-    private val byId = profiles.associateBy { it.id }
+/**
+ * @param shipped pellicules livrées avec l'application
+ * @param seasons pellicules du moment, aujourd'hui dans leurs dates
+ * @param hidden pellicules livrées, retirées du choix à distance
+ * @param past pellicules hors dates : hors du choix, mais les images et recettes qui les emploient les retrouvent
+ */
+class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val lenses: List<LensProfile>, val seasons: List<Season> = emptyList(), hidden: Set<String> = emptySet(), past: List<FilmProfile> = emptyList()) {
+    /** Ce qui se choisit aujourd'hui, les pellicules du moment d'abord. */
+    val profiles: List<FilmProfile> = seasons.map { it.film } + shipped.filter { it.id == ORIGINAL || it.id !in hidden }
+    private val byId = (past + shipped + seasons.map { it.film }).associateBy { it.id }
+    private val choice = profiles.mapTo(HashSet()) { it.id }
     val original: FilmProfile = byId.getValue(ORIGINAL)
+    /** Pellicule de repli, toujours gratuite et livrée avec l'application. */
+    val fallback: FilmProfile = shipped.filter { !it.premium && it.id in choice }.let { l -> l.firstOrNull { it.id == AppSettings().profileId } ?: l.firstOrNull { it.id != ORIGINAL } ?: original }
 
     fun profile(id: String?): FilmProfile = byId[id] ?: original
+    fun available(id: String) = id in choice
+    /** Déjà vue, même si elle ne se choisit plus. */
+    fun knows(id: String) = id in byId
+    fun season(id: String): Season? = seasons.firstOrNull { it.film.id == id }
+    fun with(seasons: List<Season>, hidden: Set<String>, past: List<FilmProfile>) = Content(shipped, themes, lenses, seasons, hidden, past)
     fun theme(id: String?): BodyTheme = themes.firstOrNull { it.id == id } ?: themes.first()
 
     fun lens(id: String?): LensProfile = lenses.firstOrNull { it.id == id } ?: lenses.first()
@@ -64,7 +82,14 @@ class Content(val profiles: List<FilmProfile>, val themes: List<BodyTheme>, val 
             check(c.contrast in -1f..1f, "contraste hors de [-1,1]")
             check(c.blackLift in 0f..0.4f && c.whitePoint in 0.6f..1f, "noirs ou blancs hors limites")
             (listOf(p.cartridge.base, p.cartridge.ink) + p.cartridge.stripes).forEach { check(isColor(it), "couleur $it invalide") }
-            return p
+            check(p.frame != PrintFrame.CARD || p.cards.isNotEmpty(), "carte absente")
+            check(p.cards.distinctBy { it.shape }.size == p.cards.size, "deux cartes pour un même format")
+            p.cards.forEach { k ->
+                check(k.width in 64..FilmCard.MAX_SIDE && k.height in 64..FilmCard.MAX_SIDE && isColor(k.paper), "carte hors limites")
+                check(k.cells.size in 1..FilmCard.MAX_CELLS && k.shots in 1..k.cells.size, "${k.cells.size} emplacements pour ${k.shots} photos")
+                check(k.cells.all { it.w >= 32 && it.h >= 32 && it.x >= 0 && it.y >= 0 && it.x + it.w <= k.width + 1 && it.y + it.h <= k.height + 1 && it.r in 0f..minOf(it.w, it.h) / 2 }, "emplacement hors de la carte")
+            }
+            return if (p.cards.isEmpty()) p else p.copy(frame = PrintFrame.CARD)
         }
 
         fun parseTheme(json: String, expectedId: String? = null): BodyTheme {
@@ -119,11 +144,13 @@ object Entitlements {
     }
 
     /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
-    fun enforce(s: AppSettings, content: Content, premium: Boolean): AppSettings {
+    fun enforce(chosen: AppSettings, content: Content, premium: Boolean): AppSettings {
+        // Une pellicule du moment dont la date est passée rend la place à celle de tous les jours.
+        val s = if (content.available(chosen.profileId)) chosen else chosen.withFilm(content.fallback.id)
         if (premium) return s
         val d = com.iroluma.core.look.LookAdjustments()
         return s.copy(
-            profileId = if (content.profile(s.profileId).premium) content.profiles.first { !it.premium }.id else s.profileId,
+            profileId = if (content.profile(s.profileId).premium) content.fallback.id else s.profileId,
             watermark = true,
             lens = if (content.lens(s.lens.id).premium) LensChoice() else s.lens,
             themeId = if (content.theme(s.themeId).premium) FREE_THEME else s.themeId,

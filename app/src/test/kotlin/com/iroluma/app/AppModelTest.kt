@@ -217,9 +217,9 @@ class AppModelTest {
         assertFalse(m.look.value!!.watermark); assertFalse(m.look.value!!.overlay.baked)
         repeat(3) { m.shutter() }
         assertEquals(3, m.engine.value.poses.size); p.camera.dropPose(); assertEquals(2, m.engine.value.poses.size)
-        val asked = p.camera.photos.last(); assertEquals(PrintFrame.BOOTH, asked.frame); assertTrue(asked.developed && asked.finish!!.watermark)
+        val asked = p.camera.photos.last(); assertEquals(PrintFrame.BOOTH, asked.print?.frame); assertTrue(asked.developed && asked.finish!!.watermark)
         m.selectFilm(content.profile("instant-camera")); m.shutter()
-        assertEquals(PrintFrame.INSTANT, p.camera.photos.last().frame); assertNull(p.camera.photos.last().finish)
+        assertEquals(PrintFrame.INSTANT, p.camera.photos.last().print?.frame); assertNull(p.camera.photos.last().finish)
         m.selectFilm(content.profile("soleil-200")); assertEquals(CaptureMode.VIDEO, m.captureConfig(s()).mode); assertEquals(AspectFormat.R9_16, m.captureConfig(s()).format)
         // Pendant une vidéo, on ne passe pas à une pellicule photo.
         m.shutter(); assertFalse(m.selectFilm(content.profile("instant-camera"))); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("soleil-200", s().profileId)
@@ -231,7 +231,7 @@ class AppModelTest {
         for (f in content.profiles.filter { it.frame != null }) {
             val frame = f.frame!!; assertTrue(m.selectFilm(f), f.id); assertEquals(CaptureMode.PHOTO, m.captureConfig(m.settings.value!!).mode); val before = p.camera.photos.size
             assertEquals(!frame.late, m.look.value!!.watermark, f.id); assertEquals(if (frame.late) false else true, m.look.value!!.overlay.stamped, f.id)
-            m.shutter(); val r = p.camera.photos.last(); assertEquals(before + 1, p.camera.photos.size); assertEquals(frame, r.frame); assertTrue(r.developed)
+            m.shutter(); val r = p.camera.photos.last(); assertEquals(before + 1, p.camera.photos.size); assertEquals(frame, r.print?.frame); assertTrue(r.developed)
             assertEquals(frame.late, r.finish != null, f.id); assertEquals(frame != PrintFrame.SLIT, r.original, f.id)
             // La bande de souvenirs date déjà chaque pose : la date du jour ne s'y ajoute pas, mais son ordre compte.
             r.finish?.let { assertEquals(frame != PrintFrame.MEMORY, it.overlay.date, f.id); assertEquals(DateOrder.DMY, it.overlay.order) }
@@ -662,5 +662,48 @@ class AppModelTest {
         val old = AppSettings(version = 7, capture = CaptureConfig(format = AspectFormat.R16_9), formatBeforeLens = AspectFormat.R4_3)
         model(DemoPlatform(old)).settings.value!!.let { assertEquals(AspectFormat.R9_16, it.capture.format); assertEquals(AspectFormat.R3_4, it.formatBeforeLens) }
         for (f in AspectFormat.SHAPES) { assertEquals(f, f.oriented(false)); assertTrue(f.oriented(true).ratio >= 1f); assertEquals(f, f.oriented(true).oriented(false)) }
+    }
+
+    // --- Pellicules du moment
+    private fun at(y: Int, m: Int, d: Int) = OsdClock(y, m, d, 9, 0, 0)
+    private fun feast(s: AppSettings = AppSettings(), day: OsdClock = at(2027, 10, 31)) = DemoPlatform(s).apply { today = day; feed.catalog.value = DEMO_SEASONS }
+
+    @Test fun seasonFilmsComeAndGoOnTheirDates() {
+        val p = feast(day = at(2027, 9, 30)); val m = model(p); fun ids() = m.content.profiles.map { it.id }.filter { it.startsWith("ev-") }
+        assertEquals(emptyList(), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")
+        p.today = at(2027, 10, 1); m.checkDay(); assertEquals(listOf("ev-midnight"), ids()); assertEquals("Minuit", m.content.profile("ev-midnight").name)
+        p.today = at(2027, 12, 24); m.checkDay(); assertEquals(listOf("ev-christmas", "ev-ho-ho-ho"), ids())
+        m.showSeasons(false); assertEquals(emptyList(), ids()); assertTrue(m.content.available("jade-400"), "sans ces pellicules, rien n'est masqué"); m.showSeasons(true); assertEquals(2, ids().size)
+        m.edit { it.copy(language = "ja") }; assertEquals("クリスマス", m.content.profile("ev-christmas").name); assertEquals("ja", p.feed.asked.last())
+    }
+
+    /** Le dernier jour passé, la pellicule choisie laisse la place à une autre, et cela se dit. */
+    @Test fun anEndedFilmGivesWay() {
+        val p = feast(); val m = model(p); assertTrue(m.selectFilm(m.content.profile("ev-midnight")))
+        p.today = at(2027, 11, 1); m.checkDay()
+        assertEquals("soleil-200", m.settings.value!!.profileId); assertEquals(Notice.FILM_ENDED, m.notice.value?.second); assertFalse(m.selectFilm(m.content.profile("ev-midnight")))
+        p.today = at(2027, 10, 5); m.checkDay(); assertEquals("soleil-200", m.settings.value!!.profileId, "elle ne revient pas d'elle-même")
+        // Fermée pendant des semaines : au retour, l'application n'est pas restée sur une pellicule finie.
+        val q = feast(AppSettings(profileId = "ev-midnight"), at(2027, 12, 2)); val n = model(q); assertEquals("soleil-200", n.settings.value!!.profileId); assertEquals("soleil-200", n.look.value!!.profile.id)
+    }
+
+    /** Une prise ou une carte commencée se termine avec sa pellicule, même après minuit ou si le site la retire. */
+    @Test fun nothingChangesDuringATake() {
+        val p = feast(); val m = model(p); m.selectFilm(m.content.profile("ev-midnight")); m.shutter(); assertEquals(1, m.engine.value.poses.size)
+        p.today = at(2027, 11, 1); m.checkDay(); assertEquals("ev-midnight", m.settings.value!!.profileId)
+        m.shutter(); assertEquals(0, m.engine.value.poses.size); assertEquals("soleil-200", m.settings.value!!.profileId)
+        val q = feast(AppSettings(profileId = "jade-400")); q.feed.catalog.value = SeasonCatalog.EMPTY; val n = model(q); n.shutter(); assertTrue(n.engine.value.recording is RecordingState.Active)
+        q.feed.catalog.value = DEMO_SEASONS; val asked = q.feed.asked.size; n.checkForUpdates(); assertEquals("jade-400", n.settings.value!!.profileId); assertEquals(asked, q.feed.asked.size, "aucune demande pendant une prise")
+        n.finish(); assertEquals("soleil-200", n.settings.value!!.profileId)
+    }
+
+    /** La carte impose son format et le nombre de photos ; quitter la pellicule rend le format d'avant. */
+    @Test fun aCardDecidesTheShape() {
+        val p = feast(AppSettings(capture = CaptureConfig(mode = CaptureMode.PHOTO, format = AspectFormat.R9_16))); val m = model(p); fun c() = m.captureConfig(m.settings.value!!)
+        m.selectFilm(m.content.profile("ev-midnight")); assertEquals(CaptureMode.PHOTO, c().mode); assertEquals(AspectFormat.R4_3, c().format)
+        assertTrue(c().fixed); assertEquals(AspectFormat.R4_3, c().shape(landscape = false), "le sens est celui de la carte, téléphone debout ou couché")
+        m.shutter(); val asked = p.camera.photos.last().print!!; assertEquals(2, asked.shots); assertEquals("fr", if (asked.card!!.art!!.get("") == DEMO_SEASONS.seasons[1].film.localized("fr").cards[0].art!!.get("")) "fr" else "autre")
+        assertFalse(m.look.value!!.watermark); assertTrue(p.camera.photos.last().finish!!.watermark)
+        p.camera.dropPose(); m.selectFilm(m.content.profile("soleil-200")); assertEquals(AspectFormat.R9_16, c().format)
     }
 }

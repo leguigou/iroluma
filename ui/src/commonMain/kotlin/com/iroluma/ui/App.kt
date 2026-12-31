@@ -32,7 +32,7 @@ fun IrolumaApp(model: AppModel) {
     CompositionLocalProvider(AppLocale provides s.language) {
         key(s.language) {
             val motion = s.animations && !model.platform.reduceMotion
-            CompositionLocalProvider(LocalFonts provides fonts, LocalSkin provides (skins[s.themeId] ?: skins.getValue(com.iroluma.core.data.Entitlements.FREE_THEME)), LocalMotion provides motion) {
+            CompositionLocalProvider(LocalFonts provides fonts, LocalSkin provides (skins[s.themeId] ?: skins.getValue(com.iroluma.core.data.Entitlements.FREE_THEME)), LocalMotion provides motion, LocalSeasonArt provides model.platform::seasonArt) {
                 val screen by model.screen.collectAsState()
                 Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0C))) {
                     AnimatedContent(screen, transitionSpec = {

@@ -10,12 +10,15 @@ import tempfile
 import threading
 import time
 import unittest
+import zlib
+from datetime import date, timedelta
 from urllib.parse import urlencode
 
 os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_PUBLIC="1", UNLOCK_CODE="",
                   SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app  # noqa: E402
+from films import files_of  # noqa: E402
 from referral import view_of  # noqa: E402
 
 
@@ -107,6 +110,15 @@ class Unlocks(unittest.TestCase):
         # Réponse perdue en route : le même téléphone la retrouve, sans gagner de temps.
         self.assertEqual((200, first), self.redeem(token))
 
+    def test_lifetime_code(self):
+        self.assertIn("Premium à vie", self.create(0, "cadeau"))
+        token = app.create_unlock(0, "x")
+        self.assertEqual((200, {"until": 4102444800}), self.redeem(token))
+        self.assertEqual((409, {"error": "code deja utilise"}), self.redeem(token, "b" * 32))
+        self.assertIn("actif à vie", self.call("GET", "/adminluma/", cookie=self.login())[1])
+        # Un code ordinaire filmé ensuite ne raccourcit rien.
+        self.assertGreaterEqual(self.redeem(app.create_unlock(1, "y"))[1]["until"], 4102444800)
+
     def test_only_one_phone_wins_a_race(self):
         token = app.create_unlock(1, "")
         results = []
@@ -149,7 +161,7 @@ class Unlocks(unittest.TestCase):
             self.assertEqual(400, self.redeem(token, device)[0])
         self.assertEqual(400, self.call("POST", "/apk/redeem", {"code": "x"})[0])
         cookie = self.login()
-        for months in ("0", "2", "120", "abc"):
+        for months in ("-1", "2", "120", "abc", ""):
             self.assertEqual(400, self.call("POST", "/adminluma/create", {"months": months}, cookie)[0])
 
     def test_months_end_on_real_days(self):
@@ -503,6 +515,140 @@ class Sponsoring(unittest.TestCase):
         for x in threads:
             x.join()
         self.assertEqual((1, 0), (self.sponsor()["guests"], self.sponsor()["pending"]))
+
+
+def png(width, height, tail=b""):
+    """Une vraie image PNG, transparente. [tail] change son contenu, donc son nom."""
+    def chunk(kind, data):
+        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    head = width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x06\x00\x00\x00"
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress((b"\0" + b"\0" * width * 4) * height)) + chunk(b"tEXt", b"n\0" + tail) + chunk(b"IEND", b"")
+
+
+class SeasonFilms(Unlocks):
+    """Pellicules du moment. Hérite des outils d'appel, pas des essais déjà faits."""
+    def setUp(self):
+        super().setUp()
+        for f in (app.FILMS.path,):
+            if os.path.exists(f):
+                os.unlink(f)
+        self.cookie = self.login()
+
+    def send(self, action, body, cookie=True):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("POST", f"/adminluma/pellicules/{action}", body, {"Cookie": self.cookie} if cookie else {})
+        r = c.getresponse()
+        answer = json.loads(r.read())
+        c.close()
+        return r.status, answer
+
+    def catalog(self):
+        status, body, _ = self.call("GET", "/apk/films.json")
+        self.assertEqual(200, status)
+        return json.loads(body)
+
+    def film(self, begin=0, end=10, **more):
+        day = date.today()
+        doc = json.loads(json.dumps(app.FILMS.model_list()[0]["doc"]))
+        name = self.send("image", png(300, 400))[1]["file"]
+        doc["cartridge"].update(images={"en": name}, art={"en": name}, texts=[])
+        doc["cards"] = [{"shape": "R3_4", "width": 300, "height": 400, "cells": [{"x": 10, "y": 10, "w": 200, "h": 260}], "shots": 1, "images": {"en": name}, "art": {"en": name}}]
+        doc.update({"from": (day + timedelta(days=begin)).isoformat(), "until": (day + timedelta(days=end)).isoformat()}, **more)
+        return doc
+
+    def test_a_film_goes_from_the_editor_to_the_phones(self):
+        doc = self.film()
+        status, answer = self.send("save", json.dumps({"id": "", "doc": doc, "state": "draft"}))
+        self.assertEqual(200, status, answer)
+        key = answer["id"]
+        self.assertRegex(key, r"^ev-christmas-20\d\d$")
+        self.assertEqual([], self.catalog()["films"])  # un brouillon ne sort jamais
+        self.assertEqual(200, self.call("POST", "/adminluma/pellicules/state", {"id": key, "state": "on"}, self.cookie)[0])
+        got = self.catalog()
+        self.assertEqual([key], [f["film"]["id"] for f in got["films"]])
+        card = got["films"][0]["film"]["cards"][0]
+        self.assertEqual("R3_4", card["shape"])
+        name = card["art"]["values"]["en"]
+        self.assertEqual(len(png(300, 400)), got["files"][name])
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("GET", f"/apk/films/{name}")
+        r = c.getresponse()
+        self.assertEqual((200, "image/png", png(300, 400)), (r.status, r.headers["Content-Type"], r.read()))
+        self.assertIn("immutable", r.headers["Cache-Control"])
+        c.close()
+        self.call("POST", "/adminluma/pellicules/state", {"id": key, "state": "off"}, self.cookie)
+        self.assertEqual([], self.catalog()["films"])
+
+    def test_dates_and_days_ahead(self):
+        for begin, end, seen in ((0, 0, True), (5, 9, True), (20, 30, False), (-9, -3, False), (-9, -1, True)):
+            status, answer = self.send("save", json.dumps({"id": "", "doc": self.film(begin, end), "state": "on"}))
+            self.assertEqual(200, status, answer)
+            self.assertEqual(seen, answer["id"] in [f["film"]["id"] for f in self.catalog()["films"]], (begin, end))
+        self.call("POST", "/adminluma/pellicules/settings", {"lead": 30, "hide_jade-400": 1, "hide_original": 1, "hide_inconnue": 1}, self.cookie)
+        self.assertEqual(4, len(self.catalog()["films"]))
+        self.assertEqual(["jade-400"], self.catalog()["hidden"])
+
+    def test_what_is_wrong_is_refused_with_a_sentence(self):
+        good = self.film()
+        for change in ({"until": "2020-01-01"}, {"from": "bientôt"}, {"names": {"fr": "Noël"}}, {"look": {"grain": {"amount": 9}}}, {"sound": "PAF"}, {"countdown": True},
+                       {"cards": [{**good["cards"][0], "cells": []}]}, {"cards": [{**good["cards"][0], "cells": [{"x": 200, "y": 0, "w": 200, "h": 90}]}]},
+                       {"cards": [{**good["cards"][0], "art": {"fr": good["cartridge"]["art"]["en"]}}]}, {"cards": good["cards"] * 2}, {"cards": [{**good["cards"][0], "art": {"en": "../../app.py"}}]},
+                       {"cards": [{**good["cards"][0], "art": {"en": "0" * 64 + ".png"}}]}):
+            status, answer = self.send("save", json.dumps({"id": "", "doc": {**good, **change}, "state": "on"}))
+            self.assertEqual(400, status, change)
+            self.assertTrue(answer["error"].endswith("."), answer)
+        for bad in (b"<svg/>", b"[]", png(8, 8), png(5000, 20)):
+            self.assertEqual(400, self.send("image", bad)[0])
+        self.assertEqual(400, self.send("save", "[1]")[0])
+        self.assertEqual([], self.catalog()["films"])
+
+    def test_only_the_administrator(self):
+        self.assertEqual(403, self.send("image", png(300, 400), cookie=False)[0])
+        self.assertEqual(403, self.send("save", "{}", cookie=False)[0])
+        self.assertEqual(303, self.call("GET", "/adminluma/pellicules/")[0])
+        self.assertEqual(303, self.call("GET", "/adminluma/pellicules/editer")[0])
+        self.assertEqual(403, self.call("POST", "/adminluma/pellicules/delete", {"id": "x"})[0])
+        self.assertEqual(404, self.call_status("/apk/films/../films.db"))
+        self.assertEqual(404, self.call_status("/apk/films/films.db"))
+
+    def test_models_copy_and_cleaning(self):
+        for m in app.FILMS.model_list():
+            self.assertEqual(200, self.call("POST", "/adminluma/pellicules/model", {"id": m["id"]}, self.cookie)[0])
+        films = app.FILMS.every()
+        self.assertEqual({"draft"}, {f["state"] for f in films})
+        self.assertEqual(6, len(films))
+        page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
+        self.assertIn("Minuit", page)
+        key = films[0]["id"]
+        self.assertEqual(200, self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[0])
+        self.assertEqual(200, self.call("POST", "/adminluma/pellicules/duplicate", {"id": key}, self.cookie)[0])
+        self.assertEqual(7, len(app.FILMS.every()))
+        old = time.time() - 2 * 86400
+        for name in os.listdir(app.FILMS.folder):
+            os.utime(os.path.join(app.FILMS.folder, name), (old, old))
+        for f in app.FILMS.every()[1:]:
+            self.call("POST", "/adminluma/pellicules/delete", {"id": f["id"]}, self.cookie)
+        left = app.FILMS.every()
+        self.assertEqual(files_of(left[0]["doc"]), set(os.listdir(app.FILMS.folder)))
+
+    def test_the_editor_never_closes_its_own_script(self):
+        key = app.FILMS.save("", {**self.film(), "names": {"en": "</script><b>"}}, "draft")
+        page = self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[1]
+        self.assertNotIn("</script><b>", page)
+
+    def test_the_shipped_films_are_up_to_date(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+        import gen_site_films
+        with open(gen_site_films.OUT, encoding="utf-8") as f:
+            self.assertEqual(gen_site_films.build(), f.read(), "python3 tools/gen_site_films.py")
+        # Le même fichier est lu par les essais de l'application : les deux côtés parlent bien la même langue.
+        with open(gen_site_films.SAMPLE, encoding="utf-8") as f:
+            self.assertEqual(gen_site_films.sample(), f.read(), "python3 tools/gen_site_films.py")
+
+
+# Les essais hérités ont déjà tourné dans leur propre classe.
+for _name in [n for n in dir(Unlocks) if n.startswith("test_")]:
+    setattr(SeasonFilms, _name, None)
 
 
 if __name__ == "__main__":

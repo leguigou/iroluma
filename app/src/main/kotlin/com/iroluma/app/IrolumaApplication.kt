@@ -14,6 +14,8 @@ class IrolumaApplication : Application() {
     val model: Deferred<AppModel> by lazy {
         scope.async {
             val content = withContext(Dispatchers.Default) { Content.load { Res.readBytes("files/$it").decodeToString() } }
+            // Avant le modèle : la pellicule de la dernière fois peut être une pellicule du moment.
+            platform.seasons.load()
             AppModel(platform, content, scope)
         }
     }

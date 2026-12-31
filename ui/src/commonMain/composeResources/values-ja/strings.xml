@@ -556,4 +556,12 @@
     <string name="save_photo_on">1回の撮影で、現像済みとフィルム効果なしのオリジナルの2枚がギャラリーに保存されます。</string>
     <string name="save_photo_off">現像済みの写真だけを保存します。後からフィルム効果を外すことはできません。</string>
     <string name="flash_manual">マニュアル露出ではフラッシュを使えません</string>
+    <string name="s_seasons">期間限定フィルム</string>
+    <string name="films_seasons">期間限定</string>
+    <string name="season_until">%1$sまで</string>
+    <string name="season_left">残り%1$s日</string>
+    <string name="season_last">最終日</string>
+    <string name="season_new">NEW</string>
+    <string name="film_ended">このフィルムは終了しました。撮影した写真と動画はそのままです。</string>
+    <string name="privacy_seasons">期間限定フィルム:このバージョンは起動時にiroluma.deloffre.frから期間限定フィルムとそのイラストを受け取り、スマートフォンに保存します。識別子は送信されません。ほかのウェブサイトと同様に、サーバーにはIPアドレスが伝わります。設定でオフにできます。</string>
 </resources>

@@ -27,7 +27,9 @@ enum class PrintFrame(val shots: Int, val shapes: List<AspectFormat>, /** Les im
     /** Bande d'album : quatre poses datées, prises quand on veut. */
     MEMORY(4, listOf(AspectFormat.R1_1)),
     /** La vue telle qu'elle est sur le film, entre ses perforations. */
-    NEGATIVE(1, AspectFormat.SHAPES, paper = false);
+    NEGATIVE(1, AspectFormat.SHAPES, paper = false),
+    /** Carte illustrée, décrite par la pellicule elle-même : voir [FilmCard] et [Print]. */
+    CARD(1, listOf(AspectFormat.R3_4));
 
     /** Le format demandé s'il existe sur ce papier, sinon le plus proche. */
     fun shape(wanted: AspectFormat): AspectFormat = wanted.oriented(false).let { if (it in shapes) it else shapes.first() }
@@ -47,7 +49,7 @@ enum class PrintFrame(val shots: Int, val shapes: List<AspectFormat>, /** Les im
     }
 }
 
-data class PrintCell(val x: Float, val y: Float, val w: Float, val h: Float)
+data class PrintCell(val x: Float, val y: Float, val w: Float, val h: Float, /** Arrondi des coins. */ val r: Float = 0f)
 
 /** Feuille et emplacements, dans l'unité de l'image. Partagé par le viseur et le tirage, pour qu'ils se ressemblent. */
 class PrintLayout private constructor(
@@ -70,6 +72,9 @@ class PrintLayout private constructor(
         private const val CARD = 0xFFF0E6CFL
         private const val FILM = 0xFF0B0A09L
         private const val ALBUM = 0xFF1D1917L
+
+        /** La carte dans les points de son dessin. */
+        fun of(card: FilmCard) = PrintLayout(card.width.toFloat(), card.height.toFloat(), card.cells.map { PrintCell(it.x, it.y, it.w, it.h, it.r) }, 0xFF000000L or card.paper.drop(1).takeLast(6).toLong(16))
 
         /** @param w,h taille d'une image */
         fun of(frame: PrintFrame, w: Float, h: Float): PrintLayout {

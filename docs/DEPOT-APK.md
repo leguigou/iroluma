@@ -13,6 +13,8 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/latest.apk` | dernier APK, pour l'installation directe |
 | `https://iroluma.deloffre.fr/apk/latest.json` | version du dernier APK (versionName, versionCode, sha256) |
 | `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui ouvre Premium |
+| `https://iroluma.deloffre.fr/adminluma/pellicules/` | page protégée : pellicules du moment |
+| `https://iroluma.deloffre.fr/apk/films.json` | pellicules du moment, lues par l'application ; dessins sous `/apk/films/` |
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/adminluma/parrains/` | page protégée : paliers, ouverture et suivi du parrainage |
@@ -74,11 +76,12 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 ## Ouvrir Premium par QR Code
 
-1. Sur `/adminluma/`, se connecter, choisir la durée (1, 3, 6, 9 mois ou 1 an), ajouter un pense-bête si utile, « Créer le QR Code ».
+1. Sur `/adminluma/`, se connecter, choisir la durée (1, 3, 6, 9 mois, 1 an ou à vie), ajouter un pense-bête si utile, « Créer le QR Code ».
 2. Enregistrer l'image tout de suite : elle ne sera plus affichée.
 3. Dans l'application : viser le QR Code avec le viseur, puis « Ouvrir ». Tout Premium s'ouvre (dès la v50), la signature disparaît et la date de fin s'affiche en haut des paramètres.
 
 - Un code sert à un seul téléphone. La durée démarre quand il est filmé ; un second code s'ajoute au temps restant.
+- « À vie » vaut pour une installation : réinstaller l'application ou changer de téléphone demande un nouveau code, comme pour les autres durées.
 - Un code pas encore utilisé s'annule depuis la liste. Un code utilisé ne se reprend pas : le téléphone ne rappelle plus le site.
 - Le QR Code ne contient qu'un secret tiré au hasard : ni durée, ni nom. `/data/unlocks.db` (SQLite) ne garde que son empreinte SHA-256, la durée, le pense-bête et les dates.
 - Internet est nécessaire au moment de filmer, plus ensuite. Si la réponse se perd, le même téléphone peut refilmer son code. Le numéro qui le permet est tiré au hasard à la première utilisation ; il ne vient pas du téléphone.
@@ -87,6 +90,21 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - Ce n'est pas un verrou inviolable : une application modifiée peut s'en passer.
 - Absent de la version Google Play.
 - Tests : `python3 -B -m unittest server/test_app.py`.
+
+## Pellicules du moment
+
+`/adminluma/pellicules/`, avec le même mot de passe.
+
+1. Partir d'un modèle ou de « Créer une pellicule ». Tout commence en brouillon.
+2. Régler les dates (dernier jour inclus), les noms, la cartouche, les cartes et le rendu. L'image anglaise est obligatoire ; les autres langues prennent la leur si elle existe.
+3. « Enregistrer et activer ». Les téléphones la reçoivent à leur prochaine ouverture avec internet, quelques jours avant le début (réglage « jours à l'avance »).
+
+- Image d'une carte : PNG ou WebP, 1 200 à 2 400 points de large, fenêtres transparentes à la place des photos (trouvées toutes seules), 4096 points et 6 Mo au plus.
+- Modifier une pellicule active change les téléphones à leur prochaine ouverture. « Suspendre » la retire de la même façon ; un téléphone sans réseau la garde jusqu'à sa date de fin.
+- « Masquer » retire du choix une pellicule livrée avec l'application. Original et Soleil restent toujours.
+- La liste publique `/apk/films.json` ne contient ni brouillon, ni pellicule finie, ni pellicule trop lointaine.
+- Données : `/data/films.db` et `/data/films/`. À sauvegarder avec le reste de `/data`.
+- Code : `server/films.py`, `site/assets/pellicules.js`, `app/src/site/.../Seasons.kt`. Absent de la version Google Play.
 
 ## Parrainage
 

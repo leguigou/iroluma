@@ -56,7 +56,8 @@ from urllib.parse import parse_qs, unquote, urlencode
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qrcodegen import QrCode  # noqa: E402
 from referral import DAY, MAX_GUESTS, MAX_GUEST_DAYS, MAX_MONTHS, Referrals  # noqa: E402
-from unlocks import Unlocks  # noqa: E402
+from films import DISPLAYS, FRAMES, LANGUAGES, LOOK, MAX_CELLS, MAX_DOC, MAX_IMAGE, SHAPES, SOUNDS, Films, Wrong  # noqa: E402
+from unlocks import FOREVER, LIFETIME, Unlocks  # noqa: E402
 
 APP_NAME = os.environ.get("APP_NAME", "Iroluma")
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
@@ -94,11 +95,12 @@ ADMIN_HOURS = 12
 ADMIN_TRIES = {}
 MAX_FORM_BYTES = 4096
 # Durées proposées, en mois, comptées à partir du moment où le code est filmé.
-UNLOCK_MONTHS = (1, 3, 6, 9, 12)
+UNLOCK_MONTHS = (1, 3, 6, 9, 12, LIFETIME)
 TOKEN = re.compile(r"[A-Za-z0-9_-]{27}")
 DEVICE = re.compile(r"[0-9a-f]{32}")
 INVITE = re.compile(r"[A-Za-z0-9_-]{12}")
 REFERRAL_PATH = f"{ADMIN_PATH}/parrains"
+FILMS_PATH = f"{ADMIN_PATH}/pellicules"
 # Freins à la triche, par adresse et en mémoire seulement : aucune adresse n'est écrite.
 GUESTS_PER_DAY = 5
 OPENS_PER_DAY = 20
@@ -214,7 +216,12 @@ def add_months_ts(start, months):
 
 # L'ancien fichier est repris dans la base au démarrage, puis supprimé.
 UNLOCKS = Unlocks(os.path.join(DATA_DIR, "unlocks.db"), UNLOCKS_FILE)
+FILMS = Films(os.path.join(DATA_DIR, "films.db"), os.path.join(DATA_DIR, "films"), os.path.join(SITE_DIR, "assets", "modeles"))
 REFERRALS = Referrals(os.path.join(DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))
+
+
+def duration(months):
+    return "à vie" if months == LIFETIME else "1 an" if months == 12 else f"{months} mois"
 
 
 def unlocked_until(install):
@@ -470,14 +477,14 @@ form .text{-moz-appearance:textfield} .tier{display:flex;align-items:center;gap:
 .check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer} .check input{width:24px;height:24px;accent-color:#d3261c}
 table{width:100%;border-collapse:collapse;font-size:16px} th,td{padding:5px 6px;text-align:left;font-weight:500;white-space:nowrap} tr:first-child th{color:#cbb9a0;font-size:14px}
 td:nth-child(2){width:100%} td i{display:block;height:14px;border-radius:0 4px 4px 0;background:#e08a2c} td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
-.foot{display:flex;justify-content:space-between;padding:8px 18px} .foot a{color:#201c18;min-height:44px;display:flex;align-items:center;font-weight:600}
+.foot{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:space-between;padding:8px 18px} .foot a{color:#201c18;min-height:44px;display:flex;align-items:center;font-weight:600}
 """
 
 
-def admin_page(body, out=""):
+def admin_page(body, out="", style="", head=""):
     return f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Administration — {html.escape(APP_NAME)}</title><style>{ADMIN_STYLE}</style></head>
+<meta name="robots" content="noindex,nofollow"><title>Administration — {html.escape(APP_NAME)}</title><style>{ADMIN_STYLE}{style}</style>{head}</head>
 <body><main><header class="plate"><span class="screw"></span><img src="/assets/logo.svg" alt="{html.escape(APP_NAME)}"><span class="screw"></span></header>
 <div class="inside">{body}</div>
 <div class="plate foot"><a href="/">Retour au site</a>{out}</div></main></body></html>"""
@@ -501,12 +508,12 @@ def render_admin(message="", error="", fresh=None, search="", page=1):
         until = it["until"]
         if until:
             end = fr_when(iso(datetime.fromtimestamp(until, timezone.utc)))
-            state = ("Terminé le " if until <= time.time() else "Utilisé, actif jusqu'au ") + end
+            state = "Utilisé, actif à vie" if until >= FOREVER else ("Terminé le " if until <= time.time() else "Utilisé, actif jusqu'au ") + end
         else:
             state = f"Pas encore utilisé, créé le {fr_when(it['at'])}"
         cancel = "" if until else f"""<form method="post" action="{ADMIN_PATH}/cancel"><input type="hidden" name="id" value="{html.escape(it["id"])}">
 <button class="key plate" type="submit">Annuler</button></form>"""
-        rows.append(f"""<li><div><b>{it["months"]} mois</b> · {html.escape(it["name"] or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
+        rows.append(f"""<li><div><b>{duration(it["months"]).capitalize()}</b> · {html.escape(it["name"] or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
     body = f'<ul>{"".join(rows)}</ul>' if rows else f'<p class="sub">{"Aucun QR Code ne porte ce pense-bête." if search else "Aucun QR Code pour le moment."}</p>'
 
     def link(number, text):
@@ -522,11 +529,11 @@ def render_admin(message="", error="", fresh=None, search="", page=1):
     if fresh:
         token, months = fresh
         image = "data:image/png;base64," + b64encode(qr_png(f"{BASE_URL or 'https://iroluma.deloffre.fr'}/u/#{token}")).decode()
-        code = f"""<div class="print"><img src="{image}" alt="QR Code valable {months} mois, à usage unique">
-<p>{months} mois à partir du moment où il est filmé, sur un seul téléphone.</p>
+        code = f"""<div class="print"><img src="{image}" alt="QR Code valable {duration(months)}, à usage unique">
+<p>{"Premium à vie" if months == LIFETIME else duration(months) + " à partir du moment où il est filmé"}, sur un seul téléphone.</p>
 <p><strong>Il ne sera plus affiché : enregistrez l'image maintenant.</strong></p>
-<a class="key red" href="{image}" download="iroluma-{months}-mois.png">Enregistrer l'image</a></div>"""
-    options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span class="plate">{"1 an" if m == 12 else f"{m} mois"}</span></label>' for m in UNLOCK_MONTHS)
+<a class="key red" href="{image}" download="iroluma-{"a-vie" if months == LIFETIME else f"{months}-mois"}.png">Enregistrer l'image</a></div>"""
+    options = "".join(f'<label class="month"><input type="radio" name="months" value="{m}"{" checked" if m == 1 else ""} required><span class="plate">{duration(m).capitalize()}</span></label>' for m in UNLOCK_MONTHS)
     return admin_page(f"""<h1>Offrir Premium</h1>
 <p class="sub">Créez un QR Code à usage unique, puis visez-le avec IROLUMA : tout Premium s'ouvre pour la durée choisie.</p>
 {code}<form method="post" action="{ADMIN_PATH}/create">
@@ -536,7 +543,91 @@ def render_admin(message="", error="", fresh=None, search="", page=1):
 </form>
 <p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
 <h2>QR Codes créés</h2>
-{body}""", f'<a href="{REFERRAL_PATH}/">Parrainage</a><a href="{ADMIN_PATH}/logout">Se déconnecter</a>')
+{body}""", f'<a href="{FILMS_PATH}/">Pellicules</a><a href="{REFERRAL_PATH}/">Parrainage</a><a href="{ADMIN_PATH}/logout">Se déconnecter</a>')
+
+
+FILM_STATES = {"draft": "Brouillon", "on": "Active", "off": "Suspendue"}
+
+
+def film_day(text):
+    y, m, d = map(int, text.split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+def shipped_films():
+    """Pellicules livrées avec l'application, copiées par tools/gen_site_films.py."""
+    with open(os.path.join(SITE_DIR, "assets", "pellicules.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def film_picture(cartridge, where):
+    """Vignette : la cartouche peinte si elle existe, sinon ses couleurs."""
+    art = cartridge["art"].get("en")
+    if art and not cartridge["label"]:
+        return f'<img class="film" src="{where}/{art}" alt="">'
+    return f'<span class="film chip" style="background:{cartridge["base"]};color:{cartridge["ink"]}">{"".join(f"<i style=background:{s}></i>" for s in cartridge["stripes"])}</span>'
+
+
+def render_films(message="", error=""):
+    with LOCK:
+        films, settings = FILMS.every(), FILMS.settings()
+    today = datetime.now().date().isoformat()
+
+    def button(action, key, label, extra="", style="plate"):
+        return f'<form method="post" action="{FILMS_PATH}/{action}"><input type="hidden" name="id" value="{html.escape(key)}">{extra}<button class="key {style}" type="submit">{label}</button></form>'
+
+    def row(it):
+        doc, key = it["doc"], it["id"]
+        on = it["state"] == "on"
+        turn = button("state", key, "Suspendre" if on else "Activer", f'<input type="hidden" name="state" value="{"off" if on else "on"}">')
+        cards = ", ".join(SHAPES[c["shape"]] for c in doc["cards"])
+        return f"""<li class="season">{film_picture(doc["cartridge"], "/apk/films")}<div><b>{html.escape(doc["names"].get("fr") or doc["names"]["en"])}</b>
+<small>Du {film_day(doc["from"])} au {film_day(doc["until"])}</small>
+<small>{FILM_STATES[it["state"]]} · {"Premium" if doc["premium"] else "gratuite"}{f" · cartes {cards}" if cards else ""}</small>
+<div class="acts"><a class="key plate" href="{FILMS_PATH}/editer?id={html.escape(key)}">Modifier</a>{turn}{button("duplicate", key, "Refaire l'an prochain")}
+<details><summary>Supprimer</summary>{button("delete", key, "Supprimer pour toujours", style="plate warn")}</details></div></div></li>"""
+    groups = [("En ce moment", [f for f in films if f["state"] == "on" and f["first"] <= today <= f["last"]]), ("À venir", [f for f in films if f["state"] == "on" and f["first"] > today]),
+              ("Brouillons et suspendues", [f for f in films if f["state"] != "on" and f["last"] >= today]), ("Terminées", [f for f in reversed(films) if f["last"] < today])]
+    lists = "".join(f'<h2>{title}</h2><ul>{"".join(map(row, found))}</ul>' for title, found in groups if found) or '<p class="sub">Aucune pellicule du moment. Partez d\'un modèle, ou d\'une page blanche.</p>'
+    models = "".join(f"""<form method="post" action="{FILMS_PATH}/model" class="model"><input type="hidden" name="id" value="{html.escape(m["id"])}">
+<button type="submit">{film_picture(m["doc"]["cartridge"], "/assets/modeles")}<span>{html.escape(m["doc"]["names"].get("fr") or m["doc"]["names"]["en"])}</span></button></form>""" for m in FILMS.model_list())
+    hidden = "".join(f"""<label class="check"><input type="checkbox" name="hide_{html.escape(p["id"])}" value="1"{" checked" if p["id"] in settings["hidden"] else ""}> {html.escape(p["name"])} {html.escape(p.get("speed", ""))}</label>"""
+                     for p in shipped_films() if p["id"] not in ("original", "soleil-200"))
+    return admin_page(f"""<h1>Pellicules du moment</h1>
+<p class="sub">Elles apparaissent dans l'application à leur date et s'en vont toutes seules, sans mise à jour.</p>
+<p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
+<a class="key red" href="{FILMS_PATH}/editer">Créer une pellicule</a>
+{lists}
+{f'<h2>Partir d&rsquo;un modèle</h2><div class="models">{models}</div>' if models else ""}
+<h2>Réglages</h2>
+<form method="post" action="{FILMS_PATH}/settings">
+<div class="tier"><span>Envoyer aux téléphones</span><input class="text" type="number" name="lead" min="0" max="60" value="{settings["lead"]}" aria-label="Jours d'avance"><span>jours à l'avance</span></div>
+<p class="sub">Ainsi, un téléphone sans réseau le jour dit montre quand même la pellicule. Une personne curieuse peut aussi la découvrir dans la liste publique dès ce moment.</p>
+<details class="hide"><summary>Masquer des pellicules livrées avec l'application</summary><p class="sub">Elles disparaissent du choix au prochain démarrage de chaque téléphone connecté. Les photos déjà prises ne changent pas. Original et Soleil restent toujours.</p>{hidden}</details>
+<button class="key red" type="submit">Enregistrer les réglages</button></form>""", f'<a href="{ADMIN_PATH}/">QR Codes</a><a href="{REFERRAL_PATH}/">Parrainage</a>', FILM_STYLE)
+
+
+FILM_STYLE = """
+.season{align-items:flex-start} .season small{margin-top:2px} .film{width:74px;height:112px;object-fit:contain;flex:none} .chip{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-bottom:16px;border-radius:8px;border-block:10px solid #111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)} .chip i{height:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .acts .key{min-height:46px;padding:8px 14px;font-size:16px} details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;padding:0 8px;color:#f0c79a} .warn{color:#8d0f0a}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px} .model button{width:100%;padding:12px 6px;border-radius:10px;border:1px solid #5b4636;background:#0e0a07;color:#fff6e6;font:600 16px Barlow,system-ui,sans-serif;cursor:pointer;display:grid;gap:8px;justify-items:center} .model button:hover{border-color:#f2992e} .model button:focus-visible{outline:3px solid #f2992e}
+.tier{flex-wrap:wrap} .hide .check{font-size:16px} .hide{margin:0 0 10px}
+"""
+
+
+def render_film_editor(it):
+    """Coquille de l'éditeur : tout se passe dans /assets/pellicules.js, avec les données ci-dessous."""
+    mark = hashlib.sha256()
+    for name in ("pellicules.js", "pellicules.css"):
+        with open(os.path.join(SITE_DIR, "assets", name), "rb") as f:
+            mark.update(f.read())
+    version = mark.hexdigest()[:12]
+    data = {"id": it["id"] if it else "", "state": it["state"] if it else "draft", "doc": it["doc"] if it else None, "path": FILMS_PATH, "look": LOOK, "languages": LANGUAGES, "shapes": SHAPES,
+            "frames": FRAMES, "sounds": SOUNDS, "displays": DISPLAYS, "maxCells": MAX_CELLS, "shipped": shipped_films()}
+    # « < » échappé : aucune donnée ne peut refermer la balise.
+    packed = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return admin_page(f"""<div id="app"><h1>Pellicule du moment</h1><noscript><p class="msg">Cette page a besoin de JavaScript.</p></noscript></div>
+<script type="application/json" id="data">{packed}</script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{FILMS_PATH}/">Toutes les pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
 
 
 REFERRAL_ROWS = 5
@@ -741,7 +832,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply_admin(400, render_admin(error="Choisissez une durée."))
                     return
                 token = create_unlock(int(months), form.get("name", ""))
-                self.log_message("qr code cree (%s mois)", months)
+                self.log_message("qr code cree (%s)", duration(int(months)))
                 self.reply_admin(200, render_admin(fresh=(token, int(months))))
                 return
             with LOCK:
@@ -753,6 +844,83 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_admin(409, render_admin(error="Ce QR Code a déjà été utilisé ou annulé."))
         except (OSError, ValueError, sqlite3.Error):
             self.unreadable()
+
+    # ------------------------------------------------ pellicules du moment
+    def films_admin(self, listing, key):
+        try:
+            if listing:
+                self.reply_admin(200, render_films())
+                return
+            with LOCK:
+                it = FILMS.get(key) if key else None
+            if key and it is None:
+                self.reply_admin(404, render_films(error="Cette pellicule a été supprimée."))
+                return
+            self.reply_admin(200, render_film_editor(it), {"Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                                           "img-src 'self' data: blob:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
+        except (OSError, ValueError, sqlite3.Error):
+            self.films_broken()
+
+    def films_broken(self):
+        self.log_message("pellicules illisibles : films.db")
+        self.reply_admin(503, render_admin_login("Les pellicules sont illisibles sur le serveur. Rien n'a été modifié."))
+
+    def films_send(self, action):
+        """Demandes de l'éditeur : une image, ou la pellicule entière."""
+        limit = MAX_IMAGE if action == "image" else MAX_DOC
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if not 0 < length <= limit:
+            self.close_connection = True
+            self.reply(413, {"error": "Envoi vide ou trop lourd : 6 Mo au plus par image."})
+            return
+        body = self.rfile.read(length)
+        try:
+            if action == "image":
+                with LOCK:
+                    self.reply(200, FILMS.add_image(body))
+                return
+            asked = json.loads(body)
+            if not isinstance(asked, dict) or not isinstance(asked.get("id", ""), str):
+                raise Wrong("Demande illisible.")
+            with LOCK:
+                key = FILMS.save(asked.get("id", ""), asked.get("doc"), asked.get("state"))
+            self.log_message("pellicule enregistree : %s", key)
+            self.reply(200, {"id": key})
+        except Wrong as error:
+            self.reply(400, {"error": str(error)})
+        except (ValueError, TypeError):
+            self.reply(400, {"error": "Demande illisible."})
+        except (OSError, sqlite3.Error):
+            self.log_message("pellicule non enregistree")
+            self.reply(503, {"error": "Le serveur n'a pas pu enregistrer. Rien n'a été modifié."})
+
+    def films_action(self, action):
+        form = self.read_form()
+        key = form.get("id", "")
+        try:
+            with LOCK:
+                if action == "state":
+                    on = form.get("state") == "on"
+                    done = FILMS.set_state(key, "on" if on else "off")
+                    said = "Pellicule active : les téléphones la recevront à leur prochaine ouverture." if on else "Pellicule suspendue : elle disparaîtra de chaque téléphone à sa prochaine ouverture avec internet."
+                elif action == "delete":
+                    done, said = FILMS.delete(key), "Pellicule supprimée."
+                elif action == "duplicate":
+                    done, said = FILMS.duplicate(key), "Copie créée en brouillon, un an plus tard. Vérifiez ses dates et ses textes."
+                elif action == "model":
+                    done, said = FILMS.from_model(key), "Modèle ajouté en brouillon. Choisissez ses dates, puis activez-le."
+                else:
+                    FILMS.set_settings(int(form.get("lead") or 0), [k[5:] for k in form if k.startswith("hide_")], {p["id"] for p in shipped_films()})
+                    done, said = True, "Réglages enregistrés."
+            self.log_message("pellicules : %s %s", action, key)
+            self.reply_admin(200 if done else 404, render_films(said) if done else render_films(error="Cette pellicule a déjà été supprimée."))
+        except Wrong as error:
+            self.reply_admin(400, render_films(error=str(error)))
+        except (OSError, ValueError, sqlite3.Error):
+            self.films_broken()
 
     def unreadable(self):
         self.log_message("codes illisibles : unlocks.db ou unlocks.json")
@@ -984,6 +1152,40 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_admin(303, "", {"Location": f"{ADMIN_PATH}/"})
             return
 
+        if path in (FILMS_PATH, f"{FILMS_PATH}/editer"):
+            if not self.admin_authorized():
+                self.reply_admin(303, "", {"Location": f"{ADMIN_PATH}/"})
+                return
+            self.films_admin(path == FILMS_PATH, parse_qs(query).get("id", [""])[0])
+            return
+
+        # Pellicules du moment : publiques, comme la dernière version. Rien n'y identifie personne.
+        if path == "/apk/films.json":
+            try:
+                with LOCK:
+                    self.reply(200, FILMS.catalog(datetime.now().date()))
+            except (OSError, ValueError, sqlite3.Error):
+                self.reply(503, {"error": "indisponible"})
+            return
+
+        if path.startswith("/apk/films/"):
+            name = path[len("/apk/films/"):]
+            full = FILMS.image(name)
+            if not full:
+                self.reply(404, {"error": "image inconnue"})
+                return
+            with open(full, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", SITE_TYPES[os.path.splitext(name)[1]])
+            self.send_header("Content-Length", str(len(body)))
+            # Le nom est l'empreinte du contenu : il ne changera jamais.
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path == "/apk/referral/rules":
             try:
                 with LOCK:
@@ -1102,6 +1304,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_admin(403, render_admin_login("Session expirée, reconnectez-vous."))
                 return
             self.referral_admin(path.rsplit("/", 1)[1])
+            return
+
+        if path.startswith(f"{FILMS_PATH}/"):
+            action = path[len(FILMS_PATH) + 1:]
+            if not self.admin_authorized():
+                self.close_connection = True
+                if action in ("save", "image"):
+                    self.reply(403, {"error": "Session expirée : reconnectez-vous dans un autre onglet, puis réessayez."})
+                else:
+                    self.reply_admin(403, render_admin_login("Session expirée, reconnectez-vous."))
+                return
+            if action in ("save", "image"):
+                self.films_send(action)
+            elif action in ("state", "duplicate", "delete", "model", "settings"):
+                self.films_action(action)
+            else:
+                self.reply(404, {"error": "route inconnue"})
             return
 
         if path in (f"{ADMIN_PATH}/create", f"{ADMIN_PATH}/cancel"):

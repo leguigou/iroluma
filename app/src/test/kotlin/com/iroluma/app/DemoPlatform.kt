@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
+import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.OsdClock
 import com.iroluma.core.look.ResolvedLook
@@ -18,6 +19,7 @@ import com.iroluma.core.model.*
 import com.iroluma.core.render.PixelSize
 import com.iroluma.ui.*
 import kotlinx.coroutines.awaitCancellation
+import java.io.File
 import kotlinx.coroutines.flow.*
 
 /** Scène dessinée réservée aux tests visuels. Absente de l'application, elle ne peut pas remplacer la caméra. */
@@ -76,8 +78,8 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     override fun setReading(on: Boolean, light: Boolean) { readings = on; metering = light }
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     var photos = mutableListOf<PhotoRequest>()
-    override fun takePhoto(request: PhotoRequest) { photos += request; if (request.frame == com.iroluma.core.look.PrintFrame.SLIT) slit.value = .4f
-        val shots = request.frame?.shots ?: 1; if (shots > 1) state.update { it.copy(poses = if (it.poses.size == shots - 1) emptyList() else it.poses + "pose:${photos.size}") } }
+    override fun takePhoto(request: PhotoRequest) { photos += request; if (request.print?.frame == com.iroluma.core.look.PrintFrame.SLIT) slit.value = .4f
+        val shots = request.print?.shots ?: 1; if (shots > 1) state.update { it.copy(poses = if (it.poses.size == shots - 1) emptyList() else it.poses + "pose:${photos.size}") } }
     override val slit = MutableStateFlow<Float?>(null)
     override fun hurrySlit() { slit.value = null }
     override fun dropPose() { state.update { it.copy(poses = it.poses.dropLast(1)) } }
@@ -89,6 +91,9 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
 }
 
 val DEMO_SPONSOR = Sponsorship("K".repeat(27), "Ab3_-Ab3_-xy", guests = 3, pending = 1, tiers = listOf(ReferralTier(5, 1), ReferralTier(10, 6), ReferralTier(15, 12)), guestDays = 7)
+
+/** Les six modèles du site, tels que le serveur les envoie. */
+val DEMO_SEASONS by lazy { SeasonCatalog.parse(File("../tools/films-exemple.json").readText())!! }
 
 class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) : AppPlatform {
     override val camera = DemoCamera(recording)
@@ -155,6 +160,20 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override suspend fun restore(key: String): ReferralResult { asked += "restore:$key"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(key = key)); return referralAnswer }
         override fun giftJustEnded() = giftEnded.also { giftEnded = false }
     }
+    val feed = DemoSeasons()
+    override val seasons get() = feed
+    class DemoSeasons : SeasonFeed {
+        override val supported = true
+        override val catalog = MutableStateFlow(SeasonCatalog.EMPTY)
+        override val past = MutableStateFlow(emptyList<FilmProfile>())
+        val asked = mutableListOf<String>()
+        override suspend fun load() = Unit
+        override fun refresh(language: String) { asked += language }
+    }
+    /** Dessins de démonstration, lus dans les modèles du site. */
+    override suspend fun seasonArt(name: String, side: Int): ImageBitmap? = File("../site/assets/modeles/$name").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path).asImageBitmap() }
+    override fun formatDay(day: Day) = "${day.day} ${listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")[day.month - 1]}"
+    override val systemLanguage = "fr"
     override val haptics = object : HapticFeedbackManager { override fun tick() = Unit; override fun click() = Unit; override fun shutter() = Unit }
     val played = mutableListOf<ShutterSound>()
     override val sounds = object : SoundManager { override fun click() = Unit; override fun shutter(sound: ShutterSound) { played += sound }; override fun load() = Unit }
@@ -209,7 +228,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     val luts = HashMap<String, String>()
     override suspend fun saveLut(id: String, text: String) { luts[id] = text }
     override suspend fun readLut(id: String): String? = luts[id]
-    override fun clock(ms: Long) = OsdClock(1998, 7, 14, 10, 24, 35)
+    var today = OsdClock(1998, 7, 14, 10, 24, 35)
+    override fun clock(ms: Long) = today
     override fun qr(text: String) = Recipes.qr(text)
     var picked: String? = null
     override suspend fun pickRecipe(image: Boolean) = picked

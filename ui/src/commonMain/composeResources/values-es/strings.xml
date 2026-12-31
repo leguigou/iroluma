@@ -556,4 +556,12 @@
     <string name="save_photo_on">Cada foto da dos imágenes en la galería del teléfono: la revelada y la original sin película.</string>
     <string name="save_photo_off">Solo se guarda la foto revelada: ya no se podrá quitar su película.</string>
     <string name="flash_manual">Sin flash con exposición manual</string>
+    <string name="s_seasons">Películas del momento</string>
+    <string name="films_seasons">Por tiempo limitado</string>
+    <string name="season_until">Hasta el %1$s</string>
+    <string name="season_left">Quedan %1$s días</string>
+    <string name="season_last">Último día</string>
+    <string name="season_new">NUEVO</string>
+    <string name="film_ended">Esta película ya no está disponible. Tus fotos y vídeos no cambian.</string>
+    <string name="privacy_seasons">Películas del momento: al abrirse, esta versión pide a iroluma.deloffre.fr las películas del momento y sus dibujos, y los guarda en tu teléfono. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.</string>
 </resources>

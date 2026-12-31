@@ -63,7 +63,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
             ) {
                 Group(null) {
                     Link(stringResource(Res.string.p_title), planName(purchases), accent = true) { model.open(Screen.Premium) }
-                    purchases.until?.let { Value(stringResource(Res.string.p_until), model.platform.formatDate(it)) }
+                    purchases.until?.let { Value(stringResource(if (it >= FOREVER) Res.string.p_title else Res.string.p_until), if (it >= FOREVER) stringResource(Res.string.p_forever) else model.platform.formatDate(it)) }
                     if (model.platform.referral.supported) {
                         if (referral.canJoin || referral.guest) Link(stringResource(Res.string.rf_mine), if (referral.guest) "${referral.takes} / $GUEST_TAKES" else "", keywords = listOf("QR Code")) { model.openGuest() }
                         Link(stringResource(Res.string.rf_title), referral.sponsor?.let { "${it.guests}" } ?: "") { model.openReferral() }
@@ -83,7 +83,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                         Note(stringResource(Res.string.s_photo_size_help))
                     }
                     val shapes = model.shapes(s)
-                    Choice(model, stringResource(Res.string.s_format), shapes.map { it.oriented(true).label }, shapes.indexOf(model.framed(s).capture.format.oriented(false))) { i -> model.capture { it.copy(format = shapes[i]) } }
+                    Choice(model, stringResource(Res.string.s_format), model.shapeLabels(s), model.shapeIndex(s)) { i -> model.capture { it.copy(format = shapes[i]) } }
                     Note(stringResource(Res.string.s_format_help))
                     // L'ultra grand-angle que la bague de zoom atteint n'est pas un choix à part.
                     val lenses = caps.lenses.filter { it.facing == c.facing }.let { l -> l.filter { it.id != l.firstOrNull()?.let { main -> WideLens.of(l, main, 1f)?.id } } }
@@ -148,6 +148,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (model.platform.purchases.store) Link(stringResource(Res.string.p_restore), "") { model.click(); model.platform.purchases.restore() }
                     Link(stringResource(Res.string.s_reset_all), "") { confirmReset = true }
                     Value(stringResource(Res.string.s_version), model.platform.version, Modifier.pointerInput(Unit) { detectTapGestures { model.tapVersion() } })
+                    if (model.platform.seasons.supported) Switch(model, stringResource(Res.string.s_seasons), s.seasonFilms) { v -> model.showSeasons(v) }
                     if (model.platform.updates.supported) {
                         val up by model.platform.updates.state.collectAsState()
                         Switch(model, stringResource(Res.string.s_check_updates), s.checkUpdates) { v -> model.edit { it.copy(checkUpdates = v) } }
