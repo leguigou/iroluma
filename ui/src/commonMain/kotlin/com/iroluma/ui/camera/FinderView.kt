@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -43,10 +44,15 @@ import com.iroluma.core.look.FinderScale
 import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.*
 import com.iroluma.ui.res.*
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 val Finder.title: StringResource
     get() = when (this) {
@@ -80,6 +86,7 @@ fun pointAt(focus: Offset, size: Size): Int? = size.minDimension.let { m -> Find
 private val INK = Color(0xFF14130F)
 private val LIGHT = Color(0xFFF7F4EA)
 private val LED = Color(0xFFFF3B22)
+private val PATCH = Color(0xFFEFE7C6)
 private val DIGIT = Color(0xFFB6E36A)
 
 /** Viseur optique dessiné sur l'image. [top] et [bottom] : place déjà prise par les témoins et par la bague de zoom. */
@@ -88,7 +95,7 @@ fun FinderView(finder: Finder, s: FinderState, modifier: Modifier = Modifier, to
     val measurer = rememberTextMeasurer(); val hud = LocalFonts.current.hud; val motion = LocalMotion.current
     val blurred = s.sharp == FocusState.SEARCHING || s.sharp == FocusState.MISSED
     val blur by animateFloatAsState(if (blurred) 1f else 0f, if (motion) tween(220) else snap(), label = "net")
-    val needle by animateFloatAsState(s.ev ?: OFF, if (motion) tween(260) else snap(), label = "aiguille")
+    val needle by needle(s.ev)
     val label = listOfNotNull(s.shutterNs?.let { FinderScale.digitalSpeed(it).let { v -> if ('"' in v) v else "1/$v" } }, s.aperture?.let { "f/" + FinderScale.aperture(it) }).joinToString(", ")
     Canvas(modifier.then(if (small) Modifier else Modifier.semantics { contentDescription = label })) {
         val pen = FinderPen(this, measurer, hud, small, top.toPx(), bottom.toPx())
@@ -104,6 +111,32 @@ fun FinderView(finder: Finder, s: FinderState, modifier: Modifier = Modifier, to
 
 /** Aiguille au repos, tout en bas : posemètre éteint. */
 private const val OFF = -3f
+
+/**
+ * Aiguille de galvanomètre : un ressort et une masse, calculés d'une image à l'autre. Elle garde son élan entre deux mesures
+ * (cinq par seconde), dépasse à peine et se pose. Une animation relancée à chaque mesure s'arrêterait le temps d'une image, cinq fois
+ * par seconde. C'est un instrument, pas un ornement : elle glisse même quand le téléphone coupe ses animations.
+ */
+@Composable
+fun needle(ev: Float?): State<Float> {
+    val at = rememberUpdatedState((ev ?: OFF).coerceIn(-3.2f, 3.2f)); val hand = remember { mutableFloatStateOf(at.value) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            // Posée, elle ne demande plus aucun calcul.
+            snapshotFlow { at.value }.first { abs(it - hand.floatValue) > REST }
+            var speed = 0f; var last = withFrameNanos { it }
+            while (abs(at.value - hand.floatValue) > REST || abs(speed) > REST) withFrameNanos { now ->
+                val dt = ((now - last) / 1e9f).coerceIn(0f, .04f); last = now
+                speed += (STIFFNESS * (at.value - hand.floatValue) - DAMPING * speed) * dt; hand.floatValue += speed * dt
+            }
+        }
+    }
+    return hand
+}
+private const val REST = .002f
+private const val STIFFNESS = 26f
+/** Huit dixièmes de l'amortissement critique. */
+private const val DAMPING = 8.2f
 
 /** Mesures d'un dépoli de 24 × 36 : le petit côté de l'image vaut 24 mm. */
 private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: TextStyle, val small: Boolean, val top: Float, val bottom: Float) {
@@ -155,37 +188,57 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
         d.drawLine(led(l?.under == true), Offset(x - k, c.y + gy), Offset(x + k, c.y + gy), sw)
     }
 
+    /** Trait lumineux d'un cadre, projeté dans le viseur : bords nets, léger voile autour. */
+    private fun bar(a: Offset, b: Offset, width: Float) { d.drawLine(Color.Black.copy(alpha = .22f), a, b, width + dp(1.4f)); d.drawLine(LIGHT.copy(alpha = .96f), a, b, width) }
+
     fun rangefinder(s: FinderState, blur: Float) {
+        val sw = if (small) dp(1.6f) else mm(.24f)
         for ((mm, k) in s.focal?.let(FinderScale::frames).orEmpty()) {
-            val fw = w * k; val fh = h * k; val l = min(fw, fh) * .26f; val sw = dp(if (small) 1.2f else 2.2f)
-            for (sx in listOf(-1f, 1f)) for (sy in listOf(-1f, 1f)) {
-                val p = c + Offset(sx * fw / 2, sy * fh / 2)
-                for ((col, ww) in listOf(Color.Black.copy(alpha = .28f) to sw + dp(1.6f), LIGHT.copy(alpha = .92f) to sw)) { d.drawLine(col, p, p - Offset(sx * l, 0f), ww); d.drawLine(col, p, p - Offset(0f, sy * l), ww) }
-            }
-            if (!small) { val m = text.measure("$mm", style.copy(color = LIGHT, fontSize = 12.sp)); d.drawText(m, topLeft = c + Offset(-fw / 2 + dp(6f), fh / 2 - m.size.height - dp(4f))) }
+            val x = w * k / 2; val y = h * k / 2; val tele = mm >= FinderScale.TELE
+            // Quatre côtés séparés, coins ouverts. Le grand cadre laisse en bas la place des flèches.
+            val side = if (tele) .55f else .64f; val top = if (tele) .42f else .65f
+            for (sx in listOf(-1f, 1f)) bar(c + Offset(sx * x, -y * side), c + Offset(sx * x, y * side), sw)
+            bar(c + Offset(-x * top, -y), c + Offset(x * top, -y), sw)
+            if (tele) bar(c + Offset(-x * top, y), c + Offset(x * top, y), sw)
+            else for (sx in listOf(-1f, 1f)) bar(c + Offset(sx * x * .37f, y), c + Offset(sx * x * .65f, y), sw)
         }
-        // Plage claire du télémètre : deux images qui se superposent une fois la mise au point faite.
-        val pw = mm(3.4f); val ph = mm(2.3f); val gap = mm(.7f) * blur
+        // Plage claire du télémètre, sans contour : deux images qui se superposent une fois la mise au point faite.
+        val pw = mm(2.65f); val ph = mm(1.87f); val gap = mm(.55f) * blur; val soft = mm(.09f)
         for (o in if (blur > .02f) listOf(-gap, gap) else listOf(0f)) {
-            val p = c + Offset(o - pw / 2, -ph / 2); val a = if (blur > .02f) .15f else .24f
-            d.drawRoundRect(Color(0xFFFFF0C4).copy(alpha = a), p, Size(pw, ph), CornerRadius(mm(.25f))); d.drawRoundRect(LIGHT.copy(alpha = .62f), p, Size(pw, ph), CornerRadius(mm(.25f)), style = Stroke(thin))
+            val p = c + Offset(o - pw / 2, -ph / 2); val a = if (blur > .02f) .36f else .62f
+            for (i in 0..2) { val e = soft * (i - 1); d.drawRect(PATCH.copy(alpha = a / 2.4f), p + Offset(e, e), Size(pw - e * 2, ph - e * 2)) }
         }
-        val y = h - bottom - dp(if (small) 8f else 10f); val k = dp(if (small) 3.4f else 7f); val gx = dp(if (small) 5f else 12f); val l = s.ev?.let(FinderScale::lights)
-        // Une seule flèche : l'exposition s'écarte ; les deux ensemble : elle est juste.
-        fun arrow(x: Float, dir: Float, on: Boolean) { val p = Path().apply { moveTo(x - dir * k, y - k); lineTo(x + dir * k, y); lineTo(x - dir * k, y + k); close() }; if (!small) d.drawPath(p, Color.Black.copy(alpha = .4f), style = Stroke(dp(2f))); d.drawPath(p, led(on)) }
+        val y = min(c.y + h / 2 * .8f, h - bottom - dp(10f)); val k = if (small) dp(3f) else mm(.4f); val gx = if (small) dp(6f) else mm(1.13f); val l = s.ev?.let(FinderScale::lights)
+        // Une seule flèche : l'exposition s'écarte ; les deux ensemble : elle est juste. Éteinte, une diode ne se voit pas.
+        fun arrow(x: Float, dir: Float, on: Boolean) { if (on) d.drawPath(Path().apply { moveTo(x - dir * k, y - k * 1.1f); lineTo(x + dir * k, y); lineTo(x - dir * k, y + k * 1.1f); close() }, LED) }
         arrow(c.x - gx, 1f, l != null && !l.over); arrow(c.x + gx, -1f, l != null && !l.under)
     }
 
     fun reflex76(blur: Float, ev: Float) {
         prisms(mm(2.5f), 0f, blur); circle(mm(2.5f))
+        // Fenêtre du posemètre : un dépoli clair, pour que l'aiguille noire se lise aussi dans la nuit.
+        val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 38f); val over = dp(if (small) 3f else 24f)
+        val y0 = c.y - half - over; val wh = (half + over) * 2; val left = w - ww
+        d.drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFE9E2CC).copy(alpha = .5f), Color(0xFFF4EEDC).copy(alpha = .72f)), left, w), Offset(left, y0), Size(ww + dp(8f), wh), CornerRadius(dp(if (small) 2f else 5f)))
+        d.drawRoundRect(Brush.verticalGradient(0f to INK.copy(alpha = .34f), .07f to Color.Transparent, .95f to Color.Transparent, 1f to INK.copy(alpha = .16f), startY = y0, endY = y0 + wh), Offset(left, y0), Size(ww + dp(8f), wh), CornerRadius(dp(if (small) 2f else 5f)))
         // Bande noire coupée au milieu : l'aiguille doit tomber dans la coupure.
-        val x = w - dp(if (small) 7f else 17f); val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val bw = dp(if (small) 3f else 6f)
-        d.drawRoundRect(LIGHT.copy(alpha = .38f), Offset(x - bw / 2 - dp(1f), c.y - half - dp(1f)), Size(bw + dp(2f), half * 2 + dp(2f)), CornerRadius(dp(2f)))
+        val x = w - dp(if (small) 4f else 11f); val bw = dp(if (small) 2f else 4.5f)
         d.drawRect(INK, Offset(x - bw / 2, c.y - half), Size(bw, half - notch)); d.drawRect(INK, Offset(x - bw / 2, c.y + notch), Size(bw, half - notch))
-        if (!small) for ((t, y) in listOf("+" to c.y - half - dp(12f), "−" to c.y + half + dp(12f))) { val m = text.measure(t, style); d.drawText(m, topLeft = Offset(x - m.size.width / 2f, y - m.size.height / 2f)) }
-        // Le pivot est hors de l'image, à droite : la pointe décrit un arc.
-        val y = c.y - (ev / 3f).coerceIn(-1f, 1f) * half * .94f; val tip = Offset(x - dp(if (small) 11f else 30f), y)
-        line(tip, Offset(w, c.y + (y - c.y) * .72f), dp(if (small) 1.2f else 2f))
+        if (!small) for ((up, y) in listOf(true to c.y - half - dp(11f), false to c.y + half + dp(11f))) {
+            val k = dp(4f); d.drawLine(INK, Offset(x - k, y), Offset(x + k, y), dp(1.6f)); if (up) d.drawLine(INK, Offset(x, y - k), Offset(x, y + k), dp(1.6f))
+        }
+        // Le pivot est loin hors de l'image, à droite : la pointe, effilée, décrit un arc.
+        val r = half * 3.2f; val angle = (ev / 3f).coerceIn(-1.04f, 1.04f) * asin(.94f / 3.2f); val pivot = Offset(left + dp(if (small) 2f else 6f) + r, c.y)
+        val dir = Offset(-cos(angle), -sin(angle)); val across = Offset(-dir.y, dir.x)
+        fun hand(shift: Offset, color: Color) {
+            val tip = pivot + dir * r + shift; val foot = pivot + dir * (r - ww * 1.3f) + shift; val a = across * dp(if (small) .35f else .55f); val b = across * dp(if (small) .7f else 1.6f)
+            d.drawPath(Path().apply { moveTo(tip.x + a.x, tip.y + a.y); lineTo(foot.x + b.x, foot.y + b.y); lineTo(foot.x - b.x, foot.y - b.y); lineTo(tip.x - a.x, tip.y - a.y); close() }, color)
+        }
+        d.clipRect {
+            // L'aiguille flotte devant le dépoli : son ombre se décale un peu.
+            if (!small) for (i in 1..3) hand(Offset(0f, dp(.7f * i)), INK.copy(alpha = .1f))
+            hand(Offset.Zero, INK)
+        }
     }
 
     fun autofocus(s: FinderState) {

@@ -352,6 +352,13 @@ class ScreenshotTest {
     @Test fun finderReflex82Blurred() = finder("154-viseur-reflex-82-flou", fr.copy(finder = Finder.REFLEX_82), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING)) { lit(it, 1f) }
     @Test fun finderRangefinder() = finder("155-viseur-telemetre-84", fr.copy(finder = Finder.RANGEFINDER_84))
     @Test fun finderReflex76() = finder("156-viseur-reflex-76", fr.copy(finder = Finder.REFLEX_76)) { lit(it, 1f) }
+    @Test fun finderRangefinderUnder() = finder("181-viseur-telemetre-84-flou", fr.copy(finder = Finder.RANGEFINDER_84), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING)) { lit(it, -1.4f) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideRangefinder() = finder("182-viseur-telemetre-paysage", fr.copy(finder = Finder.RANGEFINDER_84, capture = CaptureConfig(format = AspectFormat.R16_9)))
+    /** Photo, affichage de caméscope et viseur ensemble : la touche du flash ne recouvre aucun témoin. */
+    @Test fun finderWithDigital() = finder("183-viseur-reflex-76-numerique", fr.copy(finder = Finder.REFLEX_76, capture = CaptureConfig(mode = CaptureMode.PHOTO), overlay = osd(DisplayStyle.DIGITAL))) { lit(it, -2.4f) }
+    @Test fun photoMiniDv() = shot("184-photo-minidv", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), overlay = osd(DisplayStyle.MINIDV)))
+    @Test fun photoCamcorder() = shot("185-photo-camescope", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), overlay = osd(DisplayStyle.CAMCORDER)))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideReflex76() = finder("186-viseur-reflex-76-paysage", fr.copy(finder = Finder.REFLEX_76)) { lit(it, .5f) }
     @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { lit(it, -1f) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWide() = finder("158-viseur-paysage", fr.copy(finder = Finder.REFLEX_82, capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideAutofocus() = finder("159-viseur-autofocus-paysage", fr.copy(finder = Finder.AUTOFOCUS_94, capture = CaptureConfig(format = AspectFormat.R16_9)))

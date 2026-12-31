@@ -1,6 +1,10 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Télémètre 84 redessiné : cadres à quatre côtés séparés et coins ouverts, plage centrale pleine, deux flèches rouges qui se font face.
+- Reflex 76 : aiguille effilée devant un dépoli clair, lisible la nuit, qui glisse comme un galvanomètre au lieu d'avancer par à-coups.
+- La touche du flash ne recouvre plus la batterie des affichages d'époque ; les mégapixels ne recouvrent plus leur compteur.
+- Textes d'aide des viseurs : ils parlent d'exposition juste, plus de correction.
 - Administration : les QR Codes Premium passent dans une base de données, avec totaux, pages et recherche par pense-bête. Les codes existants sont repris.
 - Dix pellicules réservées à la photo : Stereo 3D, Kaleido, Slit Scan, Double Exposure, Half Frame, Postcard, Passport, Memory Strip, Negative Color et Negative Mono. Les trois premières font partie de Premium. Les poses déjà prises attendent sur le téléphone ; la première reste visible en transparence pour cadrer la seconde (Stereo 3D, Double Exposure).
 - Objectif Fisheye : image bombée et coins sombres, plus large encore avec le zoom 0,5×.

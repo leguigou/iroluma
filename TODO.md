@@ -20,7 +20,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
-- À vérifier sur téléphone : tailles de photo proposées, zoom 0,5× (la panne de l'ultra grand-angle ne se provoque pas sur émulateur), posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples.
+- À vérifier sur téléphone : tailles de photo proposées, aiguille du Reflex 76, cadres du Télémètre 84, zoom 0,5× (la panne de l'ultra grand-angle ne se provoque pas sur émulateur), posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples.
 - Passport : planche décorative, pas aux normes d'un document officiel.
 - Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.
 - Développement qui continue application fermée : demanderait un service et une notification Android. À décider.

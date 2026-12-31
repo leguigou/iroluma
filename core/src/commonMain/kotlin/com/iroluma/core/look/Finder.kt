@@ -57,6 +57,8 @@ object FinderScale {
     /** Gris moyen, en lumière linéaire. */
     private const val MIDDLE = .18f
 
+    /** À partir de cette focale, un cadre lumineux est petit et fermé en bas par un seul trait. */
+    const val TELE = 75
     private val PAIRS = listOf(28 to 90, 35 to 135, 50 to 75)
     /**
      * Cadres lumineux pour une focale équivalente [focal] : la paire de la prochaine focale classique, chacune avec sa taille

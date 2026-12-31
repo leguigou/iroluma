@@ -513,9 +513,9 @@
     <string name="finder_autofocus_94">オートフォーカス 94</string>
     <string name="finder_none_help">画像とピントマークだけを表示します。</string>
     <string name="finder_reflex_82_help">ピントが合うまでマイクロプリズムがちらつきます。左にシャッター速度、上に絞り、右に露出ランプ。</string>
-    <string name="finder_rangefinder_84_help">明るい枠は、より長い焦点距離で写る範囲です。ピントが合うと二つの像が重なります。矢印が両方点灯していれば露出補正なし。</string>
-    <string name="finder_reflex_76_help">最もシンプルなファインダー。中央にマイクロプリズム、右に指針。切れ目にあれば露出補正なし。</string>
-    <string name="finder_autofocus_94_help">5つの測距点のどれかに触れると、そこにピントを合わせ、合うと赤く光ります。下に速度と絞り、右に露出補正。</string>
+    <string name="finder_rangefinder_84_help">明るい枠は、より長い焦点距離で写る範囲です。ピントが合うと二つの像が重なります。矢印が両方点灯していれば適正露出です。</string>
+    <string name="finder_reflex_76_help">最もシンプルなファインダー。中央にマイクロプリズム、右に指針。切れ目にあれば適正露出です。</string>
+    <string name="finder_autofocus_94_help">5つの測距点のどれかに触れると、そこにピントを合わせ、合うと赤く光ります。下に速度と絞り、右に露出。</string>
     <string name="finder_note">構図を決めるときだけ表示され、写真や動画には写りません。</string>
     <string name="save_photo_on">1回の撮影で、現像済みとフィルム効果なしのオリジナルの2枚がギャラリーに保存されます。</string>
     <string name="save_photo_off">現像済みの写真だけを保存します。後からフィルム効果を外すことはできません。</string>

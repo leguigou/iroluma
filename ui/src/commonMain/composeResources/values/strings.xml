@@ -513,9 +513,9 @@
     <string name="finder_autofocus_94">Autofocus 94</string>
     <string name="finder_none_help">The picture alone, with the focus marks.</string>
     <string name="finder_reflex_82_help">Microprisms shimmer until the picture is sharp. Shutter speed on the left, aperture at the top, exposure lights on the right.</string>
-    <string name="finder_rangefinder_84_help">The bright frames show what longer focal lengths would give. The two patches merge when the picture is sharp. Both arrows lit: no exposure correction.</string>
-    <string name="finder_reflex_76_help">The barest one: microprisms in the centre and a needle on the right. In the gap, there is no exposure correction.</string>
-    <string name="finder_autofocus_94_help">Touch one of the five points to focus there: it turns red once sharp. Speed and aperture at the bottom, exposure correction on the right.</string>
+    <string name="finder_rangefinder_84_help">The bright frames show what longer focal lengths would give. The two patches merge when the picture is sharp. Both arrows lit: the exposure is right.</string>
+    <string name="finder_reflex_76_help">The barest one: microprisms in the centre and a needle on the right. In the gap, the exposure is right.</string>
+    <string name="finder_autofocus_94_help">Touch one of the five points to focus there: it turns red once sharp. Speed and aperture at the bottom, exposure on the right.</string>
     <string name="finder_note">Seen only while framing: never in photos or videos.</string>
     <string name="save_photo_on">Each photo gives two pictures in the phone's gallery: the developed one, and the original without film.</string>
     <string name="save_photo_off">Only the developed photo is saved: its film can no longer be removed.</string>

@@ -513,9 +513,9 @@
     <string name="finder_autofocus_94">Autofokus 94</string>
     <string name="finder_none_help">Nur das Bild, mit den Fokusmarken.</string>
     <string name="finder_reflex_82_help">Die Mikroprismen flimmern, bis das Bild scharf ist. Zeit links, Blende oben, Belichtungsanzeige rechts.</string>
-    <string name="finder_rangefinder_84_help">Die hellen Rahmen zeigen, was längere Brennweiten ergäben. Beide Felder verschmelzen, wenn das Bild scharf ist. Zwei leuchtende Pfeile: keine Belichtungskorrektur.</string>
-    <string name="finder_reflex_76_help">Der schlichteste: Mikroprismen in der Mitte, rechts eine Nadel. In der Lücke gibt es keine Belichtungskorrektur.</string>
-    <string name="finder_autofocus_94_help">Tippe auf einen der fünf Punkte, um dort scharf zu stellen: Er wird rot, sobald es scharf ist. Zeit und Blende unten, Belichtungskorrektur rechts.</string>
+    <string name="finder_rangefinder_84_help">Die hellen Rahmen zeigen, was längere Brennweiten ergäben. Beide Felder verschmelzen, wenn das Bild scharf ist. Zwei leuchtende Pfeile: Die Belichtung stimmt.</string>
+    <string name="finder_reflex_76_help">Der schlichteste: Mikroprismen in der Mitte, rechts eine Nadel. In der Lücke stimmt die Belichtung.</string>
+    <string name="finder_autofocus_94_help">Tippe auf einen der fünf Punkte, um dort scharf zu stellen: Er wird rot, sobald es scharf ist. Zeit und Blende unten, Belichtung rechts.</string>
     <string name="finder_note">Nur beim Bildaufbau sichtbar: nie in Fotos oder Videos.</string>
     <string name="save_photo_on">Jedes Foto ergibt zwei Bilder in der Galerie des Telefons: das entwickelte und das Original ohne Film.</string>
     <string name="save_photo_off">Nur das entwickelte Foto wird gespeichert: Der Film lässt sich nicht mehr entfernen.</string>

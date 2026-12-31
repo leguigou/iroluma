@@ -513,9 +513,9 @@
     <string name="finder_autofocus_94">Autofocus 94</string>
     <string name="finder_none_help">Solo l'immagine, con i riferimenti di messa a fuoco.</string>
     <string name="finder_reflex_82_help">I microprismi brillano finché l'immagine è sfocata. Tempo a sinistra, diaframma in alto, spie di esposizione a destra.</string>
-    <string name="finder_rangefinder_84_help">Le cornici chiare mostrano cosa darebbero focali più lunghe. Le due zone si uniscono quando l'immagine è nitida. Due frecce accese: nessuna correzione dell'esposizione.</string>
-    <string name="finder_reflex_76_help">Il più essenziale: microprismi al centro e un ago a destra. Nell'apertura, nessuna correzione dell'esposizione.</string>
-    <string name="finder_autofocus_94_help">Tocca uno dei cinque punti per mettere a fuoco lì: diventa rosso quando è nitido. Tempo e diaframma in basso, correzione dell'esposizione a destra.</string>
+    <string name="finder_rangefinder_84_help">Le cornici chiare mostrano cosa darebbero focali più lunghe. Le due zone si uniscono quando l'immagine è nitida. Due frecce accese: l'esposizione è corretta.</string>
+    <string name="finder_reflex_76_help">Il più essenziale: microprismi al centro e un ago a destra. Nell'apertura, l'esposizione è corretta.</string>
+    <string name="finder_autofocus_94_help">Tocca uno dei cinque punti per mettere a fuoco lì: diventa rosso quando è nitido. Tempo e diaframma in basso, esposizione a destra.</string>
     <string name="finder_note">Visibile solo durante l'inquadratura: mai nelle foto né nei video.</string>
     <string name="save_photo_on">Ogni foto dà due immagini nella galleria del telefono: quella sviluppata e l'originale senza pellicola.</string>
     <string name="save_photo_off">Viene salvata solo la foto sviluppata: non si potrà più toglierle la pellicola.</string>

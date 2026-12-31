@@ -432,6 +432,12 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                 }
             },
     )
+    if (s.overlay.indicators == Indicators.VIEWFINDER) {
+        // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
+        val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
+        val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
+        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging), false, true, s.watermark, Modifier.fillMaxSize())
+    }
     if (s.finder != Finder.NONE && e.status == EngineStatus.RUNNING) {
         val reading by model.camera.reading.collectAsState()
         val lens = e.capabilities.lenses.let { l -> l.firstOrNull { it.id == e.active.lensId } ?: l.firstOrNull { it.facing == e.active.facing } }
@@ -444,12 +450,6 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
             ),
             Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
         )
-    }
-    if (s.overlay.indicators == Indicators.VIEWFINDER) {
-        // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
-        val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
-        val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
-        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging), false, true, s.watermark, Modifier.fillMaxSize())
     }
     // L'obturateur : l'image se ferme un instant au déclenchement.
     val slit by remember { model.camera.slit.map { it != null }.distinctUntilChanged() }.collectAsState(false)
@@ -565,7 +565,7 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(horizontal = 22.dp, vertical = 11.dp),
     ) {
         if (!quiet && e.status == EngineStatus.RUNNING) Row(Modifier.align(Alignment.CenterStart), Arrangement.spacedBy(12.dp)) {
-            if (photo) e.still?.let { BasicText("${it.megapixels} MP", style = fonts.hud) }
+            if (photo) e.still?.takeIf { !replaced }?.let { BasicText("${it.megapixels} MP", style = fonts.hud) }
             else if (!replaced) { BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud) }
             if (!s.audio && !photo) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
         }
@@ -579,8 +579,8 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
         }
         // Jamais de batterie ici : le téléphone l'affiche déjà. La touche du flash garde sa place, grisée quand il ne peut pas servir.
         val manual by model.manual.collectAsState()
-        // Téléphone couché, l'affichage de caméscope occupe le coin : le milieu, lui, est libre.
-        Row(Modifier.align(if (replaced && landscape) Alignment.Center else Alignment.CenterEnd), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        // L'affichage de caméscope occupe les coins : le milieu, lui, est libre.
+        Row(Modifier.align(if (replaced) Alignment.Center else Alignment.CenterEnd), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (e.status == EngineStatus.RUNNING) LightKey(model, s, photo, e.capabilities.flash && !(photo && manual.manualExposure))
         }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
