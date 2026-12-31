@@ -26,10 +26,13 @@ for _ in $(seq 24); do
   sleep 10
 done
 adb logcat -c
+# L'émulateur s'éteint parfois tout seul. adb attendrait alors son retour jusqu'à la limite de la tâche : le dire tout de suite, c'est à relancer.
+alive() { [ "$(timeout 60 adb shell echo ici 2>/dev/null | tr -d '\r')" = ici ] || { sleep 10; [ "$(timeout 60 adb shell echo ici 2>/dev/null | tr -d '\r')" = ici ]; } || { echo "ÉMULATEUR PERDU ($1) : l'essai ne dit rien de l'application" | tee capture-out/emulateur-perdu.txt; exit 1; }; }
 adb shell am instrument -w -r $FILTER com.iroluma.camera.debug.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/instrumentation.txt
+alive "pendant les essais"
 
 PKG=com.iroluma.camera.debug; VERDICT=échec
-adb root >/dev/null; adb wait-for-device; sleep 2
+adb root >/dev/null; timeout 60 adb wait-for-device; sleep 2
 adb shell pm grant $PKG android.permission.CAMERA; adb shell pm grant $PKG android.permission.RECORD_AUDIO
 if [ $SUITE = camera ]; then
 # Panne réelle : on tue le service caméra pendant que le viseur tourne, l'application doit reprendre seule.
@@ -68,6 +71,7 @@ fi
 [ "$VERDICT" = ok ] || { working; library > capture-out/reprise-fin.json; adb exec-out screencap -p > capture-out/reprise.png; }
 echo "REPRISE D'UN DÉVELOPPEMENT INTERROMPU : $VERDICT" | tee capture-out/reprise.txt
 fi
+alive "pendant la reprise"
 adb logcat -d > capture-out/logcat.txt
 adb pull /sdcard/Android/data/com.iroluma.camera.debug/files/capture capture-out/ || true
 adb pull /sdcard/DCIM/IROLUMA capture-out/movies || true

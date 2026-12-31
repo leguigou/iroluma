@@ -52,7 +52,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
+enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -736,6 +736,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 val now = platform.nowMs()
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
                     if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo, original = raw?.uri, originalBytes = raw?.sizeBytes ?: 0)
+                    .marked(e.applyEffects && s.watermark, if (e.applyEffects) s.overlay.on(content.profile(s.profileId)) else Overlay())
                 // La prise et sa demande de développement s'écrivent d'un bloc.
                 val job = if (both) newJob(entry, s, s.profileId, s.adjustments, s.lens) else null
                 platform.media.edit { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry, jobs = l.jobs + listOfNotNull(job)) }
@@ -774,6 +775,44 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             open(Screen.Develop(entry.id))
         }
     }
+
+    // --- Publication
+    private val _targets = MutableStateFlow<List<ShareTarget>>(emptyList())
+    /** Réseaux proposés dans le panneau ouvert. Vide = panneau fermé. */
+    val targets: StateFlow<List<ShareTarget>> = _targets
+    /** Ouvre ou referme le panneau. Sans aucun réseau sur le téléphone, le partage habituel s'ouvre directement. */
+    fun toggleShare(m: MediaEntry) {
+        if (_targets.value.isNotEmpty()) return closeShare()
+        // Relu à chaque ouverture : une application peut avoir été installée entre-temps.
+        _targets.value = platform.shareTargets(m.photo)
+        if (_targets.value.isEmpty()) platform.share(m.uri)
+    }
+    fun closeShare() { publishing?.cancel(); _targets.value = emptyList() }
+
+    private val _preparing = MutableStateFlow<Float?>(null)
+    /** Avancement de la copie signée, de 0 à 1. `null` = rien en cours. */
+    val preparing: StateFlow<Float?> = _preparing
+    private var publishing: Job? = null
+
+    /** Envoie [m] vers un réseau. Une image déjà signée part telle quelle, sans perte ; sinon, une copie reçoit la signature si [sign]. */
+    fun publish(m: MediaEntry, target: ShareTarget, sign: Boolean) {
+        if (publishing?.isActive == true) return
+        click()
+        if (!sign || m.isSigned || !m.signable) return platform.publish(m.uri, target)
+        publishing = scope.launch {
+            _preparing.value = 0f
+            try {
+                // Un développement occupe déjà l'encodeur : chacun son tour.
+                platform.exporter.state.first { it !is ExportState.Running }
+                val look = LookResolver.resolve(content.profile(Content.ORIGINAL), LookAdjustments(), watermark = true)
+                    .copy(markAt = m.room ?: Signature.room(Overlay(), m.width, m.height, m.photo))
+                val copy = platform.signedCopy(m, look) { _preparing.value = it }
+                if (copy != null) platform.publish(copy, target) else say(Notice.PUBLISH_FAILED)
+            } finally { _preparing.value = null }
+        }
+    }
+    fun cancelPublish() { publishing?.cancel() }
+
     fun toggleMediaFavorite(id: String) { scope.launch { platform.media.update(id) { it.copy(favorite = !it.favorite) } } }
     fun deleteMedia(id: String) {
         scope.launch { if (platform.media.delete(id)) _stack.update { st -> st.filterNot { it is Screen.Player && it.id == id } } else say(Notice.DELETE_FAILED) }

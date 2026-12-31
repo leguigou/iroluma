@@ -134,12 +134,16 @@ fun PlayerScreen(model: AppModel, id: String) {
     val player = remember(id) { if (m.photo) null else model.platform.player(m.uri) }
     DisposableEffect(player) { player?.play(); onDispose { player?.release() } }
     var info by remember { mutableStateOf(false) }
+    val targets by model.targets.collectAsState()
+    // Un réseau ne s'ouvre pas de lui-même une fois l'écran quitté.
+    DisposableEffect(Unit) { onDispose { model.closeShare() } }
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Page(model, model.platform.formatDate(m.createdAt)) {
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
                 if (player != null) VideoFrame(model, player, m, null) else PhotoFrame(model, m)
                 if (info) InfoCard(model, m, Modifier.align(Alignment.BottomCenter))
+                else if (targets.isNotEmpty()) PublishCard(model, m, targets, Modifier.align(Alignment.BottomCenter))
                 NoticeBar(model, Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
             }
             Column(Modifier.metalPlate(skin, 0.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 6.dp, vertical = 6.dp)) {
@@ -148,8 +152,8 @@ fun PlayerScreen(model: AppModel, id: String) {
                     @Composable fun key(g: Glyph, l: String, a: () -> Unit) = PhysicalKey({ model.click(); a() }, l, size = 46.dp) { GlyphIcon(g, skin.buttonInk, size = 25.dp) }
                     key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.toggleMediaFavorite(id) }
                     if (player != null) key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
-                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); model.platform.share(m.uri) }
-                    key(Glyph.INFO, stringResource(Res.string.g_info)) { info = !info }
+                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); info = false; model.toggleShare(m) }
+                    key(Glyph.INFO, stringResource(Res.string.g_info)) { model.closeShare(); info = !info }
                     key(Glyph.TRASH, stringResource(Res.string.delete)) { player?.pause(); confirm = true }
                 }
             }
@@ -239,3 +243,34 @@ private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
         MetalButton(stringResource(Res.string.bk_send_one), Modifier.fillMaxWidth()) { model.backups.sendProject(m.id) }
     }
 }
+
+/** Publier : un geste par réseau, et la signature IROLUMA assurée si l'image ne la porte pas encore. */
+@Composable
+private fun PublishCard(model: AppModel, m: MediaEntry, targets: List<ShareTarget>, modifier: Modifier) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val s = model.settings.collectAsState().value ?: return
+    val premium by model.premium.collectAsState(); val progress by model.preparing.collectAsState()
+    // Le choix d'une publication ne change pas le réglage de l'appareil.
+    var sign by remember(m.id, s.watermark) { mutableStateOf(s.watermark) }
+    // Téléphone couché, la hauteur manque : les trois touches tiennent sur une ligne.
+    BoxWithConstraints(modifier.fillMaxWidth().padding(12.dp)) { val wide = maxWidth > 560.dp; Column(Modifier.fillMaxWidth().cell(skin).verticalScroll(rememberScrollState()).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+        val p = progress
+        if (p != null) {
+            BasicText(stringResource(Res.string.pub_preparing, "${(p * 100).roundToInt()} %"), Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = skin.text, textAlign = TextAlign.Center))
+            MetalButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { model.click(); model.cancelPublish() }
+            return@Column
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
+            for (t in targets) MetalButton(t.label, Modifier.weight(1f)) { model.publish(m, t, sign) }
+            if (wide) OtherApp(model, m, Modifier.weight(1.4f))
+        }
+        if (m.signable) {
+            if (m.isSigned) BasicText(stringResource(Res.string.pub_signed), Modifier.fillMaxWidth().padding(horizontal = 16.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center))
+            else Switch(model, stringResource(Res.string.pub_sign), sign, locked = !premium.premium) { on -> if (on || model.requirePremium()) sign = on }
+        }
+        if (!wide) OtherApp(model, m, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    } }
+}
+
+@Composable
+private fun OtherApp(model: AppModel, m: MediaEntry, modifier: Modifier) = MetalButton(stringResource(Res.string.pub_other), modifier) { model.click(); model.platform.share(m.uri) }

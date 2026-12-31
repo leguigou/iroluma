@@ -84,6 +84,10 @@ class RendererTest {
         fun red(x: Int, y: Int) = android.graphics.Color.red(out.getPixel(x, y))
         assertTrue(abs(red(60, 60) - 0xC0) < 8, "haut gauche ${red(60, 60)}"); assertTrue(abs(red(340, 60) - 0x20) < 8); assertTrue(abs(red(60, 440) - 0x20) < 8)
         assertTrue((300 until 390).any { x -> (460 until 495).any { y -> red(x, y) > 200 } }, "signature absente en bas à droite")
+        // Copie à publier : la signature change de coin, et ne reste pas dans l'ancien.
+        val moved = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), watermark = true).copy(markAt = Corner.TOP_RIGHT))
+        fun light(xs: IntRange, ys: IntRange) = xs.any { x -> ys.any { y -> android.graphics.Color.red(moved.getPixel(x, y)) > 200 } }
+        assertTrue(light(296..388, 12..29), "signature absente en haut à droite"); assertFalse(light(296..388, 460..495), "signature restée en bas")
     }
 
     /** Lien ouvert par l'appareil photo du téléphone : l'application en est bien une cible. */

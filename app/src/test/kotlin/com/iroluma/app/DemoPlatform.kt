@@ -191,7 +191,15 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(b), Size(240f, 240f)) { demoScene() }
         return b
     }
-    override fun share(uri: String) = Unit
+    val sent = mutableListOf<String>()
+    override fun share(uri: String) { sent += uri }
+    var targets = listOf(ShareTarget("a", "Instagram"), ShareTarget("b", "Facebook"))
+    override fun shareTargets(photo: Boolean) = targets
+    override fun publish(uri: String, target: ShareTarget) { sent += "${target.id}:$uri" }
+    /** Retient la copie en cours, pour la voir à l'écran ou l'annuler. */
+    var holdCopy: Float? = null; var copyFails = false
+    val copies = mutableListOf<ResolvedLook>()
+    override suspend fun signedCopy(m: MediaEntry, look: ResolvedLook, progress: (Float) -> Unit): String? { copies += look; holdCopy?.let { progress(it); awaitCancellation() }; return if (copyFails) null else "copie:${m.id}" }
     override fun shareText(text: String) = Unit
     var copied: String? = null
     override fun pasteText() = copied

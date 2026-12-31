@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Publier : « Partager » propose Instagram et Facebook d'un geste, s'ils sont sur le téléphone, et « Autre application » comme avant.
+- Une image sans signature IROLUMA (original, ou signature coupée) peut la recevoir dans une copie faite pour la publication. Le fichier d'origine ne change pas. Sur une vidéo, elle se place en haut, hors des boutons du réseau.
 - Parrainage : le filleul reçoit son Premium, et compte pour son parrain, après 5 photos ou vidéos. L'avancement s'affiche à chaque prise.
 - Paramètres : « J'ai une invitation » (filmer le QR Code ou coller le lien) et « Mon parrainage ». Un parrain ne peut pas devenir filleul ; un filleul peut devenir parrain.
 - « Mon parrainage » : pellicule de 15 vues, QR Code à montrer dans l'application, message à chaque filleul de plus.

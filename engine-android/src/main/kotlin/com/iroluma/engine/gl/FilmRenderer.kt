@@ -159,10 +159,11 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uLensB"], 1, u.lensB, 0)
         if (look.watermark) {
             watermark()
-            val mw = MARK_WIDTH * minOf(sw, sh) / sw; val mh = mw * sw * MARK_H / MARK_W / sh
             // À l'intérieur de la bordure de pellicule, s'il y en a une.
             val u1 = minOf(sw, sh) / 1000f; val edge = look.overlay.border.insets(sw / u1, sh / u1)
-            glUniform4f(finish["uMarkRect"], 1f - mw - (30f + edge.right) * u1 / sw, (30f + edge.bottom) * u1 / sh, mw, mh)
+            // Le shader compte depuis le bas.
+            val top = Signature.y(look.markAt, sw / u1, sh / u1, edge)
+            glUniform4f(finish["uMarkRect"], Signature.x(look.markAt, sw / u1, edge) * u1 / sw, 1f - (top + Signature.HEIGHT) * u1 / sh, Signature.WIDTH * u1 / sw, Signature.HEIGHT * u1 / sh)
         } else glUniform4f(finish["uMarkRect"], 0f, 0f, 0f, 0f)
         glUniform4f(finish["uStampRect"], 0f, 0f, if (osd) 1f else 0f, if (osd) 1f else 0f)
         output(framebuffer, width, height); quad()
@@ -316,8 +317,6 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         /** Petit côté de l'image des témoins, en pixels. */
         private const val OSD_SIDE = 720f
         private const val MARK_W = 640; private const val MARK_H = 120; private const val MARK_PAD = 20
-        /** Largeur de la signature, en part du petit côté de l'image. */
-        private const val MARK_WIDTH = 0.23f
 
         /** Tuile calculée une fois par processus. */
         private val tileBytes: ByteArray by lazy { GrainTexture.generate() }

@@ -65,6 +65,11 @@ mic_denied	Microphone not allowed: recording without sound	Micro non autorisé :
 no_camera	No usable camera on this device	Aucune caméra utilisable sur cet appareil	No hay cámara utilizable en este dispositivo	Nessuna fotocamera utilizzabile su questo dispositivo	Keine nutzbare Kamera auf diesem Gerät	使用できるカメラがありません
 camera_error	The camera could not be opened. Another app may be using it.	La caméra n'a pas pu s'ouvrir. Une autre application l'utilise peut-être.	No se pudo abrir la cámara. Quizá otra aplicación la esté usando.	Impossibile aprire la fotocamera. Forse è in uso da un'altra app.	Die Kamera ließ sich nicht öffnen. Vielleicht nutzt sie eine andere App.	カメラを起動できません。他のアプリが使用中の可能性があります。
 retry	Try again	Réessayer	Reintentar	Riprova	Erneut versuchen	再試行
+err_publish	The copy for sharing could not be made. The original is intact.	La copie à publier n'a pas pu être faite. L'original est intact.	No se pudo crear la copia para publicar. El original está intacto.	Impossibile creare la copia da pubblicare. L'originale è intatto.	Die Kopie zum Teilen konnte nicht erstellt werden. Das Original ist unversehrt.	投稿用のコピーを作成できませんでした。オリジナルは無事です。
+pub_sign	Add the IROLUMA signature	Ajouter la signature IROLUMA	Añadir la firma IROLUMA	Aggiungi la firma IROLUMA	IROLUMA-Signatur hinzufügen	IROLUMAの署名を入れる
+pub_signed	The IROLUMA signature is already in the image.	La signature IROLUMA est déjà dans l'image.	La firma IROLUMA ya está en la imagen.	La firma IROLUMA è già nell'immagine.	Die IROLUMA-Signatur ist bereits im Bild.	IROLUMAの署名はすでに入っています。
+pub_other	Other app, file unchanged	Autre application, fichier intact	Otra aplicación, archivo intacto	Altra app, file invariato	Andere App, Datei unverändert	ほかのアプリ（元のまま）
+pub_preparing	Preparing the signed copy: %1$s	Préparation de la copie signée : %1$s	Preparando la copia firmada: %1$s	Preparazione della copia firmata: %1$s	Signierte Kopie wird vorbereitet: %1$s	署名入りコピーを準備中：%1$s
 saved	Saved to your phone	Enregistrée sur le téléphone	Guardado en el teléfono	Salvato sul telefono	Auf dem Telefon gespeichert	端末に保存しました
 developing	Developing…	Développement en cours…	Revelando…	Sviluppo in corso…	Wird entwickelt…	現像中…
 err_space	Not enough space left on this phone	Espace insuffisant sur le téléphone	No queda espacio en el teléfono	Spazio insufficiente sul telefono	Nicht genug Speicherplatz	端末の空き容量が不足しています

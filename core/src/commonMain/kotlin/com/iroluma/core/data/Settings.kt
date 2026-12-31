@@ -10,6 +10,7 @@ import com.iroluma.core.look.Corner
 import com.iroluma.core.look.Indicators
 import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.Recipe
+import com.iroluma.core.look.Signature
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
 import com.iroluma.core.model.ExportCodec
@@ -197,7 +198,18 @@ data class MediaEntry(
     /** Photo sans pellicule gardée à côté de celle-ci. */
     val original: String? = null,
     val originalBytes: Long = 0,
-)
+    /** La signature IROLUMA est dans l'image. `null` = prise d'une version qui ne le notait pas. */
+    val signed: Boolean? = null,
+    /** Sans signature : coin resté libre, où une copie à publier peut la porter. */
+    val room: Corner? = null,
+) {
+    /** Seules les images faites par IROLUMA se signent : une vidéo importée n'en vient pas. */
+    val signable: Boolean get() = kind != MediaKind.IMPORTED
+    /** Avant que ce soit noté, une image développée portait presque toujours la signature : mieux vaut la croire que la signer deux fois. */
+    val isSigned: Boolean get() = signed ?: (kind == MediaKind.DEVELOPED)
+    /** Note ce que le moteur a inscrit dans l'image : signature, date et textes [written]. */
+    fun marked(on: Boolean, written: Overlay) = copy(signed = on, room = if (on) null else Signature.room(written, width, height, photo))
+}
 
 @Serializable
 data class Library(val version: Int = 1, val entries: List<MediaEntry> = emptyList(), /** Développements demandés et pas encore rangés. */ val jobs: List<DevelopJob> = emptyList())
