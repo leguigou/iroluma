@@ -212,7 +212,7 @@ def add_months_ts(start, months):
     return int(add_months(datetime.fromtimestamp(start, timezone.utc), months).timestamp())
 
 
-# L'ancien fichier est repris au premier usage, puis n'est plus lu.
+# L'ancien fichier est repris dans la base au démarrage, puis supprimé.
 UNLOCKS = Unlocks(os.path.join(DATA_DIR, "unlocks.db"), UNLOCKS_FILE)
 REFERRALS = Referrals(os.path.join(DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))
 
@@ -1277,5 +1277,10 @@ if __name__ == "__main__":
     print(f"{APP_NAME} sur :{PORT} | base={BASE_URL or '(déduite des requêtes)'} | data={DATA_DIR}", flush=True)
     preflight()
     os.makedirs(APK_DIR, exist_ok=True)
+    try:
+        UNLOCKS.until_of("")
+    except (OSError, ValueError, sqlite3.Error):
+        # Le reste du site doit rester ouvert ; les codes répondront « indisponible » et l'administration le dira.
+        print("  ERREUR  codes Premium illisibles : unlocks.db ou unlocks.json", flush=True)
     prune_apks()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

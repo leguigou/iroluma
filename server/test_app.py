@@ -1,8 +1,10 @@
 """python3 -m unittest server/test_app.py — service lancé sur un port libre, données temporaires."""
+import contextlib
 import http.client
 import json
 import os
 import re
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -201,10 +203,26 @@ class Unlocks(unittest.TestCase):
         self.assertEqual(409, self.redeem("B" * 27, "c" * 32)[0])
         self.assertEqual(200, self.redeem("A" * 27, "b" * 32)[0])
         self.assertGreater(app.unlocked_until("b" * 32), until + 80 * 86400)
-        # Une seule reprise : l'ancien fichier, laissé intact, ne rend pas un code utilisé.
+        self.assertFalse(os.path.exists(app.UNLOCKS_FILE), "le fichier doit disparaître une fois repris")
         self.assertEqual(409, self.redeem("A" * 27, "c" * 32)[0])
-        with open(app.UNLOCKS_FILE) as f:
-            self.assertEqual(old, json.load(f))
+
+    def test_file_already_taken_over_is_only_deleted(self):
+        """Le site a déjà repris le fichier sans le supprimer : un code annulé depuis ne doit pas revenir."""
+        key = app.digest_of("A" * 27)
+        self.assertEqual(404, self.redeem("A" * 27)[0])
+        with contextlib.closing(sqlite3.connect(app.UNLOCKS.path)) as c, c:
+            c.execute("INSERT INTO facts VALUES('json','1')")
+        with open(app.UNLOCKS_FILE, "w") as f:
+            json.dump({key: {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"}}, f)
+        self.assertEqual(404, self.redeem("A" * 27)[0])
+        self.assertFalse(os.path.exists(app.UNLOCKS_FILE))
+        # Un fichier écrit plus tard par une ancienne version est repris, sans rendre un code utilisé.
+        token = app.create_unlock(1, "")
+        self.redeem(token)
+        with open(app.UNLOCKS_FILE, "w") as f:
+            json.dump({k: {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"} for k in (key, app.digest_of(token))}, f)
+        self.assertEqual(200, self.redeem("A" * 27)[0])
+        self.assertEqual(409, self.redeem(token, "c" * 32)[0])
 
     def test_fifty_thousand_codes(self):
         entries = {app.digest_of(f"{i:027d}"): {"months": 1, "name": f"lot {i}", "at": f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z", **({"until": 1_700_000_000 + i, "device": app.digest_of(f"{i:032x}")} if i % 2 else {})} for i in range(50_000)}

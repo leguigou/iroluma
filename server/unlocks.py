@@ -3,11 +3,11 @@
 Seule l'empreinte du secret est gardée : ni la page ni une copie des données ne permettent de refaire un QR Code.
 L'installation qui l'a utilisé n'est connue, elle aussi, que par son empreinte.
 
-Jusqu'à la version 61, tout tenait dans `unlocks.json`, relu et réécrit en entier à chaque code. Il est repris une
-seule fois, puis laissé tel quel : il n'est plus jamais lu.
+Tout est dans la base. Un `unlocks.json` laissé par une ancienne version du site y est repris, puis supprimé.
 """
 import contextlib
 import json
+import os
 import sqlite3
 
 SCHEMA = """
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS facts(name TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 
 class Unlocks:
-    """Appelé sous le verrou du service pour tout ce qui écrit. [old] : ancien fichier, repris au premier usage."""
+    """Appelé sous le verrou du service pour tout ce qui écrit. [old] : ancien fichier, repris puis supprimé."""
 
     def __init__(self, path, old):
         self.path, self.old = path, old
@@ -32,31 +32,36 @@ class Unlocks:
         try:
             c.row_factory = sqlite3.Row
             c.executescript(SCHEMA)
+            if os.path.exists(self.old):
+                self._take_over(c)
             with c:
                 # Lire puis écrire sans que rien ne passe entre les deux : un code ne sert qu'une fois.
                 c.execute("BEGIN IMMEDIATE")
-                self._bring(c)
                 yield c
         finally:
             c.close()
 
-    def _bring(self, c):
-        """Reprend l'ancien fichier, en entier ou pas du tout. Abîmé, il arrête tout : l'ignorer refuserait des codes déjà distribués."""
-        if c.execute("SELECT 1 FROM facts WHERE name='json'").fetchone():
-            return
-        try:
+    def _take_over(self, c):
+        """Reprend l'ancien fichier, en entier ou pas du tout, et ne le supprime qu'une fois la base écrite sur le disque.
+        Abîmé, il arrête tout et reste en place : l'effacer perdrait des codes déjà distribués."""
+        # Déjà repris, mais pas encore supprimé : le relire ferait revenir les codes annulés depuis.
+        if not c.execute("SELECT 1 FROM facts WHERE name='json'").fetchone():
             with open(self.old, encoding="utf-8") as f:
                 data = json.load(f)
-        except FileNotFoundError:
-            data = {}
-        if not isinstance(data, dict):
-            raise ValueError("unlocks.json illisible")
-        try:
-            c.executemany("INSERT INTO codes VALUES(?,?,?,?,?,?,?)", [
-                (k, int(e["months"]), e.get("name") or "", e.get("at") or "", int(e.get("until") or 0), e.get("device"), e.get("usedAt")) for k, e in data.items()])
-        except (KeyError, TypeError, AttributeError) as error:
-            raise ValueError("unlocks.json illisible") from error
-        c.execute("INSERT INTO facts VALUES('json',?)", (str(len(data)),))
+            if not isinstance(data, dict):
+                raise ValueError("unlocks.json illisible")
+            try:
+                rows = [(k, int(e["months"]), e.get("name") or "", e.get("at") or "", int(e.get("until") or 0), e.get("device"), e.get("usedAt")) for k, e in data.items()]
+            except (KeyError, TypeError, AttributeError) as error:
+                raise ValueError("unlocks.json illisible") from error
+            with c:
+                # Un code déjà dans la base y garde son état.
+                c.executemany("INSERT OR IGNORE INTO codes VALUES(?,?,?,?,?,?,?)", rows)
+                c.execute("INSERT INTO facts VALUES('json','repris')")
+        with contextlib.suppress(OSError):
+            os.unlink(self.old)
+            with c:
+                c.execute("DELETE FROM facts WHERE name='json'")
 
     def create(self, key, months, name, at):
         with self.db() as c:
