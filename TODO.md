@@ -78,7 +78,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 ## À vérifier sur téléphone (Galaxy A54)
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
-- Publier vers Instagram et Facebook, photo et vidéo : fil, story et Reel ; signature lisible une fois en ligne ; durée de la copie signée d'une vidéo longue.
+- Publier vers Instagram et Facebook, photo et vidéo : fil, story et Reel ; signature lisible une fois en ligne ; durée de la copie signée d'une vidéo longue ; mêmes contrastes que l'original (sur émulateur, l'original se relit plus pâle que sa copie, voir `CaptureTest`).
 - Signature des vidéos développées, en bas à droite : sous les boutons d'un Reel, elle risque d'être cachée. À regarder, puis décider si elle doit monter en 9:16.
 - Partage du fichier `.iroluma` par message.
 - Date, témoins et signature à l'endroit en caméra avant, viseur et fichier, téléphone debout et couché ; date VHS entière avec Portrait 50.
