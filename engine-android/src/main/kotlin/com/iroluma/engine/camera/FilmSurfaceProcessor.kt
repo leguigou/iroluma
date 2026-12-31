@@ -92,7 +92,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
             egl?.makeIdle()
             it.updateTexImage()
             val t = it.timestamp
-            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t); measure(tex, matrix, t); scan(tex, matrix, request.resolution.width, request.resolution.height, t) }
+            if (t != last) { last = t; lastFrameNanos = System.nanoTime(); it.getTransformMatrix(matrix); render(tex, matrix, t); measure(tex, t); scan(tex, matrix, request.resolution.width, request.resolution.height, t) }
         }, handler)
         request.setTransformationInfoListener(executor) { Orientation.upright(it.rotationDegrees, upright) }
         request.provideSurface(surface, executor) {
@@ -142,13 +142,15 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     }
 
     /** Demandé par un viseur optique : la lumière de la scène, quelques fois par seconde. */
-    @Volatile var onLight: ((Float) -> Unit)? = null
+    @Volatile var onLight: ((ev: Float, edge: Float) -> Unit)? = null
     private var light: LightMeter? = null
-    private fun measure(tex: Int, matrix: FloatArray, timeNs: Long) {
+    private fun measure(tex: Int, timeNs: Long) {
         val report = onLight
         if (report == null) { light?.let { egl?.makeIdle(); it.release(); light = null }; return }
         val r = renderer ?: return
-        try { (light ?: LightMeter().also { light = it }).offer(r, tex, matrix, timeNs)?.let(report) } catch (e: RuntimeException) { Log.e(TAG, "Posemètre", e) }
+        // Ce que montre le viseur, cadrage et sens compris.
+        val out = outputs.values.firstOrNull { it.preview } ?: return
+        try { val m = light ?: LightMeter().also { light = it }; if (m.offer(r, tex, out.matrix, out.orient, timeNs)) report(m.ev, m.edge) } catch (e: RuntimeException) { Log.e(TAG, "Posemètre", e) }
     }
 
     private fun scan(tex: Int, matrix: FloatArray, w: Int, h: Int, timeNs: Long) {

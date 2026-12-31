@@ -511,11 +511,15 @@
     <string name="finder_rangefinder_84">Telémetro 84</string>
     <string name="finder_reflex_76">Réflex 76</string>
     <string name="finder_autofocus_94">Autofoco 94</string>
+    <string name="finder_medium_57">Formato medio 57</string>
+    <string name="finder_instant_77">Instantáneo 77</string>
     <string name="finder_none_help">Solo la imagen, con las marcas de enfoque.</string>
     <string name="finder_reflex_82_help">Los microprismas brillan hasta que la imagen es nítida. Velocidad a la izquierda, abertura arriba, luces de exposición a la derecha.</string>
     <string name="finder_rangefinder_84_help">Los marcos claros muestran lo que darían focales más largas. Las dos zonas se unen cuando la imagen es nítida. Dos flechas encendidas: la exposición es correcta.</string>
-    <string name="finder_reflex_76_help">El más sobrio: microprismas en el centro y una aguja a la derecha. En la abertura, la exposición es correcta.</string>
+    <string name="finder_reflex_76_help">El más sobrio: microprismas en el centro y una aguja a la derecha. En la abertura, la exposición es correcta. Es negra sobre fondo claro y blanca sobre fondo oscuro.</string>
     <string name="finder_autofocus_94_help">Toca uno de los cinco puntos para enfocar ahí: se pone rojo cuando está nítido. Velocidad y abertura abajo, exposición a la derecha.</string>
+    <string name="finder_medium_57_help">Vidrio esmerilado cuadrado con cuadrícula fina, sin luces. Las dos mitades inclinadas se unen cuando la imagen es nítida. Solo guía: tus imágenes conservan su formato.</string>
+    <string name="finder_instant_77_help">Un marco blanco y un círculo para colocar un rostro. La luz roja se enciende cuando falta luz: no te muevas o usa el flash.</string>
     <string name="finder_note">Visible solo al encuadrar: nunca en las fotos ni en los vídeos.</string>
     <string name="save_photo_on">Cada foto da dos imágenes en la galería del teléfono: la revelada y la original sin película.</string>
     <string name="save_photo_off">Solo se guarda la foto revelada: ya no se podrá quitar su película.</string>

@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  * Il n'existe que dans l'interface : aucune photo ni vidéo ne le contient. Le nombre est l'année qu'il évoque.
  */
 @Serializable
-enum class Finder { NONE, REFLEX_82, RANGEFINDER_84, REFLEX_76, AUTOFOCUS_94 }
+enum class Finder { NONE, REFLEX_82, RANGEFINDER_84, REFLEX_76, AUTOFOCUS_94, MEDIUM_57, INSTANT_77 }
 
 /** Diodes d'un posemètre à trois points. */
 data class MeterLights(val over: Boolean, val even: Boolean, val under: Boolean)
@@ -54,6 +54,24 @@ object FinderScale {
         }
         return log2((sum / total).coerceAtLeast(.004f) / MIDDLE)
     }
+    /**
+     * Clarté du bord droit de l'image, de 0 à 1, telle que l'œil la voit : le fond sur lequel se lisent une aiguille ou une échelle.
+     * @param rgba image carrée, droite, sans pellicule
+     */
+    fun edge(rgba: ByteArray, side: Int): Float {
+        var sum = 0f; var n = 0
+        for (y in side / 4 until side * 3 / 4) for (x in side * 7 / 8 until side) {
+            val i = (y * side + x) * 4; fun c(k: Int) = (rgba[i + k].toInt() and 255) / 255f
+            sum += .2126f * c(0) + .7152f * c(1) + .0722f * c(2); n++
+        }
+        return sum / n
+    }
+    /** Faut-il écrire en noir sur un fond de clarté [back] ? Entre les deux seuils, la couleur déjà choisie [was] reste : elle ne clignote pas. */
+    fun inked(back: Float?, was: Boolean): Boolean = when { back == null -> was; back > .56f -> true; back < .42f -> false; else -> was }
+
+    /** Trop peu de lumière pour une image nette à main levée : pose d'un vingt-cinquième ou plus longue, ou scène restée sombre. */
+    fun dim(shutterNs: Long?, ev: Float?): Boolean = (shutterNs ?: 0) >= 38_000_000L || (ev ?: 0f) < -1f
+
     /** Gris moyen, en lumière linéaire. */
     private const val MIDDLE = .18f
 

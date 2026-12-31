@@ -166,6 +166,9 @@ class CaptureTest {
             // La scène de l'émulateur bouge un peu : le posemètre doit rendre plusieurs mesures, pas une valeur figée au départ.
             val lights = mutableListOf<Float>(); withTimeoutOrNull(12_000) { m.camera.reading.first { x -> x.light?.let { if (it !in lights) lights += it }; lights.size > 3 } }
             File(out, "mesures.txt").appendText("\nlumière $lights"); assertTrue(lights.size > 1 && lights.all { it in -6f..3f }, "posemètre $lights"); delay(1000); screenshot("ecran-viseur-94")
+            // La clarté lue derrière l'aiguille est celle du bord droit montré à l'écran, pas d'un autre côté de l'image.
+            fun strip(from: Float, to: Float): Float { val b = Bitmap.createScaledBitmap(findPreview(app.platform)!!.bitmap!!.copy(Bitmap.Config.ARGB_8888, false), 32, 32, true); return mean(Bitmap.createBitmap(b, (32 * from).toInt(), 8, (32 * (to - from)).toInt(), 16)).let { .2126f * it[0] + .7152f * it[1] + .0722f * it[2] } / 255f }
+            val edge = m.camera.reading.value.edge!!; val seen = strip(.875f, 1f); File(out, "mesures.txt").appendText("\nbord droit $edge, à l'écran $seen, bord gauche ${strip(0f, .125f)}"); assertEquals(seen, edge, .12f, "bord droit")
             m.same(plain, check(m.film(2), .75f, "video-viseur-94"), "vidéo avec viseur 94")
             m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.RANGEFINDER_84) }; delay(1000); screenshot("ecran-viseur-84")
         } finally { m.platform.settings.update { it.copy(finder = com.iroluma.core.look.Finder.NONE) } }

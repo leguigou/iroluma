@@ -511,11 +511,15 @@
     <string name="finder_rangefinder_84">Rangefinder 84</string>
     <string name="finder_reflex_76">Reflex 76</string>
     <string name="finder_autofocus_94">Autofocus 94</string>
+    <string name="finder_medium_57">Medium format 57</string>
+    <string name="finder_instant_77">Instant 77</string>
     <string name="finder_none_help">The picture alone, with the focus marks.</string>
     <string name="finder_reflex_82_help">Microprisms shimmer until the picture is sharp. Shutter speed on the left, aperture at the top, exposure lights on the right.</string>
     <string name="finder_rangefinder_84_help">The bright frames show what longer focal lengths would give. The two patches merge when the picture is sharp. Both arrows lit: the exposure is right.</string>
-    <string name="finder_reflex_76_help">The barest one: microprisms in the centre and a needle on the right. In the gap, the exposure is right.</string>
+    <string name="finder_reflex_76_help">The barest one: microprisms in the centre and a needle on the right. In the gap, the exposure is right. It turns black in bright light, white in the dark.</string>
     <string name="finder_autofocus_94_help">Touch one of the five points to focus there: it turns red once sharp. Speed and aperture at the bottom, exposure on the right.</string>
+    <string name="finder_medium_57_help">A square ground glass with a fine grid, and no lights. The slanted halves join when the picture is sharp. The square only guides you: your pictures keep the chosen format.</string>
+    <string name="finder_instant_77_help">A white frame and a circle to place a face. The red lamp lights when there is too little light: hold still or use the flash.</string>
     <string name="finder_note">Seen only while framing: never in photos or videos.</string>
     <string name="save_photo_on">Each photo gives two pictures in the phone's gallery: the developed one, and the original without film.</string>
     <string name="save_photo_off">Only the developed photo is saved: its film can no longer be removed.</string>

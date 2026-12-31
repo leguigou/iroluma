@@ -359,6 +359,16 @@ class ScreenshotTest {
     @Test fun photoMiniDv() = shot("184-photo-minidv", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), overlay = osd(DisplayStyle.MINIDV)))
     @Test fun photoCamcorder() = shot("185-photo-camescope", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), overlay = osd(DisplayStyle.CAMCORDER)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideReflex76() = finder("186-viseur-reflex-76-paysage", fr.copy(finder = Finder.REFLEX_76)) { lit(it, .5f) }
+    private fun back(m: AppModel, light: Float, edge: Float) { (m.camera.reading as kotlinx.coroutines.flow.MutableStateFlow).let { it.value = it.value.copy(light = light, edge = edge) } }
+    @Test fun finderReflex76Bright() = finder("187-viseur-reflex-76-clair", fr.copy(finder = Finder.REFLEX_76)) { back(it, .8f, .8f) }
+    @Test fun finderMedium() = finder("188-viseur-moyen-format-57", fr.copy(finder = Finder.MEDIUM_57))
+    @Test fun finderMediumBlurred() = finder("189-viseur-moyen-format-57-flou", fr.copy(finder = Finder.MEDIUM_57), com.iroluma.core.camera.CameraReading(16_000_000, 1.8f, com.iroluma.core.camera.FocusState.SEARCHING))
+    @Test fun finderInstant() = finder("190-viseur-instantane-77", fr.copy(finder = Finder.INSTANT_77)) { back(it, -1.6f, .2f) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideMedium() = finder("191-viseur-moyen-format-paysage", fr.copy(finder = Finder.MEDIUM_57))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideInstant() = finder("192-viseur-instantane-paysage", fr.copy(finder = Finder.INSTANT_77))
+    @Test fun findersMedium() = shot("193-viseurs-moyen-format", fr.copy(finder = Finder.MEDIUM_57), Panel.FINDER)
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun findersInstantSmall() = shot("194-viseurs-instantane-petit", AppSettings(language = "de", finder = Finder.MEDIUM_57), Panel.FINDER)
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun findersNeedleSmall() = shot("195-viseurs-aiguille-petit", AppSettings(language = "es", finder = Finder.REFLEX_76), Panel.FINDER)
     @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { lit(it, -1f) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWide() = finder("158-viseur-paysage", fr.copy(finder = Finder.REFLEX_82, capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideAutofocus() = finder("159-viseur-autofocus-paysage", fr.copy(finder = Finder.AUTOFOCUS_94, capture = CaptureConfig(format = AspectFormat.R16_9)))

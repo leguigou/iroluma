@@ -12,7 +12,7 @@
 - Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
 - Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
 - Originaux au choix, développements repris après une fermeture, sauvegarde, restauration et transfert (`.iroluma`).
-- Quatre viseurs optiques (vitesse, ouverture, mise au point et lumière mesurées), jamais dans les fichiers.
+- Six viseurs optiques (vitesse, ouverture, mise au point et lumière mesurées), jamais dans les fichiers.
 - Dix pellicules réservées à la photo, dont quatre à plusieurs poses.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 
@@ -20,7 +20,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
-- À vérifier sur téléphone : tailles de photo proposées, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
+- À vérifier sur téléphone : tailles de photo proposées, couleur de l'aiguille du Reflex 76 selon le fond, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
 - Passport : planche décorative, pas aux normes d'un document officiel.
 - Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.
 - Développement qui continue application fermée : demanderait un service et une notification Android. À décider.

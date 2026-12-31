@@ -82,7 +82,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     @Volatile private var readings = false
     override fun setReading(on: Boolean) {
         readings = on
-        processor.onLight = if (on) { v -> _reading.update { it.copy(light = v) }; if (!readings) _reading.value = CameraReading() } else null
+        processor.onLight = if (on) { ev, edge -> _reading.update { it.copy(light = ev, edge = edge) }; if (!readings) _reading.value = CameraReading() } else null
         if (!on) _reading.value = CameraReading()
     }
 

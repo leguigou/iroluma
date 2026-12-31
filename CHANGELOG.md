@@ -1,10 +1,13 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Deux viseurs de plus : Moyen format 57 (dépoli carré quadrillé, sans témoin) et Instantané 77 (cadre blanc, lampe rouge quand la lumière manque).
+- Reflex 76 : bande et aiguille noires sur un fond clair, blanches sur un fond sombre, d'après l'image derrière elles.
+- Le posemètre des viseurs mesure exactement ce que montre l'écran, zoom et format compris.
 - Slit Scan : si la caméra cale un instant, la photo l'attend au lieu de se remplir d'un bloc immobile.
 - Télémètre 84 redessiné : cadres à quatre côtés séparés et coins ouverts, plage centrale pleine, deux flèches rouges qui se font face.
 - Viseurs optiques : traits de 1 à 1,5 dp, contour de 0,5 dp à 35 %, clair autour du noir et sombre autour du blanc.
-- Reflex 76 : bande, repères et aiguille en blanc, sans fond ; l'aiguille glisse comme un galvanomètre au lieu d'avancer par à-coups.
+- Reflex 76 : bande, repères et aiguille sans fond ; l'aiguille glisse comme un galvanomètre au lieu d'avancer par à-coups.
 - La touche du flash ne recouvre plus la batterie des affichages d'époque ; les mégapixels ne recouvrent plus leur compteur.
 - Textes d'aide des viseurs : ils parlent d'exposition juste, plus de correction.
 - Administration : les QR Codes Premium passent dans une base de données, avec totaux, pages et recherche par pense-bête. Les codes existants sont repris.

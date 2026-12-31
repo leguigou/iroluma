@@ -144,7 +144,8 @@ data class EngineState(
 
 /** Ce que la caméra dit de la dernière image. `null` : elle ne le communique pas. */
 data class CameraReading(val shutterNs: Long? = null, val aperture: Float? = null, val focus: FocusState = FocusState.UNKNOWN,
-    /** Lumière du centre de l'image, voir [com.iroluma.core.look.FinderScale.meter]. */ val light: Float? = null)
+    /** Lumière du centre de l'image, voir [com.iroluma.core.look.FinderScale.meter]. */ val light: Float? = null,
+    /** Clarté du bord droit de l'image, voir [com.iroluma.core.look.FinderScale.edge]. */ val edge: Float? = null)
 /** [UNKNOWN] : mise au point fixe ou manuelle, dont le téléphone ne juge pas la netteté. */
 enum class FocusState { UNKNOWN, SEARCHING, SHARP, MISSED }
 

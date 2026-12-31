@@ -446,6 +446,8 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
             FinderState(
                 reading.shutterNs, reading.aperture, reading.focus,
                 reading.light, lens?.focalEquivalent?.let { it * e.zoom }, focus,
+                // Un négatif s'affiche inversé : son fond clair vient d'une scène sombre.
+                back = reading.edge?.let { if (model.content.profile(s.profileId).look.color.negative != null) 1f - it else it },
                 gauge = s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
             ),
             Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
