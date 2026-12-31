@@ -20,7 +20,7 @@ Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 - Tout effet temporel dépend du timestamp vidéo (`FrameDynamics`), jamais de l'horloge ou de l'écran.
 - Ne proposer que ce que `CameraCapabilities` a lu sur le matériel.
 - Textes : `tools/strings.tsv` puis `python3 tools/gen_strings.py`. Jamais de texte en dur dans un composant.
-- Pellicules et thèmes : JSON dans `ui/src/commonMain/composeResources/files`, validés par `ContentTest`. Pellicules du moment : créées dans `/adminluma/pellicules/`, contrôlées par `server/films.py` et `SeasonCatalog`. Après un changement de pellicule livrée ou de modèle : `python3 tools/gen_site_films.py`.
+- Pellicules et thèmes : JSON dans `ui/src/commonMain/composeResources/files`, validés par `ContentTest`. Pellicules du moment : créées dans `/adminluma/pellicules/`, contrôlées par `server/films.py` et `SeasonCatalog`. Après un changement de pellicule livrée ou de modèle : `python3 tools/gen_site_films.py`. Après un changement de shader ou de calcul du rendu : `./gradlew :core:jvmTest --tests '*SiteRenderTest*' -PwriteSite`, reporter le calcul dans `site/assets/rendu.js`, puis `node tools/gen_look_samples.js`.
 
 ## Vérifier
 - `./gradlew :core:jvmTest` ; sans dépôt Google : ajouter `-Piroluma.coreOnly=true`.

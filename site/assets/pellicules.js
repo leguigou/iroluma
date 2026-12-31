@@ -139,7 +139,90 @@
   let boards = [];
   let pending = 0;
   const redraw = () => { clearTimeout(pending); pending = setTimeout(() => boards.forEach(b => b.draw().catch(e => say(e.message))), 60); };
-  const demo = (g, c, i) => {  // une fausse photo : ciel, soleil, collines
+
+  // --- Rendu : les shaders de l'application, sur une photo d'essai (rendu.js)
+  const SCENES = { photo: "Photo d'essai", chart: "Mire de couleurs", mine: "Ma photo" };
+  let scene = "photo", mine = null, bare = false, playing = false, clock = 3300, engine = null, view = null, late = 0, waiting = false;
+  const chart = () => {  // teintes, peaux, gris, puis des lampes dans le noir pour les halos
+    const c = el("canvas", { width: 864, height: 1152 }), g = c.getContext("2d");
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) { g.fillStyle = `hsl(${x * 60} ${[30, 60, 90, 90, 80][y]}% ${[75, 60, 50, 32, 18][y]}%)`; g.fillRect(x * 144, y * 100, 144, 100); }
+    ["#f3d3bd", "#e3b08c", "#c98d66", "#a06a45", "#70452c", "#3f281c"].forEach((k, x) => { g.fillStyle = k; g.fillRect(x * 144, 500, 144, 150); });
+    for (let x = 0; x < 12; x++) { const v = Math.round(x / 11 * 255); g.fillStyle = `rgb(${v} ${v} ${v})`; g.fillRect(x * 72, 650, 72, 150); }
+    g.fillStyle = "#0c0d12"; g.fillRect(0, 800, 864, 352);
+    ["#ffffff", "#ffd9a0", "#ff5a3c", "#7fc4ff"].forEach((k, x) => { g.fillStyle = k; g.beginPath(); g.arc(130 + x * 200, 976, 14 + x * 12, 0, 7); g.fill(); });
+    return c;
+  };
+  const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error("Cette image ne se lit pas.")); i.src = src; });
+  /** Copie recadrée au centre, au rapport [ratio] (celui de l'image sans lui), petit côté [side] au plus. */
+  const crop = (img, ratio, side) => {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, q = ratio || iw / ih, sw = Math.min(iw, ih * q), sh = sw / q, k = Math.min(1, side / Math.min(sw, sh));
+    const c = el("canvas", { width: Math.max(1, Math.round(sw * k)), height: Math.max(1, Math.round(sh * k)) }); c.getContext("2d").drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+    return c;
+  };
+  const sources = new Map();
+  const source = async (ratio, side) => {
+    const key = `${scene} ${ratio} ${side}`;
+    if (!sources.has(key)) sources.set(key, (async () => crop(scene === "chart" ? chart() : scene === "mine" ? mine : await load("/assets/apercu.webp"), ratio, side))().catch(e => { sources.delete(key); throw e; }));
+    return sources.get(key);
+  };
+  /** Le moteur, ou rien si ce navigateur ne sait pas l'exécuter : la page reste utilisable sans. */
+  const motor = async () => {
+    if (engine) { const e = await engine; if (!e || !e.lost()) return e; }
+    engine = (async () => { try { const r = await fetch(`/assets/moteur.json?v=${D.version}`); return r.ok ? Rendu.create(await r.json()) : null; } catch (e) { console.warn(e); return null; } })();
+    const e = await engine; if (!e && view) view.fail();
+    return e;
+  };
+  const developed = new Map();
+  /** Les photos d'une carte, développées. Gardées tant que ni le rendu, ni la scène, ni le format ne changent. */
+  const photos = async k => {
+    const key = JSON.stringify([doc.look, scene, k.shape, k.shots]), old = developed.get(k);
+    if (old && old.key === key) return old.list;
+    const e = await motor(); if (!e) return null;
+    const src = await source(RATIO[k.shape], 640), list = Array.from({ length: k.shots }, (_, i) => { const c = el("canvas", { width: src.width, height: src.height }); c.getContext("2d").drawImage(e.draw(src, doc.look, 3300 + i * 2710), 0, 0); return c; });
+    developed.set(k, { key, list });
+    return list;
+  };
+  const preview = () => {
+    const canvas = el("canvas", { role: "img", "aria-label": "Aperçu du rendu de la pellicule" }), note = el("p", { className: "hint", hidden: true }, "Ce navigateur ne peut pas afficher l'aperçu des couleurs. Le reste de la page fonctionne normalement.");
+    const toggle = (label, get, act) => { const b = el("button", { type: "button", className: "key plate", "aria-pressed": String(get()), onclick: () => { act(); b.setAttribute("aria-pressed", String(get())); } }, label); return b; };
+    const reel = toggle("Animer", () => playing, () => { playing = !playing; if (playing) requestAnimationFrame(run); });
+    const draw = async () => {
+      if (!canvas.offsetParent) return;
+      const src = await source(null, 864), e = bare ? null : await motor(); if (!bare && !e) return;
+      const out = bare ? src : e.draw(src, doc.look, clock);
+      if (canvas.width !== src.width || canvas.height !== src.height) { canvas.width = src.width; canvas.height = src.height; }
+      canvas.getContext("2d").drawImage(out, 0, 0);
+    };
+    const show = name => { scene = name; sources.clear(); build(); };
+    view = { draw, seen: () => !!canvas.offsetParent, fail: () => { canvas.hidden = true; note.hidden = false; } };
+    boards.push(view);
+    const file = el("input", { type: "file", accept: "image/*", "aria-label": "Essayer sur une photo de cet appareil", onchange: async e => {
+      const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
+      try { mine = crop(await load(url), null, 1080); show("mine"); } catch (error) { say(error.message); } finally { URL.revokeObjectURL(url); }
+    } });
+    // Le choix de l'image reste au-dessus : seul l'aperçu accompagne le défilement des réglages.
+    return [el("div", { className: "langs", role: "group", "aria-label": "Image d'essai" }, ...["photo", "chart"].map(n => el("button", { type: "button", "aria-pressed": String(scene === n), onclick: () => show(n) }, SCENES[n])),
+      el("label", { className: "key plate file mine", "data-on": String(scene === "mine") }, SCENES.mine, file)),
+    el("div", { className: "view" }, canvas, note, el("div", { className: "btns" }, toggle("Sans effet", () => bare, () => { bare = !bare; tint(); }), reel))];
+  };
+  /** Pendant qu'un curseur glisse : l'aperçu suit, les cartes attendent qu'il s'arrête. */
+  const tint = () => {
+    clearTimeout(late); late = setTimeout(redraw, 350);
+    if (waiting || !view) return;
+    waiting = true; requestAnimationFrame(() => view.draw().catch(e => say(e.message)).finally(() => { waiting = false; }));
+  };
+  let last = 0;
+  const run = now => {
+    if (!playing) return;
+    if (now - last >= 1000 / 24 && view.seen() && !waiting) { clock += Math.min(200, now - last); last = now; if (!bare) { waiting = true; view.draw().catch(e => say(e.message)).finally(() => { waiting = false; }); } }
+    requestAnimationFrame(run);
+  };
+  const demo = (g, c, i, shots) => {  // la photo développée, sinon un dessin : ciel, soleil, collines
+    if (shots) {
+      const p = shots[i % shots.length], k = Math.max(c.w / p.width, c.h / p.height);
+      g.save(); g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, c.r || 0); g.clip(); g.drawImage(p, c.x + (c.w - p.width * k) / 2, c.y + (c.h - p.height * k) / 2, p.width * k, p.height * k); g.restore();
+      return;
+    }
     g.save(); g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, c.r || 0); g.clip();
     const s = g.createLinearGradient(0, c.y, 0, c.y + c.h); s.addColorStop(0, "#7fa3b5"); s.addColorStop(1, "#e9c79a"); g.fillStyle = s; g.fillRect(c.x, c.y, c.w, c.h);
     g.fillStyle = "#d9482b"; g.beginPath(); g.arc(c.x + c.w * (.3 + .12 * (i % 4)), c.y + c.h * .42, Math.min(c.w, c.h) * .13, 0, 7); g.fill();
@@ -180,13 +263,14 @@
     };
     let turn = 0;
     const draw = async () => {
-      const mine = ++turn, { w, h } = size(), top = await paint(part, lang, w, h);
+      if (!root.offsetParent) return;
+      const mine = ++turn, { w, h } = size(), top = await paint(part, lang, w, h), shots = cells && await photos(part);
       if (mine !== turn) return;
       canvas.width = w; canvas.height = h; const g = canvas.getContext("2d");
       if (cells) { g.fillStyle = part.paper; g.fillRect(0, 0, w, h); }
-      if (cells && part.above) cells().forEach((c, i) => demo(g, c, i));
+      if (cells && part.above) cells().forEach((c, i) => demo(g, c, i, shots));
       g.drawImage(top, 0, 0);
-      if (cells && !part.above) cells().forEach((c, i) => demo(g, c, i));
+      if (cells && !part.above) cells().forEach((c, i) => demo(g, c, i, shots));
     };
     boards.push({ draw });
     lay();
@@ -276,13 +360,13 @@
     doc.cards.length ? null : el("div", { className: "row", style: "margin-top:14px" }, pick("Ou un papier déjà connu de l'application", { "": "Aucun", ...D.frames }, doc.frame, v => { doc.frame = v; })));
 
   const at = path => path.split(".").reduce((o, k) => (o == null ? o : o[k]), doc.look);
-  const put = (path, v) => { const names = path.split("."), last = names.pop(); let o = doc.look; for (const n of names) o = o[n] ??= {}; if (v == null) delete o[last]; else o[last] = v; };
+  const put = (path, v) => { const names = path.split("."), last = names.pop(); let o = doc.look; for (const n of names) o = o[n] ??= {}; if (v == null) delete o[last]; else o[last] = v; tint(); };
   const several = (path, names, low, high, neutral) => el("div", { className: "row" }, ...names.map((n, i) => slide(n, (at(path) || [])[i] ?? neutral, low, high, .01, v => { const a = [...(at(path) || names.map(() => neutral))]; a[i] = v; put(path, a); })));
   const look = () => {
     const groups = [...new Set(D.look.map(l => l[6]))], HUES = ["Rouges", "Jaunes", "Verts", "Cyans", "Bleus", "Magentas"], RVB = ["Rouge", "Vert", "Bleu"];
     const fold = (title, ...kids) => el("details", { className: "g" }, el("summary", {}, title), ...kids);
     return section("look", "Rendu des photos et des vidéos", doc.base ? `d'après ${(D.shipped.find(p => p.id === doc.base) || {}).name || doc.base}` : "réglages libres",
-      el("p", { className: "hint" }, "Partez d'une pellicule de l'application, puis ajustez. L'effet exact se voit sur le téléphone : l'aperçu de cette page montre la carte, pas le rendu."),
+      el("p", { className: "hint" }, "Partez d'une pellicule de l'application, puis ajustez : l'aperçu est calculé comme dans l'application. La date et le papier n'y figurent pas. « Ma photo » reste dans ce navigateur, elle n'est pas envoyée."), ...preview(),
       el("div", { className: "row" }, pick("Partir de", { "": "Choisir…", ...Object.fromEntries(D.shipped.map(p => [p.id, `${p.name} ${p.speed || ""}`.trim()])) }, doc.base, v => {
         const p = D.shipped.find(q => q.id === v); if (!p) return;
         doc.base = v; doc.look = structuredClone(p.look || {}); if (p.display && p.display in D.displays) doc.display = p.display; if (p.sound && p.sound in D.sounds) doc.sound = p.sound; build();
@@ -295,7 +379,7 @@
   };
 
   const build = () => {
-    boards = [];
+    boards = []; view = null;
     const y = scrollY, title = doc.names.fr || doc.names.en || "Nouvelle pellicule", folds = [...app.querySelectorAll("details")].map(d => d.open);
     const day = (label, k) => field(label, el("input", { className: "text", type: "date", value: doc[k], required: true, onchange: e => { doc[k] = e.target.value; changed(); } }));
     const store = to => save(to);

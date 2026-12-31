@@ -24,7 +24,7 @@
 
 ## Reste à faire
 - Pellicules du moment : à essayer sur téléphone (arrivée, fin, langue, sans réseau). Refaire les six dessins en plus grande définition : ceux des modèles sont découpés dans des images de 1254 points et agrandis environ 2,5 fois. Relire les textes par des natifs. Faire vérifier les droits des dessins, et de tout événement sportif, avant une vente.
-- Administration des pellicules : pas d'aperçu du rendu des couleurs, ni d'essai d'un brouillon sur son propre téléphone.
+- Administration des pellicules : l'aperçu montre le rendu (même calcul que l'application), mais ni la date, ni le papier d'une pellicule sans carte. Pas d'essai d'un brouillon sur son propre téléphone. Aperçu vérifié dans Chromium seulement, pas encore dans Safari ni sur un vrai téléphone.
 - Sauvegarder `/data` (Premium, parrainage, `films.db` et `films/`).
 - À vérifier sur téléphone : tailles de photo proposées, lisibilité du Reflex 76 noir dans une scène sombre, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
 - Passport : planche décorative, pas aux normes d'un document officiel.

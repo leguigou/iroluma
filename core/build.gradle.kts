@@ -25,6 +25,8 @@ kotlin {
 tasks.withType<Test>().configureEach {
     inputs.dir(rootDir.resolve("ui/src/commonMain/composeResources")).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("iroluma.root", rootDir.absolutePath)
+    providers.gradleProperty("writeSite").orNull?.let { systemProperty("iroluma.writeSite", it) }
+    inputs.files(rootDir.resolve("site/assets/moteur.json"), rootDir.resolve("tools/films-exemple.json")).withPathSensitivity(PathSensitivity.RELATIVE)
     providers.gradleProperty("shaderLabOut").orNull?.let { systemProperty("iroluma.shaderLabOut", it) }
 }
 

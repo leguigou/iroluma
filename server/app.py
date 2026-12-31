@@ -618,16 +618,16 @@ FILM_STYLE = """
 def render_film_editor(it):
     """Coquille de l'éditeur : tout se passe dans /assets/pellicules.js, avec les données ci-dessous."""
     mark = hashlib.sha256()
-    for name in ("pellicules.js", "pellicules.css"):
+    for name in ("pellicules.js", "pellicules.css", "rendu.js", "moteur.json"):
         with open(os.path.join(SITE_DIR, "assets", name), "rb") as f:
             mark.update(f.read())
     version = mark.hexdigest()[:12]
     data = {"id": it["id"] if it else "", "state": it["state"] if it else "draft", "doc": it["doc"] if it else None, "path": FILMS_PATH, "look": LOOK, "languages": LANGUAGES, "shapes": SHAPES,
-            "frames": FRAMES, "sounds": SOUNDS, "displays": DISPLAYS, "maxCells": MAX_CELLS, "shipped": shipped_films()}
+            "frames": FRAMES, "sounds": SOUNDS, "displays": DISPLAYS, "maxCells": MAX_CELLS, "version": version, "shipped": shipped_films()}
     # « < » échappé : aucune donnée ne peut refermer la balise.
     packed = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return admin_page(f"""<div id="app"><h1>Pellicule du moment</h1><noscript><p class="msg">Cette page a besoin de JavaScript.</p></noscript></div>
-<script type="application/json" id="data">{packed}</script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{FILMS_PATH}/">Toutes les pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
+<script type="application/json" id="data">{packed}</script><script src="/assets/rendu.js?v={version}"></script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{FILMS_PATH}/">Toutes les pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
 
 
 REFERRAL_ROWS = 5
