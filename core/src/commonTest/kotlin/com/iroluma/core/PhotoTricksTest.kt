@@ -12,8 +12,11 @@ class PhotoTricksTest {
         while (!s.done) { s.step(7_000_000_000L + frames++ * 33_333_333L, h); for (y in s.from until s.to) seen[y]++ }
         assertTrue(seen.all { it == 1 }); assertEquals(SlitScan.SECONDS * 30, frames.toFloat(), 2f)
         // Pressé de nouveau, le déclencheur prend le reste d'un coup.
-        val q = SlitScan(); q.step(0, h); q.step(1_000_000_000, h); assertEquals((h / SlitScan.SECONDS).toInt(), q.to); q.hurry = true; q.step(1_033_000_000, h)
+        val q = SlitScan(); q.step(0, h); q.step(500_000_000, h); q.step(1_000_000_000, h); assertEquals((h / SlitScan.SECONDS).toInt(), q.to); q.hurry = true; q.step(1_033_000_000, h)
         assertTrue(q.done); assertEquals(h, q.to)
+        // La caméra cale quatre secondes : aucune image ne remplit plus d'un dixième de la photo, et rien ne manque.
+        val slow = SlitScan(); var t = 0L; slow.step(t, h); while (!slow.done) { t += if (slow.to == 0) 4_000_000_000 else 900_000_000; slow.step(t, h); assertTrue(slow.to - slow.from <= h / 10 + 1, "${slow.from}..${slow.to}") }
+        assertEquals(h, slow.to)
         // Une image datée d'avant ne fait pas reculer la fente.
         val r = SlitScan(); r.step(0, h); r.step(2_000_000_000, h); val at = r.to; r.step(1_900_000_000, h); assertEquals(at, r.from); assertEquals(at, r.to)
     }

@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Slit Scan : si la caméra cale un instant, la photo l'attend au lieu de se remplir d'un bloc immobile.
 - Télémètre 84 redessiné : cadres à quatre côtés séparés et coins ouverts, plage centrale pleine, deux flèches rouges qui se font face.
 - Reflex 76 : aiguille effilée devant un dépoli clair, lisible la nuit, qui glisse comme un galvanomètre au lieu d'avancer par à-coups.
 - La touche du flash ne recouvre plus la batterie des affichages d'époque ; les mégapixels ne recouvrent plus leur compteur.

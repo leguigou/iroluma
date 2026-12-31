@@ -47,7 +47,6 @@ import com.iroluma.core.render.PixelSize
 import com.iroluma.engine.gl.LookSlot
 import com.iroluma.core.look.DateOrder
 import com.iroluma.core.look.PrintFrame
-import com.iroluma.core.render.SlitScan
 import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.media.PhotoLab
 import com.iroluma.engine.media.PoseRoll
@@ -735,8 +734,10 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
             }
         }
         slitShot = shot; processor.startSlit(shot)
-        // Une caméra qui se tait ne doit pas bloquer le déclencheur.
-        scope.launch { delay((SlitScan.SECONDS * 1000).toLong() + 6000); processor.cancelSlit(shot) }
+        // Une caméra lente finit sa photo ; une caméra muette pendant six secondes ne doit pas bloquer le déclencheur.
+        scope.launch {
+            while (slitShot === shot) { val before = _slit.value; delay(6000); if (slitShot === shot && _slit.value == before) { processor.cancelSlit(shot); break } }
+        }
     }
 
     private fun done(events: List<EngineEvent>) {

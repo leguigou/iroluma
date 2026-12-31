@@ -5,7 +5,8 @@ package com.iroluma.core.render
  * Le temps est celui des images de la caméra. Aucune allocation par image.
  */
 class SlitScan {
-    private var start = Long.MIN_VALUE
+    private var last = Long.MIN_VALUE
+    private var elapsed = 0L
     /** Lignes que l'image en cours fige : de [from] compris à [to] exclu, comptées depuis le haut. */
     var from = 0; private set
     var to = 0; private set
@@ -15,13 +16,17 @@ class SlitScan {
     val done get() = progress >= 1f
 
     fun step(timeNs: Long, height: Int) {
-        if (start == Long.MIN_VALUE) start = timeNs
-        progress = if (hurry) 1f else maxOf(progress, ((timeNs - start) / 1e9f / SECONDS).coerceIn(0f, 1f))
+        // Une caméra qui cale puis reprend : la fente l'attend, au lieu de figer d'un bloc tout ce qui manque.
+        if (last != Long.MIN_VALUE && timeNs > last) elapsed += minOf(timeNs - last, LONGEST_NS)
+        if (timeNs > last) last = timeNs
+        progress = if (hurry) 1f else (elapsed / 1e9f / SECONDS).coerceIn(0f, 1f)
         from = to; to = if (done) height else (progress * height).toInt().coerceIn(from, height)
     }
 
     companion object {
         const val SECONDS = 5f
+        /** Part la plus longue confiée à une seule image de la caméra : un dixième de la photo. */
+        private const val LONGEST_NS = 500_000_000L
         /** Entre deux images de la caméra, les lignes passent de l'une à l'autre par paliers : pas de marches d'escalier. */
         const val STEPS = 4
     }
