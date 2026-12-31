@@ -56,7 +56,6 @@
     <string name="a11y_gallery">コンタクトシートを開く</string>
     <string name="a11y_zoom">ズーム</string>
     <string name="a11y_ev">露出補正</string>
-    <string name="a11y_battery">バッテリー残量 %1$d パーセント</string>
     <string name="a11y_viewfinder">ファインダー</string>
     <string name="a11y_film">フィルム：%1$s</string>
     <string name="ae_af_lock">AE/AFロック</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">このフィルムは写真専用です</string>
     <string name="booth_progress">フォトブース：%2$d枚中%1$d枚撮影済み</string>
     <string name="booth_undo">最後の写真を削除</string>
-    <string name="a11y_charging">充電中</string>
     <string name="q_sound">シャッター音</string>
     <string name="s_shutter_sound">シャッター音</string>
     <string name="snd_reflex">一眼レフ</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">構図を決めるときだけ表示され、写真や動画には写りません。</string>
     <string name="save_photo_on">1回の撮影で、現像済みとフィルム効果なしのオリジナルの2枚がギャラリーに保存されます。</string>
     <string name="save_photo_off">現像済みの写真だけを保存します。後からフィルム効果を外すことはできません。</string>
+    <string name="flash_manual">マニュアル露出ではフラッシュを使えません</string>
 </resources>

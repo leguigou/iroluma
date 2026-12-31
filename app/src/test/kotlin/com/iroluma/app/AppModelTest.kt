@@ -488,7 +488,7 @@ class AppModelTest {
         m.setMode(CaptureMode.VIDEO); m.nextLight(); assertTrue(p.camera.light.second); assertEquals(Notice.LAMP_ON, m.notice.value?.second)
         // Repasser en photo éteint la lampe, qui ne se rallume pas seule ; le choix du flash reste.
         m.setMode(CaptureMode.PHOTO); assertEquals(FlashMode.AUTO to false, p.camera.light); m.setMode(CaptureMode.VIDEO); assertFalse(m.lamp.value)
-        p.camera.state.update { it.copy(capabilities = it.capabilities.copy(flash = false)) }; m.nextLight(); assertFalse(m.lamp.value)
+        p.camera.state.update { it.copy(capabilities = it.capabilities.copy(flash = false)) }; m.nextLight(); assertFalse(m.lamp.value); assertEquals(Notice.UNSUPPORTED, m.notice.value?.second)
     }
 
     private val inviteLink = InviteCode.LINK + "Ab3_-Ab3_-xy"

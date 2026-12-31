@@ -56,7 +56,6 @@
     <string name="a11y_gallery">Ouvrir la planche contact</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Correction d'exposition</string>
-    <string name="a11y_battery">Batterie %1$d pour cent</string>
     <string name="a11y_viewfinder">Viseur</string>
     <string name="a11y_film">Pellicule : %1$s</string>
     <string name="ae_af_lock">AE/AF VERROUILLÉ</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">Cette pellicule ne prend que des photos</string>
     <string name="booth_progress">Photobooth : %1$d photos prises sur %2$d</string>
     <string name="booth_undo">Retirer la dernière photo</string>
-    <string name="a11y_charging">en charge</string>
     <string name="q_sound">Son déclencheur</string>
     <string name="s_shutter_sound">Son du déclencheur</string>
     <string name="snd_reflex">Reflex</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">Visible pendant le cadrage seulement : jamais sur les photos ni les vidéos.</string>
     <string name="save_photo_on">Chaque photo donne deux images dans la galerie du téléphone : la développée, et l'originale sans pellicule.</string>
     <string name="save_photo_off">Seule la photo développée est enregistrée : on ne pourra plus lui retirer sa pellicule.</string>
+    <string name="flash_manual">Pas de flash avec une pose manuelle</string>
 </resources>

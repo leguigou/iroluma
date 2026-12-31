@@ -56,7 +56,6 @@
     <string name="a11y_gallery">Apri i provini</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Compensazione esposizione</string>
-    <string name="a11y_battery">Batteria %1$d per cento</string>
     <string name="a11y_viewfinder">Mirino</string>
     <string name="a11y_film">Pellicola: %1$s</string>
     <string name="ae_af_lock">AE/AF BLOCCATO</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">Questa pellicola scatta solo foto</string>
     <string name="booth_progress">Photobooth: %1$d foto su %2$d scattate</string>
     <string name="booth_undo">Rimuovi l'ultima foto</string>
-    <string name="a11y_charging">in carica</string>
     <string name="q_sound">Suono scatto</string>
     <string name="s_shutter_sound">Suono dell'otturatore</string>
     <string name="snd_reflex">Reflex</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">Visibile solo durante l'inquadratura: mai nelle foto né nei video.</string>
     <string name="save_photo_on">Ogni foto dà due immagini nella galleria del telefono: quella sviluppata e l'originale senza pellicola.</string>
     <string name="save_photo_off">Viene salvata solo la foto sviluppata: non si potrà più toglierle la pellicola.</string>
+    <string name="flash_manual">Niente flash con esposizione manuale</string>
 </resources>

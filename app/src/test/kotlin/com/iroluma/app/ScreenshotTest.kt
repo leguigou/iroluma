@@ -190,6 +190,7 @@ class ScreenshotTest {
     @Test fun closedByTheLens() = shot("117-non-disponible", fr.copy(quickSettings = listOf(QuickSetting.KELVIN, QuickSetting.FOCUS, QuickSetting.RESOLUTION, QuickSetting.FPS, QuickSetting.FORMAT, QuickSetting.CONTRAST)), Panel.QUICK) {
         (it.camera as DemoCamera).state.update { s -> s.copy(capabilities = s.capabilities.copy(kelvin = false, manualFocus = false)) }; it.say(Notice.UNSUPPORTED)
     }
+    @Test fun flashWithManualExposure() = shot("165-flash-pose-manuelle", photo.copy(flash = com.iroluma.core.model.FlashMode.ON)) { it.setManual { c -> c.copy(shutterNs = 8_000_000) }; it.nextLight() }
     @Test fun noFlash() = shot("111-sans-flash", fr) { (it.camera as DemoCamera).state.update { s -> s.copy(capabilities = s.capabilities.copy(flash = false)) } }
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }

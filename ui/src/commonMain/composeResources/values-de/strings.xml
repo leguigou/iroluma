@@ -56,7 +56,6 @@
     <string name="a11y_gallery">Kontaktbogen öffnen</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Belichtungskorrektur</string>
-    <string name="a11y_battery">Akku %1$d Prozent</string>
     <string name="a11y_viewfinder">Sucher</string>
     <string name="a11y_film">Film: %1$s</string>
     <string name="ae_af_lock">AE/AF GESPERRT</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">Dieser Film macht nur Fotos</string>
     <string name="booth_progress">Photobooth: %1$d von %2$d Fotos aufgenommen</string>
     <string name="booth_undo">Letztes Foto entfernen</string>
-    <string name="a11y_charging">wird geladen</string>
     <string name="q_sound">Auslöserton</string>
     <string name="s_shutter_sound">Auslösergeräusch</string>
     <string name="snd_reflex">Spiegelreflex</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">Nur beim Bildaufbau sichtbar: nie in Fotos oder Videos.</string>
     <string name="save_photo_on">Jedes Foto ergibt zwei Bilder in der Galerie des Telefons: das entwickelte und das Original ohne Film.</string>
     <string name="save_photo_off">Nur das entwickelte Foto wird gespeichert: Der Film lässt sich nicht mehr entfernen.</string>
+    <string name="flash_manual">Kein Blitz bei manueller Belichtung</string>
 </resources>

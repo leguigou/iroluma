@@ -56,7 +56,6 @@
     <string name="a11y_gallery">Abrir hoja de contactos</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Compensación de exposición</string>
-    <string name="a11y_battery">Batería %1$d por ciento</string>
     <string name="a11y_viewfinder">Visor</string>
     <string name="a11y_film">Película: %1$s</string>
     <string name="ae_af_lock">AE/AF BLOQUEADO</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">Esta película solo hace fotos</string>
     <string name="booth_progress">Fotomatón: %1$d de %2$d fotos hechas</string>
     <string name="booth_undo">Quitar la última foto</string>
-    <string name="a11y_charging">cargando</string>
     <string name="q_sound">Sonido disparo</string>
     <string name="s_shutter_sound">Sonido del disparador</string>
     <string name="snd_reflex">Réflex</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">Visible solo al encuadrar: nunca en las fotos ni en los vídeos.</string>
     <string name="save_photo_on">Cada foto da dos imágenes en la galería del teléfono: la revelada y la original sin película.</string>
     <string name="save_photo_off">Solo se guarda la foto revelada: ya no se podrá quitar su película.</string>
+    <string name="flash_manual">Sin flash con exposición manual</string>
 </resources>

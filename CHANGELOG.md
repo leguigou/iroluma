@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Plus de batterie dans le bandeau du viseur : le téléphone l'affiche déjà. La touche du flash garde toujours sa place, grisée quand la caméra n'a pas de flash ou que la pose est manuelle ; la toucher dit pourquoi.
 - Viseurs optiques au choix (Paramètres, Caméra, ou l'onglet « Viseur » à côté du boîtier) : Reflex 82, Télémètre 84, Reflex 76 et Autofocus 94. Vitesse, ouverture et mise au point sont celles du téléphone. « Aucun » d'office ; jamais dans les photos ni les vidéos.
 - « Enregistrer aussi la photo originale » : un interrupteur, activé d'office, remplace le choix à trois positions des photos. L'ancien « Originale » seule garde désormais les deux.
 - Photo de la planche : on l'agrandit à deux doigts (jusqu'à 8 fois), on s'y déplace d'un doigt, un double appui s'approche ou revient.
@@ -31,7 +32,7 @@
 - Réglages rapides : toucher un réglage que l'objectif ne permet pas affiche « Non disponible sur cet objectif » dans le viseur ; il garde son cadenas même avec Premium.
 - Affichage ciné : le cadre orange s'ouvre autour de la signature au lieu de la toucher.
 - L'écran reste allumé tant que l'application est ouverte.
-- Flash à la place de l'icône de batterie : désactivé, automatique ou forcé en photo ; lampe allumée ou éteinte en vidéo, aussi pendant une prise. La batterie revient à 15 % et moins, ou si la caméra n'a pas de flash.
+- Flash à la place de l'icône de batterie : désactivé, automatique ou forcé en photo ; lampe allumée ou éteinte en vidéo, aussi pendant une prise.
 - « Filmer un QR Code » lit l'image par deux voies indépendantes, montre l'image sans effets pendant la recherche et dit quand rien n'est trouvé.
 - Écran de démarrage : l'icône entière sur fond noir, sans la plaque blanche posée par certains téléphones.
 - Changement de caméra refusé pendant une pause : la prise continue avec la caméra d'origine, sans plantage.

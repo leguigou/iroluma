@@ -56,7 +56,6 @@
     <string name="a11y_gallery">Open contact sheet</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Exposure compensation</string>
-    <string name="a11y_battery">Battery %1$d percent</string>
     <string name="a11y_viewfinder">Viewfinder</string>
     <string name="a11y_film">Film: %1$s</string>
     <string name="ae_af_lock">AE/AF LOCK</string>
@@ -339,7 +338,6 @@
     <string name="photo_only">This film only takes photos</string>
     <string name="booth_progress">Photobooth: %1$d of %2$d photos taken</string>
     <string name="booth_undo">Remove the last photo</string>
-    <string name="a11y_charging">charging</string>
     <string name="q_sound">Shutter sound</string>
     <string name="s_shutter_sound">Shutter sound</string>
     <string name="snd_reflex">SLR</string>
@@ -516,4 +514,5 @@
     <string name="finder_note">Seen only while framing: never in photos or videos.</string>
     <string name="save_photo_on">Each photo gives two pictures in the phone's gallery: the developed one, and the original without film.</string>
     <string name="save_photo_off">Only the developed photo is saved: its film can no longer be removed.</string>
+    <string name="flash_manual">No flash with manual exposure</string>
 </resources>

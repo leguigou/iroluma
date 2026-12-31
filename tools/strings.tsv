@@ -54,7 +54,6 @@ a11y_switch	Switch camera	Changer de caméra	Cambiar de cámara	Cambia fotocamer
 a11y_gallery	Open contact sheet	Ouvrir la planche contact	Abrir hoja de contactos	Apri i provini	Kontaktbogen öffnen	コンタクトシートを開く
 a11y_zoom	Zoom	Zoom	Zoom	Zoom	Zoom	ズーム
 a11y_ev	Exposure compensation	Correction d'exposition	Compensación de exposición	Compensazione esposizione	Belichtungskorrektur	露出補正
-a11y_battery	Battery %1$d percent	Batterie %1$d pour cent	Batería %1$d por ciento	Batteria %1$d per cento	Akku %1$d Prozent	バッテリー残量 %1$d パーセント
 a11y_viewfinder	Viewfinder	Viseur	Visor	Mirino	Sucher	ファインダー
 a11y_film	Film: %1$s	Pellicule : %1$s	Película: %1$s	Pellicola: %1$s	Film: %1$s	フィルム：%1$s
 ae_af_lock	AE/AF LOCK	AE/AF VERROUILLÉ	AE/AF BLOQUEADO	AE/AF BLOCCATO	AE/AF GESPERRT	AE/AFロック
@@ -337,7 +336,6 @@ d_tape	Date always on VHS and security camera	Date d'office (VHS, surveillance)	
 photo_only	This film only takes photos	Cette pellicule ne prend que des photos	Esta película solo hace fotos	Questa pellicola scatta solo foto	Dieser Film macht nur Fotos	このフィルムは写真専用です
 booth_progress	Photobooth: %1$d of %2$d photos taken	Photobooth : %1$d photos prises sur %2$d	Fotomatón: %1$d de %2$d fotos hechas	Photobooth: %1$d foto su %2$d scattate	Photobooth: %1$d von %2$d Fotos aufgenommen	フォトブース：%2$d枚中%1$d枚撮影済み
 booth_undo	Remove the last photo	Retirer la dernière photo	Quitar la última foto	Rimuovi l'ultima foto	Letztes Foto entfernen	最後の写真を削除
-a11y_charging	charging	en charge	cargando	in carica	wird geladen	充電中
 q_sound	Shutter sound	Son déclencheur	Sonido disparo	Suono scatto	Auslöserton	シャッター音
 s_shutter_sound	Shutter sound	Son du déclencheur	Sonido del disparador	Suono dell'otturatore	Auslösergeräusch	シャッター音
 snd_reflex	SLR	Reflex	Réflex	Reflex	Spiegelreflex	一眼レフ
@@ -514,3 +512,4 @@ finder_autofocus_94_help	Touch one of the five points to focus there: it turns r
 finder_note	Seen only while framing: never in photos or videos.	Visible pendant le cadrage seulement : jamais sur les photos ni les vidéos.	Visible solo al encuadrar: nunca en las fotos ni en los vídeos.	Visibile solo durante l'inquadratura: mai nelle foto né nei video.	Nur beim Bildaufbau sichtbar: nie in Fotos oder Videos.	構図を決めるときだけ表示され、写真や動画には写りません。
 save_photo_on	Each photo gives two pictures in the phone's gallery: the developed one, and the original without film.	Chaque photo donne deux images dans la galerie du téléphone : la développée, et l'originale sans pellicule.	Cada foto da dos imágenes en la galería del teléfono: la revelada y la original sin película.	Ogni foto dà due immagini nella galleria del telefono: quella sviluppata e l'originale senza pellicola.	Jedes Foto ergibt zwei Bilder in der Galerie des Telefons: das entwickelte und das Original ohne Film.	1回の撮影で、現像済みとフィルム効果なしのオリジナルの2枚がギャラリーに保存されます。
 save_photo_off	Only the developed photo is saved: its film can no longer be removed.	Seule la photo développée est enregistrée : on ne pourra plus lui retirer sa pellicule.	Solo se guarda la foto revelada: ya no se podrá quitar su película.	Viene salvata solo la foto sviluppata: non si potrà più toglierle la pellicola.	Nur das entwickelte Foto wird gespeichert: Der Film lässt sich nicht mehr entfernen.	現像済みの写真だけを保存します。後からフィルム効果を外すことはできません。
+flash_manual	No flash with manual exposure	Pas de flash avec une pose manuelle	Sin flash con exposición manual	Niente flash con esposizione manuale	Kein Blitz bei manueller Belichtung	マニュアル露出ではフラッシュを使えません

@@ -498,7 +498,6 @@ private fun LevelView(model: AppModel, modifier: Modifier) {
 @Composable
 private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
     val fonts = LocalFonts.current
-    val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
     val rec = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
     // Un affichage de caméscope montre déjà le compteur et la batterie.
@@ -521,26 +520,22 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             }
             BasicText(formatTimecode(rec?.elapsedMs ?: 0), style = fonts.hud.copy(fontSize = 19.sp))
         }
-        // La touche du flash prend la place de la batterie, qui ne revient que presque vide. Un flash ne part pas quand la pose est réglée à la main.
+        // Jamais de batterie ici : le téléphone l'affiche déjà. La touche du flash garde sa place, grisée quand il ne peut pas servir.
         val manual by model.manual.collectAsState()
-        val light = e.status == EngineStatus.RUNNING && e.capabilities.flash && !(photo && manual.manualExposure)
         // Téléphone couché, l'affichage de caméscope occupe le coin : le milieu, lui, est libre.
         Row(Modifier.align(if (replaced && landscape) Alignment.Center else Alignment.CenterEnd), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            if (!quiet && !replaced) battery?.takeIf { !light || it <= LOW_BATTERY }?.let { BatteryView(it, charging, Modifier) }
-            if (light) LightKey(model, s, photo)
+            if (e.status == EngineStatus.RUNNING) LightKey(model, s, photo, e.capabilities.flash && !(photo && manual.manualExposure))
         }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),
             style = fonts.label.copy(color = Color.Black, fontSize = 12.sp))
     }
 }
 
-private const val LOW_BATTERY = 15
-
 /** Éclair barré, éclair et « A », éclair plein. La zone à toucher dépasse le dessin, sans grossir le bandeau. */
 @Composable
-private fun LightKey(model: AppModel, s: AppSettings, photo: Boolean) {
+private fun LightKey(model: AppModel, s: AppSettings, photo: Boolean, usable: Boolean) {
     val lamp by model.lamp.collectAsState()
-    val mode = if (photo) s.flash else if (lamp) FlashMode.ON else FlashMode.OFF
+    val mode = if (!usable) FlashMode.OFF else if (photo) s.flash else if (lamp) FlashMode.ON else FlashMode.OFF
     val label = stringResource(when (mode) {
         FlashMode.OFF -> if (photo) Res.string.flash_off else Res.string.lamp_off
         FlashMode.AUTO -> Res.string.flash_auto
@@ -549,23 +544,7 @@ private fun LightKey(model: AppModel, s: AppSettings, photo: Boolean) {
     Box(Modifier.size(30.dp, 22.dp), Alignment.Center) {
         Box(Modifier.requiredSize(54.dp, 48.dp).semantics { contentDescription = label; role = Role.Button }.pointerInput(Unit) { detectTapGestures { model.nextLight() } })
         val color = if (mode == FlashMode.OFF) Color.White else Color(0xFFF0A81C)
-        GlyphIcon(when (mode) { FlashMode.OFF -> Glyph.FLASH_OFF; FlashMode.AUTO -> Glyph.FLASH_AUTO; FlashMode.ON -> Glyph.FLASH }, color, size = 24.dp)
-    }
-}
-
-@Composable
-private fun BatteryView(percent: Int, charging: Boolean, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-    val label = stringResource(Res.string.a11y_battery, percent) + if (charging) ", " + stringResource(Res.string.a11y_charging) else ""
-    if (charging) Canvas(Modifier.size(9.dp, 15.dp)) {
-        val w = size.width; val h = size.height
-        drawPath(Path().apply { moveTo(w * .66f, 0f); lineTo(0f, h * .57f); lineTo(w * .46f, h * .57f); lineTo(w * .3f, h); lineTo(w, h * .38f); lineTo(w * .53f, h * .38f); close() }, Color(0xFFF0A81C))
-    }
-    Canvas(Modifier.size(30.dp, 15.dp).semantics { contentDescription = label }) {
-        val st = 1.4.dp.toPx(); val bw = size.width * .9f; val r = CornerRadius(3.6.dp.toPx())
-        drawRoundRect(Color.White, Offset(st / 2, st / 2), Size(bw - st, size.height - st), r, style = Stroke(st))
-        val inner = bw - st * 4
-        drawRoundRect(if (percent <= LOW_BATTERY) Color(0xFFE5191C) else Color.White, Offset(st * 2, st * 2), Size(inner * percent.coerceIn(4, 100) / 100f, size.height - st * 4), CornerRadius(1.8.dp.toPx()))
-        drawArc(Color.White, -90f, 180f, true, Offset(bw - st, size.height * .33f), Size(size.width * .1f, size.height * .34f))
+        GlyphIcon(when (mode) { FlashMode.OFF -> Glyph.FLASH_OFF; FlashMode.AUTO -> Glyph.FLASH_AUTO; FlashMode.ON -> Glyph.FLASH }, color.copy(alpha = if (usable) 1f else .4f), size = 24.dp)
     }
 }
 
@@ -618,6 +597,7 @@ private val Notice.text get() = when (this) {
     Notice.FLASH_AUTO -> Res.string.flash_auto
     Notice.FLASH_ON -> Res.string.flash_on
     Notice.LAMP_OFF -> Res.string.lamp_off
+    Notice.FLASH_MANUAL -> Res.string.flash_manual
     Notice.LAMP_ON -> Res.string.lamp_on
     Notice.LOCKED -> Res.string.locked_recording
     Notice.DELETE_FAILED -> Res.string.g_delete_failed

@@ -47,7 +47,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
+enum class Notice { UNSUPPORTED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -653,7 +653,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
 
     /** Photo : désactivé, automatique, forcé. Vidéo : lampe allumée ou éteinte, aussi pendant une prise. */
     fun nextLight() {
-        val e = engine.value; if (!e.capabilities.flash) return
+        val e = engine.value; if (!e.capabilities.flash) return say(Notice.UNSUPPORTED)
+        // Un flash ne part pas quand la pose est réglée à la main.
+        if (e.active.mode == CaptureMode.PHOTO && manual.value.manualExposure) return say(Notice.FLASH_MANUAL)
         click()
         if (e.active.mode == CaptureMode.VIDEO) { _lamp.update { !it }; return say(if (_lamp.value) Notice.LAMP_ON else Notice.LAMP_OFF) }
         val next = when (settings.value?.flash ?: return) { FlashMode.OFF -> FlashMode.AUTO; FlashMode.AUTO -> FlashMode.ON; FlashMode.ON -> FlashMode.OFF }
