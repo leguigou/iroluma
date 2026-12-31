@@ -119,6 +119,14 @@ class CaptureTest {
         return m
     }
 
+    /** Ressemblance entre le rouge et le vert d'une image, de −1 à 1. */
+    private fun alike(b: Bitmap): Float {
+        val s = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), 48, 64, true); val px = IntArray(48 * 64); s.getPixels(px, 0, 48, 0, 0, 48, 64)
+        val r = px.map { (it shr 16 and 255).toFloat() }; val g = px.map { (it shr 8 and 255).toFloat() }; val mr = r.average().toFloat(); val mg = g.average().toFloat()
+        var rg = 0f; var rr = 0f; var gg = 0f; for (i in px.indices) { val x = r[i] - mr; val y = g[i] - mg; rg += x * y; rr += x * x; gg += y * y }
+        return rg / kotlin.math.sqrt(rr * gg).coerceAtLeast(1f)
+    }
+
     /** Le viseur et le fichier montrent-ils la même chose ? La caméra avant de l'émulateur tremble exprès : si la caméra arrière simulée est tombée en panne, on l'écrit au lieu de comparer deux instants différents. */
     private suspend fun AppModel.same(seen: Bitmap, file: Bitmap, name: String, mean: Float = 8f, p95: Float = 12f, live: Boolean = true) {
         if (engine.value.active.facing == LensFacing.FRONT) return File(out, "correspondance.txt").appendText("$name : NON COMPARÉ, la caméra arrière simulée ne répond plus\n")
@@ -326,7 +334,12 @@ class CaptureTest {
     /** Deux prises réunies en une photo en relief : même format que le viseur, sans papier, et rien d'éteint. */
     @Test fun stereoJoinsTwoViews(): Unit = run(300_000) { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("stereo-3d")
-        val c = mean(m.sheet("photo-stereo", 2, .75f, paper = false)); assertTrue(c.all { it > 8 }, "un œil manque ${c.toList()}")
+        val eye = m.engine.value.active.facing; val b = m.sheet("photo-stereo", 2, .75f, paper = false)
+        val c = mean(b); assertTrue(c.all { it > 8 }, "un œil manque ${c.toList()}")
+        // Les deux yeux voient la même scène, sauf si la caméra simulée est tombée en panne entre les deux prises et que l'autre a pris le relais.
+        val same = alike(b)
+        if (m.engine.value.active.facing == eye) assertTrue(same > .85f, "les deux vues ne se correspondent pas : $same")
+        else File(out, "correspondance.txt").appendText("photo-stereo : NON COMPARÉ, la caméra simulée a changé entre les deux prises ($same)\n")
     }
 
     /** La photo se construit pendant que la caméra tourne, puis se range seule ; le viseur reprend. */

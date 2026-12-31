@@ -68,7 +68,16 @@ jobs:
             "${HUB}/apk/upload"
           echo
           echo "### $NAME déposé sur le dépôt" >> "$GITHUB_STEP_SUMMARY"
+      # Les tests d'écran téléchargent un Android de 200 Mo ; Maven Central refuse parfois (erreur 429). Gardé d'une fois sur l'autre, pris sinon sur le miroir de Google.
+      - name: Android des tests d'écran
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Tests de l'application et captures d'écran
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 -Drobolectric.dependency.repo.id=mirror
         run: ./gradlew :app:recordRoborazziDebug --stacktrace
       - name: Analyse statique
         run: ./gradlew :app:lintDebug
