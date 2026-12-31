@@ -80,15 +80,22 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     private val _reading = MutableStateFlow(CameraReading())
     override val reading: StateFlow<CameraReading> = _reading
     @Volatile private var readings = false
-    override fun setReading(on: Boolean) {
+    override fun setReading(on: Boolean, light: Boolean) {
         readings = on
-        processor.onLight = if (on) { ev, edge -> _reading.update { it.copy(light = ev, edge = edge) }; if (!readings) _reading.value = CameraReading() } else null
-        if (!on) _reading.value = CameraReading()
+        processor.onLight = if (on && light) { ev, edge -> _reading.update { it.copy(light = ev, edge = edge) }; if (!readings) _reading.value = CameraReading() } else null
+        if (!on) _reading.value = CameraReading() else if (!light) _reading.update { it.copy(light = null, edge = null) }
     }
 
     /** Ce que la caméra écrit à côté de chaque image. Lu cinq fois par seconde au plus : à chaque image, ce serait du travail et de la mémoire pour rien. */
     private val meter = object : CameraCaptureSession.CaptureCallback() {
         private var last = 0L
+        private var lens: Triple<String, Float?, Boolean>? = null
+        /** L'objectif qui a pris l'image : derrière une caméra multiple, il change avec le zoom, et chacun a sa mise au point. */
+        private fun distance(session: CameraCaptureSession, result: TotalCaptureResult): com.iroluma.core.look.Distance? {
+            val id = (if (Build.VERSION.SDK_INT >= 29) result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID) else null) ?: session.device.id
+            val l = lens?.takeIf { it.first == id } ?: CapabilityReader.focusScale(app, id).let { (near, metric) -> Triple(id, near, metric) }.also { lens = it }
+            return com.iroluma.core.look.Distance.of(result.get(CaptureResult.LENS_FOCUS_DISTANCE), l.second, l.third)
+        }
         override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
             if (!readings) return
             val now = System.nanoTime(); if (now - last < READING_NS) return
@@ -100,7 +107,8 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
                 CaptureResult.CONTROL_AF_STATE_PASSIVE_UNFOCUSED, CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> FocusState.MISSED
                 else -> FocusState.UNKNOWN
             }
-            _reading.update { it.copy(shutterNs = shutter, aperture = aperture, focus = focus) }
+            val distance = distance(session, result)
+            _reading.update { it.copy(shutterNs = shutter, aperture = aperture, focus = focus, distance = distance) }
             // Coupé pendant la lecture : ne pas laisser une mesure périmée.
             if (!readings) _reading.value = CameraReading()
         }

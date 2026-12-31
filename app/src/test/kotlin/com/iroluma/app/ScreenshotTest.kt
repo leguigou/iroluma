@@ -369,6 +369,12 @@ class ScreenshotTest {
     @Test fun findersMedium() = shot("193-viseurs-moyen-format", fr.copy(finder = Finder.MEDIUM_57), Panel.FINDER)
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun findersInstantSmall() = shot("194-viseurs-instantane-petit", AppSettings(language = "de", finder = Finder.MEDIUM_57), Panel.FINDER)
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun findersNeedleSmall() = shot("195-viseurs-aiguille-petit", AppSettings(language = "es", finder = Finder.REFLEX_76), Panel.FINDER)
+    private fun far(m: AppModel, power: Float, metric: Boolean = true) { (m.camera.reading as kotlinx.coroutines.flow.MutableStateFlow).let { it.value = it.value.copy(distance = com.iroluma.core.look.Distance.of(power, 10f, metric)) } }
+    @Test fun distanceNear() = finder("196-distance-pres", photo) { far(it, 2.5f) }
+    @Test fun distanceUncalibrated() = finder("197-distance-sans-chiffres", photo) { far(it, 1f, false) }
+    @Test fun distanceBesideDate() = finder("198-distance-date-a-gauche", photo.copy(overlay = Overlay(date = true, corner = Corner.TOP_LEFT, indicators = Indicators.VIDEO))) { far(it, 0f) }
+    @Test fun distanceCine() = finder("199-distance-reflex-82", photo.copy(finder = Finder.REFLEX_82, overlay = Overlay(indicators = Indicators.VIEWFINDER))) { far(it, .5f) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun distanceWide() = finder("200-distance-paysage", photo) { far(it, 1f) }
     @Test fun finderAutofocus() = finder("157-viseur-autofocus-94", fr.copy(finder = Finder.AUTOFOCUS_94, themeId = "midnight")) { lit(it, -1f) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWide() = finder("158-viseur-paysage", fr.copy(finder = Finder.REFLEX_82, capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun finderWideAutofocus() = finder("159-viseur-autofocus-paysage", fr.copy(finder = Finder.AUTOFOCUS_94, capture = CaptureConfig(format = AspectFormat.R16_9)))

@@ -100,6 +100,12 @@ internal object CapabilityReader {
         WhiteBalance.SHADE -> M.CONTROL_AWB_MODE_SHADE
     }
 
+    /** Réglage le plus proche de cet objectif, et si ses distances sont en mètres. */
+    fun focusScale(context: android.content.Context, id: String): Pair<Float?, Boolean> = try {
+        val c = context.getSystemService(android.hardware.camera2.CameraManager::class.java).getCameraCharacteristics(id)
+        c.get(C.LENS_INFO_MINIMUM_FOCUS_DISTANCE) to ((c.get(C.LENS_INFO_FOCUS_DISTANCE_CALIBRATION) ?: 0) != M.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED)
+    } catch (e: Exception) { null to false }
+
     fun minFocusDistance(info: CameraInfo): Float = Camera2CameraInfo.from(info).getCameraCharacteristic(C.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
 
     fun calibration(info: CameraInfo): SensorCalibration? {

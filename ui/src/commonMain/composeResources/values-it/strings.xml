@@ -271,7 +271,7 @@
     <string name="d_indicators">Indicatori REC</string>
     <string name="d_viewfinder">Mirino</string>
     <string name="d_video">Anche video</string>
-    <string name="d_indicators_help">REC, contatore, batteria o riserva di pellicola secondo l'apparecchio. Solo nel mirino o anche nel video.</string>
+    <string name="d_indicators_help">REC, contatore, batteria o riserva di pellicola secondo l'apparecchio. Solo nel mirino o anche nel video. In foto, una scala a sinistra stima la distanza del soggetto nitido, se l'obiettivo la indica.</string>
     <string name="d_original_note">I video vengono salvati senza effetti: data e indicatori saranno aggiunti allo sviluppo.</string>
     <string name="s_search">Cerca un'impostazione</string>
     <string name="s_search_clear">Cancella la ricerca</string>

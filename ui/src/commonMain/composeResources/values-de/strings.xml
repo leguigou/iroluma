@@ -271,7 +271,7 @@
     <string name="d_indicators">REC-Anzeige</string>
     <string name="d_viewfinder">Sucher</string>
     <string name="d_video">Auch Video</string>
-    <string name="d_indicators_help">REC, Zähler, Akku oder Filmvorrat je nach Kamera. Nur im Sucher oder auch im Video.</string>
+    <string name="d_indicators_help">REC, Zähler, Akku oder Filmvorrat je nach Kamera. Nur im Sucher oder auch im Video. Im Fotomodus schätzt links eine Skala die Entfernung des scharfen Motivs, sofern das Objektiv sie meldet.</string>
     <string name="d_original_note">Videos werden ohne Effekte gespeichert: Datum und Anzeigen kommen beim Entwickeln hinzu.</string>
     <string name="s_search">Einstellung suchen</string>
     <string name="s_search_clear">Suche löschen</string>

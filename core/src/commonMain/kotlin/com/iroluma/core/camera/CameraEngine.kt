@@ -38,8 +38,11 @@ interface CameraEngine {
     fun clearFocusLock()
     /** Aperçu sans effet tant que `true` (comparaison avant/après). N'affecte jamais le fichier. */
     fun setBypassPreview(bypass: Boolean)
-    /** Relève la pose, l'ouverture, la lumière et la mise au point quelques fois par seconde, pour un viseur qui les affiche. */
-    fun setReading(on: Boolean)
+    /**
+     * Relève la pose, l'ouverture, la mise au point et sa distance quelques fois par seconde, pour un viseur qui les affiche.
+     * @param light mesure aussi la lumière de l'image, ce que seuls les viseurs optiques demandent
+     */
+    fun setReading(on: Boolean, light: Boolean)
     /** Cherche un QR Code dans le viseur ; chaque lecture arrive par [EngineEvent.CodeRead]. */
     fun setScanning(on: Boolean)
     fun startRecording(request: RecordingRequest)
@@ -145,7 +148,8 @@ data class EngineState(
 /** Ce que la caméra dit de la dernière image. `null` : elle ne le communique pas. */
 data class CameraReading(val shutterNs: Long? = null, val aperture: Float? = null, val focus: FocusState = FocusState.UNKNOWN,
     /** Lumière du centre de l'image, voir [com.iroluma.core.look.FinderScale.meter]. */ val light: Float? = null,
-    /** Clarté du bord droit de l'image, voir [com.iroluma.core.look.FinderScale.edge]. */ val edge: Float? = null)
+    /** Clarté du bord droit de l'image, voir [com.iroluma.core.look.FinderScale.edge]. */ val edge: Float? = null,
+    /** `null` : mise au point fixe, ou pas encore de mesure. */ val distance: com.iroluma.core.look.Distance? = null)
 /** [UNKNOWN] : mise au point fixe ou manuelle, dont le téléphone ne juge pas la netteté. */
 enum class FocusState { UNKNOWN, SEARCHING, SHARP, MISSED }
 

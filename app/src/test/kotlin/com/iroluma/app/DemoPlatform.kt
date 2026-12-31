@@ -71,9 +71,9 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
     var searching = false
     override fun setScanning(on: Boolean) { searching = on }
     override fun setBypassPreview(bypass: Boolean) = Unit
-    override val reading = MutableStateFlow(CameraReading(8_000_000, 1.8f, FocusState.SHARP, light = 0f))
-    var readings = false
-    override fun setReading(on: Boolean) { readings = on }
+    override val reading = MutableStateFlow(CameraReading(8_000_000, 1.8f, FocusState.SHARP, light = 0f, distance = com.iroluma.core.look.Distance.of(.7f, 10f, true)))
+    var readings = false; var metering = false
+    override fun setReading(on: Boolean, light: Boolean) { readings = on; metering = light }
     override fun startRecording(request: RecordingRequest) { state.update { it.copy(recording = RecordingState.Active(0, request.audio)) } }
     var photos = mutableListOf<PhotoRequest>()
     override fun takePhoto(request: PhotoRequest) { photos += request; if (request.frame == com.iroluma.core.look.PrintFrame.SLIT) slit.value = .4f

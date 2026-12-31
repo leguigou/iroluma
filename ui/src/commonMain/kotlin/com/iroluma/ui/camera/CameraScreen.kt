@@ -436,7 +436,14 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
         // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
         val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
         val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
-        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging), false, true, s.watermark, Modifier.fillMaxSize())
+        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging, photo = e.active.mode == CaptureMode.PHOTO), false, true, s.watermark, Modifier.fillMaxSize())
+    }
+    val photo = e.active.mode == CaptureMode.PHOTO
+    // Les réglages choisis : en photo, ceux du cadrage ont déjà perdu leurs témoins de vidéo.
+    val distances = photo && e.status == EngineStatus.RUNNING && model.settings.collectAsState().value?.let(model::showsDistance) == true
+    if (distances) {
+        val distance by remember { model.camera.reading.map { it.distance }.distinctUntilChanged() }.collectAsState(model.camera.reading.value.distance)
+        distance?.let { DistanceView(s.overlay.on(model.content.profile(s.profileId)), it, remember { model.platform.clock(model.platform.nowMs()) }, s.watermark, Modifier.fillMaxSize()) }
     }
     if (s.finder != Finder.NONE && e.status == EngineStatus.RUNNING) {
         val reading by model.camera.reading.collectAsState()
@@ -448,7 +455,7 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
                 reading.light, lens?.focalEquivalent?.let { it * e.zoom }, focus,
                 // Un négatif s'affiche inversé : son fond clair vient d'une scène sombre.
                 back = reading.edge?.let { if (model.content.profile(s.profileId).look.color.negative != null) 1f - it else it },
-                gauge = s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
+                gauge = if (photo) distances && reading.distance != null else s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
             ),
             Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
         )

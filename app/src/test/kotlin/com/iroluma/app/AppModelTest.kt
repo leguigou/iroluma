@@ -306,6 +306,9 @@ class AppModelTest {
         val p = DemoPlatform(); val m = model(p); assertFalse(p.camera.readings)
         m.edit { it.copy(finder = Finder.REFLEX_82) }; assertTrue(p.camera.readings)
         m.edit { it.copy(finder = Finder.NONE) }; assertFalse(p.camera.readings)
+        // En photo, l'échelle de distance suffit : pas de mesure de lumière, et rien si les témoins sont coupés.
+        m.edit { it.copy(capture = it.capture.copy(mode = CaptureMode.PHOTO)) }; assertTrue(p.camera.readings && !p.camera.metering)
+        m.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.OFF)) }; assertFalse(p.camera.readings)
     }
 
     @Test fun premiumFilmOpensOfferInFreeVersion() {

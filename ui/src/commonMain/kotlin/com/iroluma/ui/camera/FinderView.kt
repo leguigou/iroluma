@@ -82,7 +82,7 @@ private val Finder.help: StringResource
  * @param focus endroit de la mise au point, en fraction de l'image
  */
 data class FinderState(val shutterNs: Long?, val aperture: Float?, val sharp: FocusState, val ev: Float?, val focal: Float?,
-    val focus: Offset = Offset(.5f, .5f), /** Le bord gauche porte déjà la réserve de film. */ val gauge: Boolean = false,
+    val focus: Offset = Offset(.5f, .5f), /** Le bord gauche porte déjà la réserve de film ou l'échelle de distance. */ val gauge: Boolean = false,
     /** Clarté du bord droit de l'image affichée, de 0 à 1, ou `null` si elle n'est pas connue. */ val back: Float? = null)
 
 /** Collimateur sous le doigt, ou `null`. */

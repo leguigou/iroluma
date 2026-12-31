@@ -67,7 +67,8 @@ data class Overlay(
 
 data class OsdClock(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int, val second: Int)
 /** @param elapsed secondes filmées, ou `null` en attente. */
-data class OsdState(val clock: OsdClock, val elapsed: Int?, val battery: Int?, val charging: Boolean = false)
+data class OsdState(val clock: OsdClock, val elapsed: Int?, val battery: Int?, val charging: Boolean = false,
+    /** En photo, aucun film ne défile : la réserve disparaît. */ val photo: Boolean = false)
 
 /** Tracé SVG à remplir, ou à tirer au trait si [stroke] > 0. [halo] passe dessous : contour net, ou lueur si [soft]. */
 class OsdPath(val data: String, val color: Int, val stroke: Float = 0f, val halo: Int = 0, val haloWidth: Float = 0f, val soft: Boolean = false,
@@ -261,6 +262,7 @@ object Osd {
         // Le cadre s'ouvre autour de la signature, dans le coin bas droit.
         if (mark) p.line("M${w - 276f} ${h - a}H${a + r}Q$a ${h - a} $a ${h - a - r}V${a + r}Q$a $a ${a + r} ${a}H${w - a - r}Q${w - a} $a ${w - a} ${a + r}V${h - 90f}", 3f)
         else p.line("M${a + r} ${a}H${w - a - r}Q${w - a} $a ${w - a} ${a + r}V${h - a - r}Q${w - a} ${h - a} ${w - a - r} ${h - a}H${a + r}Q$a ${h - a} $a ${h - a - r}V${a + r}Q$a $a ${a + r} ${a}Z", 3f)
+        if (s.photo) return
         val x = 74f; val top = h * .3f; val span = h * .4f
         val ticks = StringBuilder()
         for (i in 0..15) { val y = top + span * i / 15f; ticks.append("M$x ${y}H${x + if (i % 5 == 0) 26f else 14f}") }
@@ -273,6 +275,32 @@ object Osd {
         p.fill("M${x - 6f} ${y}L${x - 26f} ${y - 11f}V${y + 11f}Z", RED)
         if (s.elapsed != null) p.dot(w - 78f, 78f, 13f)
     }
+
+    /**
+     * Échelle de distance du viseur photo, à la place de la réserve de film. L'aiguille est dessinée à part : elle glisse.
+     * Un objectif non étalonné n'a pas de chiffres, seulement une fleur pour le près et une montagne pour le loin.
+     */
+    fun distance(o: Overlay, h: Float, metric: Boolean, shift: Float = 0f): List<OsdPath> {
+        val out = ArrayList<OsdPath>(); val p = Segments(ink(o, DisplayColor.ORANGE), 40f, out)
+        val x = SCALE_X + shift; val ticks = StringBuilder()
+        fun tick(at: Float, long: Boolean) { val y = distanceY(at, h); ticks.append("M$x ${y}H${x + if (long) 26f else 14f}") }
+        for (i in 0..10) tick(i / 10f, i % 2 == 0)
+        p.line(ticks.toString(), 3f)
+        val far = distanceY(1f, h); val near = distanceY(0f, h); val l = x + 38f
+        if (metric) {
+            for (m in Distance.MARKS) { val y = distanceY(Distance.at(m), h); if (m.isInfinite()) p.line("M${l + 14f} ${y}C${l + 7f} ${y - 11f} $l ${y - 9f} $l ${y}C$l ${y + 9f} ${l + 7f} ${y + 11f} ${l + 14f} ${y}C${l + 21f} ${y - 11f} ${l + 28f} ${y - 9f} ${l + 28f} ${y}C${l + 28f} ${y + 9f} ${l + 21f} ${y + 11f} ${l + 14f} ${y}Z", 2.6f) else p.small(if (m < 1f) "." + (m * 10).toInt() else "${m.toInt()}", l, y - 10f, 20f) }
+            p.small("m", l + 2f, far - 58f, 20f)
+        } else {
+            p.line("M$l ${far + 11f}L${l + 12f} ${far - 11f}L${l + 20f} ${far + 3f}L${l + 25f} ${far - 4f}L${l + 34f} ${far + 11f}Z", 2.6f)
+            // Quatre pétales et une tige.
+            val c = l + 13f; val y = near - 6f; val r = 4.2f; val flower = StringBuilder("M$c ${y + 11f}V${y + 21f}")
+            for ((dx, dy) in listOf(-6f to 0f, 6f to 0f, 0f to -6f, 0f to 6f)) flower.append("M${c + dx - r} ${y + dy}A$r $r 0 1 1 ${c + dx + r} ${y + dy}A$r $r 0 1 1 ${c + dx - r} ${y + dy}Z")
+            p.line(flower.toString(), 2.4f)
+        }
+        return out
+    }
+    fun distanceY(at: Float, h: Float) = h * (.7f - .4f * at)
+    const val SCALE_X = 74f
 
     /** Caméscope VHS : gros caractères blancs cernés de noir. */
     private fun camcorder(p: Pen, s: OsdState, w: Float, count: Boolean) {
@@ -425,7 +453,7 @@ object Osd {
         override fun text(t: String, x: Float, y: Float) { out += OsdPath(strokes(t, x, y, height), color, height * .125f, 0x90000000.toInt(), height * .125f + 5f) }
     }
 
-    private fun narrow(c: Char) = c == ':' || c == ' '
+    private fun narrow(c: Char) = c == ':' || c == ' ' || c == '.'
     private fun strokeWidth(t: String, h: Float) = t.sumOf { if (narrow(it)) 4.5 else 8.4 }.toFloat() * h / 10f - 2.4f * h / 10f
     private fun strokes(t: String, x: Float, y: Float, h: Float): String {
         val b = StringBuilder(); var cx = x; val k = h / 10f
@@ -451,6 +479,6 @@ object Osd {
         '5' to "5.6,0 0.6,0 0.3,4.5 1.7,3.8 4.4,3.8 6,5.4 6,8.4 4.4,10 1.5,10 0,8.7", '6' to "5.4,1 4.3,0 1.6,0 0,1.6 0,8.4 1.5,10 4.5,10 6,8.4 6,5.8 4.5,4.4 1.5,4.4 0,5.8",
         '7' to "0,0 6,0 2.2,10", '8' to "1.6,0 4.4,0 5.7,1.3 5.7,3.4 4.4,4.7 1.6,4.7 0.3,3.4 0.3,1.3 1.6,0|1.6,4.7 0,6.2 0,8.5 1.5,10 4.5,10 6,8.5 6,6.2 4.4,4.7",
         '9' to "0.6,9 1.7,10 4.4,10 6,8.4 6,1.6 4.5,0 1.5,0 0,1.6 0,4.2 1.5,5.6 4.5,5.6 6,4.2", '/' to "0.6,10.6 5.4,-0.6", ':' to "1,3 1,3.1|1,7.6 1,7.7",
-        'm' to "0,10 0,4|0,5.2 1.5,4 3,5.2 3,10|3,5.2 4.5,4 6,5.2 6,10",
+        '.' to "1.4,9.8 1.6,10", 'm' to "0,10 0,4|0,5.2 1.5,4 3,5.2 3,10|3,5.2 4.5,4 6,5.2 6,10",
     )
 }

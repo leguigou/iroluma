@@ -16,7 +16,7 @@ data class PhotoNote(val film: String, val lens: String, val text: String) {
     companion object {
         private val LINK = Regex("https://[^ /]+/r/#[!-~]+")
 
-        fun of(recipe: Recipe, film: FilmProfile, lens: LensProfile, lut: String?, date: Boolean, e: EngineState, manual: ManualControls): PhotoNote {
+        fun of(recipe: Recipe, film: FilmProfile, lens: LensProfile, lut: String?, date: Boolean, e: EngineState, manual: ManualControls, distance: Distance? = null): PhotoNote {
             val a = recipe.adjustments; val fx = LookResolver.resolve(film, a).effects
             fun pct(v: Float) = "${(v * 100).roundToInt()}%"
             fun signed(v: Float) = (if (v > 0) "+" else "") + pct(v)
@@ -31,6 +31,7 @@ data class PhotoNote(val film: String, val lens: String, val text: String) {
                 lut?.let { add("LUT" to it) }
                 add("Frame" to e.active.format.label); add("Date on picture" to if (date) "yes" else "no")
                 add("Zoom" to "${(e.zoom * 10).roundToInt() / 10f}x"); add("Exposure correction" to ev(e.ev) + " EV")
+                distance?.text?.let { add("Focus distance (estimate)" to it) }
                 manual.iso?.let { add("Manual ISO" to "$it") }
                 manual.shutterNs?.takeIf { it > 0 }?.let { add("Manual shutter" to if (it < 1_000_000_000) "1/${(1e9 / it).roundToInt()} s" else "${(it / 1e8).roundToInt() / 10f} s") }
                 manual.kelvin?.let { add("White balance" to "$it K") } ?: manual.whiteBalance.takeIf { it != WhiteBalance.AUTO }?.let { add("White balance" to it.name.lowercase()) }

@@ -271,7 +271,7 @@
     <string name="d_indicators">Indicadores REC</string>
     <string name="d_viewfinder">Visor</string>
     <string name="d_video">Vídeo también</string>
-    <string name="d_indicators_help">REC, contador, batería o reserva de película según la cámara. Solo en el visor o también en el vídeo.</string>
+    <string name="d_indicators_help">REC, contador, batería o reserva de película según la cámara. Solo en el visor o también en el vídeo. En foto, una escala a la izquierda estima la distancia del sujeto nítido, si el objetivo la indica.</string>
     <string name="d_original_note">Los vídeos se guardan sin efectos: la fecha y los indicadores se añadirán al revelar.</string>
     <string name="s_search">Buscar un ajuste</string>
     <string name="s_search_clear">Borrar la búsqueda</string>

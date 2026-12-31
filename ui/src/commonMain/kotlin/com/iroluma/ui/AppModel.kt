@@ -118,7 +118,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch { combine(settings.filterNotNull().map { it.flash }, _lamp) { f, l -> f to l }.distinctUntilChanged().collect { (f, l) -> camera.setLight(f, l) } }
         // La lampe chauffe et vide la batterie : elle ne se rallume jamais seule en revenant à la vidéo ou à la caméra arrière.
         scope.launch { engine.map { it.active.mode == CaptureMode.VIDEO && it.capabilities.flash }.distinctUntilChanged().collect { if (!it) _lamp.value = false } }
-        scope.launch { settings.filterNotNull().map { it.finder != Finder.NONE }.distinctUntilChanged().collect { camera.setReading(it) } }
+        scope.launch { settings.filterNotNull().map { (it.finder != Finder.NONE).let { f -> (f || showsDistance(it)) to f } }.distinctUntilChanged().collect { (on, light) -> camera.setReading(on, light) } }
         scope.launch { settings.filterNotNull().map { it.quality }.distinctUntilChanged().collect { camera.setQuality(it) } }
         scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { camera.events.collect(::onEvent) }
@@ -611,7 +611,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun photoNote(s: AppSettings, e: EngineState): PhotoNote {
         val film = content.profile(s.profileId)
         val name = s.recipe?.takeIf { !s.recipeModified }?.name ?: film.name
-        return PhotoNote.of(Recipe("", name, s.profileId, s.adjustments, s.lens), film, content.lens(s.lens.id), s.luts.firstOrNull { it.id == s.adjustments.lutId }?.name, s.overlay.on(film).date, e, _manual.value)
+        return PhotoNote.of(Recipe("", name, s.profileId, s.adjustments, s.lens), film, content.lens(s.lens.id), s.luts.firstOrNull { it.id == s.adjustments.lutId }?.name, s.overlay.on(film).date, e, _manual.value,
+            // Pendant que l'objectif cherche, sa distance ne veut rien dire.
+            camera.reading.value.takeIf { it.focus != FocusState.SEARCHING }?.distance)
     }
     private fun haptic() { if (settings.value?.haptics == true) platform.haptics.shutter() }
     private fun pause() { haptic(); camera.pauseRecording() }
@@ -647,6 +649,9 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         val c = s.capture.copy(mode = CaptureMode.PHOTO, format = f.shape(s.capture.format))
         return if (f.late) s.copy(capture = c, watermark = false, overlay = Overlay(tape = false)) else s.copy(capture = c, overlay = s.overlay.still)
     }
+
+    /** L'échelle de distance remplace, en photo, la réserve de film ; sans témoins, elle disparaît aussi. */
+    fun showsDistance(s: AppSettings) = s.overlay.indicators != Indicators.OFF && framed(s).capture.mode == CaptureMode.PHOTO
 
     fun setMode(mode: CaptureMode) {
         if (settings.value?.let { content.profile(it.profileId).frame } != null) return say(Notice.PHOTO_ONLY)
