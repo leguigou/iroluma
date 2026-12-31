@@ -396,8 +396,12 @@ class CaptureTest {
         m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)
         m.setMode(CaptureMode.PHOTO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null }
-        // Sans viseur optique, la photo relève la mise au point pour son échelle, mais pas la lumière.
-        val r = m.camera.reading.first { it.shutterNs != null }; assertNull(r.light); assertTrue(r.distance?.at.let { it == null || it in 0f..1f }, "distance $r"); File(out, "distance.txt").writeText("$r")
+        // Sans témoins, rien n'est lu. Avec eux, la photo relève la mise au point pour son échelle, mais pas la lumière.
+        delay(1000); assertEquals(com.iroluma.core.camera.CameraReading(), m.camera.reading.value)
+        val plain = m.settings.value!!.overlay; m.platform.settings.update { it.copy(overlay = plain.copy(indicators = com.iroluma.core.look.Indicators.VIDEO)) }
+        val r = m.camera.reading.first { it.shutterNs != null }; File(out, "distance.txt").writeText("$r")
+        assertNull(r.light); assertTrue(r.distance?.at.let { it == null || it in 0f..1f }, "distance $r"); delay(2000); screenshot("ecran-distance")
+        m.platform.settings.update { it.copy(overlay = plain) }
         m.lit(); screenshot("ecran-photo")
         val seen = assertNotNull(findPreview(app.platform)?.bitmap); val before = m.library.value.map { it.id }.toSet()
         m.shutter()
