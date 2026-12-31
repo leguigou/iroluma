@@ -465,10 +465,10 @@
     <string name="rf_progress_wait">完了しました。インターネットに接続してIROLUMAを開き直すと、プレミアムが届きます。</string>
     <string name="rf_gift">おめでとうございます。プレミアムが使えます</string>
     <string name="rf_friend">招待した友だちが1人増えました</string>
-    <string name="rf_have">招待をお持ちですか？</string>
-    <string name="rf_have_help">友だちからリンクが届いていますか？有効にして写真か動画を%1$s回撮ると、数日間プレミアムが使えます。</string>
+    <string name="rf_mine">招待を受けた方</string>
+    <string name="rf_guest_help">友だちのQRコードを撮影するか、届いたリンクを貼り付けます。そのあと写真か動画を%1$s回撮ると、数日間プレミアムが使えます。</string>
     <string name="rf_paste">招待を貼り付ける</string>
-    <string name="rf_film">撮影する</string>
+    <string name="rf_is_sponsor">すでに友だちを招待しているため、この端末では招待を受けられません。</string>
     <string name="rf_no_invite">招待がコピーされていません。友だちのメッセージをコピーして、もう一度お試しください。</string>
     <string name="rf_qr">友だちのスマートフォンで読み取ってもらいます</string>
     <string name="rf_change">機種変更</string>

@@ -3,7 +3,7 @@
 ## Fait
 - Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 10 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
-- Parrainage par paliers (application, `/p/`, `/i/`, `/s/`, `/adminluma/parrains/`), fermé par défaut. Le filleul reçoit Premium et compte à sa 5e prise ; plaque d'invitation au premier lancement ; suivi en pellicule ; récupération en trois cas. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
+- Parrainage par paliers (application, `/p/`, `/i/`, `/s/`, `/adminluma/parrains/`), fermé par défaut. Le filleul reçoit Premium et compte à sa 5e prise ; « J'ai une invitation » dans les paramètres, absente pour un parrain ; suivi en pellicule ; récupération en trois cas. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
 - Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.

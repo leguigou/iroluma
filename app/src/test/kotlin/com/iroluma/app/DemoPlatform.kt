@@ -152,8 +152,6 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
             state.value = state.value.copy(confirmed = true); unlockedUntil.value = 1_790_000_000_000; return ReferralResult.REWARD
         }
         override suspend fun find(): ReferralResult { asked += "find"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR); return referralAnswer }
-        override var fresh = false
-        override fun welcomed() { fresh = false }
         override suspend fun restore(key: String): ReferralResult { asked += "restore:$key"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(key = key)); return referralAnswer }
         override fun giftJustEnded() = giftEnded.also { giftEnded = false }
     }

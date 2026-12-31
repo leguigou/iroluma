@@ -39,7 +39,7 @@ class CaptureTest {
     private fun screenshot(name: String) = instrumentation.uiAutomation.takeScreenshot()?.let { save(it.copy(Bitmap.Config.ARGB_8888, false), name) }
 
     private fun <T> run(limit: Long = 150_000, block: suspend CoroutineScope.(AppModel) -> T): T = ActivityScenario.launch(MainActivity::class.java).use {
-        runBlocking { withTimeout(limit) { val m = app.model.await(); withContext(Dispatchers.Main) { m.dismissWelcome(); m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
+        runBlocking { withTimeout(limit) { val m = app.model.await(); withContext(Dispatchers.Main) { m.platform.purchases.run { if (!state.value.premium) toggleForDevelopment() }; block(m) } } }
     }
 
     private suspend fun AppModel.ready(profile: String, format: AspectFormat, save: SaveMode = SaveMode.EFFECTS, overlay: Overlay = Overlay()): EngineState {
@@ -299,7 +299,7 @@ class CaptureTest {
             runBlocking { withTimeout(150_000) {
                 val m = app.model.await()
                 val before = withContext(Dispatchers.Main) {
-                    m.dismissWelcome(); m.ready("soleil-200", AspectFormat.R3_4); val b = m.library.value.map { it.id }.toSet()
+                    m.ready("soleil-200", AspectFormat.R3_4); val b = m.library.value.map { it.id }.toSet()
                     m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }; b
                 }
                 sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)

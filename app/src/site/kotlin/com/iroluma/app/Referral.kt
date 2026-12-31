@@ -107,6 +107,7 @@ class SiteReferralManager(
     }
 
     override suspend fun join(invite: String): ReferralResult {
+        if (_state.value.sponsor != null) return ReferralResult.SPONSOR
         if (!_state.value.joined && clock() - installedAt > NEW_MS) return ReferralResult.NOT_NEW
         val (status, body) = ask("join", "invite" to invite) ?: return ReferralResult.OFFLINE
         return when (status) {
@@ -151,8 +152,6 @@ class SiteReferralManager(
         return if (first && until > 0) ReferralResult.REWARD else ReferralResult.OK
     }
 
-    override val fresh get() = supported && !prefs.getBoolean("welcomed", false) && !_state.value.joined && _state.value.sponsor == null && clock() - installedAt <= NEW_MS
-    override fun welcomed() = prefs.edit().putBoolean("welcomed", true).apply()
 
     override suspend fun restore(key: String): ReferralResult {
         val (status, body) = ask("move", "key" to key) ?: return ReferralResult.OFFLINE

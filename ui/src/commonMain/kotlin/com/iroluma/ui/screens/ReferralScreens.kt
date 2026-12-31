@@ -62,6 +62,7 @@ private fun Refusal(model: AppModel) {
         ReferralResult.MOVED -> Res.string.rf_moved
         ReferralResult.TOO_SOON -> Res.string.rf_too_soon
         ReferralResult.BUSY -> Res.string.rf_busy
+        ReferralResult.SPONSOR -> Res.string.rf_is_sponsor
         ReferralResult.NONE -> Res.string.rf_none
         ReferralResult.NO_INVITE -> Res.string.rf_no_invite
         ReferralResult.NO_KEY -> Res.string.rf_no_key
@@ -116,7 +117,6 @@ fun ReferralScreen(model: AppModel) {
     val s = state.sponsor
     Page(model, stringResource(Res.string.rf_title)) {
         Scroll {
-            GuestProgress(model)
             if (s == null) {
                 Column(Modifier.fillMaxWidth().cell(skin).padding(18.dp), Arrangement.spacedBy(13.dp)) {
                     Text(stringResource(Res.string.rf_intro))
@@ -128,11 +128,6 @@ fun ReferralScreen(model: AppModel) {
                 MetalButton(stringResource(Res.string.rf_become), Modifier.fillMaxWidth(), !asking) { model.becomeSponsor() }
                 Refusal(model)
                 MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
-                if (!state.joined) {
-                    Text(stringResource(Res.string.rf_have))
-                    MetalButton(stringResource(Res.string.rf_paste), Modifier.fillMaxWidth()) { model.pasteInvite() }
-                    MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.filmInvite() }
-                }
                 Text(stringResource(Res.string.rf_lost))
                 MetalButton(stringResource(Res.string.rf_recover), Modifier.fillMaxWidth()) { model.openRecover() }
             } else if (s.blocked) Text(stringResource(Res.string.rf_blocked), skin.active)
@@ -172,12 +167,31 @@ fun InviteScreen(model: AppModel, code: String) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.SpaceEvenly) {
                 listOf("chrome-64", "night-800", "vhs-1995").forEach { CartridgeView(model.content.profile(it), width = 88.dp) }
             }
-            Box(Modifier.fillMaxWidth().cell(skin).padding(18.dp)) { Text(if (state.joined) stringResource(Res.string.rf_already) else stringResource(Res.string.rf_invited, "$GUEST_TAKES")) }
+            Box(Modifier.fillMaxWidth().cell(skin).padding(18.dp)) { Text(if (state.sponsor != null) stringResource(Res.string.rf_is_sponsor) else if (state.joined) stringResource(Res.string.rf_already) else stringResource(Res.string.rf_invited, "$GUEST_TAKES")) }
             GuestProgress(model)
-            if (!state.joined) {
+            if (state.canJoin) {
                 MetalButton(stringResource(Res.string.rf_accept), Modifier.fillMaxWidth(), !asking) { model.acceptInvite(code) }
                 Refusal(model)
                 Text(stringResource(Res.string.rf_privacy), skin.textMuted)
+            }
+        }
+    }
+}
+
+/** « J'ai une invitation », dans les paramètres : filmer le QR Code du parrain suffit. */
+@Composable
+fun GuestScreen(model: AppModel) {
+    val state by model.platform.referral.state.collectAsState()
+    Page(model, stringResource(Res.string.rf_mine)) {
+        Scroll {
+            if (state.canJoin) {
+                Box(Modifier.fillMaxWidth().cell(LocalSkin.current).padding(18.dp)) { Text(stringResource(Res.string.rf_guest_help, "$GUEST_TAKES")) }
+                MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.filmInvite() }
+                MetalButton(stringResource(Res.string.rf_paste), Modifier.fillMaxWidth()) { model.pasteInvite() }
+                Refusal(model)
+            } else {
+                Box(Modifier.fillMaxWidth().cell(LocalSkin.current).padding(18.dp)) { Text(stringResource(if (state.sponsor != null) Res.string.rf_is_sponsor else Res.string.rf_already)) }
+                GuestProgress(model)
             }
         }
     }

@@ -92,9 +92,7 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
         val found by model.found.collectAsState()
         FoundCard(model, found?.takeIf { !scanning && !e.recording.isBusy && panel == Panel.NONE }, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
-        val welcome by model.welcome.collectAsState()
-        WelcomeCard(model, welcome && !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
-        UpdateCard(model, !welcome && !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        UpdateCard(model, !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
 }
 
@@ -640,7 +638,6 @@ private val Notice.text get() = when (this) {
     Notice.INVITED -> Res.string.rf_joined
     Notice.GUEST_TAKE -> Res.string.rf_progress
     Notice.GIFT -> Res.string.rf_gift
-    Notice.NO_INVITE -> Res.string.rf_no_invite
     Notice.FRIEND -> Res.string.rf_friend
     Notice.TIER_REACHED -> Res.string.rf_reached
     Notice.BE_SPONSOR -> Res.string.rf_be_sponsor

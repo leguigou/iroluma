@@ -93,7 +93,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 **Fermé tant que la case « Ouvrir le parrainage à tous » n'est pas cochée** dans `/adminluma/parrains/`. Fermé, personne ne devient parrain ; les inscrits et leurs filleuls continuent.
 
 1. Le parrain : Premium, « Débloquer gratuitement », « Obtenir mon lien ». Il partage le lien, ou montre son QR Code dans l'application.
-2. Le filleul ouvre le lien, installe l'application, puis touche « Coller mon invitation » (le bouton de téléchargement l'a copiée) ou « Activer l'invitation » sur la page.
+2. Le filleul ouvre le lien, installe l'application, puis dans Paramètres, « J'ai une invitation », filme le QR Code ou colle le lien (le bouton de téléchargement l'a copié) ou « Activer l'invitation » sur la page.
 3. À sa cinquième photo ou vidéo depuis l'activation, il reçoit 7 jours de Premium et compte pour son parrain. Le téléphone compte les prises ; le site n'apprend que la fin. Hors ligne, c'est dit au démarrage suivant. Paliers de départ : 5 filleuls = 1 mois, 10 = 6 mois, 15 = 1 an, en totaux.
 
 - Les mois gagnés commencent quand l'application du parrain les reçoit, à la suite du Premium en cours (QR Code compris). Elle relit son compteur à chaque ouverture.
