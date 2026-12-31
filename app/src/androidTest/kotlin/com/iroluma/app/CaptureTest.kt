@@ -231,7 +231,18 @@ class CaptureTest {
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
         assertEquals("DCIM/IROLUMA/", folder(Uri.parse(e.uri)))
         val file = read(e) { it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
-        assertTrue(file in total - 1500..clock + 500, "fichier de $file ms ; compteur $total, $clock ms filmées à la montre, pause exclue"); check(e, .75f, "video-pause"); Unit
+        assertTrue(file in total - 1500..clock + 500, "fichier de $file ms ; compteur $total, $clock ms filmées à la montre, pause exclue ; compteur à la pause $held, ${gaps(e)}"); check(e, .75f, "video-pause"); Unit
+    }
+
+    /** Les plus grands écarts entre deux images : une pause comptée se voit à son instant, un émulateur lent partout. */
+    private fun gaps(e: MediaEntry): String {
+        val x = android.media.MediaExtractor()
+        try {
+            x.setDataSource(app, Uri.parse(e.uri), null)
+            x.selectTrack((0 until x.trackCount).first { x.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)!!.startsWith("video/") })
+            val at = generateSequence { x.sampleTime.takeIf { it >= 0 }?.also { x.advance() } }.map { it / 1000 }.toList().sorted()
+            return "${at.size} images, la dernière à ${at.lastOrNull()} ms, écarts " + at.zipWithNext { a, b -> b - a to a }.sortedByDescending { it.first }.take(4).joinToString { (d, a) -> "$d ms à $a" }
+        } finally { x.release() }
     }
 
     /** Changer de caméra pendant une pause : un seul fichier, les deux vues dedans, droites et de même taille. */

@@ -104,6 +104,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - « Masquer » retire du choix une pellicule livrée avec l'application. Original et Soleil restent toujours.
 - La liste publique `/apk/films.json` ne contient ni brouillon, ni pellicule finie, ni pellicule trop lointaine.
 - Données : `/data/films.db` et `/data/films/`. À sauvegarder avec le reste de `/data`.
+- Aperçu des couleurs : `site/assets/rendu.js` et `moteur.json`, les shaders de l'application dans le navigateur (WebGL2). Sans WebGL2, la page le dit et le reste fonctionne.
 - Code : `server/films.py`, `site/assets/pellicules.js`, `app/src/site/.../Seasons.kt`. Absent de la version Google Play.
 
 ## Parrainage
