@@ -144,10 +144,12 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
     fun mm(v: Float) = v * min(w, h) / 24f
     fun dp(v: Float) = with(d) { v.dp.toPx() }
     val thin = dp(if (small) .8f else 1.3f)
+    /** Contour de tous les repères, d'un demi-dp de chaque côté : clair autour du noir, sombre autour du blanc. */
+    val edge = dp(.5f); val bright = LIGHT.copy(alpha = .35f); val dark = Color.Black.copy(alpha = .35f)
 
     /** Trait gravé, lisible sur fond clair comme sur fond sombre. */
-    fun line(a: Offset, b: Offset, width: Float = thin, color: Color = INK, halo: Color = LIGHT.copy(alpha = .55f)) { d.drawLine(halo, a, b, width + dp(1.4f)); d.drawLine(color, a, b, width) }
-    fun circle(r: Float) { d.drawCircle(LIGHT.copy(alpha = .5f), r, c, style = Stroke(thin + dp(1.3f))); d.drawCircle(INK.copy(alpha = .85f), r, c, style = Stroke(thin)) }
+    fun line(a: Offset, b: Offset, width: Float = thin, color: Color = INK, halo: Color = bright) { d.drawLine(halo, a, b, width + edge * 2); d.drawLine(color, a, b, width) }
+    fun circle(r: Float) { d.drawCircle(bright, r, c, style = Stroke(thin + edge * 2)); d.drawCircle(INK.copy(alpha = .85f), r, c, style = Stroke(thin)) }
 
     /** Microprismes : ils scintillent tant que l'image est floue, puis s'effacent. */
     fun prisms(outer: Float, inner: Float, blur: Float) {
@@ -188,11 +190,11 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
         d.drawLine(led(l?.under == true), Offset(x - k, c.y + gy), Offset(x + k, c.y + gy), sw)
     }
 
-    /** Trait lumineux d'un cadre, projeté dans le viseur : bords nets, léger voile autour. */
-    private fun bar(a: Offset, b: Offset, width: Float) { d.drawLine(Color.Black.copy(alpha = .22f), a, b, width + dp(1.4f)); d.drawLine(LIGHT.copy(alpha = .96f), a, b, width) }
+    /** Trait lumineux d'un cadre, projeté dans le viseur. */
+    private fun bar(a: Offset, b: Offset, width: Float) { val o = (b - a).let { it / it.getDistance() } * edge; d.drawLine(dark, a - o, b + o, width + edge * 2); d.drawLine(LIGHT, a, b, width) }
 
     fun rangefinder(s: FinderState, blur: Float) {
-        val sw = if (small) dp(1.4f) else mm(.2f)
+        val sw = dp(if (small) 1f else 1.5f)
         for ((mm, k) in s.focal?.let(FinderScale::frames).orEmpty()) {
             val x = w * k / 2; val y = h * k / 2; val tele = mm >= FinderScale.TELE
             // Quatre côtés séparés, coins ouverts. Le grand cadre laisse en bas la place des flèches.
@@ -216,15 +218,15 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
 
     fun reflex76(blur: Float, ev: Float) {
         prisms(mm(2.5f), 0f, blur); circle(mm(2.5f))
-        // Tout est blanc, sans fond ; une ombre fine garde les traits lisibles sur un ciel clair.
-        val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 42f); val left = w - ww; val shade = Color.Black.copy(alpha = .26f); val rim = dp(if (small) .5f else .8f)
-        fun mark(at: Offset, size: Size) { d.drawRect(shade, at - Offset(rim, rim), Size(size.width + rim * 2, size.height + rim * 2)); d.drawRect(LIGHT, at, size) }
+        // Tout est blanc, sans fond ; un contour fin garde les traits lisibles sur un ciel clair.
+        val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 42f); val left = w - ww;
+        fun mark(at: Offset, size: Size) { d.drawRect(dark, at - Offset(edge, edge), Size(size.width + edge * 2, size.height + edge * 2)); d.drawRect(LIGHT, at, size) }
         // Bande coupée au milieu : l'aiguille doit tomber dans la coupure.
         val x = w - dp(if (small) 5f else 20f); val bw = dp(if (small) 1.6f else 3.2f)
         mark(Offset(x - bw / 2, c.y - half), Size(bw, half - notch)); mark(Offset(x - bw / 2, c.y + notch), Size(bw, half - notch))
         if (!small) for ((up, y) in listOf(true to c.y - half - dp(12f), false to c.y + half + dp(12f))) {
             val k = dp(4f); val t = dp(1.6f); val arms = if (up) listOf(Size(k * 2, t), Size(t, k * 2)) else listOf(Size(k * 2, t))
-            for ((r, col) in listOf(rim to shade, 0f to LIGHT)) for (a in arms) d.drawRect(col, Offset(x - a.width / 2 - r, y - a.height / 2 - r), Size(a.width + r * 2, a.height + r * 2))
+            for ((r, col) in listOf(edge to dark, 0f to LIGHT)) for (a in arms) d.drawRect(col, Offset(x - a.width / 2 - r, y - a.height / 2 - r), Size(a.width + r * 2, a.height + r * 2))
         }
         // Le pivot est loin hors de l'image, à droite : la pointe, effilée, décrit un arc.
         val r = half * 3.2f; val angle = (ev / 3f).coerceIn(-1.04f, 1.04f) * asin(.94f / 3.2f); val pivot = Offset(left + dp(if (small) 2f else 6f) + r, c.y)
@@ -234,7 +236,7 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
             d.drawPath(Path().apply { moveTo(tip.x + a.x, tip.y + a.y); lineTo(foot.x + b.x, foot.y + b.y); lineTo(foot.x - b.x, foot.y - b.y); lineTo(tip.x - a.x, tip.y - a.y); close() }, color)
         }
         // Le contour sépare l'aiguille de la bande, blanche elle aussi.
-        d.clipRect { hand(rim * 1.2f, Color.Black.copy(alpha = .42f)); hand(0f, LIGHT) }
+        d.clipRect { hand(edge, dark); hand(0f, LIGHT) }
     }
 
     fun autofocus(s: FinderState) {
@@ -242,7 +244,7 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
         val active = pointAt(s.focus, d.size); val b = mm(.62f)
         FinderScale.POINTS.forEachIndexed { i, dx ->
             val p = c + Offset(dx * min(w, h), 0f); val lit = i == active && s.sharp == FocusState.SHARP
-            d.drawRect(LIGHT.copy(alpha = .5f), p - Offset(b, b), Size(b * 2, b * 2), style = Stroke(thin + dp(1.3f)))
+            d.drawRect(bright, p - Offset(b, b), Size(b * 2, b * 2), style = Stroke(thin + edge * 2))
             d.drawRect(if (lit) LED else INK.copy(alpha = .85f), p - Offset(b, b), Size(b * 2, b * 2), style = Stroke(if (lit) thin * 1.8f else thin))
         }
         // Échelle à droite, un point par tiers de valeur, de −3 à +3.

@@ -3,6 +3,7 @@
 ## 0.1.0 — non publiée
 - Slit Scan : si la caméra cale un instant, la photo l'attend au lieu de se remplir d'un bloc immobile.
 - Télémètre 84 redessiné : cadres à quatre côtés séparés et coins ouverts, plage centrale pleine, deux flèches rouges qui se font face.
+- Viseurs optiques : traits de 1 à 1,5 dp, contour de 0,5 dp à 35 %, clair autour du noir et sombre autour du blanc.
 - Reflex 76 : bande, repères et aiguille en blanc, sans fond ; l'aiguille glisse comme un galvanomètre au lieu d'avancer par à-coups.
 - La touche du flash ne recouvre plus la batterie des affichages d'époque ; les mégapixels ne recouvrent plus leur compteur.
 - Textes d'aide des viseurs : ils parlent d'exposition juste, plus de correction.
