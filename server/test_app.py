@@ -616,13 +616,13 @@ class SeasonFilms(Unlocks):
             self.assertEqual(200, self.call("POST", "/adminluma/pellicules/model", {"id": m["id"]}, self.cookie)[0])
         films = app.FILMS.every()
         self.assertEqual({"draft"}, {f["state"] for f in films})
-        self.assertEqual(6, len(films))
+        self.assertEqual(12, len(films))
         page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
         self.assertIn("Minuit", page)
         key = films[0]["id"]
         self.assertEqual(200, self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[0])
         self.assertEqual(200, self.call("POST", "/adminluma/pellicules/duplicate", {"id": key}, self.cookie)[0])
-        self.assertEqual(7, len(app.FILMS.every()))
+        self.assertEqual(13, len(app.FILMS.every()))
         old = time.time() - 2 * 86400
         for name in os.listdir(app.FILMS.folder):
             os.utime(os.path.join(app.FILMS.folder, name), (old, old))

@@ -92,7 +92,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
 
 val DEMO_SPONSOR = Sponsorship("K".repeat(27), "Ab3_-Ab3_-xy", guests = 3, pending = 1, tiers = listOf(ReferralTier(5, 1), ReferralTier(10, 6), ReferralTier(15, 12)), guestDays = 7)
 
-/** Les six modèles du site, tels que le serveur les envoie. */
+/** Les modèles du site, tels que le serveur les envoie. */
 val DEMO_SEASONS by lazy { SeasonCatalog.parse(File("../tools/films-exemple.json").readText())!! }
 
 class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) : AppPlatform {

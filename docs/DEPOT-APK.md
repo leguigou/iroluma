@@ -95,7 +95,8 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 `/adminluma/pellicules/`, avec le même mot de passe.
 
-1. Partir d'un modèle ou de « Créer une pellicule ». Tout commence en brouillon.
+1. Douze modèles sont fournis, avec leurs dates 2027. Quand une langue a son propre dessin (le français des modèles de saison), elle ne reçoit pas le texte anglais ; un texte saisi pour cette langue s'ajoute au dessin.
+   Partir d'un modèle ou de « Créer une pellicule ». Tout commence en brouillon.
 2. Régler les dates (dernier jour inclus), les noms, la cartouche, les cartes et le rendu. L'image anglaise est obligatoire ; les autres langues prennent la leur si elle existe.
 3. « Enregistrer et activer ». Les téléphones la reçoivent à leur prochaine ouverture avec internet, quelques jours avant le début (réglage « jours à l'avance »).
 

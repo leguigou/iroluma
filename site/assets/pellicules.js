@@ -6,7 +6,7 @@
   const L = Object.keys(D.languages);
   const FONTS = {
     "Yellowtail": ["Yellowtail", "Pinceau"], "Playfair": ["italic 700 #px 'Playfair Display'", "Élégante"], "Creepster": ["Creepster", "Frissons"],
-    "Lilita": ["'Lilita One'", "Ronde"], "Barlow": ["600 #px Barlow", "Simple"],
+    "Lilita": ["'Lilita One'", "Ronde"], "Kaushan": ["'Kaushan Script'", "Vacances"], "Lobster": ["Lobster", "Gourmande"], "Playball": ["Playball", "Romantique"], "Sport": ["italic #px 'Alfa Slab One'", "Sport"], "Barlow": ["600 #px Barlow", "Simple"],
   };
   const today = new Date(), iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const blank = () => ({
@@ -42,8 +42,8 @@
   const button = (label, act, kind = "plate") => el("button", { type: "button", className: `key ${kind}`, onclick: act }, label);
   const message = el("p", { className: "msg", role: "alert" });
   const say = (what, good) => { message.textContent = what; message.className = good ? "msg ok" : "msg"; };
-  const spoken = (what, target, size, area) => el("div", { className: "row" }, ...L.map(l => field(`${what}, ${D.languages[l].toLowerCase()}${l === "en" ? " (par défaut)" : ""}`,
-    el(area ? "textarea" : "input", { className: "text", value: target[l] || "", maxLength: size, placeholder: l === "en" ? "" : "Vide : version anglaise",
+  const spoken = (what, target, size, area, own) => el("div", { className: "row" }, ...L.map(l => field(`${what}, ${D.languages[l].toLowerCase()}${l === "en" ? " (par défaut)" : ""}`,
+    el(area ? "textarea" : "input", { className: "text", value: target[l] || "", maxLength: size, placeholder: l === "en" ? "" : own && own.images[l] ? "Vide : déjà dessiné" : "Vide : version anglaise",
       oninput: e => { target[l] = e.target.value; changed(); redraw(); } }))));
 
   const send = async (action, body, type) => {
@@ -66,9 +66,10 @@
     const f = (FONTS[name] || FONTS.Barlow)[0];
     return (f.includes("#px") ? f.replace("#px", `${size}px`) : `${size}px ${f}`) + ", 'Yusei Magic', sans-serif";
   };
-  const words = (t, l) => t.words[l] || t.words.en || "";
-  const write = async (g, t, l) => {
-    const said = words(t, l);
+  /** Une langue qui a son propre dessin n'hérite pas du texte anglais : ses mots y sont déjà. */
+  const words = (part, t, l) => t.words[l] || (l !== "en" && part.images[l] ? "" : t.words.en) || "";
+  const write = async (g, part, t, l) => {
+    const said = words(part, t, l);
     if (!said) return;
     await document.fonts.load(fontOf(t.font, 40), said);
     g.save();
@@ -93,7 +94,7 @@
     const c = el("canvas", { width: w, height: h }), g = c.getContext("2d");
     const name = part.images[l] || part.images.en;
     if (name) g.drawImage(await picture(name), 0, 0, w, h);
-    for (const t of part.texts) await write(g, t, l);
+    for (const t of part.texts) await write(g, part, t, l);
     return c;
   };
   const upload = async canvas => {
@@ -290,7 +291,7 @@
   const textEditor = (part, size, again, relay) => {
     const list = part.texts.map((t, i) => {
       const { w, h } = size(), live = (k, v) => { t[k] = v; relay(); redraw(); };
-      return el("div", { className: "lay" }, el("h3", {}, `Texte ${i + 1}`, button("Retirer", () => { part.texts.splice(i, 1); changed(); again(); })), spoken("Texte", t.words, 60),
+      return el("div", { className: "lay" }, el("h3", {}, `Texte ${i + 1}`, button("Retirer", () => { part.texts.splice(i, 1); changed(); again(); })), spoken("Texte", t.words, 60, false, part),
         el("div", { className: "row" }, pick("Écriture", Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[1]])), t.font, v => live("font", v)), colour("Couleur", t.colour, v => live("colour", v))),
         el("div", { className: "row" }, slide("Inclinaison", t.tilt, -90, 90, 1, v => live("tilt", v)), slide("Courbe", t.arc, -1, 1, .02, v => live("arc", v))));
     });

@@ -670,8 +670,8 @@ class AppModelTest {
 
     @Test fun seasonFilmsComeAndGoOnTheirDates() {
         val p = feast(day = at(2027, 9, 30)); val m = model(p); fun ids() = m.content.profiles.map { it.id }.filter { it.startsWith("ev-") }
-        assertEquals(emptyList(), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")
-        p.today = at(2027, 10, 1); m.checkDay(); assertEquals(listOf("ev-midnight"), ids()); assertEquals("Minuit", m.content.profile("ev-midnight").name)
+        assertEquals(listOf("ev-autumn"), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")
+        p.today = at(2027, 10, 1); m.checkDay(); assertEquals(listOf("ev-midnight", "ev-autumn"), ids()); assertEquals("Minuit", m.content.profile("ev-midnight").name)
         p.today = at(2027, 12, 24); m.checkDay(); assertEquals(listOf("ev-christmas", "ev-ho-ho-ho"), ids())
         m.showSeasons(false); assertEquals(emptyList(), ids()); assertTrue(m.content.available("jade-400"), "sans ces pellicules, rien n'est masqué"); m.showSeasons(true); assertEquals(2, ids().size)
         m.edit { it.copy(language = "ja") }; assertEquals("クリスマス", m.content.profile("ev-christmas").name); assertEquals("ja", p.feed.asked.last())
