@@ -192,7 +192,7 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
     private fun bar(a: Offset, b: Offset, width: Float) { d.drawLine(Color.Black.copy(alpha = .22f), a, b, width + dp(1.4f)); d.drawLine(LIGHT.copy(alpha = .96f), a, b, width) }
 
     fun rangefinder(s: FinderState, blur: Float) {
-        val sw = if (small) dp(1.6f) else mm(.24f)
+        val sw = if (small) dp(1.4f) else mm(.2f)
         for ((mm, k) in s.focal?.let(FinderScale::frames).orEmpty()) {
             val x = w * k / 2; val y = h * k / 2; val tele = mm >= FinderScale.TELE
             // Quatre côtés séparés, coins ouverts. Le grand cadre laisse en bas la place des flèches.
@@ -216,29 +216,25 @@ private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: Tex
 
     fun reflex76(blur: Float, ev: Float) {
         prisms(mm(2.5f), 0f, blur); circle(mm(2.5f))
-        // Fenêtre du posemètre : un dépoli clair, pour que l'aiguille noire se lise aussi dans la nuit.
-        val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 38f); val over = dp(if (small) 3f else 24f)
-        val y0 = c.y - half - over; val wh = (half + over) * 2; val left = w - ww
-        d.drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFE9E2CC).copy(alpha = .5f), Color(0xFFF4EEDC).copy(alpha = .72f)), left, w), Offset(left, y0), Size(ww + dp(8f), wh), CornerRadius(dp(if (small) 2f else 5f)))
-        d.drawRoundRect(Brush.verticalGradient(0f to INK.copy(alpha = .34f), .07f to Color.Transparent, .95f to Color.Transparent, 1f to INK.copy(alpha = .16f), startY = y0, endY = y0 + wh), Offset(left, y0), Size(ww + dp(8f), wh), CornerRadius(dp(if (small) 2f else 5f)))
-        // Bande noire coupée au milieu : l'aiguille doit tomber dans la coupure.
-        val x = w - dp(if (small) 4f else 11f); val bw = dp(if (small) 2f else 4.5f)
-        d.drawRect(INK, Offset(x - bw / 2, c.y - half), Size(bw, half - notch)); d.drawRect(INK, Offset(x - bw / 2, c.y + notch), Size(bw, half - notch))
-        if (!small) for ((up, y) in listOf(true to c.y - half - dp(11f), false to c.y + half + dp(11f))) {
-            val k = dp(4f); d.drawLine(INK, Offset(x - k, y), Offset(x + k, y), dp(1.6f)); if (up) d.drawLine(INK, Offset(x, y - k), Offset(x, y + k), dp(1.6f))
+        // Tout est blanc, sans fond ; une ombre fine garde les traits lisibles sur un ciel clair.
+        val half = min(h * .24f, mm(6.5f)); val notch = mm(.95f); val ww = dp(if (small) 14f else 42f); val left = w - ww; val shade = Color.Black.copy(alpha = .26f); val rim = dp(if (small) .5f else .8f)
+        fun mark(at: Offset, size: Size) { d.drawRect(shade, at - Offset(rim, rim), Size(size.width + rim * 2, size.height + rim * 2)); d.drawRect(LIGHT, at, size) }
+        // Bande coupée au milieu : l'aiguille doit tomber dans la coupure.
+        val x = w - dp(if (small) 5f else 20f); val bw = dp(if (small) 1.6f else 3.2f)
+        mark(Offset(x - bw / 2, c.y - half), Size(bw, half - notch)); mark(Offset(x - bw / 2, c.y + notch), Size(bw, half - notch))
+        if (!small) for ((up, y) in listOf(true to c.y - half - dp(12f), false to c.y + half + dp(12f))) {
+            val k = dp(4f); val t = dp(1.6f); val arms = if (up) listOf(Size(k * 2, t), Size(t, k * 2)) else listOf(Size(k * 2, t))
+            for ((r, col) in listOf(rim to shade, 0f to LIGHT)) for (a in arms) d.drawRect(col, Offset(x - a.width / 2 - r, y - a.height / 2 - r), Size(a.width + r * 2, a.height + r * 2))
         }
         // Le pivot est loin hors de l'image, à droite : la pointe, effilée, décrit un arc.
         val r = half * 3.2f; val angle = (ev / 3f).coerceIn(-1.04f, 1.04f) * asin(.94f / 3.2f); val pivot = Offset(left + dp(if (small) 2f else 6f) + r, c.y)
         val dir = Offset(-cos(angle), -sin(angle)); val across = Offset(-dir.y, dir.x)
-        fun hand(shift: Offset, color: Color) {
-            val tip = pivot + dir * r + shift; val foot = pivot + dir * (r - ww * 1.3f) + shift; val a = across * dp(if (small) .35f else .55f); val b = across * dp(if (small) .7f else 1.6f)
+        fun hand(grow: Float, color: Color) {
+            val tip = pivot + dir * (r + grow); val foot = pivot + dir * (r - ww * 1.3f); val a = across * (dp(if (small) .35f else .55f) + grow); val b = across * (dp(if (small) .7f else 1.6f) + grow)
             d.drawPath(Path().apply { moveTo(tip.x + a.x, tip.y + a.y); lineTo(foot.x + b.x, foot.y + b.y); lineTo(foot.x - b.x, foot.y - b.y); lineTo(tip.x - a.x, tip.y - a.y); close() }, color)
         }
-        d.clipRect {
-            // L'aiguille flotte devant le dépoli : son ombre se décale un peu.
-            if (!small) for (i in 1..3) hand(Offset(0f, dp(.7f * i)), INK.copy(alpha = .1f))
-            hand(Offset.Zero, INK)
-        }
+        // Le contour sépare l'aiguille de la bande, blanche elle aussi.
+        d.clipRect { hand(rim * 1.2f, Color.Black.copy(alpha = .42f)); hand(0f, LIGHT) }
     }
 
     fun autofocus(s: FinderState) {
