@@ -51,11 +51,12 @@ import zlib
 from base64 import b64encode
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote
+from urllib.parse import parse_qs, unquote, urlencode
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qrcodegen import QrCode  # noqa: E402
 from referral import DAY, MAX_GUESTS, MAX_GUEST_DAYS, MAX_MONTHS, Referrals  # noqa: E402
+from unlocks import Unlocks  # noqa: E402
 
 APP_NAME = os.environ.get("APP_NAME", "Iroluma")
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
@@ -186,19 +187,6 @@ def load_apks():
 
 # ------------------------------------------------- Premium par QR Code
 
-def load_unlocks():
-    try:
-        with open(UNLOCKS_FILE, encoding="utf-8") as f:
-            data = json.load(f)
-    except FileNotFoundError:
-        return {}
-    # Un fichier abîmé doit se voir : repartir d'une liste vide effacerait
-    # tous les codes au prochain enregistrement.
-    if not isinstance(data, dict):
-        raise ValueError("unlocks.json illisible")
-    return data
-
-
 def digest_of(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -213,13 +201,10 @@ def add_months(moment, months):
 
 
 def create_unlock(months, name):
-    """Nouveau secret de 160 bits. Seule son empreinte est gardée : ni la page ni
-    une copie des données ne permettent de refaire le QR Code."""
+    """Nouveau secret de 160 bits, rendu une seule fois : seule son empreinte est gardée."""
     token = secrets.token_urlsafe(20)
     with LOCK:
-        unlocks = load_unlocks()
-        unlocks[digest_of(token)] = {"months": months, "name": name[:40], "at": iso(now())}
-        save_json(UNLOCKS_FILE, unlocks)
+        UNLOCKS.create(digest_of(token), months, name[:40], iso(now()))
     return token
 
 
@@ -227,13 +212,14 @@ def add_months_ts(start, months):
     return int(add_months(datetime.fromtimestamp(start, timezone.utc), months).timestamp())
 
 
+# L'ancien fichier est repris au premier usage, puis n'est plus lu.
+UNLOCKS = Unlocks(os.path.join(DATA_DIR, "unlocks.db"), UNLOCKS_FILE)
 REFERRALS = Referrals(os.path.join(DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))
 
 
 def unlocked_until(install):
     """Fin du Premium ouvert par QR Code pour cette installation, 0 sinon."""
-    who = digest_of(install) if install else None
-    return max([0] + [e["until"] for e in load_unlocks().values() if who and e.get("device") == who])
+    return UNLOCKS.until_of(digest_of(install)) if install else 0
 
 
 def too_many(key, limit):
@@ -252,26 +238,12 @@ def too_many(key, limit):
 def redeem(token, device, phone=None):
     """(statut HTTP, réponse). Un même téléphone peut redemander sa réponse : si le
     réseau a coupé juste après la validation, son code n'est pas perdu."""
-    who = digest_of(device)
     with LOCK:
-        unlocks = load_unlocks()
-        entry = unlocks.get(digest_of(token))
-        if entry is None:
-            return 404, {"error": "code inconnu"}
-        if entry.get("until"):
-            if entry.get("device") == who:
-                return 200, {"until": entry["until"]}
-            return 409, {"error": "code deja utilise"}
-        # Un nouveau code prolonge celui en cours au lieu de l'écraser.
-        start = int(now().timestamp())
-        start = max([start] + [e["until"] for e in unlocks.values() if e.get("device") == who])
+        begin = int(now().timestamp())
         # Le temps gagné par parrainage compte aussi, pour les téléphones qui y participent.
         if phone:
-            start = max(start, REFERRALS.until_of(phone))
-        until = add_months_ts(start, entry["months"])
-        entry.update(until=until, device=who, usedAt=iso(now()))
-        save_json(UNLOCKS_FILE, unlocks)
-        return 200, {"until": until}
+            begin = max(begin, REFERRALS.until_of(phone))
+        return UNLOCKS.redeem(digest_of(token), digest_of(device), begin, add_months_ts, iso(now()))
 
 
 def qr_png(text, scale=12, border=4):
@@ -491,6 +463,7 @@ h1{margin:0 0 4px;font-size:27px;font-weight:600;line-height:1.2}
 .print{margin:0 0 26px;padding:16px 16px 18px;border-radius:4px;background:#f6efe0;color:#2a211a;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.6)}
 .print img{display:block;width:100%;max-width:320px;margin:0 auto 12px;image-rendering:pixelated} .print p{margin:0 0 6px}
 h2{margin:26px 0 4px;font-size:19px;font-weight:600}
+.find,.pages{display:flex;gap:10px;align-items:center;margin:0 0 12px} .find .text{flex:1;min-width:0;margin:0} .pages{justify-content:space-between;margin:14px 0 0;color:#cbb9a0;white-space:nowrap} .pages .key{padding:10px 12px;font-size:15px}
 ul{list-style:none;margin:0;padding:0} li{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #45342a} li:first-child{border-top:0}
 li div{flex:1;min-width:0;overflow-wrap:anywhere} li b{font-weight:600;font-size:18px} small{display:block;font-size:15px;color:#cbb9a0}
 form .text{-moz-appearance:textfield} .tier{display:flex;align-items:center;gap:10px;margin:0 0 10px} .tier .text{width:92px;margin:0;text-align:center}
@@ -520,19 +493,31 @@ def render_admin_login(error=""):
 <p class="msg" role="alert">{html.escape(error)}</p>""")
 
 
-def render_admin(unlocks, message="", error="", fresh=None):
+def render_admin(message="", error="", fresh=None, search="", page=1):
+    with LOCK:
+        found = UNLOCKS.page(int(time.time()), search, page)
     rows = []
-    for key, it in sorted(unlocks.items(), key=lambda x: x[1].get("at", ""), reverse=True):
-        until = it.get("until")
+    for it in found["rows"]:
+        until = it["until"]
         if until:
             end = fr_when(iso(datetime.fromtimestamp(until, timezone.utc)))
             state = ("Terminé le " if until <= time.time() else "Utilisé, actif jusqu'au ") + end
         else:
-            state = f"Pas encore utilisé, créé le {fr_when(it.get('at', ''))}"
-        cancel = "" if until else f"""<form method="post" action="{ADMIN_PATH}/cancel"><input type="hidden" name="id" value="{html.escape(key)}">
+            state = f"Pas encore utilisé, créé le {fr_when(it['at'])}"
+        cancel = "" if until else f"""<form method="post" action="{ADMIN_PATH}/cancel"><input type="hidden" name="id" value="{html.escape(it["id"])}">
 <button class="key plate" type="submit">Annuler</button></form>"""
-        rows.append(f"""<li><div><b>{it.get("months", 0)} mois</b> · {html.escape(it.get("name") or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
-    body = f'<ul>{"".join(rows)}</ul>' if rows else '<p class="sub">Aucun QR Code pour le moment.</p>'
+        rows.append(f"""<li><div><b>{it["months"]} mois</b> · {html.escape(it["name"] or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
+    body = f'<ul>{"".join(rows)}</ul>' if rows else f'<p class="sub">{"Aucun QR Code ne porte ce pense-bête." if search else "Aucun QR Code pour le moment."}</p>'
+
+    def link(number, text):
+        return f'<a class="key plate" href="{ADMIN_PATH}/?{html.escape(urlencode({"q": search, "page": number}))}">{text}</a>' if 1 <= number <= found["pages"] else "<span></span>"
+    if found["pages"] > 1:
+        body += f"""<nav class="pages" aria-label="Pages">{link(found["page"] - 1, "Plus récents")}<span>{found["page"]} / {found["pages"]}</span>{link(found["page"] + 1, "Plus anciens")}</nav>"""
+    # La recherche n'apparaît que lorsqu'elle sert.
+    if search or found["pages"] > 1:
+        body = f"""<form class="find" method="get" action="{ADMIN_PATH}/"><input class="text" type="search" name="q" value="{html.escape(search)}" placeholder="Pense-bête" aria-label="Chercher un pense-bête" maxlength="40"><button class="key plate" type="submit">Chercher</button></form>""" + body
+    if found["waiting"] or found["active"] or found["ended"]:
+        body = f"""<p class="sub">{found["waiting"]} en attente · {found["active"]} en cours · {found["ended"]} terminés</p>""" + body
     code = ""
     if fresh:
         token, months = fresh
@@ -753,29 +738,24 @@ class Handler(BaseHTTPRequestHandler):
             if action == "create":
                 months = form.get("months", "")
                 if months not in map(str, UNLOCK_MONTHS):
-                    self.reply_admin(400, render_admin(load_unlocks(), error="Choisissez une durée."))
+                    self.reply_admin(400, render_admin(error="Choisissez une durée."))
                     return
                 token = create_unlock(int(months), form.get("name", ""))
                 self.log_message("qr code cree (%s mois)", months)
-                self.reply_admin(200, render_admin(load_unlocks(), fresh=(token, int(months))))
+                self.reply_admin(200, render_admin(fresh=(token, int(months))))
                 return
             with LOCK:
-                unlocks = load_unlocks()
-                entry = unlocks.get(form.get("id", ""))
-                waiting = entry is not None and not entry.get("until")
-                if waiting:
-                    del unlocks[form["id"]]
-                    save_json(UNLOCKS_FILE, unlocks)
+                waiting = UNLOCKS.cancel(form.get("id", ""))
             if waiting:
                 self.log_message("qr code annule")
-                self.reply_admin(200, render_admin(unlocks, "QR Code annulé : il ne fonctionnera plus."))
+                self.reply_admin(200, render_admin("QR Code annulé : il ne fonctionnera plus."))
             else:
-                self.reply_admin(409, render_admin(unlocks, error="Ce QR Code a déjà été utilisé ou annulé."))
-        except (OSError, ValueError):
+                self.reply_admin(409, render_admin(error="Ce QR Code a déjà été utilisé ou annulé."))
+        except (OSError, ValueError, sqlite3.Error):
             self.unreadable()
 
     def unreadable(self):
-        self.log_message("unlocks.json illisible")
+        self.log_message("codes illisibles : unlocks.db ou unlocks.json")
         self.reply_admin(503, render_admin_login("La liste des codes est illisible sur le serveur. Rien n'a été modifié."))
 
     def redeem_code(self):
@@ -799,7 +779,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             status, answer = redeem(token, device, phone)
         except (OSError, ValueError, sqlite3.Error):
-            self.log_message("unlocks.json illisible")
+            self.log_message("codes illisibles : unlocks.db ou unlocks.json")
             status, answer = 503, {"error": "indisponible"}
         self.log_message("qr code presente : %d", status)
         self.reply(status, answer)
@@ -988,8 +968,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == ADMIN_PATH:
             if self.admin_authorized():
                 try:
-                    self.reply_admin(200, render_admin(load_unlocks()))
-                except (OSError, ValueError):
+                    asked = parse_qs(query)
+                    number = asked.get("page", ["1"])[0]
+                    self.reply_admin(200, render_admin(search=asked.get("q", [""])[0].strip()[:40], page=int(number) if re.fullmatch(r"[0-9]{1,6}", number) else 1))
+                except (OSError, ValueError, sqlite3.Error):
                     self.unreadable()
             else:
                 self.reply_admin(200, render_admin_login("" if UNLOCK_CODE else "Administration non configurée sur le serveur."))

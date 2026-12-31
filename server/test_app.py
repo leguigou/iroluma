@@ -6,6 +6,7 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from urllib.parse import urlencode
 
@@ -28,8 +29,9 @@ class Unlocks(unittest.TestCase):
 
     def setUp(self):
         app.ADMIN_TRIES.clear()
-        if os.path.exists(app.UNLOCKS_FILE):
-            os.unlink(app.UNLOCKS_FILE)
+        for f in (app.UNLOCKS_FILE, app.UNLOCKS.path):
+            if os.path.exists(f):
+                os.unlink(f)
 
     def call(self, method, path, form=None, cookie=None):
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
@@ -133,8 +135,10 @@ class Unlocks(unittest.TestCase):
 
     def test_secret_is_never_stored(self):
         token = app.create_unlock(1, "")
-        with open(app.UNLOCKS_FILE) as f:
-            self.assertNotIn(token, f.read())
+        with open(app.UNLOCKS.path, "rb") as f:
+            data = f.read()
+        self.assertIn(app.digest_of(token).encode(), data)
+        self.assertNotIn(token.encode(), data)
 
     def test_refuses_invalid_requests(self):
         self.assertEqual(404, self.redeem("A" * 27)[0])
@@ -156,7 +160,7 @@ class Unlocks(unittest.TestCase):
         for cookie in (None, "iroluma_admin=9999999999.faux", f"iroluma_admin={visitor}", "iroluma_admin=\u00b2.x".encode().decode("latin-1")):
             self.assertEqual(403, self.call("POST", "/adminluma/create", {"months": 1}, cookie)[0])
             self.assertNotIn("/adminluma/create", self.call("GET", "/adminluma/", cookie=cookie)[1])
-        self.assertFalse(os.path.exists(app.UNLOCKS_FILE))
+        self.assertFalse(os.path.exists(app.UNLOCKS.path))
 
     def test_wrong_password_is_limited(self):
         for _ in range(app.LOGIN_MAX_TRIES):
@@ -181,6 +185,49 @@ class Unlocks(unittest.TestCase):
         with open(app.UNLOCKS_FILE) as f:
             self.assertEqual("{abime", f.read())
 
+        # Réparé, il est repris : aucun code distribué n'est perdu.
+        with open(app.UNLOCKS_FILE, "w") as f:
+            json.dump({app.digest_of("A" * 27): {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"}}, f)
+        self.assertEqual(200, self.redeem("A" * 27)[0])
+
+    def test_old_file_is_taken_over_once(self):
+        until = int(app.now().timestamp()) + 40 * 86400
+        old = {app.digest_of("A" * 27): {"months": 3, "name": "Marché", "at": "2026-12-01T10:00:00Z"},
+               app.digest_of("B" * 27): {"months": 1, "name": "", "at": "2026-12-02T10:00:00Z", "until": until, "device": app.digest_of("b" * 32), "usedAt": "2026-12-03T10:00:00Z"}}
+        with open(app.UNLOCKS_FILE, "w") as f:
+            json.dump(old, f)
+        # Le code déjà utilisé le reste : même réponse à la même installation, refus aux autres.
+        self.assertEqual((200, {"until": until}), self.redeem("B" * 27, "b" * 32))
+        self.assertEqual(409, self.redeem("B" * 27, "c" * 32)[0])
+        self.assertEqual(200, self.redeem("A" * 27, "b" * 32)[0])
+        self.assertGreater(app.unlocked_until("b" * 32), until + 80 * 86400)
+        # Une seule reprise : l'ancien fichier, laissé intact, ne rend pas un code utilisé.
+        self.assertEqual(409, self.redeem("A" * 27, "c" * 32)[0])
+        with open(app.UNLOCKS_FILE) as f:
+            self.assertEqual(old, json.load(f))
+
+    def test_fifty_thousand_codes(self):
+        entries = {app.digest_of(f"{i:027d}"): {"months": 1, "name": f"lot {i}", "at": f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z", **({"until": 1_700_000_000 + i, "device": app.digest_of(f"{i:032x}")} if i % 2 else {})} for i in range(50_000)}
+        with open(app.UNLOCKS_FILE, "w") as f:
+            json.dump(entries, f)
+        cookie = self.login()
+        page = self.call("GET", "/adminluma/", cookie=cookie)[1]
+        self.assertIn("25000 en attente · 0 en cours · 25000 terminés", page)
+        self.assertEqual(50, page.count("<li>"))
+        self.assertIn("lot 49999<", page)
+        self.assertIn("lot 0<", self.call("GET", "/adminluma/?page=1000", cookie=cookie)[1])
+        self.assertIn("1000 / 1000", self.call("GET", "/adminluma/?page=999999", cookie=cookie)[1])
+        found = self.call("GET", "/adminluma/?" + urlencode({"q": "lot 12345"}), cookie=cookie)[1]
+        self.assertEqual(1, found.count("<li>"))
+        for q in ("%", "_", "<script>", "\\"):
+            page = self.call("GET", "/adminluma/?" + urlencode({"q": q, "page": "x"}), cookie=cookie)[1]
+            self.assertEqual(0, page.count("<li>"), q)
+            self.assertNotIn("<script>", page)
+        begin = time.perf_counter()
+        for i in range(0, 200, 2):
+            self.assertEqual(200, app.redeem(f"{i:027d}", f"{i:032x}")[0])
+        self.assertLess((time.perf_counter() - begin) / 100, .1, "un code validé doit rester immédiat")
+
     def test_existing_pages_still_answer(self):
         self.assertEqual(200, self.call("GET", "/health")[0])
         self.assertEqual(200, self.call("GET", "/apk/")[0])
@@ -195,7 +242,7 @@ class Sponsoring(unittest.TestCase):
     def setUp(self):
         app.ADMIN_TRIES.clear()
         app.REFERRAL_TRIES.clear()
-        for f in (app.UNLOCKS_FILE, app.REFERRALS.path):
+        for f in (app.UNLOCKS_FILE, app.UNLOCKS.path, app.REFERRALS.path):
             if os.path.exists(f):
                 os.unlink(f)
         self.time = 1_800_000_000

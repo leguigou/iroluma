@@ -29,7 +29,7 @@
 - Comparer « Epoca » à de vraies images de l'appareil de référence, puis ajuster.
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
 - `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
-- Avant d'ouvrir le parrainage : essai entre deux téléphones, clé de signature privée (elle change l'empreinte des téléphones), interrupteur Premium caché retiré, règlement et information RGPD relus par un professionnel, sauvegarde de `/data/referral.db`.
+- Avant d'ouvrir le parrainage : essai entre deux téléphones, clé de signature privée (elle change l'empreinte des téléphones), interrupteur Premium caché retiré, règlement et information RGPD relus par un professionnel, sauvegarde de `/data` (`referral.db`, `unlocks.db`).
 - Version Google Play : dire dans le texte de confidentialité et la fiche « Sécurité des données » que la bibliothèque d'achats envoie des statistiques à Google.
 - Clé de signature privée avant une diffusion large du site.
 - Produits Play Console, signature de publication, relecture des traductions par des natifs.

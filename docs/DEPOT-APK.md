@@ -79,7 +79,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 - Un code sert à un seul téléphone. La durée démarre quand il est filmé ; un second code s'ajoute au temps restant.
 - Un code pas encore utilisé s'annule depuis la liste. Un code utilisé ne se reprend pas : le téléphone ne rappelle plus le site.
-- Le QR Code ne contient qu'un secret tiré au hasard : ni durée, ni nom. `/data/unlocks.json` ne garde que son empreinte SHA-256, la durée, le pense-bête et les dates.
+- Le QR Code ne contient qu'un secret tiré au hasard : ni durée, ni nom. `/data/unlocks.db` (SQLite) ne garde que son empreinte SHA-256, la durée, le pense-bête et les dates.
 - Internet est nécessaire au moment de filmer, plus ensuite. Si la réponse se perd, le même téléphone peut refilmer son code. Le numéro qui le permet est tiré au hasard à la première utilisation ; il ne vient pas du téléphone.
 - Mot de passe : variable `UNLOCK_CODE` du service (en choisir un long) ; absente, c'est `ADMIN_TOKEN`. Dix essais par quart d'heure et par adresse, session de 12 h.
 - Réinstaller l'application fait perdre l'autorisation : il faut un nouveau QR Code.
