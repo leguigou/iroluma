@@ -3,7 +3,7 @@
   "id": "slit-scan",
   "name": "Slit Scan",
   "speed": "",
-  "premium": false,
+  "premium": true,
   "description": {
     "values": {
       "fr": "La photo se construit ligne par ligne en cinq secondes : ce qui bouge se tord. Photo seulement.",

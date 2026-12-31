@@ -3,7 +3,7 @@
   "id": "stereo-3d",
   "name": "Stereo 3D",
   "speed": "",
-  "premium": false,
+  "premium": true,
   "description": {
     "values": {
       "fr": "Deux vues prises à quelques centimètres d'écart, réunies en relief rouge et cyan. À regarder avec des lunettes 3D. Photo seulement.",

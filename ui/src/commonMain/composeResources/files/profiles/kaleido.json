@@ -3,7 +3,7 @@
   "id": "kaleido",
   "name": "Kaleido",
   "speed": "",
-  "premium": false,
+  "premium": true,
   "description": {
     "values": {
       "fr": "Trois miroirs répètent la scène en étoile, dans le viseur comme sur la photo. Photo seulement.",

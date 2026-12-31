@@ -1,7 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
-- Dix pellicules réservées à la photo : Stereo 3D, Kaleido, Slit Scan, Double Exposure, Half Frame, Postcard, Passport, Memory Strip, Negative Color et Negative Mono. Les poses déjà prises attendent sur le téléphone ; la première reste visible en transparence pour cadrer la seconde (Stereo 3D, Double Exposure).
+- Dix pellicules réservées à la photo : Stereo 3D, Kaleido, Slit Scan, Double Exposure, Half Frame, Postcard, Passport, Memory Strip, Negative Color et Negative Mono. Les trois premières font partie de Premium. Les poses déjà prises attendent sur le téléphone ; la première reste visible en transparence pour cadrer la seconde (Stereo 3D, Double Exposure).
 - Objectif Fisheye : image bombée et coins sombres, plus large encore avec le zoom 0,5×.
 - Viseurs optiques : le posemètre mesure la lumière au centre de l'image, cinq fois par seconde, y compris en pose manuelle. Il n'indiquait jusque-là que la correction réglée.
 - Zoom 0,5× : il ne disparaît plus de la bague quand l'ultra grand-angle tarde à répondre, ni quand on l'avait choisi dans « Caméra du téléphone ». S'il ne répond pas, un message le dit et on peut réessayer.
