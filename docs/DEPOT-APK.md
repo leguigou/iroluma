@@ -114,3 +114,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - « Télécharger » prend `/apk/<file>`, vérifie taille et SHA-256, puis ouvre l'installateur d'Android. La première fois, Android demande d'autoriser IROLUMA à installer des applications.
 - Android refuse une mise à jour signée par une autre clé : garder la même clé d'un envoi à l'autre. La clé de debug actuelle est publique ; avant une diffusion large, passer à une clé privée (les testeurs devront alors réinstaller une fois).
 - Version Google Play : compiler avec `-Piroluma.store=play`, sans ce mécanisme.
+
+## Pousser sans publier
+
+Un message de commit qui contient `[essais]` lance tous les essais sans déposer d'APK : à utiliser quand l'application n'a pas changé.

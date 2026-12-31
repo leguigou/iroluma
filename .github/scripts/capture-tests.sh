@@ -53,16 +53,19 @@ else
 LIB=/data/data/$PKG/files/library.json
 library() { adb shell cat $LIB 2>/dev/null; }
 until_library() { for _ in $(seq "$2"); do library | grep -q "$1" && return 0; sleep 1; done; return 1; }
+working() { adb shell ls -l /data/data/$PKG/cache | grep develop- || echo "aucun fichier en cours"; }
 adb shell am force-stop $PKG
 adb shell am instrument -w -r -e class com.iroluma.app.BackupDeviceTest#aRequestedDevelopmentIsWritten -e leave true $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee capture-out/reprise-preparation.txt
 adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
 if until_library '"tries":1' 90; then
-  sleep 1; adb shell am force-stop $PKG; sleep 2; library > capture-out/reprise-avant.json
+  # Le temps d'ouvrir la vidéo et d'écrire quelques images : la coupure tombe au milieu du travail.
+  sleep 30; echo "Au moment de la coupure :"; working; adb shell am force-stop $PKG; sleep 2; library > capture-out/reprise-avant.json
   if grep -q '"id":"j-reprise"' capture-out/reprise-avant.json && ! grep -q '"sourceId":"reprise","photo"' capture-out/reprise-avant.json; then
     adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
-    until_library '"jobs":\[\]' 180 && library > capture-out/reprise-apres.json && grep -q '"sourceId":"reprise","photo"' capture-out/reprise-apres.json && VERDICT=ok
+    until_library '"jobs":\[\]' 420 && library > capture-out/reprise-apres.json && grep -q '"sourceId":"reprise","photo"' capture-out/reprise-apres.json && VERDICT=ok
   fi
 fi
+[ "$VERDICT" = ok ] || { working; library > capture-out/reprise-fin.json; adb exec-out screencap -p > capture-out/reprise.png; }
 echo "REPRISE D'UN DÉVELOPPEMENT INTERROMPU : $VERDICT" | tee capture-out/reprise.txt
 fi
 adb logcat -d > capture-out/logcat.txt

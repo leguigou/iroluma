@@ -36,7 +36,8 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Déposer l'APK dans le dépôt
-        if: github.event_name != 'pull_request' && vars.APK_HUB_URL != ''
+        # « [essais] » dans le message : seuls les essais changent, inutile de proposer une mise à jour identique.
+        if: github.event_name != 'pull_request' && vars.APK_HUB_URL != '' && !contains(github.event.head_commit.message, '[essais]')
         env:
           HUB: ${{ vars.APK_HUB_URL }}
           TOKEN: ${{ secrets.APK_HUB_TOKEN }}

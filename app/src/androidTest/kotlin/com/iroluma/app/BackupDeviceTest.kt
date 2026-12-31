@@ -63,12 +63,15 @@ class BackupDeviceTest {
      * ferme ensuite l'application en plein développement, la rouvre et attend la vidéo.
      */
     @Test fun aRequestedDevelopmentIsWritten(): Unit = runBlocking {
-        val leave = InstrumentationRegistry.getArguments().getString("leave") == "true"; val file = File(app.filesDir, "reprise.mp4"); video(file, if (leave) 20_000 else 1000)
-        val entry = MediaEntry("reprise", Uri.fromFile(file).toString(), 1_600_000_000_000, if (leave) 20_000 else 1000, file.length(), 720, 960, MediaKind.ORIGINAL, "super-8")
+        val leave = InstrumentationRegistry.getArguments().getString("leave") == "true"; val file = File(app.filesDir, "reprise.mp4"); video(file, if (leave) LONG else 1000)
+        val entry = MediaEntry("reprise", Uri.fromFile(file).toString(), 1_600_000_000_000, if (leave) LONG else 1000, file.length(), 720, 960, MediaKind.ORIGINAL, "super-8")
         val media = app.platform.media
         media.edit { it.copy(entries = it.entries.filter { e -> e.id != entry.id } + entry, jobs = listOf(DevelopJob("j-reprise", entry.id, "super-8", LookAdjustments(intensity = .7f)))) }
         val stored = IrolumaJson.decodeFromString(Library.serializer(), File(app.filesDir, "library.json").readText())
         assertEquals(media.library.first(), stored); assertEquals(.7f, stored.job("j-reprise")!!.adjustments.intensity)
         if (!leave) { media.edit { l -> l.copy(entries = l.entries.filter { it.id != entry.id }, jobs = emptyList()) }; file.delete() }
     }
+
+    /** L'émulateur développe environ une image par seconde : assez long pour être coupé au milieu, assez court pour finir. */
+    private companion object { const val LONG = 5000L }
 }
