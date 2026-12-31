@@ -83,6 +83,8 @@ s_storage	Storage	Stockage	Almacenamiento	Archiviazione	Speicher	保存
 s_app	Application	Application	Aplicación	Applicazione	App	アプリ
 s_resolution	Resolution	Résolution	Resolución	Risoluzione	Auflösung	解像度
 s_fps	Frame rate	Fréquence d'images	Fotogramas por segundo	Frequenza fotogrammi	Bildrate	フレームレート
+s_photo_size	Photo size	Taille des photos	Tamaño de las fotos	Dimensione foto	Fotogröße	写真サイズ
+s_photo_size_help	In 4:3. The other shapes keep a little less.	Au format 4:3. Les autres formats en gardent un peu moins.	En formato 4:3. Los demás formatos conservan algo menos.	In formato 4:3. Gli altri formati ne conservano un po' meno.	Im Format 4:3. Andere Formate behalten etwas weniger.	4:3の場合。ほかの比率では少し小さくなります。
 s_format	Frame format	Format d'image	Formato de imagen	Formato immagine	Bildformat	画面比率
 s_format_help	Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.	Debout ou large : l'image suit la façon dont vous tenez le téléphone. Le 2.39:1 est toujours large.	Vertical u horizontal: la imagen sigue la forma en que sostienes el teléfono. El 2.39:1 siempre es ancho.	Verticale o orizzontale: l'immagine segue il modo in cui tieni il telefono. Il 2.39:1 è sempre largo.	Hoch oder quer: Das Bild folgt der Haltung des Telefons. 2.39:1 ist immer breit.	縦か横かは端末の持ち方に合わせます。2.39:1は常に横長です。
 s_lens	Phone camera	Caméra du téléphone	Cámara del teléfono	Fotocamera del telefono	Telefonkamera	端末のカメラ

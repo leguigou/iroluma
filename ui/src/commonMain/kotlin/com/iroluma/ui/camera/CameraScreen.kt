@@ -565,7 +565,7 @@ private fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet:
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(horizontal = 22.dp, vertical = 11.dp),
     ) {
         if (!quiet && e.status == EngineStatus.RUNNING) Row(Modifier.align(Alignment.CenterStart), Arrangement.spacedBy(12.dp)) {
-            if (photo) e.still?.let { BasicText("${((it.width.toLong() * it.height) / 1e6).roundToInt().coerceAtLeast(1)} MP", style = fonts.hud) }
+            if (photo) e.still?.let { BasicText("${it.megapixels} MP", style = fonts.hud) }
             else if (!replaced) { BasicText(e.active.resolution.label, style = fonts.hud); BasicText("${e.active.fps}p", style = fonts.hud) }
             if (!s.audio && !photo) GlyphIcon(Glyph.MIC_OFF, Color(0xFFF0A81C), size = 19.dp)
         }

@@ -4,6 +4,9 @@ import com.iroluma.core.model.AspectFormat
 import kotlin.math.roundToInt
 
 data class PixelSize(val width: Int, val height: Int) {
+    /** Millions de points, au moins un. */
+    val megapixels: Int get() = (width.toLong() * height / 1e6).roundToInt().coerceAtLeast(1)
+
     val shortSide: Int get() = minOf(width, height)
     override fun toString() = "$width×$height"
 }

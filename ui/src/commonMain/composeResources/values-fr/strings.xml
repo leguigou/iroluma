@@ -85,6 +85,8 @@
     <string name="s_app">Application</string>
     <string name="s_resolution">Résolution</string>
     <string name="s_fps">Fréquence d'images</string>
+    <string name="s_photo_size">Taille des photos</string>
+    <string name="s_photo_size_help">Au format 4:3. Les autres formats en gardent un peu moins.</string>
     <string name="s_format">Format d'image</string>
     <string name="s_format_help">Debout ou large : l'image suit la façon dont vous tenez le téléphone. Le 2.39:1 est toujours large.</string>
     <string name="s_lens">Caméra du téléphone</string>

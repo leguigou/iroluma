@@ -1,5 +1,6 @@
 package com.iroluma.core
 
+import com.iroluma.core.render.PixelSize
 import com.iroluma.core.camera.*
 import com.iroluma.core.model.*
 import kotlin.test.*
@@ -30,5 +31,14 @@ class CameraLogicTest {
     @Test fun greyStaysGreyThroughColorTransform() {
         val m = ColorTemperature.cameraToSrgb(doubleArrayOf(.6, .25, .11, .25, .8, -.05, .02, -.1, .9))
         for (r in 0..2) assertEquals(1.0, m[r * 3] + m[r * 3 + 1] + m[r * 3 + 2], 1e-9)
+    }
+
+    /** On ne propose que les tailles 4:3 de la caméra, une par nombre de mégapixels, sans dépasser le plafond. */
+    @Test fun photoSizesComeFromTheCamera() {
+        val c = CameraCapabilities(photoSizes = CameraCapabilities.photoSizes(listOf(
+            PixelSize(8160, 6120), PixelSize(4000, 3000), PixelSize(4000, 2252), PixelSize(4032, 3024), PixelSize(640, 480), PixelSize(2560, 1920), PixelSize(3264, 2448), PixelSize(3000, 3000))))
+        assertEquals(listOf(PixelSize(2560, 1920), PixelSize(3264, 2448), PixelSize(4032, 3024)), c.photoSizes); assertEquals(listOf(5, 8, 12), c.photoSizes.map { it.megapixels })
+        assertEquals(PixelSize(4032, 3024), c.photoSize(CaptureConfig().photoMegapixels)); assertEquals(PixelSize(3264, 2448), c.photoSize(9)); assertEquals(PixelSize(2560, 1920), c.photoSize(3))
+        assertEquals(null, CameraCapabilities().photoSize(12))
     }
 }

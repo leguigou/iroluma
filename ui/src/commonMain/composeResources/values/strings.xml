@@ -85,6 +85,8 @@
     <string name="s_app">Application</string>
     <string name="s_resolution">Resolution</string>
     <string name="s_fps">Frame rate</string>
+    <string name="s_photo_size">Photo size</string>
+    <string name="s_photo_size_help">In 4:3. The other shapes keep a little less.</string>
     <string name="s_format">Frame format</string>
     <string name="s_format_help">Upright or wide: the image follows the way you hold the phone. 2.39:1 is always wide.</string>
     <string name="s_lens">Phone camera</string>

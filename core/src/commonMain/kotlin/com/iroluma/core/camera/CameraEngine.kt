@@ -98,8 +98,13 @@ data class CameraCapabilities(
     val focusMetering: Boolean = false,
     /** La caméra en service a un flash, qui sert aussi de lampe en vidéo. */
     val flash: Boolean = false,
+    /** Tailles de photo 4:3 annoncées par la caméra, de la plus petite à la plus grande, une par nombre de mégapixels. */
+    val photoSizes: List<PixelSize> = emptyList(),
 ) {
     val resolutions: List<VideoResolution> get() = VideoResolution.entries.filter { !frameRates[it].isNullOrEmpty() }
+
+    /** Plus grande photo qui ne dépasse pas la demande ; à défaut, la plus petite. */
+    fun photoSize(megapixels: Int): PixelSize? = photoSizes.lastOrNull { it.megapixels <= megapixels } ?: photoSizes.firstOrNull()
 
     /** Ramène une demande à ce que le matériel sait faire, sans jamais monter en gamme. */
     fun clamp(c: CaptureConfig): CaptureConfig {
@@ -108,6 +113,15 @@ data class CameraCapabilities(
         val rates = frameRates.getValue(res)
         val fps = if (c.fps in rates) c.fps else rates.minBy { kotlin.math.abs(it - c.fps) * 100 - it }
         return c.copy(resolution = res, fps = fps, stabilization = c.stabilization && stabilization)
+    }
+
+    companion object {
+        private const val SMALLEST = 2
+
+        /** Garde les tailles 4:3 utiles parmi celles de la caméra, quel que soit leur ordre. */
+        fun photoSizes(all: List<PixelSize>): List<PixelSize> = all
+            .filter { it.width * 3 == it.height * 4 && it.megapixels in SMALLEST..CaptureConfig.PHOTO_MAX }
+            .groupBy { it.megapixels }.toList().sortedBy { it.first }.map { (_, same) -> same.maxBy { it.width } }
     }
 }
 

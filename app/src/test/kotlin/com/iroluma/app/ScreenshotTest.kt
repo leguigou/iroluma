@@ -201,7 +201,7 @@ class ScreenshotTest {
     @Test fun instant() = shot("92-instant-camera", fr.copy(profileId = "instant-camera"))
     /** Les réglages montrent le choix qu'on vient de faire, même caméra à l'arrêt. */
     @Test fun settingsFollowTheChoice() = shot("180-reglages-choix", fr, screen = Screen.Settings) { m ->
-        (m.camera as DemoCamera).asleep = true; m.capture { it.copy(resolution = com.iroluma.core.model.VideoResolution.HD720) }; m.capture { it.copy(fps = 60) }
+        (m.camera as DemoCamera).asleep = true; m.capture { it.copy(resolution = com.iroluma.core.model.VideoResolution.HD720) }; m.capture { it.copy(fps = 60) }; m.capture { it.copy(photoMegapixels = 5) }
     }
     @Test fun stereo() = shot("166-stereo", fr.copy(profileId = "stereo-3d")) { it.shutter() }
     @Test fun kaleido() = shot("167-kaleido", fr.copy(profileId = "kaleido"))

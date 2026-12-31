@@ -18,6 +18,7 @@ import androidx.camera.core.DynamicRange
 import com.iroluma.core.camera.CameraCapabilities
 import com.iroluma.core.camera.LensOption
 import com.iroluma.core.model.*
+import com.iroluma.core.render.PixelSize
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -69,6 +70,7 @@ internal object CapabilityReader {
         val zoom = info.zoomState.value
         val focusMin = c.getCameraCharacteristic(C.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
         return CameraCapabilities(
+            photoSizes = CameraCapabilities.photoSizes(map?.getOutputSizes(ImageFormat.JPEG).orEmpty().map { PixelSize(it.width, it.height) }),
             lenses = lenses,
             zoomMin = zoom?.minZoomRatio ?: 1f, zoomMax = zoom?.maxZoomRatio ?: 1f,
             evMin = ev.exposureCompensationRange.lower * ev.exposureCompensationStep.toFloat(),

@@ -317,7 +317,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val c = caps.clamp(wanted).copy(facing = base.facing, format = shape)
 
         val fourThirds = c.format.prefersFourThirdsSensor
-        val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds) else null
+        val photo = if (c.mode == CaptureMode.PHOTO) photoCapture(fourThirds, caps.photoSize(c.photoMegapixels)) else null
         // Le viseur suit le même choix que le fichier : ce qu'on y lit est ce qui sera enregistré. (Avant Android 13, CameraX le garde en miroir.)
         val mirror = if (c.mirrorSelfie) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
         processor.mirrored = c.mirrorSelfie && lens.facing == LensFacing.FRONT
@@ -376,11 +376,12 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
     }
 
     /** Au plus douze millions de points : au-delà, le développement demanderait trop de mémoire. */
-    private fun photoCapture(fourThirds: Boolean) = ImageCapture.Builder().setTargetRotation(rotation)
+    /** [size] : taille 4:3 choisie. Une photo 16:9 garde la même largeur, et donc un peu moins de points. */
+    private fun photoCapture(fourThirds: Boolean, size: PixelSize?) = ImageCapture.Builder().setTargetRotation(rotation)
         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).setJpegQuality(100).setFlashMode(ImageCapture.FLASH_MODE_OFF)
         .setResolutionSelector(ResolutionSelector.Builder()
             .setAspectRatioStrategy(if (fourThirds) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-            .setResolutionStrategy(ResolutionStrategy(android.util.Size(4080, 3060), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
+            .setResolutionStrategy(ResolutionStrategy(size?.let { android.util.Size(it.width, it.height) } ?: android.util.Size(4080, 3060), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
         .build()
 
     /** Ultra grand-angle vendu comme une caméra à part, et s'il est en service. [bound] reste la caméra principale. */

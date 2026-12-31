@@ -401,6 +401,14 @@ class CaptureTest {
         val c = mean(dev); assertTrue(c.sum() > 20 && abs(c[0] - c[2]) < 4, "photo non développée ${c.toList()}")
         val o = mean(raw); assertTrue(abs(o[0] - o[2]) > 6, "original développé ${o.toList()}")
         save(seen, "viseur-photo"); m.same(seen, dev, "photo mono-1600", mean = 10f, p95 = 16f)
+        // La plus petite taille annoncée par la caméra est bien celle qu'elle prépare.
+        val sizes = m.engine.value.capabilities.photoSizes; val full = m.engine.value.still
+        File(out, "tailles-photo.txt").writeText("$sizes\n$full")
+        if (sizes.size > 1) {
+            m.capture { it.copy(photoMegapixels = sizes.first().megapixels) }
+            val less = m.engine.first { it.status == EngineStatus.RUNNING && it.still != null && it.still != full }.still!!
+            assertTrue(less.megapixels <= sizes.first().megapixels, "$less pour ${sizes.first()}"); m.capture { it.copy(photoMegapixels = CaptureConfig.PHOTO_MAX) }
+        }
         m.setMode(CaptureMode.VIDEO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)

@@ -72,6 +72,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                         val rates = caps.frameRates[c.resolution].orEmpty()
                         Choice(model, stringResource(Res.string.s_fps), rates.map { "$it" }, rates.indexOf(c.fps)) { i -> model.capture { it.copy(fps = rates[i]) } }
                     }
+                    if (caps.photoSizes.size > 1) {
+                        Choice(model, stringResource(Res.string.s_photo_size), caps.photoSizes.map { "${it.megapixels} MP" }, caps.photoSizes.indexOf(caps.photoSize(c.photoMegapixels))) { i -> model.capture { it.copy(photoMegapixels = caps.photoSizes[i].megapixels) } }
+                        Note(stringResource(Res.string.s_photo_size_help))
+                    }
                     val shapes = model.shapes(s)
                     Choice(model, stringResource(Res.string.s_format), shapes.map { it.oriented(true).label }, shapes.indexOf(model.framed(s).capture.format.oriented(false))) { i -> model.capture { it.copy(format = shapes[i]) } }
                     Note(stringResource(Res.string.s_format_help))

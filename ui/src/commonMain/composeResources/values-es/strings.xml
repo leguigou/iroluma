@@ -85,6 +85,8 @@
     <string name="s_app">Aplicación</string>
     <string name="s_resolution">Resolución</string>
     <string name="s_fps">Fotogramas por segundo</string>
+    <string name="s_photo_size">Tamaño de las fotos</string>
+    <string name="s_photo_size_help">En formato 4:3. Los demás formatos conservan algo menos.</string>
     <string name="s_format">Formato de imagen</string>
     <string name="s_format_help">Vertical u horizontal: la imagen sigue la forma en que sostienes el teléfono. El 2.39:1 siempre es ancho.</string>
     <string name="s_lens">Cámara del teléfono</string>

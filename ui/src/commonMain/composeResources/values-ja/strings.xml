@@ -85,6 +85,8 @@
     <string name="s_app">アプリ</string>
     <string name="s_resolution">解像度</string>
     <string name="s_fps">フレームレート</string>
+    <string name="s_photo_size">写真サイズ</string>
+    <string name="s_photo_size_help">4:3の場合。ほかの比率では少し小さくなります。</string>
     <string name="s_format">画面比率</string>
     <string name="s_format_help">縦か横かは端末の持ち方に合わせます。2.39:1は常に横長です。</string>
     <string name="s_lens">端末のカメラ</string>
