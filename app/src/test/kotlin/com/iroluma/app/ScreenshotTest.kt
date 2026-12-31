@@ -39,13 +39,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
 class ScreenshotTest {
-    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, fresh: Boolean = false, act: (AppModel) -> Unit = {}) {
+    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, act: (AppModel) -> Unit = {}) {
         // Robolectric n'instancie pas le ContentProvider qui initialise les ressources Compose.
         @Suppress("UNCHECKED_CAST")
         Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
         val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
         val job = Job()
-        val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update).also { it.referral.fresh = fresh }, content, CoroutineScope(Dispatchers.Unconfined + job))
+        val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update), content, CoroutineScope(Dispatchers.Unconfined + job))
         if (panel != Panel.NONE) model.toCamera(panel)
         screen?.let(model::open)
         act(model)
@@ -281,8 +281,10 @@ class ScreenshotTest {
     private fun guest(takes: Int): (AppModel) -> Unit = { (it.platform as DemoPlatform).referral.state.value = ReferralState(joined = true, takes = takes) }
     @Test fun guestProgress() = shot("137-filleul-prises", fr, screen = Screen.Premium, premium = false, act = guest(3))
     @Test fun guestAccepted() = shot("138-filleul-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false, act = guest(4))
-    @Test fun welcome() = shot("142-premier-lancement", fr, premium = false, fresh = true)
-    @Test fun welcomeGerman() = shot("143-premier-lancement-de", fr.copy(language = "de"), premium = false, fresh = true)
+    @Test fun haveInvitation() = shot("142-j-ai-une-invitation", fr, screen = Screen.Guest, premium = false) { it.pasteInvite() }
+    @Test fun invitationForASponsor() = shot("143-invitation-parrain", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false) { sponsor(it) }
+    @Test fun settingsGuest() = shot("144-parametres-filleul", fr, screen = Screen.Settings, premium = false, act = guest(3))
+    @Test fun settingsSponsor() = shot("145-parametres-parrain", fr, screen = Screen.Settings, premium = false) { sponsor(it) }
     @Test fun rescue() = shot("139-parrainage-secours", fr, screen = Screen.Referral, premium = false) { sponsor(it); it.open(Screen.Rescue) }
     @Test fun recover() = shot("140-parrainage-recuperer", fr, screen = Screen.Recover, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.NONE; it.findSponsor() }
     @Test fun recoverGerman() = shot("141-parrainage-recuperer-de", fr.copy(language = "de"), screen = Screen.Recover, premium = false)

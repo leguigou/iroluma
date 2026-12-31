@@ -534,11 +534,19 @@ class AppModelTest {
         p.referralAnswer = ReferralResult.OK; m.checkForUpdates(); assertTrue(m.premium.value.premium); assertEquals(Notice.GIFT, m.notice.value?.second)
     }
 
-    @Test fun firstLaunchAsksForAnInvitationOnce() {
-        val p = DemoPlatform(); p.referral.fresh = true; val m = model(p); assertTrue(m.welcome.value)
-        m.pasteInvite(); assertEquals(Notice.NO_INVITE, m.notice.value?.second); assertTrue(m.welcome.value)
+    @Test fun invitationIsPastedFromSettings() {
+        val p = DemoPlatform(); val m = model(p); m.open(Screen.Settings); m.openGuest(); assertEquals(Screen.Guest, m.screen.value)
+        m.pasteInvite(); assertEquals(ReferralResult.NO_INVITE, m.refusal.value); assertEquals(Screen.Guest, m.screen.value)
         p.copied = "Je t'offre 7 jours de Premium sur IROLUMA :\n$inviteLink à bientôt"
-        m.pasteInvite(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertFalse(m.welcome.value); assertFalse(p.referral.fresh); assertTrue(p.asked.isEmpty())
+        m.pasteInvite(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertTrue(p.asked.isEmpty())
+        m.back(); assertEquals(Screen.Settings, m.screen.value)
+    }
+
+    /** Le filleul peut devenir parrain ; l'inverse est refusé. */
+    @Test fun sponsorCannotBecomeAGuest() {
+        assertTrue(ReferralState().canJoin); assertFalse(ReferralState(sponsor = DEMO_SPONSOR).canJoin); assertFalse(ReferralState(joined = true).canJoin)
+        val p = DemoPlatform(); val m = model(p); m.acceptInvite("Ab3_-Ab3_-xy"); assertTrue(p.referral.state.value.joined)
+        m.becomeSponsor(); assertNotNull(p.referral.state.value.sponsor); assertTrue(p.referral.state.value.guest, "les prises commencées comptent encore")
     }
 
     @Test fun threeWaysToRecover() {

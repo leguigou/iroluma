@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iroluma.core.data.GUEST_TAKES
 import com.iroluma.core.camera.WideLens
 import com.iroluma.core.look.Finder
 import com.iroluma.core.data.*
@@ -45,6 +46,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
     val purchases by model.premium.collectAsState()
     val developer by model.developer.collectAsState()
     val owned by model.platform.purchases.state.collectAsState()
+    val referral by model.platform.referral.state.collectAsState()
     val caps = e.capabilities
     // La caméra est à l'arrêt derrière cet écran : ce qui s'affiche est le choix, ramené à ce que le téléphone sait faire.
     val c = caps.clamp(s.capture)
@@ -62,6 +64,10 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 Group(null) {
                     Link(stringResource(Res.string.p_title), planName(purchases), accent = true) { model.open(Screen.Premium) }
                     purchases.until?.let { Value(stringResource(Res.string.p_until), model.platform.formatDate(it)) }
+                    if (model.platform.referral.supported) {
+                        if (referral.canJoin || referral.guest) Link(stringResource(Res.string.rf_mine), if (referral.guest) "${referral.takes} / $GUEST_TAKES" else "", keywords = listOf("QR Code")) { model.openGuest() }
+                        Link(stringResource(Res.string.rf_title), referral.sponsor?.let { "${it.guests}" } ?: "") { model.openReferral() }
+                    }
                 }
 
                 Group(stringResource(Res.string.s_camera)) {

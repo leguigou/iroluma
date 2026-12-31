@@ -92,7 +92,7 @@ private fun Plate(model: AppModel, info: UpdateInfo, state: UpdateState) {
 
 /** Touche principale en métal, touche secondaire en creux sombre, comme dans les tiroirs. */
 @Composable
-internal fun PlateKey(text: String, metal: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PlateKey(text: String, metal: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val skin = LocalSkin.current
     Box(modifier.height(48.dp).then(if (metal) Modifier.metalPlate(skin, 9.dp) else Modifier.cell(skin)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp), Alignment.Center) {
         BasicText(text, style = LocalFonts.current.engraved.copy(color = if (metal) skin.engraving else skin.text, fontSize = 15.sp, textAlign = TextAlign.Center), maxLines = 1)

@@ -465,10 +465,10 @@
     <string name="rf_progress_wait">Fatto. Connettiti a internet e riapri IROLUMA per ricevere il tuo Premium.</string>
     <string name="rf_gift">Bravo: il tuo Premium è aperto</string>
     <string name="rf_friend">Un amico in più conta per te</string>
-    <string name="rf_have">Hai un invito?</string>
-    <string name="rf_have_help">Un amico ti ha mandato un link? Attivalo, fai %1$s foto o video e Premium si apre per qualche giorno.</string>
+    <string name="rf_mine">Ho un invito</string>
+    <string name="rf_guest_help">Inquadra il codice QR del tuo amico o incolla il link ricevuto. Poi fai %1$s foto o video e Premium si apre per qualche giorno.</string>
     <string name="rf_paste">Incolla il mio invito</string>
-    <string name="rf_film">Inquadralo</string>
+    <string name="rf_is_sponsor">Inviti già i tuoi amici: questo telefono non può attivare un invito.</string>
     <string name="rf_no_invite">Nessun invito copiato. Copia il messaggio del tuo amico e riprova.</string>
     <string name="rf_qr">Da far inquadrare al tuo amico con il telefono</string>
     <string name="rf_change">Cambiare telefono</string>

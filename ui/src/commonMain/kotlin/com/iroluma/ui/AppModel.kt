@@ -42,6 +42,8 @@ sealed interface Screen {
     /** Le QR Code de secours, à montrer au nouveau téléphone. */
     data object Rescue : Screen
     data object Recover : Screen
+    /** « J'ai une invitation » : la filmer ou la coller. */
+    data object Guest : Screen
     data object Privacy : Screen
     data object Licenses : Screen
 }
@@ -50,7 +52,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, NO_INVITE, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
+enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -241,17 +243,14 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     }
     private suspend fun confirmGuest() { if (platform.referral.confirm() == ReferralResult.REWARD) say(Notice.GIFT) }
 
-    private val _welcome = MutableStateFlow(platform.referral.fresh)
-    /** Au premier lancement, une plaque demande si l'on a une invitation. Une seule fois. */
-    val welcome: StateFlow<Boolean> = _welcome
-    fun dismissWelcome() { platform.referral.welcomed(); _welcome.value = false }
     /** Lit le presse-papiers, seulement sur ce geste. Le message entier convient. */
     fun pasteInvite() {
         click()
         val code = platform.pasteText()?.let(InviteCode::find)
-        if (code == null) { _refusal.value = ReferralResult.NO_INVITE; say(Notice.NO_INVITE) } else { dismissWelcome(); showReferral(Screen.Invite(code)) }
+        if (code == null) { _refusal.value = ReferralResult.NO_INVITE } else { showReferral(Screen.Invite(code)) }
     }
-    fun filmInvite() { click(); dismissWelcome(); scan(true) }
+    fun openGuest() { click(); _refusal.value = null; open(Screen.Guest) }
+    fun filmInvite() { click(); scan(true) }
     fun openRecover() { click(); _refusal.value = null; open(Screen.Recover) }
     private fun recovered() = _stack.update { st -> st.filterNot { it is Screen.SponsorMove || it == Screen.Recover || it == Screen.Referral } + Screen.Referral }
     /** Même téléphone, application réinstallée. */
@@ -282,7 +281,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     private fun showReferral(s: Screen) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         _refusal.value = null; _panel.value = Panel.NONE
-        _stack.update { st -> st.filterNot { it is Screen.Invite || it is Screen.SponsorMove || it == s } + s }
+        _stack.update { st -> st.filterNot { it is Screen.Invite || it == Screen.Guest || it is Screen.SponsorMove || it == s } + s }
     }
 
     // --- Navigation
@@ -427,7 +426,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (platform.referral.supported) {
             // Bouton du site : l'écran seulement, rien n'est demandé au site sans un geste.
             if (text.trim().trimEnd('/', '?') == SponsorKey.SCREEN) return showReferral(Screen.Referral)
-            InviteCode.parse(text)?.let { dismissWelcome(); return showReferral(Screen.Invite(it)) }
+            InviteCode.parse(text)?.let { return showReferral(Screen.Invite(it)) }
             SponsorKey.parse(text)?.let { return showReferral(Screen.SponsorMove(it)) }
         }
         BodyCode.parse(text)?.let { b ->

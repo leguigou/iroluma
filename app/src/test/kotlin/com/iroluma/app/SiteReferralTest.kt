@@ -64,10 +64,10 @@ class SiteReferralTest {
     }
 
     @Test fun guestGetsTheGiftAtTheFifthTake() = runBlocking<Unit> {
-        val m = manager(); val end = time + 7 * 86_400_000L; assertTrue(m.fresh)
+        val m = manager(); val end = time + 7 * 86_400_000L
         for ((a, r) in listOf(null to OFFLINE, (404 to "") to UNKNOWN, (409 to "") to USED, (410 to "") to NOT_NEW, (429 to "") to LIMIT, (200 to "[]") to OFFLINE)) { answer = a; assertEquals(r, m.join("Ab3_-Ab3_-xy"), "$a"); assertFalse(m.state.value.joined) }
         m.take(); assertEquals(0, m.state.value.takes, "seules comptent les prises d'après l'invitation")
-        answer = 200 to """{"until": 0, "valid": false}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertNull(unlock.until.value); assertFalse(m.fresh); assertFalse(m.giftJustEnded())
+        answer = 200 to """{"until": 0, "valid": false}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertNull(unlock.until.value); assertFalse(m.giftJustEnded())
         sent.clear(); repeat(4) { m.take(); assertEquals(OK, m.confirm()) }; assertTrue(sent.isEmpty(), "le site n'apprend rien avant la cinquième")
         // Le compte survit à une fermeture de l'application.
         val n = manager(); assertEquals(4, n.state.value.takes); n.take()
@@ -81,6 +81,11 @@ class SiteReferralTest {
     @Test fun reinstalledGuestKeepsTheSameGift() = runBlocking<Unit> {
         val m = manager(); val end = time + 3 * 86_400_000L
         answer = 200 to """{"until": ${end / 1000}, "valid": true}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertTrue(m.state.value.confirmed); assertEquals(end, unlock.until.value)
+    }
+
+    @Test fun sponsorCannotJoin() = runBlocking<Unit> {
+        val m = manager(); answer = counter(0, 0, 0); assertEquals(OK, m.start()); sent.clear()
+        assertEquals(SPONSOR, m.join("Ab3_-Ab3_-xy")); assertTrue(sent.isEmpty()); assertFalse(m.state.value.joined)
     }
 
     @Test fun samePhoneFindsItsReferrals() = runBlocking<Unit> {

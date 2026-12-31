@@ -62,6 +62,8 @@ data class ReferralState(
 ) {
     /** Invitation activée, prises pas encore toutes comptées par le site. */
     val guest: Boolean get() = joined && !confirmed
+    /** Un parrain ne devient pas filleul ; un filleul peut devenir parrain. */
+    val canJoin: Boolean get() = sponsor == null && !joined
 }
 
 enum class ReferralResult {
@@ -77,6 +79,8 @@ enum class ReferralResult {
     TOO_SOON,
     /** Ce téléphone a ses propres filleuls. */
     BUSY,
+    /** Déjà parrain : pas d'invitation à activer. */
+    SPONSOR,
     /** Aucun parrainage connu pour ce téléphone. */
     NONE,
     /** Pas d'invitation dans le presse-papiers. */
@@ -104,9 +108,6 @@ interface ReferralManager {
     suspend fun restore(key: String): ReferralResult
     /** Vrai une seule fois : la période offerte au filleul vient de finir, et il ne parraine personne. */
     fun giftJustEnded(): Boolean
-    /** Installation récente, à qui l'on n'a pas encore demandé si elle a une invitation. */
-    val fresh: Boolean
-    fun welcomed()
 }
 
 object NoReferral : ReferralManager {
@@ -120,6 +121,4 @@ object NoReferral : ReferralManager {
     override suspend fun find() = ReferralResult.NONE
     override suspend fun restore(key: String) = ReferralResult.UNKNOWN
     override fun giftJustEnded() = false
-    override val fresh = false
-    override fun welcomed() = Unit
 }

@@ -2,7 +2,7 @@
 
 ## 0.1.0 — non publiée
 - Parrainage : le filleul reçoit son Premium, et compte pour son parrain, après 5 photos ou vidéos. L'avancement s'affiche à chaque prise.
-- Au premier lancement, une plaque demande si l'on a une invitation : la coller ou la filmer. Elle ne revient pas.
+- Paramètres : « J'ai une invitation » (filmer le QR Code ou coller le lien) et « Mon parrainage ». Un parrain ne peut pas devenir filleul ; un filleul peut devenir parrain.
 - « Mon parrainage » : pellicule de 15 vues, QR Code à montrer dans l'application, message à chaque filleul de plus.
 - « Récupérer mon parrainage » : même téléphone, nouveau téléphone, ou téléphone perdu.
 - La page de suivi du site ne peut plus déplacer le parrainage : la clé de secours reste dans l'application.
