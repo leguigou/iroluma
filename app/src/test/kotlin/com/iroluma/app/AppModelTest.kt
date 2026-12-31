@@ -513,22 +513,47 @@ class AppModelTest {
     }
 
     private val inviteLink = InviteCode.LINK + "Ab3_-Ab3_-xy"
-    @Test fun invitationNeedsAGestureThenCountsAfterATake() = kotlinx.coroutines.runBlocking {
+    private fun take(n: Int) = EngineEvent.Saved(CapturedMedia("demo:n$n", 5_000, 1, 1080, 1440), true)
+    @Test fun invitationNeedsAGestureThenFiveTakes() = kotlinx.coroutines.runBlocking {
         val p = DemoPlatform(premiumOwned = false); val m = model(p)
-        p.media.library.first().entries.forEach { p.media.delete(it.id) }
+        p.camera.events.emit(take(0))
         p.camera.events.emit(EngineEvent.CodeRead(inviteLink)); assertEquals(FoundKind.INVITE, m.found.value?.kind); assertTrue(p.asked.isEmpty())
         m.openFound(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertTrue(p.asked.isEmpty(), "rien ne part avant le bouton")
-        p.referralAnswer = ReferralResult.OFFLINE; m.acceptInvite("Ab3_-Ab3_-xy"); assertEquals(ReferralResult.OFFLINE, m.refusal.value); assertFalse(m.premium.value.premium)
+        p.referralAnswer = ReferralResult.OFFLINE; m.acceptInvite("Ab3_-Ab3_-xy"); assertEquals(ReferralResult.OFFLINE, m.refusal.value)
         p.referralAnswer = ReferralResult.OK; m.acceptInvite("Ab3_-Ab3_-xy")
-        assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.INVITED, m.notice.value?.second); assertTrue(m.premium.value.premium); assertTrue(m.look.value!!.watermark); m.toggleWatermark(false); assertFalse(m.look.value!!.watermark)
-        assertFalse("confirm" in p.asked)
-        p.media.add(MediaEntry("n", "demo:n", 0, 5_000, 1, 1080, 1440, MediaKind.DEVELOPED)); assertEquals(1, p.asked.count { it == "confirm" })
+        assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.INVITED, m.notice.value?.second); assertFalse(m.premium.value.premium, "Premium attend la cinquième prise")
+        for (n in 1..4) { p.camera.events.emit(take(n)); assertEquals(n, p.referral.state.value.takes); assertEquals(Notice.GUEST_TAKE, m.notice.value?.second) }
+        assertFalse("confirm" in p.asked); assertFalse(m.premium.value.premium)
+        p.camera.events.emit(take(5)); assertEquals(1, p.asked.count { it == "confirm" }); assertTrue(m.premium.value.premium); assertEquals(Notice.GIFT, m.notice.value?.second)
+        p.camera.events.emit(take(6)); assertEquals(Notice.SAVED, m.notice.value?.second); assertEquals(1, p.asked.count { it == "confirm" })
+    }
+
+    @Test fun fifthTakeOfflineIsSaidLater() = kotlinx.coroutines.runBlocking {
+        val p = DemoPlatform(premiumOwned = false); val m = model(p); m.acceptInvite("Ab3_-Ab3_-xy"); p.referralAnswer = ReferralResult.OFFLINE
+        for (n in 1..5) p.camera.events.emit(take(n)); assertFalse(m.premium.value.premium); assertEquals(5, p.referral.state.value.takes)
+        p.referralAnswer = ReferralResult.OK; m.checkForUpdates(); assertTrue(m.premium.value.premium); assertEquals(Notice.GIFT, m.notice.value?.second)
+    }
+
+    @Test fun firstLaunchAsksForAnInvitationOnce() {
+        val p = DemoPlatform(); p.referral.fresh = true; val m = model(p); assertTrue(m.welcome.value)
+        m.pasteInvite(); assertEquals(Notice.NO_INVITE, m.notice.value?.second); assertTrue(m.welcome.value)
+        p.copied = "Je t'offre 7 jours de Premium sur IROLUMA :\n$inviteLink à bientôt"
+        m.pasteInvite(); assertEquals(Screen.Invite("Ab3_-Ab3_-xy"), m.screen.value); assertFalse(m.welcome.value); assertFalse(p.referral.fresh); assertTrue(p.asked.isEmpty())
+    }
+
+    @Test fun threeWaysToRecover() {
+        val p = DemoPlatform(); val m = model(p); val key = "Z".repeat(27)
+        m.openReferral(); m.openRecover(); p.referralAnswer = ReferralResult.NONE; m.findSponsor(); assertEquals(ReferralResult.NONE, m.refusal.value); assertEquals(Screen.Recover, m.screen.value)
+        p.picked = "https://example.com"; m.pickRescue(); assertEquals(ReferralResult.NO_KEY, m.refusal.value)
+        p.picked = SponsorKey.LINK + key; m.pickRescue(); assertEquals(Screen.SponsorMove(key), m.screen.value); assertFalse(p.asked.any { it.startsWith("restore") })
+        p.referralAnswer = ReferralResult.OK; m.moveSponsor(key); assertEquals(Screen.Referral, m.screen.value); m.back(); assertEquals(Screen.Camera, m.screen.value)
+        val q = DemoPlatform(); val n = model(q); n.openReferral(); n.openRecover(); n.findSponsor(); assertEquals(Screen.Referral, n.screen.value); assertNotNull(q.referral.state.value.sponsor)
     }
 
     @Test fun referralWaitsForTheEndOfATake() {
         val busy = DemoPlatform(recording = true); val m = model(busy)
         m.receive(inviteLink); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals(Screen.Camera, m.screen.value)
-        (busy.referral.state as kotlinx.coroutines.flow.MutableStateFlow).value = ReferralState(sponsor = DEMO_SPONSOR, joined = true)
+        busy.referral.state.value = ReferralState(sponsor = DEMO_SPONSOR, joined = true, takes = 5)
         m.syncReferral(); assertTrue(busy.asked.isEmpty()); m.finish(); assertEquals(listOf("confirm"), busy.asked)
     }
 
@@ -537,6 +562,7 @@ class AppModelTest {
         p.referralAnswer = ReferralResult.CLOSED; m.openReferral(); m.becomeSponsor(); assertEquals(ReferralResult.CLOSED, m.refusal.value)
         p.referralAnswer = ReferralResult.OK; m.becomeSponsor(); assertNull(m.refusal.value); assertNotNull(p.referral.state.value.sponsor)
         p.referralAnswer = ReferralResult.REWARD; m.checkForUpdates(); assertEquals(Notice.TIER_REACHED, m.notice.value?.second)
+        p.referralAnswer = ReferralResult.FRIEND; m.syncReferral(); assertEquals(Notice.FRIEND, m.notice.value?.second)
         p.referralAnswer = ReferralResult.MOVED; m.syncReferral(); assertEquals(Notice.SPONSOR_MOVED, m.notice.value?.second)
         val q = DemoPlatform(); val n = model(q); q.giftEnded = true; n.checkForUpdates(); assertEquals(Notice.BE_SPONSOR, n.notice.value?.second)
     }

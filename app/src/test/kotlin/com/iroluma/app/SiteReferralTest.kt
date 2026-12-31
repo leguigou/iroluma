@@ -41,7 +41,7 @@ class SiteReferralTest {
         val m = manager()
         for ((a, r) in listOf(null to OFFLINE, (403 to "") to CLOSED, (429 to "") to LIMIT, (503 to "") to OFFLINE, (200 to "<html>") to OFFLINE)) { answer = a; assertEquals(r, m.start(), "$a"); assertNull(m.state.value.sponsor) }
         answer = counter(3); assertEquals(OK, m.start())
-        val s = assertNotNull(m.state.value.sponsor); assertEquals(3, s.guests); assertEquals(ReferralTier(5, 1), s.next); assertEquals("Ab3_-Ab3_-xy", InviteCode.parse(s.link)); assertEquals(s.key, SponsorKey.parse(s.page))
+        val s = assertNotNull(m.state.value.sponsor); assertEquals(3, s.guests); assertEquals(ReferralTier(5, 1), s.next); assertEquals("Ab3_-Ab3_-xy", InviteCode.parse(s.link)); assertEquals(s.key, SponsorKey.parse(s.rescue))
         assertNull(unlock.until.value)
         val end = time + 30 * 86_400_000L
         answer = counter(5, 1, end); assertEquals(REWARD, m.sync()); assertEquals(end, unlock.until.value); assertEquals(OK, m.sync())
@@ -63,14 +63,38 @@ class SiteReferralTest {
         sent.clear(); assertEquals(OK, m.sync()); assertTrue(sent.isEmpty())
     }
 
-    @Test fun guestGetsAGiftThenCountsOnce() = runBlocking<Unit> {
-        val m = manager(); val end = time + 7 * 86_400_000L
+    @Test fun guestGetsTheGiftAtTheFifthTake() = runBlocking<Unit> {
+        val m = manager(); val end = time + 7 * 86_400_000L; assertTrue(m.fresh)
         for ((a, r) in listOf(null to OFFLINE, (404 to "") to UNKNOWN, (409 to "") to USED, (410 to "") to NOT_NEW, (429 to "") to LIMIT, (200 to "[]") to OFFLINE)) { answer = a; assertEquals(r, m.join("Ab3_-Ab3_-xy"), "$a"); assertFalse(m.state.value.joined) }
-        answer = 200 to """{"until": ${end / 1000}, "valid": false}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertEquals(end, unlock.until.value)
-        answer = null; m.confirm(); assertFalse(m.state.value.confirmed)
-        answer = 200 to "{}"; m.confirm(); assertTrue(m.state.value.confirmed); val n = sent.size; m.confirm(); assertEquals(n, sent.size)
-        assertFalse(m.giftJustEnded()); time = end + 1; unlock.refresh(); assertNull(unlock.until.value)
-        assertTrue(m.giftJustEnded()); assertFalse(m.giftJustEnded()); assertFalse(manager().giftJustEnded())
+        m.take(); assertEquals(0, m.state.value.takes, "seules comptent les prises d'après l'invitation")
+        answer = 200 to """{"until": 0, "valid": false}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertNull(unlock.until.value); assertFalse(m.fresh); assertFalse(m.giftJustEnded())
+        sent.clear(); repeat(4) { m.take(); assertEquals(OK, m.confirm()) }; assertTrue(sent.isEmpty(), "le site n'apprend rien avant la cinquième")
+        // Le compte survit à une fermeture de l'application.
+        val n = manager(); assertEquals(4, n.state.value.takes); n.take()
+        answer = null; assertEquals(OFFLINE, n.confirm()); answer = 200 to "<html>"; assertEquals(OFFLINE, n.confirm()); assertFalse(n.state.value.confirmed); n.take(); assertEquals(5, n.state.value.takes)
+        answer = 200 to """{"until": ${end / 1000}, "valid": true}"""; assertEquals(REWARD, n.confirm()); assertTrue(n.state.value.confirmed); assertEquals(end, unlock.until.value)
+        val s = sent.size; assertEquals(OK, n.confirm()); assertEquals(s, sent.size)
+        assertFalse(n.giftJustEnded()); time = end + 1; unlock.refresh(); assertNull(unlock.until.value)
+        assertTrue(n.giftJustEnded()); assertFalse(n.giftJustEnded()); assertFalse(manager().giftJustEnded())
+    }
+
+    @Test fun reinstalledGuestKeepsTheSameGift() = runBlocking<Unit> {
+        val m = manager(); val end = time + 3 * 86_400_000L
+        answer = 200 to """{"until": ${end / 1000}, "valid": true}"""; assertEquals(OK, m.join("Ab3_-Ab3_-xy")); assertTrue(m.state.value.confirmed); assertEquals(end, unlock.until.value)
+    }
+
+    @Test fun samePhoneFindsItsReferrals() = runBlocking<Unit> {
+        val m = manager()
+        for ((a, r) in listOf(null to OFFLINE, (404 to "") to NONE, (503 to "") to OFFLINE)) { answer = a; assertEquals(r, m.find()); assertNull(m.state.value.sponsor) }
+        answer = counter(6, 1, time + 86_400_000); assertEquals(OK, m.find()); assertEquals(6, m.state.value.sponsor?.guests); assertEquals("/apk/referral/find", sent.last().first)
+        answer = counter(7, 1, time + 86_400_000); assertEquals(FRIEND, m.sync()); assertEquals(OK, m.sync())
+    }
+
+    /** Même valeur que dans server/test_app.py : l'application et le site font le même calcul. */
+    @Test fun followUpLinkIsNotTheRescueKey() {
+        assertEquals("L6RzLrlgjRiSiL_WhI5_xzJAo1w", viewOf("K".repeat(27)))
+        val s = Sponsorship("K".repeat(27), "Ab3_-Ab3_-xy", view = viewOf("K".repeat(27)))
+        assertNull(SponsorKey.parse(s.page)); assertFalse(s.key in s.page); assertEquals(s.key, SponsorKey.parse(s.rescue))
     }
 
     @Test fun oldInstallationIsNotAGuest() = runBlocking {

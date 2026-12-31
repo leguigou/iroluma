@@ -21,14 +21,14 @@
     <ol class="etapes" id="etapes"><li data-t="e1"></li><li data-t="e2"></li><li data-t="e3"></li></ol>
     <p class="lead" id="ailleurs" hidden data-t="iAndroid"></p>
     <div class="actions">
-      <a class="btn primary" href="/apk/latest.apk" download data-t="apk">Télécharger l'APK Android</a>
+      <a class="btn primary" id="apk" href="/apk/latest.apk" download data-t="apk">Télécharger l'APK Android</a>
       <a class="btn" id="activer" hidden data-t="activer">Activer l'invitation</a>
     </div>
     <p class="hint centre" data-t="r6"></p>
     <noscript><p class="lead">Activez JavaScript pour lire l'invitation. / Enable JavaScript to read the invitation.</p></noscript>
   </main>
   <script src="/assets/langue.js"></script>
-  <script src="/assets/parrainage.js?v=2"></script>
+  <script src="/assets/parrainage.js?v=3"></script>
   <script>
     (function () {
       var $ = function (id) { return document.getElementById(id); }, P = Parrainage;
@@ -38,6 +38,8 @@
       $('etapes').hidden = !code; $('activer').hidden = !code; $('ailleurs').hidden = P.android || !code;
       if (!code) { $('lead').textContent = t.iVide; return; }
       $('activer').href = P.lien('invite', code);
+      // Une fois installée, l'application n'a plus qu'à coller. Refusé par le navigateur : le bouton « Activer » reste.
+      $('apk').onclick = function () { try { navigator.clipboard.writeText(location.origin + '/i/#' + code).catch(function () {}); } catch (e) { } };
       $('lead').textContent = t.iLead0;
       P.regles().then(function (r) { if (r.guestDays) $('lead').textContent = P.dire(t.iLead, { j: t.jours(r.guestDays) }); }).catch(function () {});
     })();

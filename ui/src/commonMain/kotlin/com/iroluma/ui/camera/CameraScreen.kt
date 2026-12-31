@@ -92,7 +92,9 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
         val found by model.found.collectAsState()
         FoundCard(model, found?.takeIf { !scanning && !e.recording.isBusy && panel == Panel.NONE }, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
-        UpdateCard(model, !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        val welcome by model.welcome.collectAsState()
+        WelcomeCard(model, welcome && !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        UpdateCard(model, !welcome && !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
     }
 }
 
@@ -621,7 +623,8 @@ fun NoticeBar(model: AppModel, modifier: Modifier, /** Faux là où l'avancement
     val fonts = LocalFonts.current; val skin = LocalSkin.current
     LaunchedEffect(notice?.first) { notice?.let { delay(3200); model.dismissNotice(it.first) } }
     val running = export as? com.iroluma.core.data.ExportState.Running
-    val text = notice?.second?.let { stringResource(it.text) } ?: running?.takeIf { progress }?.let { stringResource(Res.string.developing) + " ${(it.progress * 100).roundToInt()} %" } ?: return
+    val referral by model.platform.referral.state.collectAsState()
+    val text = notice?.second?.let { if (it == Notice.GUEST_TAKE) stringResource(it.text, "${referral.takes}", "${com.iroluma.core.data.GUEST_TAKES}") else stringResource(it.text) } ?: running?.takeIf { progress }?.let { stringResource(Res.string.developing) + " ${(it.progress * 100).roundToInt()} %" } ?: return
     Box(modifier.padding(horizontal = 28.dp).background(skin.panel.copy(alpha = .93f), RoundedCornerShape(7.dp)).border(1.dp, skin.cellEdge, RoundedCornerShape(7.dp)).padding(horizontal = 15.dp, vertical = 9.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         BasicText(text, style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
     }
@@ -635,6 +638,10 @@ private val Notice.text get() = when (this) {
     Notice.UNLOCK_UNKNOWN -> Res.string.un_unknown
     Notice.UNLOCK_OFFLINE -> Res.string.un_offline
     Notice.INVITED -> Res.string.rf_joined
+    Notice.GUEST_TAKE -> Res.string.rf_progress
+    Notice.GIFT -> Res.string.rf_gift
+    Notice.NO_INVITE -> Res.string.rf_no_invite
+    Notice.FRIEND -> Res.string.rf_friend
     Notice.TIER_REACHED -> Res.string.rf_reached
     Notice.BE_SPONSOR -> Res.string.rf_be_sponsor
     Notice.SPONSOR_MOVED -> Res.string.rf_moved

@@ -22,7 +22,7 @@ Un seul service (une image, un conteneur) qui sert deux choses :
 4. Le parrainage (règles et données : referral.py)
      GET  /adminluma/parrains/  → page protégée : paliers, ouverture, blocage d'un parrain
      GET  /apk/referral/rules   → paliers en vigueur (PUBLIC)
-     POST /apk/referral/open|move|join|valid → l'application ; state → la page /p/ du parrain (PUBLIC)
+     POST /apk/referral/open|find|move|join|valid → l'application ; state → la page /p/ du parrain (PUBLIC)
 
 Le dépôt est protégé par un code saisi une fois (cookie signé HMAC, 30 jours).
 Sans APK_CODE configuré, le dépôt répond 503 « non configuré » (fail-closed),
@@ -560,7 +560,7 @@ def render_referrals(rules, report, message="", error=""):
 <p class="sub">{"Ouvert : tout le monde peut devenir parrain." if rules["open"] else "Fermé : personne ne peut devenir parrain. Les parrains déjà inscrits continuent."}</p>
 <form method="post" action="{REFERRAL_PATH}/rules">
 {rows}
-  <div class="tier"><span>Offert au filleul</span><input class="text" type="number" name="days" min="0" max="{MAX_GUEST_DAYS}" value="{rules["guestDays"]}" aria-label="Jours offerts au filleul"><span>jours</span></div>
+  <div class="tier"><span>Offert au filleul</span><input class="text" type="number" name="days" min="0" max="{MAX_GUEST_DAYS}" value="{rules["guestDays"]}" aria-label="Jours offerts au filleul"><span>jours, après ses 5 premières photos ou vidéos</span></div>
   <label class="check"><input type="checkbox" name="open" value="1"{" checked" if rules["open"] else ""}> Ouvrir le parrainage à tous</label>
   <button class="key red" type="submit">Enregistrer</button>
 </form>
@@ -796,8 +796,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             data = json.loads(self.rfile.read(length))
-            needs = {"open": ("key", "device"), "move": ("key", "device"), "state": ("key",), "join": ("invite", "device"), "valid": ("device",)}[action]
-            shapes = {"key": TOKEN, "device": DEVICE, "invite": INVITE}
+            needs = {"open": ("key", "device"), "find": ("key", "device"), "move": ("key", "device"), "state": ("view",), "join": ("invite", "device"), "valid": ("device",)}[action]
+            shapes = {"key": TOKEN, "view": TOKEN, "device": DEVICE, "invite": INVITE}
             install = data.get("install")
             valid = all(shapes[n].fullmatch(data[n]) for n in needs) and (install is None or DEVICE.fullmatch(install))
         except (ValueError, KeyError, TypeError, AttributeError):
@@ -817,23 +817,23 @@ class Handler(BaseHTTPRequestHandler):
     def referral_answer(self, action, data, install):
         ip = digest_of(self.client_ip())
         if action == "state":
-            return REFERRALS.state(data["key"])
-        if action == "valid":
-            return REFERRALS.validate(data["device"])
+            return REFERRALS.state(data["view"])
         busy = unlocked_until(install)
+        if action == "valid":
+            return REFERRALS.validate(data["device"], busy)
         if action == "join":
             # Compté seulement si l'invitation passe : une erreur de saisie n'use pas les essais des autres.
             key = (ip, data["invite"])
             record = REFERRAL_TRIES.get(key)
             if record and record[0] >= GUESTS_PER_DAY and time.time() - record[1] <= DAY:
                 return 429, {"error": "trop de filleuls depuis cette adresse"}
-            status, answer = REFERRALS.join(data["invite"], data["device"], busy)
+            status, answer = REFERRALS.join(data["invite"], data["device"])
             if status == 200:
                 too_many(key, GUESTS_PER_DAY)
             return status, answer
         if action == "open" and not REFERRALS.is_known(data["key"], data["device"]) and too_many((ip, "open"), OPENS_PER_DAY):
             return 429, {"error": "trop de demandes"}
-        return (REFERRALS.open if action == "open" else REFERRALS.move)(data["key"], data["device"], busy)
+        return {"open": REFERRALS.open, "find": REFERRALS.find, "move": REFERRALS.move}[action](data["key"], data["device"], busy)
 
     def referral_admin(self, action=None):
         message = error = ""
@@ -1092,7 +1092,7 @@ class Handler(BaseHTTPRequestHandler):
             self.redeem_code()
             return
 
-        if path.startswith("/apk/referral/") and path.rsplit("/", 1)[1] in ("open", "state", "move", "join", "valid") and path.count("/") == 3:
+        if path.startswith("/apk/referral/") and path.rsplit("/", 1)[1] in ("open", "find", "state", "move", "join", "valid") and path.count("/") == 3:
             self.referral(path.rsplit("/", 1)[1])
             return
 

@@ -138,13 +138,22 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     var referralAnswer = ReferralResult.OK
     val asked = mutableListOf<String>()
     var giftEnded = false
-    override val referral = object : ReferralManager {
+    override val referral = DemoReferral()
+    inner class DemoReferral : ReferralManager {
         override val supported = true
         override val state = MutableStateFlow(ReferralState())
         override suspend fun start(): ReferralResult { asked += "start"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(guests = 0, pending = 0)); return referralAnswer }
         override suspend fun sync(): ReferralResult { if (state.value.sponsor == null) return ReferralResult.OK; asked += "sync"; return referralAnswer }
-        override suspend fun join(invite: String): ReferralResult { asked += "join:$invite"; if (referralAnswer == ReferralResult.OK) { state.value = state.value.copy(joined = true); unlockedUntil.value = 1_790_000_000_000 }; return referralAnswer }
-        override suspend fun confirm() { if (state.value.joined && !state.value.confirmed) { asked += "confirm"; state.value = state.value.copy(confirmed = true) } }
+        override suspend fun join(invite: String): ReferralResult { asked += "join:$invite"; if (referralAnswer == ReferralResult.OK) { state.value = state.value.copy(joined = true) }; return referralAnswer }
+        override fun take() { if (state.value.guest && state.value.takes < GUEST_TAKES) state.value = state.value.copy(takes = state.value.takes + 1) }
+        override suspend fun confirm(): ReferralResult {
+            if (!state.value.guest || state.value.takes < GUEST_TAKES) return ReferralResult.OK
+            asked += "confirm"; if (referralAnswer == ReferralResult.OFFLINE) return referralAnswer
+            state.value = state.value.copy(confirmed = true); unlockedUntil.value = 1_790_000_000_000; return ReferralResult.REWARD
+        }
+        override suspend fun find(): ReferralResult { asked += "find"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR); return referralAnswer }
+        override var fresh = false
+        override fun welcomed() { fresh = false }
         override suspend fun restore(key: String): ReferralResult { asked += "restore:$key"; if (referralAnswer == ReferralResult.OK) state.value = state.value.copy(sponsor = DEMO_SPONSOR.copy(key = key)); return referralAnswer }
         override fun giftJustEnded() = giftEnded.also { giftEnded = false }
     }
@@ -186,6 +195,8 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     }
     override fun share(uri: String) = Unit
     override fun shareText(text: String) = Unit
+    var copied: String? = null
+    override fun pasteText() = copied
     override fun openLink(url: String) = Unit
     override suspend fun pickVideo(): PickedVideo? = null
     override suspend fun pickLut(): Pair<String, String>? = null

@@ -39,13 +39,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
 class ScreenshotTest {
-    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, act: (AppModel) -> Unit = {}) {
+    private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, fresh: Boolean = false, act: (AppModel) -> Unit = {}) {
         // Robolectric n'instancie pas le ContentProvider qui initialise les ressources Compose.
         @Suppress("UNCHECKED_CAST")
         Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
         val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
         val job = Job()
-        val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update), content, CoroutineScope(Dispatchers.Unconfined + job))
+        val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update).also { it.referral.fresh = fresh }, content, CoroutineScope(Dispatchers.Unconfined + job))
         if (panel != Panel.NONE) model.toCamera(panel)
         screen?.let(model::open)
         act(model)
@@ -278,6 +278,14 @@ class ScreenshotTest {
     @Test fun referralCount() = shot("120-parrainage-compteur", fr, screen = Screen.Referral, premium = false) { sponsor(it) }
     @Test fun referralReached() = shot("121-parrainage-palier", AppSettings(language = "ja"), screen = Screen.Referral) { sponsor(it, DEMO_SPONSOR.copy(guests = 11, months = 6, until = 4_000_000_000_000)) }
     @Test fun invitation() = shot("122-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false)
+    private fun guest(takes: Int): (AppModel) -> Unit = { (it.platform as DemoPlatform).referral.state.value = ReferralState(joined = true, takes = takes) }
+    @Test fun guestProgress() = shot("137-filleul-prises", fr, screen = Screen.Premium, premium = false, act = guest(3))
+    @Test fun guestAccepted() = shot("138-filleul-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false, act = guest(4))
+    @Test fun welcome() = shot("142-premier-lancement", fr, premium = false, fresh = true)
+    @Test fun welcomeGerman() = shot("143-premier-lancement-de", fr.copy(language = "de"), premium = false, fresh = true)
+    @Test fun rescue() = shot("139-parrainage-secours", fr, screen = Screen.Referral, premium = false) { sponsor(it); it.open(Screen.Rescue) }
+    @Test fun recover() = shot("140-parrainage-recuperer", fr, screen = Screen.Recover, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.NONE; it.findSponsor() }
+    @Test fun recoverGerman() = shot("141-parrainage-recuperer-de", fr.copy(language = "de"), screen = Screen.Recover, premium = false)
     @Test fun sponsorMove() = shot("123-parrainage-deplacer", fr, screen = Screen.SponsorMove("Z".repeat(27)), premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.TOO_SOON; it.moveSponsor("Z".repeat(27)) }
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)

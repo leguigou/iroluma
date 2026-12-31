@@ -6,10 +6,12 @@ condensé, condensé une seconde fois avant d'être rangé : ni modèle, ni num�
 
 Règles de fond :
 - un téléphone n'est filleul qu'une fois, et jamais s'il est déjà parrain ;
-- un filleul compte après sa première photo ou vidéo (« valid ») ;
+- un filleul compte après 5 photos ou vidéos (« valid ») ; sa période offerte commence au même moment, pas avant ;
 - `earned` retient le plus haut palier jamais atteint : relever un palier ne reprend rien, le baisser récompense aussitôt ;
+- la clé d'un parrain est secrète : elle déplace son parrainage. Sa page de suivi n'en reçoit qu'un dérivé, qui lit le compteur et ne change rien ;
 - le temps gagné commence quand l'application du parrain le reçoit, à la suite du Premium déjà en cours.
 """
+import base64
 import contextlib
 import hashlib
 import secrets
@@ -27,6 +29,7 @@ CREATE TABLE IF NOT EXISTS sponsors(
   invite TEXT PRIMARY KEY, device TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, moved INTEGER NOT NULL DEFAULT 0,
   earned INTEGER NOT NULL DEFAULT 0, granted INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, blocked INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS keys(key TEXT PRIMARY KEY, invite TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS views(view TEXT PRIMARY KEY, invite TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS guests(
   device TEXT PRIMARY KEY, invite TEXT NOT NULL, at INTEGER NOT NULL, until INTEGER NOT NULL, valid INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS guests_invite ON guests(invite);
@@ -36,6 +39,11 @@ CREATE TABLE IF NOT EXISTS rules(name TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def view_of(key):
+    """Le lien de suivi, tiré de la clé du parrain : l'application fait le même calcul. Il ne permet pas de retrouver la clé."""
+    return base64.urlsafe_b64encode(hashlib.sha256(f"iroluma-suivi:{key}".encode()).digest()).decode()[:27]
 
 
 class Referrals:
@@ -102,6 +110,11 @@ class Referrals:
         return c.execute("SELECT s.* FROM sponsors s JOIN keys k ON k.invite=s.invite WHERE k.key=?", (digest(key),)).fetchone()
 
     @staticmethod
+    def _remember(c, key, invite):
+        c.execute("INSERT OR IGNORE INTO keys VALUES(?,?)", (digest(key), invite))
+        c.execute("INSERT OR IGNORE INTO views VALUES(?,?)", (digest(view_of(key)), invite))
+
+    @staticmethod
     def _by_device(c, who):
         return c.execute("SELECT * FROM sponsors WHERE device=?", (who,)).fetchone()
 
@@ -139,13 +152,23 @@ class Referrals:
                         return 403, {"error": "parrainage ferme"}
                     c.execute("INSERT INTO sponsors(invite,device,at) VALUES(?,?,?)", (secrets.token_urlsafe(9), who, self.clock()))
                     s = self._by_device(c, who)
-                c.execute("INSERT INTO keys VALUES(?,?)", (digest(key), s["invite"]))
+            self._remember(c, key, s["invite"])
             return self._claim(c, s, self._busy(c, who, busy_until))
 
-    def state(self, key):
+    def find(self, key, device, busy_until=0):
+        """« Récupérer mon parrainage » sur le même téléphone : ne crée rien si ce téléphone n'en a pas."""
+        who = digest(device)
+        with self.db() as c:
+            s = self._by_device(c, who)
+            if s is None:
+                return 404, {"error": "aucun parrainage"}
+            self._remember(c, key, s["invite"])
+            return self._claim(c, s, self._busy(c, who, busy_until))
+
+    def state(self, view):
         """Le compteur, pour la page du site. Ne donne ni ne change rien."""
         with self.db() as c:
-            s = self._by_key(c, key)
+            s = c.execute("SELECT s.* FROM sponsors s JOIN views v ON v.invite=s.invite WHERE v.view=?", (digest(view),)).fetchone()
             return (404, {"error": "cle inconnue"}) if s is None else (200, self._state(c, s))
 
     def move(self, key, device, busy_until=0):
@@ -164,12 +187,14 @@ class Referrals:
                         return 409, {"error": "ce telephone a deja ses filleuls"}
                     c.execute("DELETE FROM sponsors WHERE invite=?", (here["invite"],))
                     c.execute("DELETE FROM keys WHERE invite=?", (here["invite"],))
+                    c.execute("DELETE FROM views WHERE invite=?", (here["invite"],))
                 c.execute("UPDATE sponsors SET device=?, moved=? WHERE invite=?", (who, now, s["invite"]))
                 s = self._by_key(c, key)
             return self._claim(c, s, self._busy(c, who, busy_until))
 
     # ----------------------------------------------------------- filleuls
-    def join(self, invite, device, busy_until=0):
+    def join(self, invite, device):
+        """Invitation activée. Rien n'est offert avant les 5 prises : `until` reste à 0 jusque-là."""
         who, now = digest(device), self.clock()
         with self.db() as c:
             known = c.execute("SELECT * FROM guests WHERE device=?", (who,)).fetchone()
@@ -181,22 +206,25 @@ class Referrals:
                 return 404, {"error": "invitation inconnue"}
             if self._by_device(c, who) is not None:
                 return 410, {"error": "deja utilisateur"}
-            days = self._rules(c)["guestDays"]
-            until = max(now, busy_until) + days * DAY if days else 0
-            c.execute("INSERT INTO guests(device,invite,at,until) VALUES(?,?,?,?)", (who, invite, now, until))
-            return 200, {"until": until, "valid": False}
+            c.execute("INSERT INTO guests(device,invite,at,until) VALUES(?,?,?,0)", (who, invite, now))
+            return 200, {"until": 0, "valid": False}
 
-    def validate(self, device):
-        """Première photo ou vidéo du filleul : il compte désormais pour son parrain."""
+    def validate(self, device, busy_until=0):
+        """Cinquième photo ou vidéo du filleul : il compte pour son parrain et reçoit sa période offerte, une seule fois."""
         who = digest(device)
         with self.db() as c:
             guest = c.execute("SELECT * FROM guests WHERE device=?", (who,)).fetchone()
             if guest is None:
                 return 404, {"error": "pas filleul"}
+            until = guest["until"]
             if not guest["valid"]:
-                c.execute("UPDATE guests SET valid=? WHERE device=?", (self.clock(), who))
-                self._award(c, self._rules(c)["tiers"], guest["invite"])
-            return 200, {"valid": True}
+                now, rules, own = self.clock(), self._rules(c), self._by_device(c, who)
+                # Déjà parrain à son tour, ou Premium déjà ouvert par QR Code : les durées se suivent.
+                busy = max(now, busy_until, own["until"] if own is not None and not own["blocked"] else 0)
+                until = busy + rules["guestDays"] * DAY if rules["guestDays"] else 0
+                c.execute("UPDATE guests SET valid=?, until=? WHERE device=?", (now, until, who))
+                self._award(c, rules["tiers"], guest["invite"])
+            return 200, {"until": until, "valid": True}
 
     def is_known(self, key, device):
         with self.db() as c:

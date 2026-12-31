@@ -16,7 +16,8 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/adminluma/parrains/` | page protégée : paliers, ouverture et suivi du parrainage |
-| `https://iroluma.deloffre.fr/p/` | conditions du parrainage, et page du parrain avec sa clé |
+| `https://iroluma.deloffre.fr/p/` | conditions du parrainage, et page de suivi du parrain |
+| `https://iroluma.deloffre.fr/s/` | page ouverte si la clé de secours est filmée hors de l'application |
 | `https://iroluma.deloffre.fr/i/` | invitation à envoyer aux filleuls |
 | `https://iroluma.deloffre.fr/debloquer/` | les façons d'ouvrir Premium, ouverte depuis l'application |
 | `https://iroluma.deloffre.fr/atelier/` | atelier de boîtiers ; `/b/` ouvre un boîtier partagé |
@@ -91,15 +92,16 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 **Fermé tant que la case « Ouvrir le parrainage à tous » n'est pas cochée** dans `/adminluma/parrains/`. Fermé, personne ne devient parrain ; les inscrits et leurs filleuls continuent.
 
-1. Le parrain : Premium, « Débloquer gratuitement », « Obtenir mon lien ». Il partage le lien ou son QR Code (`/p/`).
-2. Le filleul ouvre le lien, installe l'application, revient toucher « Activer l'invitation ». Il reçoit 7 jours de Premium.
-3. Il compte après sa première photo ou vidéo. Paliers de départ : 5 filleuls = 1 mois, 10 = 6 mois, 15 = 1 an, en totaux.
+1. Le parrain : Premium, « Débloquer gratuitement », « Obtenir mon lien ». Il partage le lien, ou montre son QR Code dans l'application.
+2. Le filleul ouvre le lien, installe l'application, puis touche « Coller mon invitation » (le bouton de téléchargement l'a copiée) ou « Activer l'invitation » sur la page.
+3. À sa cinquième photo ou vidéo depuis l'activation, il reçoit 7 jours de Premium et compte pour son parrain. Le téléphone compte les prises ; le site n'apprend que la fin. Hors ligne, c'est dit au démarrage suivant. Paliers de départ : 5 filleuls = 1 mois, 10 = 6 mois, 15 = 1 an, en totaux.
 
 - Les mois gagnés commencent quand l'application du parrain les reçoit, à la suite du Premium en cours (QR Code compris). Elle relit son compteur à chaque ouverture.
 - Baisser un palier récompense aussitôt ceux qui l'ont déjà. Le relever ne reprend rien.
 - « Où s'arrêtent les parrains » : beaucoup de monde juste sous un palier veut dire qu'il est trop haut.
 - Bloquer un parrain retire le Premium gagné par parrainage à l'ouverture suivante de l'application, et ferme son lien.
-- Changer de téléphone : QR Code de secours sur `/p/`, une fois tous les 30 jours. Réinstaller sur le même téléphone suffit à tout retrouver.
+- « Récupérer mon parrainage » : même téléphone, le site le reconnaît ; nouveau téléphone, filmer le QR Code de « Changer de téléphone » affiché par l'ancien ; téléphone perdu, choisir l'image de ce QR Code enregistrée à l'avance. Un changement tous les 30 jours. Sans image ni ancien téléphone, rien ne permet de prouver qui était le parrain.
+- Trois codes : l'invitation (`/i/`, publique), le lien de suivi (`/p/`, lit le compteur et ne change rien), la clé de secours (`/s/`, secrète, déplace tout). Le lien de suivi est un condensé de la clé : il ne permet pas de la retrouver.
 - Limites : un téléphone n'est filleul qu'une fois, jamais s'il est parrain ou installé depuis plus de 30 jours ; 5 filleuls par jour, par adresse Internet et par parrain (en mémoire : un redémarrage du service remet à zéro).
 - Un tricheur habile peut quand même simuler des téléphones. Le signe : une rafale « depuis 24 h » dans la liste des parrains.
 - Données : `/data/referral.db` (SQLite) ne contient que des empreintes de clés et de téléphones, des codes d'invitation, des dates et des compteurs. Le journal du service garde les adresses IP, comme pour le reste du site.
@@ -112,6 +114,7 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - L'application lit `/apk/latest.json` à chaque démarrage (réglage « Signaler les mises à jour »), ou à la demande dans les paramètres.
 - Si `versionCode` dépasse la version installée, une plaque apparaît dans le viseur, jamais pendant une prise. « Plus tard » la ferme jusqu'au prochain démarrage. Sinon, « IROLUMA est à jour » s'affiche brièvement.
 - « Télécharger » prend `/apk/<file>`, vérifie taille et SHA-256, puis ouvre l'installateur d'Android. La première fois, Android demande d'autoriser IROLUMA à installer des applications.
+- Clé privée : `bash tools/signing_key.sh`, une fois, sur son ordinateur. Dès que les secrets `IROLUMA_KEYSTORE_B64` et `IROLUMA_KEYSTORE_PASSWORD` existent, la CI dépose la version de diffusion signée au lieu de l'APK de test. C'est une autre application pour Android (`com.iroluma.camera`) : désinstaller l'ancienne à la main. Essayer d'abord l'APK sur un téléphone.
 - Android refuse une mise à jour signée par une autre clé : garder la même clé d'un envoi à l'autre. La clé de debug actuelle est publique ; avant une diffusion large, passer à une clé privée (les testeurs devront alors réinstaller une fois).
 - Version Google Play : compiler avec `-Piroluma.store=play`, sans ce mécanisme.
 

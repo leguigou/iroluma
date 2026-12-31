@@ -60,6 +60,8 @@ fun IrolumaApp(model: AppModel) {
                             Screen.Premium -> PremiumScreen(model)
                             Screen.Referral -> ReferralScreen(model)
                             is Screen.Invite -> InviteScreen(model, target.code)
+                            Screen.Rescue -> RescueScreen(model)
+                            Screen.Recover -> RecoverScreen(model)
                             is Screen.SponsorMove -> SponsorMoveScreen(model, target.key)
                             Screen.Privacy -> PrivacyScreen(model)
                             Screen.Licenses -> LicensesScreen(model)

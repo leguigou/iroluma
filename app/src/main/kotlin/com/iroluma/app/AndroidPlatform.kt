@@ -211,6 +211,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override fun player(uri: String, develop: Boolean): PlayerController = AndroidPlayer(app, uri, develop)
 
     override fun shareText(text: String) = start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    override fun pasteText(): String? = app.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(app)?.toString()
     override fun openLink(url: String) { try { start(Intent(Intent.ACTION_VIEW, url.toUri())) } catch (e: android.content.ActivityNotFoundException) { shareText(url) } }
 
     override fun share(uri: String) {

@@ -48,22 +48,18 @@
     <details id="secours" hidden>
       <summary data-t="secours">Changer de téléphone</summary>
       <p data-t="secoursAide"></p>
-      <img class="qr" id="qrSecours" alt="QR Code">
-      <div class="actions">
-        <a class="btn" id="enregistrer" data-t="enregistrer"></a>
-        <a class="btn" id="retrouver" data-t="retrouver"></a>
-        <button class="btn" id="oublier" data-t="oublier"></button>
-      </div>
+      <div class="actions"><button class="btn" id="oublier" data-t="oublier"></button></div>
     </details>
     <noscript><p class="lead">Activez JavaScript pour voir votre parrainage. / Enable JavaScript to see your referrals.</p></noscript>
   </main>
   <script src="/assets/langue.js"></script>
   <script src="/assets/qrcode.js"></script>
-  <script src="/assets/parrainage.js?v=2"></script>
+  <script src="/assets/parrainage.js?v=3"></script>
   <script>
     (function () {
-      var $ = function (id) { return document.getElementById(id); }, P = Parrainage, NOM = 'iroluma-parrain';
-      var cle = P.garder(NOM, /^[A-Za-z0-9_-]{27}$/);
+      var $ = function (id) { return document.getElementById(id); }, P = Parrainage, NOM = 'iroluma-suivi';
+      // Lien de suivi : il lit le compteur et ne peut rien changer. La clé de secours, elle, ne quitte pas l'application.
+      var vue = P.garder(NOM, /^[A-Za-z0-9_-]{27}$/);
       var t = Langue.choisir(P.textes);
       document.title = t.titre + ' — IROLUMA';
       function dire(s) { $('message').textContent = s; $('message').hidden = !s; }
@@ -88,22 +84,17 @@
         var fin = s.until * 1000 > Date.now();
         $('jusque').hidden = !fin && !s.months; $('jusque').textContent = fin ? P.dire(t.jusque, { d: new Date(s.until * 1000).toLocaleDateString(t.code, { day: 'numeric', month: 'long', year: 'numeric' }) }) : s.until ? '' : t.chercher;
         $('compteur').hidden = $('inviter').hidden = $('secours').hidden = false;
-        var lien = location.origin + '/i/#' + s.invite, moi = location.origin + '/p/#' + cle;
+        var lien = location.origin + '/i/#' + s.invite;
         $('lien').textContent = lien; $('qr').src = P.qr(lien);
         var mot = s.guestDays ? P.dire(t.message, { j: t.jours(s.guestDays) }) : t.message0;
         $('partager').hidden = !navigator.share;
         $('partager').onclick = function () { navigator.share({ text: mot + ' ' + lien }).catch(function () {}); };
         $('copier').onclick = function () { navigator.clipboard.writeText(mot + ' ' + lien).then(function () { $('copier').textContent = t.copie; setTimeout(function () { $('copier').textContent = t.copier; }, 2000); }); };
-        // La clé ne s'affiche que si on ouvre la partie « Changer de téléphone ».
-        $('secours').ontoggle = function () {
-          if (!$('secours').open || $('qrSecours').src) return;
-          $('qrSecours').src = $('enregistrer').href = P.qr(moi); $('enregistrer').download = 'iroluma-parrainage.gif'; $('retrouver').href = P.lien('sponsor', cle); $('retrouver').hidden = !P.android;
-        };
         $('oublier').onclick = function () { try { localStorage.removeItem(NOM); } catch (e) { } location.reload(); };
       }
       function visiteur() { $('entrer').hidden = false; P.regles().then(function (r) { paliers(r, 0); if (!r.open) { dire(t.ferme); $('entrer').hidden = true; } }).catch(function () { dire(t.panne); }); }
-      if (!cle) return visiteur();
-      fetch('/apk/referral/state', { method: 'POST', body: JSON.stringify({ key: cle }) }).then(function (r) {
+      if (!vue) return visiteur();
+      fetch('/apk/referral/state', { method: 'POST', body: JSON.stringify({ view: vue }) }).then(function (r) {
         if (r.status === 404) { try { localStorage.removeItem(NOM); } catch (e) { } visiteur(); return dire(t.inconnu); }
         if (!r.ok) throw r.status;
         return r.json().then(parrain);

@@ -35,6 +35,22 @@ jobs:
           name: iroluma-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      # Clé privée présente (tools/signing_key.sh) : le site reçoit la version de diffusion, sans les réglages d'essai. Sinon, l'APK de test.
+      - name: APK de diffusion signé
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.IROLUMA_KEYSTORE_B64 }}
+          IROLUMA_KEYSTORE_PASSWORD: ${{ secrets.IROLUMA_KEYSTORE_PASSWORD }}
+          IROLUMA_KEY_PASSWORD: ${{ secrets.IROLUMA_KEYSTORE_PASSWORD }}
+          IROLUMA_KEY_ALIAS: iroluma
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then echo "::notice::Pas de clé privée : l'APK de test part sur le site."; exit 0; fi
+          export IROLUMA_KEYSTORE="$RUNNER_TEMP/iroluma.keystore"
+          trap 'rm -f "$IROLUMA_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$IROLUMA_KEYSTORE"
+          ./gradlew :app:assembleRelease --no-configuration-cache --stacktrace
+          echo "APK_KIND=release" >> "$GITHUB_ENV"
       - name: Déposer l'APK dans le dépôt
         # « [essais] » dans le message : seuls les essais changent, inutile de proposer une mise à jour identique.
         if: github.event_name != 'pull_request' && vars.APK_HUB_URL != '' && !contains(github.event.head_commit.message, '[essais]')
@@ -47,8 +63,8 @@ jobs:
             echo "::warning::Secret APK_HUB_TOKEN absent : APK non déposé dans le dépôt."
             exit 0
           fi
-          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
-          [ -n "$APK" ] || { echo "::error::Aucun APK debug à déposer."; exit 1; }
+          APK="$(find "app/build/outputs/apk/${APK_KIND:-debug}" -maxdepth 1 -name '*.apk' | head -1)"
+          [ -n "$APK" ] || { echo "::error::Aucun APK à déposer."; exit 1; }
           # Version lue dans l'APK (versionCode = GITHUB_RUN_NUMBER côté Gradle).
           AAPT_DIR="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)"
           VERSION=""; CODE=""

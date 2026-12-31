@@ -16,6 +16,7 @@ os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_
                   SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app  # noqa: E402
+from referral import view_of  # noqa: E402
 
 
 class Unlocks(unittest.TestCase):
@@ -317,13 +318,14 @@ class Sponsoring(unittest.TestCase):
         self.time += 40 * 86400
         self.assertEqual(self.after(1), self.sponsor()["until"])
 
-    def test_guest_counts_after_a_first_take_and_once(self):
+    def test_guest_counts_and_gets_the_gift_together_and_once(self):
         me = self.sponsor()
         self.bring(me["invite"], 3, valid=False)
         self.assertEqual((0, 3), (self.sponsor()["guests"], self.sponsor()["pending"]))
         for _ in range(3):
             self.ask("valid", device=f"{0:032x}")
         self.assertEqual((1, 2), (self.sponsor()["guests"], self.sponsor()["pending"]))
+        self.assertEqual({"until": 0, "valid": False}, self.ask("join", invite=me["invite"], device=f"{1:032x}")[1], "rien avant les 5 prises")
         status, gift = self.ask("join", invite=me["invite"], device=f"{0:032x}")
         self.assertEqual((200, self.time + 7 * 86400, True), (status, gift["until"], gift["valid"]))
         self.time += 30 * 86400
@@ -356,7 +358,44 @@ class Sponsoring(unittest.TestCase):
         self.bring(me["invite"], 2)
         again = self.sponsor("N" * 27)
         self.assertEqual((me["invite"], 2), (again["invite"], again["guests"]))
-        self.assertEqual(200, self.ask("state", key=self.KEY)[0], "le QR Code de secours imprimé sert toujours")
+        self.assertEqual(200, self.ask("state", view=view_of(self.KEY))[0], "l'ancien lien de suivi sert toujours")
+
+    def test_gift_starts_with_the_fifth_take(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 1, valid=False)
+        self.time += 10 * 86400
+        status, gift = self.ask("valid", device=f"{0:032x}")
+        self.assertEqual((200, {"until": self.time + 7 * 86400, "valid": True}), (status, gift))
+        self.time += 86400
+        self.assertEqual(gift, self.ask("valid", device=f"{0:032x}")[1], "réponse perdue : le même cadeau")
+        self.rules(days=0)
+        self.bring(me["invite"], 1, 1, valid=False)
+        self.assertEqual({"until": 0, "valid": True}, self.ask("valid", device=f"{1:032x}")[1])
+
+    def test_gift_follows_premium_already_there(self):
+        app.REFERRALS.clock = lambda: int(app.time.time())
+        end = app.redeem(app.create_unlock(3, ""), "f" * 32)[1]["until"]
+        self.bring(self.sponsor()["invite"], 1, valid=False)
+        self.assertEqual(end + 7 * 86400, self.ask("valid", device=f"{0:032x}", install="f" * 32)[1]["until"])
+
+    def test_follow_up_link_only_reads(self):
+        me, view = self.sponsor(), view_of(self.KEY)
+        # Même calcul que dans l'application (SponsorViewTest).
+        self.assertEqual("L6RzLrlgjRiSiL_WhI5_xzJAo1w", view)
+        self.assertEqual(me, self.ask("state", view=view)[1])
+        self.assertEqual(404, self.ask("state", view=self.KEY)[0], "la clé secrète n'est pas un lien de suivi")
+        self.assertEqual(404, self.ask("move", key=view, device="b" * 32)[0], "le lien de suivi ne déplace rien")
+        self.assertEqual(409, self.ask("open", key=self.KEY, device="b" * 32)[0])
+
+    def test_find_never_creates_a_sponsor(self):
+        self.assertEqual(404, self.ask("find", key=self.KEY, device=self.PHONE)[0])
+        self.assertEqual(404, self.ask("find", key=self.KEY, device=self.PHONE)[0])
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        status, found = self.ask("find", key="N" * 27, device=self.PHONE)
+        self.assertEqual((200, me["invite"], 5, 1), (status, found["invite"], found["guests"], found["months"]))
+        self.assertGreater(found["until"], self.time)
+        self.assertEqual(200, self.ask("open", key="N" * 27, device=self.PHONE)[0])
 
     def test_rescue_code_moves_everything_once(self):
         me = self.sponsor()
@@ -417,10 +456,10 @@ class Sponsoring(unittest.TestCase):
 
     def test_refuses_invalid_requests(self):
         for action, data in (("open", {}), ("open", {"key": "x", "device": self.PHONE}), ("open", {"key": self.KEY, "device": 3}), ("join", {"invite": "' OR 1=1 --", "device": self.PHONE}),
-                             ("valid", {"device": None}), ("state", {"key": ["K"]}), ("open", {"key": self.KEY, "device": self.PHONE, "install": "x"})):
+                             ("valid", {"device": None}), ("state", {"view": ["K"]}), ("state", {"key": self.KEY}), ("find", {"key": self.KEY}), ("open", {"key": self.KEY, "device": self.PHONE, "install": "x"})):
             self.assertEqual(400, self.ask(action, **data)[0], (action, data))
         self.assertEqual(404, self.ask("nothing", key=self.KEY)[0])
-        self.assertEqual(404, self.ask("state", key="Z" * 27)[0])
+        self.assertEqual(404, self.ask("state", view="Z" * 27)[0])
         self.assertEqual(404, self.ask("join", invite="A" * 12, device=self.PHONE)[0])
 
     def test_nothing_readable_is_stored(self):
@@ -428,7 +467,7 @@ class Sponsoring(unittest.TestCase):
         self.bring(me["invite"], 1)
         with open(app.REFERRALS.path, "rb") as f:
             data = f.read()
-        for secret in (self.KEY, self.PHONE, f"{0:032x}", "127.0.0.1"):
+        for secret in (self.KEY, view_of(self.KEY), self.PHONE, f"{0:032x}", "127.0.0.1"):
             self.assertNotIn(secret.encode(), data)
 
     def test_admin_changes_the_rules(self):

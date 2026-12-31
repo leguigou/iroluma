@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Clé de secours — IROLUMA</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css?v=2">
+</head>
+<body>
+  <main>
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <h1 class="titre" data-t="sTitre">Clé de secours</h1>
+    <p class="lead" id="aide" data-t="sAide"></p>
+    <div class="actions">
+      <a class="btn primary" id="retrouver" hidden data-t="retrouver">Retrouver dans IROLUMA</a>
+      <a class="btn" href="/apk/latest.apk" download data-t="apk">Télécharger l'APK Android</a>
+    </div>
+    <noscript><p class="lead">Activez JavaScript pour lire la clé. / Enable JavaScript to read the key.</p></noscript>
+  </main>
+  <script src="/assets/langue.js"></script>
+  <script src="/assets/parrainage.js?v=3"></script>
+  <script>
+    // La clé est secrète : ni envoyée, ni gardée dans ce navigateur, au contraire des codes d'invitation.
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var t = Langue.choisir(Parrainage.textes);
+      document.title = t.sTitre + ' — IROLUMA';
+      function lire() {
+        var cle = location.hash.slice(1), ok = /^[A-Za-z0-9_-]{27}$/.test(cle);
+        $('retrouver').hidden = !ok; $('aide').textContent = ok ? t.sAide : t.sVide;
+        if (ok) $('retrouver').href = Parrainage.lien('sponsor', cle);
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

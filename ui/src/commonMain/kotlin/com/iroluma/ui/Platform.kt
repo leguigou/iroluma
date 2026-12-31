@@ -58,6 +58,8 @@ interface AppPlatform {
     suspend fun thumbnail(uri: String): ImageBitmap?
     fun share(uri: String)
     fun shareText(text: String)
+    /** Le texte copié, lu seulement quand on touche « Coller ». */
+    fun pasteText(): String?
     /** Ouvre le navigateur du téléphone. L'application elle-même n'accède pas au réseau. */
     fun openLink(url: String)
     /** Photo de la planche, dont le grand côté ne dépasse pas [side] points : la taille d'un écran, ou plus pour s'en approcher. */

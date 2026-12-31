@@ -39,6 +39,9 @@ sealed interface Screen {
     data class Invite(val code: String) : Screen
     /** Clé d'un parrain, à reprendre sur ce téléphone. */
     data class SponsorMove(val key: String) : Screen
+    /** Le QR Code de secours, à montrer au nouveau téléphone. */
+    data object Rescue : Screen
+    data object Recover : Screen
     data object Privacy : Screen
     data object Licenses : Screen
 }
@@ -47,7 +50,7 @@ enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
+enum class Notice { UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, NO_INVITE, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED }
 
 /**
  * État et logique de l'application, sans dépendance à une plateforme.
@@ -110,10 +113,10 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
             settings.filterNotNull().map(::captureConfig).distinctUntilChanged().collect { camera.configure(it) }
         }
         scope.launch { resumeDevelopments() }
-        // Un filleul compte dès sa première prise, une fois l'invitation acceptée. Hors ligne, la prise suivante ou le prochain démarrage réessaie.
+        // Un filleul compte à sa cinquième prise. Hors ligne, le prochain démarrage réessaie.
         scope.launch {
-            combine(platform.referral.state, platform.media.library, engine) { r, l, e -> l.entries.size.takeIf { r.joined && !r.confirmed && !e.recording.isBusy } ?: 0 }
-                .distinctUntilChanged().collectLatest { if (it > 0) platform.referral.confirm() }
+            combine(platform.referral.state, engine) { r, e -> r.guest && r.takes >= GUEST_TAKES && !e.recording.isBusy }
+                .distinctUntilChanged().collect { if (it) confirmGuest() }
         }
         scope.launch { combine(settings.filterNotNull().map { it.flash }, _lamp) { f, l -> f to l }.distinctUntilChanged().collect { (f, l) -> camera.setLight(f, l) } }
         // La lampe chauffe et vide la batterie : elle ne se rallume jamais seule en revenant à la vidéo ou à la caméra arrière.
@@ -227,14 +230,41 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
     fun syncReferral() {
         if (engine.value.recording.isBusy) return
         scope.launch {
-            platform.referral.confirm()
+            confirmGuest()
             when (platform.referral.sync()) {
+                ReferralResult.FRIEND -> say(Notice.FRIEND)
                 ReferralResult.REWARD -> say(Notice.TIER_REACHED)
                 ReferralResult.MOVED -> say(Notice.SPONSOR_MOVED)
                 else -> if (platform.referral.giftJustEnded()) say(Notice.BE_SPONSOR)
             }
         }
     }
+    private suspend fun confirmGuest() { if (platform.referral.confirm() == ReferralResult.REWARD) say(Notice.GIFT) }
+
+    private val _welcome = MutableStateFlow(platform.referral.fresh)
+    /** Au premier lancement, une plaque demande si l'on a une invitation. Une seule fois. */
+    val welcome: StateFlow<Boolean> = _welcome
+    fun dismissWelcome() { platform.referral.welcomed(); _welcome.value = false }
+    /** Lit le presse-papiers, seulement sur ce geste. Le message entier convient. */
+    fun pasteInvite() {
+        click()
+        val code = platform.pasteText()?.let(InviteCode::find)
+        if (code == null) { _refusal.value = ReferralResult.NO_INVITE; say(Notice.NO_INVITE) } else { dismissWelcome(); showReferral(Screen.Invite(code)) }
+    }
+    fun filmInvite() { click(); dismissWelcome(); scan(true) }
+    fun openRecover() { click(); _refusal.value = null; open(Screen.Recover) }
+    private fun recovered() = _stack.update { st -> st.filterNot { it is Screen.SponsorMove || it == Screen.Recover || it == Screen.Referral } + Screen.Referral }
+    /** Même téléphone, application réinstallée. */
+    fun findSponsor() = request({ find() }) { recovered() }
+    /** La clé de secours enregistrée en image. */
+    fun pickRescue() {
+        click(); _refusal.value = null
+        scope.launch {
+            val text = platform.pickRecipe(true) ?: return@launch
+            if (SponsorKey.parse(text) != null) receive(text) else _refusal.value = ReferralResult.NO_KEY
+        }
+    }
+
     fun openReferral() { click(); _refusal.value = null; open(Screen.Referral); syncReferral() }
     private fun request(ask: suspend ReferralManager.() -> ReferralResult, done: suspend () -> Unit) {
         if (_asking.value) return
@@ -242,13 +272,13 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         scope.launch {
             try {
                 val r = platform.referral.ask()
-                if (r == ReferralResult.OK || r == ReferralResult.REWARD) done() else _refusal.value = r
+                if (r == ReferralResult.OK || r == ReferralResult.REWARD || r == ReferralResult.FRIEND) done() else _refusal.value = r
             } finally { _asking.value = false }
         }
     }
     fun becomeSponsor() = request({ start() }) {}
     fun acceptInvite(code: String) = request({ join(code) }) { toCamera(); say(Notice.INVITED) }
-    fun moveSponsor(key: String) = request({ restore(key) }) { _stack.update { st -> st.filterNot { it is Screen.SponsorMove || it == Screen.Referral } + Screen.Referral } }
+    fun moveSponsor(key: String) = request({ restore(key) }) { recovered() }
     private fun showReferral(s: Screen) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)
         _refusal.value = null; _panel.value = Panel.NONE
@@ -397,7 +427,7 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
         if (platform.referral.supported) {
             // Bouton du site : l'écran seulement, rien n'est demandé au site sans un geste.
             if (text.trim().trimEnd('/', '?') == SponsorKey.SCREEN) return showReferral(Screen.Referral)
-            InviteCode.parse(text)?.let { return showReferral(Screen.Invite(it)) }
+            InviteCode.parse(text)?.let { dismissWelcome(); return showReferral(Screen.Invite(it)) }
             SponsorKey.parse(text)?.let { return showReferral(Screen.SponsorMove(it)) }
         }
         BodyCode.parse(text)?.let { b ->
@@ -710,7 +740,10 @@ class AppModel(val platform: AppPlatform, val content: Content, private val scop
                 // La prise et sa demande de développement s'écrivent d'un bloc.
                 val job = if (both) newJob(entry, s, s.profileId, s.adjustments, s.lens) else null
                 platform.media.edit { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry, jobs = l.jobs + listOfNotNull(job)) }
-                say(Notice.SAVED)
+                val guest = platform.referral.state.value.guest
+                if (guest) platform.referral.take()
+                // La cinquième prise peut déjà avoir annoncé la période offerte : ne pas l'effacer.
+                if (!guest) say(Notice.SAVED) else if (platform.referral.state.value.guest) say(Notice.GUEST_TAKE)
                 job?.let { launchJob(it) }
             }
             is EngineEvent.Failed -> say(when (e.error) {
