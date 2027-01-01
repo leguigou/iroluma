@@ -231,7 +231,19 @@ class CaptureTest {
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
         assertEquals("DCIM/IROLUMA/", folder(Uri.parse(e.uri)))
         val file = read(e) { it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
-        assertTrue(file in total - 1500..clock + 500, "fichier de $file ms ; compteur $total, $clock ms filmées à la montre, pause exclue ; compteur à la pause $held, ${gaps(e)}"); check(e, .75f, "video-pause"); Unit
+        // La durée annoncée prête à la dernière image celle de la précédente : 33 ms sur un téléphone, près de deux secondes sur l'émulateur.
+        // Une pause comptée décalerait les images et le son eux-mêmes : c'est leur dernier instant qui fait foi.
+        val last = lastSample(e)
+        assertTrue(file >= total - 1500 && last <= clock + 500, "fichier de $file ms, dernier échantillon à $last ms ; compteur $total, $clock ms filmées à la montre, pause exclue ; compteur à la pause $held, ${gaps(e)}"); check(e, .75f, "video-pause"); Unit
+    }
+
+    /** Instant du dernier échantillon écrit, image ou son. */
+    private fun lastSample(e: MediaEntry): Long {
+        val x = android.media.MediaExtractor()
+        try {
+            x.setDataSource(app, Uri.parse(e.uri), null); assertTrue(x.trackCount > 0); repeat(x.trackCount) { x.selectTrack(it) }
+            return generateSequence { x.sampleTime.takeIf { it >= 0 }?.also { x.advance() } }.max() / 1000
+        } finally { x.release() }
     }
 
     /** Les plus grands écarts entre deux images : une pause comptée se voit à son instant, un émulateur lent partout. */

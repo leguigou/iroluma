@@ -42,10 +42,12 @@ PASSED=0
 adb shell am start -W -n $PKG/com.iroluma.app.MainActivity
 # Plusieurs coupures : l'annonce de la panne est une course, un seul succès ne prouve rien.
 for N in 1 2 3; do
-  wait_active || break
+  wait_active || { echo "Coupure $N : l'application n'a pas la caméra au départ"; break; }
   sleep 6; OLD=$(adb shell pidof cameraserver); adb shell kill -9 $OLD; sleep 6
-  NEW=$(adb shell pidof cameraserver)
-  if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then PASSED=$N; else break; fi
+  # Une seule lecture peut revenir vide sur une machine chargée : le service est attendu, puis l'application.
+  for _ in $(seq 10); do NEW=$(adb shell pidof cameraserver); [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && break; sleep 2; done
+  echo "Coupure $N : service caméra $OLD, puis ${NEW:-absent}"
+  if [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && wait_active; then PASSED=$N; else echo "Coupure $N : pas de reprise"; break; fi
 done
 [ $PASSED = 3 ] && VERDICT=ok
 sleep 8; adb exec-out screencap -p > capture-out/reprise.png
