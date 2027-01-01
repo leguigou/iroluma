@@ -18,7 +18,7 @@ app ──► ui ──► core ◄── engine-android ◄── app          
 | `app` | Relie les trois ; permissions, sélecteurs, réseau (version du site seulement) | |
 | `server/` | Site, administration, dépôt d'APK. Python sans dépendance | |
 | `site/` | Pages publiques et ateliers. JavaScript sans dépendance | |
-| `tools/` | Générateurs de contenus, de textes et d'images | |
+| `tools/` | Générateurs de contenus, de textes et d'images (`gen_ocean_drive.js` : dessin du cadre du même nom) | |
 
 **Trois phrases à retenir.** L'interface n'envoie que des réglages ; l'état revient par des `StateFlow`. Un seul moteur de rendu sert au viseur, à l'enregistrement et à l'export. Une fonction = un fichier qui porte son nom.
 
@@ -92,7 +92,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 `app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `base.py` (réponses), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
 Une partie du service = un fichier de routes avec ses pages : `routes_admin.py`, `routes_films.py`, `routes_referral.py`, `routes_depot.py`, `routes_site.py`.
-Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py`. `qrcodegen.py` est une copie (MIT), on n'y touche pas. Essais : `test_app.py`.
+Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre). `qrcodegen.py` est une copie (MIT), on n'y touche pas. Essais : `test_app.py`.
 
 ## 4. Ajouter une fonction : le modèle à suivre
 

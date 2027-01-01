@@ -28,11 +28,11 @@ def build():
 def sample():
     """Les modèles du site tels que le serveur les enverrait : relu par les essais de l'application."""
     sys.path.insert(0, os.path.join(ROOT, "server"))
-    import films
+    import film_doc
     with open(os.path.join(MODELS, "index.json"), encoding="utf-8") as f:
-        ready = [(m["id"], films.clean(m["doc"])) for m in json.load(f)]
+        ready = [(m["id"], film_doc.clean(m["doc"])) for m in json.load(f)]
     names = sorted({n for _, d in ready for part in (d["cartridge"], *d["cards"]) for n in part["art"].values()})
-    out = {"schema": 1, "films": [films.public("ev-" + key, d) for key, d in ready], "hidden": ["jade-400"], "files": {n: os.path.getsize(os.path.join(MODELS, n)) for n in names}}
+    out = {"schema": 1, "films": [film_doc.public("ev-" + key, d) for key, d in ready], "hidden": ["jade-400"], "files": {n: os.path.getsize(os.path.join(MODELS, n)) for n in names}}
     return json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 

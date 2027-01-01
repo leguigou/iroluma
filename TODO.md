@@ -17,12 +17,13 @@
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 - Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
 
-- Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
+- Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : « Ocean Drive », dessiné pour IROLUMA et activé seul, et douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
 
 ## En cours
 - Essais sur téléphone.
 
 ## Reste à faire
+- Cadre Ocean Drive : à voir sur téléphone (arrivée sans mise à jour, place des palmiers sur les visages).
 - Flamingo 400 : à juger sur téléphone, surtout les peaux en plein soleil et les enseignes la nuit.
 - Onglet Cadre : vérifié sur émulateur (38 essais sur 38 ; Instant Camera avec Mono 80, du viseur au fichier), à essayer sur téléphone (cadre avec une autre pellicule, changement de pellicule entre deux poses, passage photo et vidéo, anciennes recettes).
 - Pellicules du moment : à essayer sur téléphone (arrivée, fin, langue, sans réseau). Refaire les douze dessins en plus grande définition : ceux des modèles sont découpés dans des images de 1254 points et agrandis environ 2,5 fois. Relire les textes par des natifs. Faire vérifier les droits des dessins, et de tout événement sportif, avant une vente.

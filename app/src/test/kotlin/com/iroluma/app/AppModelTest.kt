@@ -716,10 +716,10 @@ class AppModelTest {
 
     @Test fun seasonFilmsComeAndGoOnTheirDates() {
         val p = feast(day = at(2027, 9, 30)); val m = model(p); fun ids() = m.content.profiles.map { it.id }.filter { it.startsWith("ev-") }
-        assertEquals(listOf("ev-autumn"), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")
-        p.today = at(2027, 10, 1); m.seasons.checkDay(); assertEquals(listOf("ev-midnight", "ev-autumn"), ids()); assertEquals("Minuit", m.content.profile("ev-midnight").name)
-        p.today = at(2027, 12, 24); m.seasons.checkDay(); assertEquals(listOf("ev-christmas", "ev-ho-ho-ho"), ids())
-        m.seasons.showSeasons(false); assertEquals(emptyList(), ids()); assertTrue(m.content.available("jade-400"), "sans ces pellicules, rien n'est masqué"); m.seasons.showSeasons(true); assertEquals(2, ids().size)
+        assertEquals(listOf("ev-autumn", "ev-ocean-drive"), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")
+        p.today = at(2027, 10, 1); m.seasons.checkDay(); assertEquals(listOf("ev-midnight", "ev-autumn", "ev-ocean-drive"), ids()); assertEquals("Minuit", m.content.profile("ev-midnight").name)
+        p.today = at(2027, 12, 24); m.seasons.checkDay(); assertEquals(listOf("ev-christmas", "ev-ho-ho-ho", "ev-ocean-drive"), ids())
+        m.seasons.showSeasons(false); assertEquals(emptyList(), ids()); assertTrue(m.content.available("jade-400"), "sans ces pellicules, rien n'est masqué"); m.seasons.showSeasons(true); assertEquals(3, ids().size)
         m.edit { it.copy(language = "ja") }; assertEquals("クリスマス", m.content.profile("ev-christmas").name); assertEquals("ja", p.feed.asked.last())
     }
 

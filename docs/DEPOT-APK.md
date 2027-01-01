@@ -97,7 +97,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 
 `/adminluma/pellicules/`, avec le même mot de passe.
 
-1. Douze modèles sont fournis, avec leurs dates 2027. Quand une langue a son propre dessin (le français des modèles de saison), elle ne reçoit pas le texte anglais ; un texte saisi pour cette langue s'ajoute au dessin.
+1. Treize modèles sont fournis, avec leurs dates 2027. Quand une langue a son propre dessin (le français des modèles de saison), elle ne reçoit pas le texte anglais ; un texte saisi pour cette langue s'ajoute au dessin.
    Partir d'un modèle ou de « Créer un cadre ou une pellicule ». Tout commence en brouillon.
 2. Régler les dates (dernier jour inclus), les noms, la cartouche, les cartes et le rendu. L'image anglaise est obligatoire ; les autres langues prennent la leur si elle existe.
    Pour tout voir avant d'activer : « Tout voir sur mon téléphone » donne un QR Code à viser avec IROLUMA, ou un bouton si l'administration est ouverte sur le téléphone. Il montre brouillons, suspendues, passées et modèles, sans dates, la dernière modifiée en premier, et se met à jour à chaque retour dans l'application. En sortir : Paramètres, « Mode essai ». « Changer ce QR Code » en fait sortir tous les téléphones.
@@ -109,7 +109,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - La liste publique `/apk/films.json` ne contient ni brouillon, ni pellicule finie, ni pellicule trop lointaine.
 - Données : `/data/films.db` et `/data/films/`. À sauvegarder avec le reste de `/data`.
 - Aperçu des couleurs : `site/assets/rendu.js` et `moteur.json`, les shaders de l'application dans le navigateur (WebGL2). Sans WebGL2, la page le dit et le reste fonctionne.
-- Code : `server/films.py`, `site/assets/pellicules.js`, `app/src/site/.../Seasons.kt`. Absent de la version Google Play.
+- Code : `server/films.py` et `film_doc.py`, `site/assets/pellicules.js`, `app/src/site/.../Seasons.kt`. Absent de la version Google Play.
 
 ## Parrainage
 

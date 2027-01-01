@@ -15,8 +15,8 @@ class SeasonTest {
     private fun season(id: String) = catalog.seasons.first { it.film.id == id }
 
     @Test fun theServerAndTheAppAgree() {
-        assertEquals(listOf("ev-christmas", "ev-midnight", "ev-kiss", "ev-new-year", "ev-ho-ho-ho", "ev-jungle", "ev-football", "ev-ski", "ev-spring", "ev-easter", "ev-summer", "ev-autumn"), catalog.seasons.map { it.film.id }); assertEquals(setOf("jade-400"), catalog.hidden)
-        assertEquals(listOf(4, 2, 4, 4, 4, 3, 3, 3, 4, 2, 4, 4), catalog.seasons.map { it.film.cards.single().shots })
+        assertEquals(listOf("ev-christmas", "ev-midnight", "ev-kiss", "ev-new-year", "ev-ho-ho-ho", "ev-jungle", "ev-football", "ev-ski", "ev-spring", "ev-easter", "ev-summer", "ev-autumn", "ev-ocean-drive"), catalog.seasons.map { it.film.id }); assertEquals(setOf("jade-400"), catalog.hidden)
+        assertEquals(listOf(4, 2, 4, 4, 4, 3, 3, 3, 4, 2, 4, 4, 2), catalog.seasons.map { it.film.cards.single().shots })
         for (s in catalog.seasons) { val c = s.film.cards.single(); assertEquals(PrintFrame.CARD, s.film.frame)
             val l = PrintLayout.of(c); assertEquals(c.cells.size, l.cells.size); assertEquals(c.width.toFloat() / c.height, l.ratio, .01f)
             for (f in s.film.art) assertTrue(File(root, "site/assets/modeles/$f").isFile, f)
@@ -59,12 +59,12 @@ class SeasonTest {
     @Test fun whatIsUnreadableIsLeftOut() {
         for (bad in listOf("", "<html>", "[]", "{}", """{"schema":2,"films":[]}""", """{"schema":1}""")) assertNull(SeasonCatalog.parse(bad), bad)
         fun left(change: (String) -> String) = SeasonCatalog.parse(change(text))!!.seasons.size
-        assertEquals(12, left { it }); assertEquals(11, left { it.replaceFirst("ev-christmas", "soleil-200") }); assertEquals(11, left { it.replaceFirst("ev-christmas", "../x") })
-        assertEquals(11, left { it.replaceFirst("\"2027-12-31\"", "\"2020-12-31\"") }); assertEquals(11, left { it.replaceFirst("\"R4_3\"", "\"R7_7\"") })
+        assertEquals(13, left { it }); assertEquals(12, left { it.replaceFirst("ev-christmas", "soleil-200") }); assertEquals(12, left { it.replaceFirst("ev-christmas", "../x") })
+        assertEquals(12, left { it.replaceFirst("\"2027-12-31\"", "\"2020-12-31\"") }); assertEquals(12, left { it.replaceFirst("\"R4_3\"", "\"R7_7\"") })
         val art = season("ev-christmas").film.localized("en").art.first()
-        assertEquals(11, left { it.replace(art, "../../secret.webp") }); assertEquals(11, left { it.replace(Regex("\"$art\":[0-9]+"), "\"$art\":99999999") })
-        assertEquals(11, left { it.replaceFirst(Regex("\"width\":[0-9]+"), "\"width\":90000") }); assertEquals(11, left { it.replaceFirst(Regex("\"x\":[0-9.]+"), "\"x\":-900") })
-        assertEquals(12, left { it.replaceFirst("\"schema\":1,\"films\"", "\"schema\":1,\"nouveau\":{},\"films\"") })
+        assertEquals(12, left { it.replace(art, "../../secret.webp") }); assertEquals(12, left { it.replace(Regex("\"$art\":[0-9]+"), "\"$art\":99999999") })
+        assertEquals(12, left { it.replaceFirst(Regex("\"width\":[0-9]+"), "\"width\":90000") }); assertEquals(12, left { it.replaceFirst(Regex("\"x\":[0-9.]+"), "\"x\":-900") })
+        assertEquals(13, left { it.replaceFirst("\"schema\":1,\"films\"", "\"schema\":1,\"nouveau\":{},\"films\"") })
     }
 
     @Test fun endedFilmsGiveWayToOneThatStays() = runTest {

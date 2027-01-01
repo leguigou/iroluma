@@ -10,7 +10,7 @@ from urllib.parse import parse_qs
 
 import config
 import store
-from films import DISPLAYS, FRAMES, LANGUAGES, LOOK, MAX_CELLS, MAX_DOC, MAX_IMAGE, SHAPES, SOUNDS, Wrong
+from film_doc import DISPLAYS, FRAMES, LANGUAGES, LOOK, MAX_CELLS, MAX_DOC, MAX_IMAGE, SHAPES, SOUNDS, Wrong
 from formats import film_day
 from qr import qr_png
 from routes_admin import admin_page, render_admin_login

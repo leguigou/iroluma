@@ -55,6 +55,7 @@ import config  # noqa: E402
 import store  # noqa: E402
 from base import Base  # noqa: E402
 from depot import prune_apks  # noqa: E402
+from film_doc import Wrong  # noqa: E402
 from routes_admin import AdminRoutes  # noqa: E402
 from routes_depot import DepotRoutes  # noqa: E402
 from routes_films import FilmRoutes  # noqa: E402
@@ -120,4 +121,8 @@ if __name__ == "__main__":
         # Le reste du site doit rester ouvert ; les codes répondront « indisponible » et l'administration le dira.
         print("  ERREUR  codes Premium illisibles : unlocks.db ou unlocks.json", flush=True)
     prune_apks()
+    try:
+        store.FILMS.start()
+    except (Wrong, OSError, sqlite3.Error, ValueError) as e:
+        print(f"  ERREUR  cadre a activer au demarrage : {e}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", config.PORT), Handler).serve_forever()

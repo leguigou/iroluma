@@ -460,6 +460,8 @@ class ScreenshotTest {
     @Test fun seasonFrames() = season("219-cadres-du-moment", "mono-80", christmas, fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), panel = Panel.FRAMES) { it.films.selectFrame(it.content.profile("ev-christmas")) }
     @Test fun seasonFramesJapanese() = season("220-cadres-du-moment-ja", "mono-80", christmas, AppSettings(language = "ja", themeId = "graphite"), Screen.Frames) { it.films.selectFrame(it.content.profile("ev-ho-ho-ho")) }
     @Test fun seasonOnFinder() = season("221-viseur-cadre-et-pellicule", "mono-80", christmas) { it.films.selectFrame(it.content.profile("ev-ho-ho-ho")) }
+    @Test fun oceanOnFinder() = season("223-viseur-ocean-drive", "flamingo-400", christmas) { it.films.selectFrame(it.content.profile("ev-ocean-drive")) }
+    @Test fun oceanFrames() = season("224-cadres-ocean-drive", "flamingo-400", christmas, fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), panel = Panel.FRAMES) { it.films.selectFrame(it.content.profile("ev-ocean-drive")) }
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun framesItalian() = shot("222-petit-ecran-cadres-it", AppSettings(language = "it", frameId = "stereo-3d"), Panel.FRAMES)
     @Test fun seasonFinder() = season("205-viseur-minuit", "ev-midnight", com.iroluma.core.look.OsdClock(2027, 10, 20, 21, 0, 0)) { it.shooting.shutter() }
     @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shooting.shutter() } }
@@ -468,7 +470,7 @@ class ScreenshotTest {
     /** Mode essai : la liste telle que le site l'envoie, dates neutralisées. Toutes sont là, quel que soit le jour. */
     private fun trial(name: String, screen: Screen, act: (AppModel) -> Unit = {}) = shot(name, fr, screen = screen) { m ->
         val text = java.io.File("../tools/films-exemple.json").readText().replace(Regex("\"from\":\"[0-9-]+\""), "\"from\":\"2020-01-01\"").replace(Regex("\"until\":\"[0-9-]+\""), "\"until\":\"2099-12-31\"").replace("\"showEnd\":true", "\"showEnd\":false")
-        val p = m.platform as DemoPlatform; p.feed.trial.value = true; p.feed.catalog.value = com.iroluma.core.data.SeasonCatalog.parse(text)!!; p.today = christmas; m.seasons.checkDay(); check(m.content.seasons.size == 12); act(m) }
+        val p = m.platform as DemoPlatform; p.feed.trial.value = true; p.feed.catalog.value = com.iroluma.core.data.SeasonCatalog.parse(text)!!; p.today = christmas; m.seasons.checkDay(); check(m.content.seasons.size == 13); act(m) }
     @Test @Config(qualifiers = "w384dp-h1100dp-420dpi") fun seasonTrial() = trial("209-mode-essai", Screen.Films)
     @Test fun seasonTrialSetting() = trial("210-mode-essai-reglage", Screen.Settings) { it.settingsQuery = "essai" }
     @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))

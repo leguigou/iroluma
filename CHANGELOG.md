@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Cadre « Ocean Drive » : deux photos au crépuscule, palmiers, hôtels art déco, flamants roses. Piloté depuis l'administration comme les autres cadres du moment ; il s'active seul à sa mise en ligne.
 - Pellicule Flamingo 400 : crépuscule tropical, ciel rose et mauve, mer turquoise, ombres violettes, halos sur les enseignes.
 - Pellicule et cadre se choisissent séparément, chacun dans son onglet. Tirages, cadres du moment et prises spéciales s'ajoutent à n'importe quelle pellicule ; chaque cadre suggère un style, sans l'imposer. En vidéo, le cadre est mis de côté et revient en photo. Page « Tous les cadres ».
 - Une recette retient la pellicule et le cadre. Celles d'avant gardent leur image.

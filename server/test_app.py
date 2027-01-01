@@ -22,7 +22,8 @@ import app  # noqa: E402
 import config  # noqa: E402
 import routes_admin  # noqa: E402
 import store  # noqa: E402
-from films import files_of  # noqa: E402
+from film_doc import files_of  # noqa: E402
+from films import Films  # noqa: E402
 from referral import view_of  # noqa: E402
 
 
@@ -653,18 +654,36 @@ class SeasonFilms(Unlocks):
         self.assertEqual(404, self.call_status("/apk/films/../films.db"))
         self.assertEqual(404, self.call_status("/apk/films/films.db"))
 
+    def test_a_model_starts_once_and_stays_where_it_is_put(self):
+        """« Ocean Drive » s'active seul à sa mise en ligne, puis obéit à l'administration, redémarrages compris."""
+        with tempfile.TemporaryDirectory() as folder:
+            films = Films(os.path.join(folder, "films.db"), os.path.join(folder, "films"), store.FILMS.models)
+            films.start()
+            it, = films.every()
+            self.assertEqual(("ev-ocean-drive-2027", "on"), (it["id"], it["state"]))
+            sent = [f["film"]["id"] for f in films.catalog(date(2027, 1, 2))["films"]]
+            self.assertEqual(["ev-ocean-drive-2027"], sent)
+            self.assertEqual(2, len(it["doc"]["cards"][0]["cells"]))
+            films.set_state(it["id"], "off")
+            films.start()
+            self.assertEqual(["off"], [f["state"] for f in films.every()])
+            self.assertEqual([], films.catalog(date(2027, 1, 2))["films"])
+            films.delete(it["id"])
+            films.start()
+            self.assertEqual([], films.every())
+
     def test_models_copy_and_cleaning(self):
         for m in store.FILMS.model_list():
             self.assertEqual(200, self.call("POST", "/adminluma/pellicules/model", {"id": m["id"]}, self.cookie)[0])
         films = store.FILMS.every()
         self.assertEqual({"draft"}, {f["state"] for f in films})
-        self.assertEqual(12, len(films))
+        self.assertEqual(13, len(films))
         page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
         self.assertIn("Minuit", page)
         key = films[0]["id"]
         self.assertEqual(200, self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[0])
         self.assertEqual(200, self.call("POST", "/adminluma/pellicules/duplicate", {"id": key}, self.cookie)[0])
-        self.assertEqual(13, len(store.FILMS.every()))
+        self.assertEqual(14, len(store.FILMS.every()))
         old = time.time() - 2 * 86400
         for name in os.listdir(store.FILMS.folder):
             os.utime(os.path.join(store.FILMS.folder, name), (old, old))
