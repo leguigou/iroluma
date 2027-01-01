@@ -22,6 +22,7 @@ import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.look.DisplayStyle
 import com.iroluma.core.look.Indicators
+import com.iroluma.core.look.Print
 import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.model.FlashMode
 import com.iroluma.ui.design.Glyph
@@ -35,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Informations de prise de vue. Dessinées par l'interface : jamais présentes dans le fichier. */
 @Composable
-internal fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
+internal fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean, /** Feuille à plusieurs poses, en cours. */ print: Print?) {
     val fonts = LocalFonts.current
     val rec = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
@@ -61,8 +62,11 @@ internal fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet
         }
         // Jamais de batterie ici : le téléphone l'affiche déjà. La touche du flash garde sa place, grisée quand il ne peut pas servir.
         val manual by model.shooting.manual.collectAsState()
+        val sheet: @Composable () -> Unit = { if (print != null && photo && e.status == EngineStatus.RUNNING) PoseBadge(model, print, s, e, landscape) }
+        if (!replaced) Box(Modifier.align(Alignment.Center)) { sheet() }
         // L'affichage de caméscope occupe les coins : le milieu, lui, est libre.
         Row(Modifier.align(if (replaced) Alignment.Center else Alignment.CenterEnd), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (replaced) sheet()
             if (e.status == EngineStatus.RUNNING) LightKey(model, s, photo, e.capabilities.flash && !(photo && manual.manualExposure))
         }
         if (e.focusLocked) BasicText(stringResource(Res.string.ae_af_lock), Modifier.align(Alignment.BottomCenter).offset(y = 24.dp).background(Color(0xFFF0A81C), RoundedCornerShape(3.dp)).clickable { model.camera.clearFocusLock() }.padding(horizontal = 7.dp, vertical = 2.dp),

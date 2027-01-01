@@ -57,6 +57,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
     val developments = Developments(this, scope)
     val gallery = Gallery(this, scope)
     val sharing = Sharing(this, scope)
+    val reveal = Reveal(this)
     val codes = Codes(this, scope)
     val referrals = Referrals(this, scope)
     val backups = Backups(this, scope)

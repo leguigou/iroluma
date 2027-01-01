@@ -54,6 +54,7 @@
     <string name="back">Indietro</string>
     <string name="a11y_record">Avvia registrazione</string>
     <string name="a11y_switch">Cambia fotocamera</string>
+    <string name="a11y_result">Foto appena scattata. Aprila</string>
     <string name="a11y_gallery">Apri i provini</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Compensazione esposizione</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">Registra audio</string>
     <string name="s_grid">Griglia di composizione</string>
     <string name="s_level">Livella elettronica</string>
+    <string name="s_review">Mostra la foto appena scattata</string>
     <string name="s_mirror">Fotocamera selfie a specchio</string>
     <string name="s_fullscreen">Nascondi il corpo (schermo intero)</string>
     <string name="show_body">Mostra il corpo</string>

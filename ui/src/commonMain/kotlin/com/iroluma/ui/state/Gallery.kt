@@ -31,7 +31,7 @@ class Gallery internal constructor(private val app: AppModel, private val scope:
     }
 
     // --- Galerie
-    fun openGallery() { app.click(); app.open(Screen.Gallery); scope.launch { app.platform.media.prune() } }
+    fun openGallery() { app.click(); app.reveal.dismiss(); app.open(Screen.Gallery); scope.launch { app.platform.media.prune() } }
     fun importVideo() {
         scope.launch {
             val v = app.platform.pickVideo() ?: return@launch
@@ -44,6 +44,6 @@ class Gallery internal constructor(private val app: AppModel, private val scope:
 
     fun toggleMediaFavorite(id: String) { scope.launch { app.platform.media.update(id) { it.copy(favorite = !it.favorite) } } }
     fun deleteMedia(id: String) {
-        scope.launch { if (app.platform.media.delete(id)) app.restack { st -> st.filterNot { it is Screen.Player && it.id == id } } else app.say(Notice.DELETE_FAILED) }
+        scope.launch { if (app.platform.media.delete(id)) { if (app.reveal.fresh.value?.entry?.id == id) app.reveal.dismiss(); app.restack { st -> st.filterNot { it is Screen.Player && it.id == id } } } else app.say(Notice.DELETE_FAILED) }
     }
 }

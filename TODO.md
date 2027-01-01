@@ -15,6 +15,7 @@
 - Six viseurs optiques (vitesse, ouverture, mise au point et lumière mesurées), jamais dans les fichiers.
 - Pellicule et cadre choisis séparément : dix cadres livrés (dont cinq à plusieurs poses) et ceux du moment, avec n'importe quelle pellicule ; recettes qui retiennent les deux. Deux pellicules négatives, réservées à la photo.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
+- Photo montrée en grand dès la prise, « Fermer » et « Partager », puis glissement dans la miniature ; planche des poses dans le bandeau du haut. Écrans, logique et mouvement essayés sans téléphone.
 - Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
 
 - Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : « Ocean Drive », dessiné pour IROLUMA et activé seul, et douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
@@ -24,6 +25,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
+- Photo montrée dès la prise : à essayer sur téléphone (fluidité de la sortie et du glissement, délai après la dernière pose d'une planche, prises rapprochées, téléphone couché). Planche des poses dans le bandeau : lisible sous l'encoche ?
 - Bêta-test : premier essai réel (QR Code, accord, message envoyé puis hors ligne, champ au-dessus du clavier, clôture, exclusion, arrivée du cadre de remerciement, qui doit rester après une mise à jour). Mots japonais du cadre à faire relire. Les blocages et pannes du moteur ne remontent que depuis Android 11. Chaque version publiée part encore à tout le monde : une version réservée aux testeurs n'existe pas.
 - Faire relire l'accord du bêta-test (RGPD) par un professionnel avant de l'ouvrir au-delà de proches.
 - Cadre Ocean Drive : à voir sur téléphone (arrivée sans mise à jour, place des palmiers sur les visages).

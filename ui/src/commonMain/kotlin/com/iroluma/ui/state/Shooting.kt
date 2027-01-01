@@ -31,6 +31,11 @@ class Shooting internal constructor(private val app: AppModel, private val scope
     /** Lampe allumée en vidéo. Jamais mémorisée d'une séance à l'autre. */
     val lamp: StateFlow<Boolean> = _lamp
 
+    private val _sheet = MutableStateFlow(false)
+    /** La feuille des poses, agrandie à la demande. Repliée, elle ne couvre rien de l'image. */
+    val sheet: StateFlow<Boolean> = _sheet
+    fun toggleSheet() { app.tick(); _sheet.update { !it } }
+
     /** Zoom, exposition et réglages manuels, une fois le geste terminé. */
     private suspend fun remember() {
         combine(app.engine.filter { it.status == EngineStatus.RUNNING }, _manual) { e, m -> LastShot(e.zoom, e.ev, m) }.distinctUntilChanged().collectLatest { l ->
@@ -42,6 +47,8 @@ class Shooting internal constructor(private val app: AppModel, private val scope
 
     // --- Capture
     fun shutter() {
+        // Comme sur un appareil : déclencher range la photo qu'on regardait et prend la suivante.
+        app.reveal.dismiss(); _sheet.value = false
         // Une touche de volume peut déclencher pendant la recherche : la touche d'arrêt ne doit jamais rester masquée.
         if (app.codes.scanning.value) return app.codes.scan(false)
         if (app.camera.slit.value != null) { haptic(); return app.camera.hurrySlit() }
@@ -123,7 +130,7 @@ class Shooting internal constructor(private val app: AppModel, private val scope
     fun setMode(mode: CaptureMode) {
         if (app.settings.value?.let { app.content.profile(it.profileId).photoOnly } == true) return app.say(Notice.PHOTO_ONLY)
         if (app.engine.value.recording.isBusy) return app.say(Notice.LOCKED)
-        app.click(); app.edit { app.content.withMode(it, mode) }
+        app.reveal.dismiss(); app.click(); app.edit { app.content.withMode(it, mode) }
     }
 
     /** Photo : désactivé, automatique, forcé. Vidéo : lampe allumée ou éteinte, aussi pendant une prise. */
@@ -150,7 +157,7 @@ class Shooting internal constructor(private val app: AppModel, private val scope
     fun switchCamera() {
         val r = app.engine.value.recording
         if (r.isBusy && (r as? RecordingState.Active)?.paused != true) return app.say(Notice.LOCKED)
-        app.click(); setManual { ManualControls() }
+        app.reveal.dismiss(); app.click(); setManual { ManualControls() }
         app.edit { s -> s.withCapture { it.copy(facing = if (it.facing == LensFacing.BACK) LensFacing.FRONT else LensFacing.BACK, lensId = null) } }
     }
 
@@ -170,6 +177,8 @@ class Shooting internal constructor(private val app: AppModel, private val scope
                 val entry = MediaEntry("m$now", m.uri, now, m.durationMs, m.sizeBytes, m.width, m.height,
                     if (e.applyEffects) MediaKind.DEVELOPED else MediaKind.ORIGINAL, s.profileId, s.adjustments, s.lens, photo = m.photo, original = raw?.uri, originalBytes = raw?.sizeBytes ?: 0, frameId = app.content.mount(s)?.takeIf { it.isFrame }?.id)
                     .marked(e.applyEffects && s.watermark, if (e.applyEffects) app.content.written(s) else Overlay())
+                // Avant la planche : la miniature sait ainsi qu'elle attend la nouvelle image.
+                app.reveal.offer(entry)
                 // La prise et sa demande de développement s'écrivent d'un bloc.
                 val job = if (both) app.developments.newJob(entry, s, s.profileId, s.adjustments, s.lens) else null
                 app.platform.media.edit { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry, jobs = l.jobs + listOfNotNull(job)) }
@@ -177,7 +186,8 @@ class Shooting internal constructor(private val app: AppModel, private val scope
                 val guest = app.platform.referral.state.value.guest
                 if (guest) app.platform.referral.take()
                 // La cinquième prise peut déjà avoir annoncé la période offerte : ne pas l'effacer.
-                if (!guest) app.say(Notice.SAVED) else if (app.platform.referral.state.value.guest) app.say(Notice.GUEST_TAKE)
+                // Montrée en grand, la photo porte déjà ce message sous elle.
+                if (!guest) { if (app.reveal.fresh.value?.open != true) app.say(Notice.SAVED) } else if (app.platform.referral.state.value.guest) app.say(Notice.GUEST_TAKE)
                 job?.let { app.developments.launchJob(it) }
             }
             is EngineEvent.Failed -> app.say(when (e.error) {

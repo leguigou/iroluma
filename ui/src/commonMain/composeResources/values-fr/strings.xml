@@ -54,6 +54,7 @@
     <string name="back">Retour</string>
     <string name="a11y_record">Démarrer l'enregistrement</string>
     <string name="a11y_switch">Changer de caméra</string>
+    <string name="a11y_result">Photo qui vient d'être prise. L'ouvrir</string>
     <string name="a11y_gallery">Ouvrir la planche contact</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Correction d'exposition</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">Enregistrer le son</string>
     <string name="s_grid">Grille de composition</string>
     <string name="s_level">Niveau électronique</string>
+    <string name="s_review">Montrer la photo dès la prise</string>
     <string name="s_mirror">Caméra selfie en miroir</string>
     <string name="s_fullscreen">Masquer le boîtier (plein écran)</string>
     <string name="show_body">Afficher le boîtier</string>

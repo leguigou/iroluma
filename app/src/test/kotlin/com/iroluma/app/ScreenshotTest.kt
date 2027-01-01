@@ -358,8 +358,8 @@ class ScreenshotTest {
         val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get(); a.setContent { IrolumaApp(model) }
         fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
         fun tap(x: Float, y: Float) { val v = a.window.decorView; val t = android.os.SystemClock.uptimeMillis(); for ((i, k) in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).withIndex()) { v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + i * 40, k, v.width * x, v.height * y, 0)); idle() } }
-        idle(); tap(.615f, .955f); a.window.decorView.captureRoboImage("build/screens/148-projet-infos.png")
-        tap(.5f, .87f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), (model.platform as DemoPlatform).vault.written!!.items.map { it.entry.id })
+        idle(); tap(.5f, .955f); a.window.decorView.captureRoboImage("build/screens/148-projet-infos.png")
+        tap(.5f, .8f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), (model.platform as DemoPlatform).vault.written!!.items.map { it.entry.id })
         job.cancel()
     }
     /** Deux doigts qui s'écartent agrandissent la photo ; un double appui revient à l'image entière. */
@@ -450,6 +450,42 @@ class ScreenshotTest {
     @Test fun publishGerman() = publishing("183-publier-allemand", "m2", AppSettings(language = "de"))
     @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.sharing.publish(e, m.sharing.targets.value.first(), true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
+    /** Avec les animations : la photo sort du boîtier, puis glisse dans la miniature, et l'écran redevient libre. */
+    @Test fun photoTravels() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))).apply { reduceMotion = false }, content, CoroutineScope(Dispatchers.Unconfined + job))
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        // Sans ce pas à pas, l'horloge d'essai court d'un trait jusqu'à la fin de l'animation.
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+        a.setContent { IrolumaApp(model) }
+        fun idle(ms: Long) = repeat((ms / 16).toInt()) { org.robolectric.shadows.ShadowLooper.idleMainLooper(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        fun see(n: String) = a.window.decorView.captureRoboImage("build/screens/$n.png")
+        idle(500); runBlocking { model.demo().camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:1", 0, 1, 3000, 4000, photo = true), true)) }
+        idle(160); kotlin.test.assertFalse(model.reveal.fresh.value!!.out, "encore en train de sortir"); see("249-trajet-sortie"); idle(1200); kotlin.test.assertTrue(model.reveal.fresh.value!!.out, "la photo est sortie")
+        model.reveal.close(); idle(260); kotlin.test.assertNotNull(model.reveal.fresh.value, "encore en route"); see("250-trajet-miniature"); idle(700)
+        kotlin.test.assertNull(model.reveal.fresh.value, "rangée"); see("251-trajet-fin"); job.cancel()
+    }
+    private val reflex = fr.copy(finder = Finder.REFLEX_82)
+    @Test fun sheetOffThePicture() = season("252-planche-hors-image", "chrome-64", christmas, reflex) { it.films.selectFrame(it.content.profile("ev-christmas")) }
+    @Test fun sheetStarted() = season("253-planche-deux-poses", "chrome-64", christmas, reflex) { m -> m.films.selectFrame(m.content.profile("ev-christmas")); repeat(2) { m.shooting.shutter() } }
+    @Test fun sheetOpened() = season("254-planche-agrandie", "chrome-64", christmas, reflex) { m -> m.films.selectFrame(m.content.profile("ev-christmas")); m.shooting.shutter(); m.shooting.toggleSheet() }
+    /** Photo montrée en grand dès la prise. [n] : image de démonstration. */
+    private fun result(name: String, s: AppSettings = fr, n: Int = 1, w: Int = 3000, h: Int = 4000, act: (AppModel) -> Unit = {}) =
+        shot(name, s.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))) { m -> runBlocking { m.demo().camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:$n", 0, 1, w, h, photo = true), true)) }; act(m) }
+    @Test fun resultShown() = result("240-resultat")
+    @Test fun resultShare() = result("241-resultat-partager") { it.reveal.share() }
+    @Test fun resultGerman() = result("242-resultat-allemand", AppSettings(language = "de", themeId = "graphite"))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun resultLandscape() = result("243-resultat-paysage", AppSettings(language = "it"))
+    @Test fun resultFullscreen() = result("244-resultat-plein-ecran", fr.copy(fullscreen = true))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun resultFullscreenLandscape() = result("245-resultat-plein-ecran-paysage", fr.copy(fullscreen = true))
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun resultSmall() = result("246-resultat-petit-ecran", AppSettings(language = "es"))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun photoViewerLandscape() = shot("247-photo-lecture-paysage", fr, screen = Screen.Player("p1"))
+    @Test fun videoViewerGerman() = shot("248-video-lecture-allemand", AppSettings(language = "de"), screen = Screen.Player("m2"))
     private fun season(name: String, id: String, day: com.iroluma.core.look.OsdClock, s: AppSettings = fr, screen: Screen? = null, panel: Panel = Panel.NONE, act: (AppModel) -> Unit = {}) = shot(name, s, panel, screen) { m ->
         val p = m.platform as DemoPlatform; p.feed.catalog.value = DEMO_SEASONS; p.today = day; m.seasons.checkDay(); m.films.selectFilm(m.content.profile(id)); act(m) }
     private val christmas = com.iroluma.core.look.OsdClock(2027, 12, 29, 10, 24, 35)

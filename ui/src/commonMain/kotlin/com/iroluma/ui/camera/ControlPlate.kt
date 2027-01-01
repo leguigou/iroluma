@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -150,16 +152,23 @@ private fun LastFrame(model: AppModel, e: EngineState) {
     val library by model.library.collectAsState()
     val last = library.firstOrNull()
     val image by produceState<ImageBitmap?>(null, last?.uri) { value = last?.let { model.platform.thumbnail(it.uri) } }
+    // Tant que la nouvelle image n'est pas arrivée, la miniature garde la précédente.
+    val fresh by model.reveal.fresh.collectAsState(); val coming = fresh != null
+    var shown by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(coming, image) { if (!coming) shown = image }
+    val tray = LocalTray.current; val motion = LocalMotion.current
+    val bump = remember { Animatable(1f) }; var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(coming) { if (coming) waited = true else if (waited && motion) { bump.snapTo(1.12f); bump.animateTo(1f, spring(dampingRatio = .45f, stiffness = 500f)) } }
     val label = stringResource(Res.string.a11y_gallery)
     val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier.size(68.dp).alpha(if (e.recording.isBusy) .4f else 1f).shadow(6.dp, shape)
+        Modifier.size(68.dp).onGloballyPositioned { tray.bounds = it.boundsInRoot() }.graphicsLayer { scaleX = bump.value; scaleY = bump.value }.alpha(if (e.recording.isBusy) .4f else 1f).shadow(6.dp, shape)
             .background(Brush.verticalGradient(listOf(skin.edgeLight, skin.buttonBottom, skin.edgeLight.copy(alpha = .9f))), shape)
             .clickable(remember { MutableInteractionSource() }, null, enabled = !e.recording.isBusy, role = Role.Button, onClick = model.gallery::openGallery)
             .semantics { contentDescription = label }.padding(2.5.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF141414)),
         Alignment.Center,
     ) {
-        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: GlyphIcon(Glyph.CARTRIDGE, Color(0xFF6B6B6B), size = 26.dp)
+        shown?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: GlyphIcon(Glyph.CARTRIDGE, Color(0xFF6B6B6B), size = 26.dp)
     }
 }
 

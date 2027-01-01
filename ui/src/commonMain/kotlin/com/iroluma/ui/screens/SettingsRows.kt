@@ -1,11 +1,9 @@
 package com.iroluma.ui.screens
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.*
 import com.iroluma.core.model.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.SwitchRow
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import org.jetbrains.compose.resources.stringResource
@@ -115,25 +114,9 @@ internal fun Link(label: String, value: String, accent: Boolean = false, locked:
     }
 }
 
-/** Interrupteur à glissière mécanique. */
 @Composable
 internal fun Switch(model: AppModel, label: String, value: Boolean, locked: Boolean = false, keywords: List<String> = emptyList(), onChange: (Boolean) -> Unit) {
-    if (!found(label, more = keywords)) return
-    val skin = LocalSkin.current
-    val f by animateFloatAsState(if (value) 1f else 0f, label = "switch")
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value, role = Role.Switch) { model.click(); onChange(it) }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(label, Modifier.weight(1f).padding(end = 12.dp), if (locked) skin.textMuted else skin.text)
-        if (locked) GlyphIcon(Glyph.LOCK, skin.textMuted, Modifier.padding(end = 8.dp), size = 19.dp)
-        Box(Modifier.size(50.dp, 26.dp).alpha(if (locked) .4f else 1f).drawBehind {
-            val r = CornerRadius(size.height / 2)
-            drawRoundRect(Color(0xFF0B0B0C), cornerRadius = r); drawRoundRect(skin.active.copy(alpha = .85f * f), cornerRadius = r)
-            drawRoundRect(Color.Black.copy(alpha = .6f), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-            val k = size.height * .42f; val cx = size.height / 2 + (size.width - size.height) * f
-            drawCircle(Color.Black.copy(alpha = .4f), k * 1.1f, Offset(cx, size.height / 2 + 1.dp.toPx()))
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFFF7F6F4), Color(0xFF9A9998))), k, Offset(cx, size.height / 2))
-            for (i in -1..1) drawLine(Color(0xFF77767A), Offset(cx + i * k * .32f, size.height * .36f), Offset(cx + i * k * .32f, size.height * .64f), 1.dp.toPx())
-        })
-    }
+    if (found(label, more = keywords)) SwitchRow(model, label, value, locked, onChange)
 }
 
 /** Liste de choix qui se déplie sur place. */

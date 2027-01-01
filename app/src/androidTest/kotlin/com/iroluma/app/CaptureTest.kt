@@ -349,6 +349,9 @@ class CaptureTest {
         // Un flash forcé ne doit pas empêcher la photo.
         if (m.engine.value.capabilities.flash) { m.shooting.nextLight(); m.shooting.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
+        // La photo finie s'affiche d'elle-même ; fermée, elle rejoint la miniature et rend le viseur aux doigts.
+        m.reveal.fresh.first { it?.open == true && it.out }; screenshot("ecran-resultat")
+        m.reveal.close(); m.reveal.fresh.first { it == null }
         // Glisser dans le bord blanc, sous l'image, change de pellicule sans changer de cadre.
         val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
         val y = at[1] + view.height + view.height / 12

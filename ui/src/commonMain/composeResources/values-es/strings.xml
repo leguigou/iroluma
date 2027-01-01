@@ -54,6 +54,7 @@
     <string name="back">Atrás</string>
     <string name="a11y_record">Iniciar grabación</string>
     <string name="a11y_switch">Cambiar de cámara</string>
+    <string name="a11y_result">Foto recién tomada. Abrirla</string>
     <string name="a11y_gallery">Abrir hoja de contactos</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Compensación de exposición</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">Grabar sonido</string>
     <string name="s_grid">Cuadrícula</string>
     <string name="s_level">Nivel electrónico</string>
+    <string name="s_review">Mostrar la foto al tomarla</string>
     <string name="s_mirror">Cámara selfie en espejo</string>
     <string name="s_fullscreen">Ocultar el cuerpo (pantalla completa)</string>
     <string name="show_body">Mostrar el cuerpo</string>
