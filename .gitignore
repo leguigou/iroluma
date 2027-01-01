@@ -12,3 +12,4 @@ xcuserdata/
 tools/shader-lab/out/
 .env
 !.env.example
+__pycache__/
