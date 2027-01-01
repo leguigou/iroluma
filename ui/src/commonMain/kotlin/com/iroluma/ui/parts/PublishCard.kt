@@ -37,10 +37,7 @@ internal fun PublishCard(model: AppModel, m: MediaEntry, targets: List<ShareTarg
             for (t in targets) MetalButton(t.label, Modifier.weight(1f)) { model.sharing.publish(m, t, sign) }
             if (wide) OtherApp(model, m, Modifier.weight(1.4f))
         }
-        if (m.signable) {
-            if (m.isSigned) BasicText(stringResource(Res.string.pub_signed), Modifier.fillMaxWidth().padding(horizontal = 16.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center))
-            else SwitchRow(model, stringResource(Res.string.pub_sign), sign, locked = !premium.premium) { on -> if (on || model.requirePremium()) sign = on }
-        }
+        if (m.signable && !m.isSigned) SwitchRow(model, stringResource(Res.string.pub_sign), sign, locked = !premium.premium) { on -> if (on || model.requirePremium()) sign = on }
         if (!wide) OtherApp(model, m, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
     } }
 }

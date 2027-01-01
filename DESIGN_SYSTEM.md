@@ -10,7 +10,7 @@ Références : `references/boitiers.jpg`, `menus.jpg`, `logo.jpg`. Objectifs de 
 - **Cadres illustrés** : des bords vivants plutôt que des rectangles. Papier déchiré, photos un peu de travers, un objet, un animal ou un mot qui dépasse légèrement sur l'image ; la photo reste toujours bien visible. Exemple : `tools/gen_beta_frame.js`.
 - **Typographie** : Barlow (gravures, valeurs), Yellowtail (étiquettes de cartouche seulement).
 - **Icônes** : `Glyph`, grille 24, trait 1,7.
-- **Rouge** : déclencheur, enregistrement, soleil, suppression. **Ambre** : état actif. **Orange** : repère d'exposition.
+- **Rouge** : déclencheur, enregistrement, soleil ; parmi les touches, suppression seulement. **Ambre** (couleur active du boîtier) : état actif, touche principale d'un écran (« Partager »). **Orange** : repère d'exposition.
 - **Accessibilité** : cibles ≥ 44 dp (48 pour les commandes principales), libellés, réglettes ajustables au lecteur d'écran, animations coupées si le système le demande.
 
 Logo (mot IROLUMA) : `LogoPaths` (Compose), `branding/*.svg`.

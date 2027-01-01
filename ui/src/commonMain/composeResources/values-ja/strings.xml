@@ -72,7 +72,6 @@
     <string name="retry">再試行</string>
     <string name="err_publish">投稿用のコピーを作成できませんでした。オリジナルは無事です。</string>
     <string name="pub_sign">IROLUMAの署名を入れる</string>
-    <string name="pub_signed">IROLUMAの署名はすでに入っています。</string>
     <string name="pub_other">ほかのアプリ（元のまま）</string>
     <string name="pub_preparing">署名入りコピーを準備中：%1$s</string>
     <string name="saved">端末に保存しました</string>
