@@ -23,6 +23,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
+- Flamingo 400 : à juger sur téléphone, surtout les peaux en plein soleil et les enseignes la nuit.
 - Onglet Cadre : vérifié sur émulateur (38 essais sur 38 ; Instant Camera avec Mono 80, du viseur au fichier), à essayer sur téléphone (cadre avec une autre pellicule, changement de pellicule entre deux poses, passage photo et vidéo, anciennes recettes).
 - Pellicules du moment : à essayer sur téléphone (arrivée, fin, langue, sans réseau). Refaire les douze dessins en plus grande définition : ceux des modèles sont découpés dans des images de 1254 points et agrandis environ 2,5 fois. Relire les textes par des natifs. Faire vérifier les droits des dessins, et de tout événement sportif, avant une vente.
 - Administration des pellicules : l'aperçu montre le rendu (même calcul que l'application), mais ni la date, ni le papier d'une pellicule sans carte. Mode essai par QR Code (`/t/`, `/apk/trial.json`) à vérifier sur téléphone. Aperçu vérifié dans Chromium seulement, pas encore dans Safari ni sur un vrai téléphone.

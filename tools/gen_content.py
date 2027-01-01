@@ -56,6 +56,13 @@ P = [
    grain=dict(amount=.48,size=1.35,color=.45),halation=.75,bloom=.35,diffusion=.12,vignette=.22,sharpness=-.08,aberration=.15),
   "Nuit urbaine, halos rouges, ombres bleu-vert.","City nights, red halos, teal shadows.","Noche urbana, halos rojos, sombras verdeazuladas.",
   "Notte urbana, aloni rossi, ombre verde-blu.","Stadtnacht, rote Lichthöfe, blaugrüne Schatten.","都会の夜、赤いハレーションと青緑の影。"),
+ # Crépuscule tropical : ciel rose et mauve, corail, mer turquoise, ombres violettes. Peaux et feuillages gardés crédibles.
+ prof("flamingo-400","Flamingo","400","#F0567F","#FFF3DC",["#F7A04B","#22B5B8","#4A2A7B"],
+  dict(color=dict(exposure=.04,temperature=-.02,tint=.3,contrast=.2,shoulder=.52,blackLift=.032,saturation=1.18,
+    shadowTint=[.062,-.048,.17],highlightTint=[.13,-.068,.025],hueSat=[1.04,1.0,.92,1.5,1.2,1.35],hueShift=[-.045,-.006,.11,-.045,-.045,.01],hueLum=[.03,.01,-.045,.05,.02,.04]),
+   grain=dict(amount=.16,size=1.0,color=.25),halation=.45,bloom=.26,diffusion=.12,vignette=.1,sharpness=-.05),
+  "Crépuscule tropical : ciel rose, mer turquoise, ombres violettes.","Tropical dusk: pink sky, turquoise sea, violet shadows.","Atardecer tropical: cielo rosa, mar turquesa, sombras violetas.",
+  "Tramonto tropicale: cielo rosa, mare turchese, ombre viola.","Tropische Dämmerung: rosa Himmel, türkises Meer, violette Schatten.","南国の夕暮れ。桃色の空、碧い海、紫の影。"),
  prof("cinema-500","Cinema","500","#2B2B2D","#E9DFC9",["#C98A2B","#3F6E8C"],
   dict(color=dict(exposure=.02,temperature=.02,contrast=.1,blackLift=.02,whitePoint=.97,shoulder=.9,saturation=.92,shadowDesat=.2,highlightDesat=.25,
     shadowTint=[-.022,.002,.022],highlightTint=[.026,.01,-.02],hueSat=[1.0,.92,.74,.95,.86,.8],hueShift=[.01,-.014,-.03,.0,-.02,0],hueLum=[.03,.01,-.03,-.02,-.04,0]),

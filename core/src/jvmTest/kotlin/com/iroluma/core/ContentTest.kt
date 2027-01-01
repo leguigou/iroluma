@@ -15,7 +15,7 @@ class ContentTest {
 
     @Test fun shippedContentIsValid() = runTest {
         val c = content()
-        assertEquals(38, c.profiles.size); assertEquals(8, c.themes.size)
+        assertEquals(39, c.profiles.size); assertEquals(8, c.themes.size)
         assertEquals(c.profiles.size, c.profiles.map { it.id }.toSet().size)
         // Offre gratuite annoncée : cinq pellicules, deux boîtiers.
         assertEquals(16, c.profiles.count { !it.premium }); assertEquals(setOf("stereo-3d", "kaleido", "slit-scan"), c.profiles.filter { it.frame != null && it.premium }.map { it.id }.toSet()); assertEquals(listOf(Entitlements.FREE_THEME, "classic-silver"), c.themes.filter { !it.premium }.map { it.id })

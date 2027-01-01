@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Pellicule Flamingo 400 : crépuscule tropical, ciel rose et mauve, mer turquoise, ombres violettes, halos sur les enseignes.
 - Pellicule et cadre se choisissent séparément, chacun dans son onglet. Tirages, cadres du moment et prises spéciales s'ajoutent à n'importe quelle pellicule ; chaque cadre suggère un style, sans l'imposer. En vidéo, le cadre est mis de côté et revient en photo. Page « Tous les cadres ».
 - Une recette retient la pellicule et le cadre. Celles d'avant gardent leur image.
 - En photo, le tiroir ne propose plus les styles VHS, caméscope et surveillance ; ils restent dans « Toutes les pellicules ». Celui en place attend le retour en vidéo.

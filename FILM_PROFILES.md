@@ -53,6 +53,9 @@ node tools/shader-lab/render.js photo.png planche.png all 1 540
 ```
 L'atelier exécute les vrais shaders et les vraies LUT dans Chromium.
 
+## Flamingo 400
+Ambiance de station balnéaire des années 80, demandée d'après les affiches d'un jeu vidéo : rose, corail, mauve, turquoise. Réglée à l'œil sur cinq images (jour, coucher de soleil, nuit, visage, architecture), sans relevé de couleurs ni image du jeu ; le nom ne cite aucune marque. Les jaunes et les verts bougent peu, sinon les feuillages virent à l'automne et les cheveux au vert.
+
 ## Série « Epoca »
 Dix profils, un par décennie de 1930 à 2020, sur l'idée du sélecteur d'époques des caméras instantanées récentes (référence demandée : instax mini Evo Cinema). Le curseur Intensité joue le rôle de la molette de degré.
 

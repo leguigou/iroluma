@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "flamingo-400",
+  "name": "Flamingo",
+  "speed": "400",
+  "premium": true,
+  "description": {
+    "values": {
+      "fr": "Crépuscule tropical : ciel rose, mer turquoise, ombres violettes.",
+      "en": "Tropical dusk: pink sky, turquoise sea, violet shadows.",
+      "es": "Atardecer tropical: cielo rosa, mar turquesa, sombras violetas.",
+      "it": "Tramonto tropicale: cielo rosa, mare turchese, ombre viola.",
+      "de": "Tropische Dämmerung: rosa Himmel, türkises Meer, violette Schatten.",
+      "ja": "南国の夕暮れ。桃色の空、碧い海、紫の影。"
+    }
+  },
+  "cartridge": {
+    "base": "#F0567F",
+    "ink": "#FFF3DC",
+    "stripes": [
+      "#F7A04B",
+      "#22B5B8",
+      "#4A2A7B"
+    ],
+    "kind": "FILM"
+  },
+  "look": {
+    "color": {
+      "exposure": 0.04,
+      "temperature": -0.02,
+      "tint": 0.3,
+      "contrast": 0.2,
+      "shoulder": 0.52,
+      "blackLift": 0.032,
+      "saturation": 1.18,
+      "shadowTint": [
+        0.062,
+        -0.048,
+        0.17
+      ],
+      "highlightTint": [
+        0.13,
+        -0.068,
+        0.025
+      ],
+      "hueSat": [
+        1.04,
+        1.0,
+        0.92,
+        1.5,
+        1.2,
+        1.35
+      ],
+      "hueShift": [
+        -0.045,
+        -0.006,
+        0.11,
+        -0.045,
+        -0.045,
+        0.01
+      ],
+      "hueLum": [
+        0.03,
+        0.01,
+        -0.045,
+        0.05,
+        0.02,
+        0.04
+      ]
+    },
+    "grain": {
+      "amount": 0.16,
+      "size": 1.0,
+      "color": 0.25
+    },
+    "halation": 0.45,
+    "bloom": 0.26,
+    "diffusion": 0.12,
+    "vignette": 0.1,
+    "sharpness": -0.05
+  },
+  "display": "CINE",
+  "sound": "REFLEX"
+}
