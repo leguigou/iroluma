@@ -117,7 +117,7 @@
     <string name="s_haptics">Haptische Rasten</string>
     <string name="s_sounds">Mechanische Geräusche</string>
     <string name="s_animations">Panel-Animationen</string>
-    <string name="s_quick_order">Kurzbefehle im Q-Menü</string>
+    <string name="s_quick_order">Kurzbefehle am Fn-Rad</string>
     <string name="s_quick_help">Tippen zum Ein- oder Ausblenden. Die ersten sechs bleiben sichtbar.</string>
     <string name="s_save_mode">Gespeicherte Videos</string>
     <string name="save_effects">Entwickelt</string>

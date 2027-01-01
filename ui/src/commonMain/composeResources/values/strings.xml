@@ -117,7 +117,7 @@
     <string name="s_haptics">Haptic detents</string>
     <string name="s_sounds">Mechanical sounds</string>
     <string name="s_animations">Panel animations</string>
-    <string name="s_quick_order">Q menu shortcuts</string>
+    <string name="s_quick_order">Fn dial shortcuts</string>
     <string name="s_quick_help">Tap to show or hide. The first six stay in view.</string>
     <string name="s_save_mode">Videos to keep</string>
     <string name="save_effects">Developed</string>

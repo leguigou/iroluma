@@ -70,7 +70,7 @@ private fun BodyPreview(look: Skin, name: String) {
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } },
         ) {
             Row(Modifier.fillMaxWidth().height(72.dp).metalPlate(look, 0.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhysicalKey({}, "", size = 44.dp) { BasicText("Q", style = fonts.value.copy(color = look.buttonInk, fontSize = 22.sp)) }
+                FnDial(null, {}, "")
                 BasicText(name.uppercase(), Modifier.weight(1f).padding(horizontal = 10.dp), style = fonts.engraved.copy(color = look.engraving, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 GlyphIcon(Glyph.GEAR, look.icon, size = 29.dp)
             }

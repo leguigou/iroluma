@@ -58,7 +58,7 @@ data class BodyTheme(
         val crownLight: String, val crownDark: String, val knurls: Int = 96,
     )
 
-    /** Intérieur sombre des tiroirs (menu Q, pellicules, boîtier). */
+    /** Intérieur sombre des tiroirs (menu Fn, pellicules, boîtier). */
     @Serializable
     data class Panel(val background: String, val cell: String, val cellEdge: String, val text: String, val textMuted: String, val active: String)
 }

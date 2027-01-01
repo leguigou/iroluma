@@ -117,7 +117,7 @@
     <string name="s_haptics">触覚フィードバック</string>
     <string name="s_sounds">メカニカルサウンド</string>
     <string name="s_animations">パネルのアニメーション</string>
-    <string name="s_quick_order">Qメニューの項目</string>
+    <string name="s_quick_order">Fnダイヤルの項目</string>
     <string name="s_quick_help">タップで表示・非表示。最初の6項目が常に見えます。</string>
     <string name="s_save_mode">保存する動画</string>
     <string name="save_effects">現像済み</string>

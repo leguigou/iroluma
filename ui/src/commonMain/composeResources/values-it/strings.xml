@@ -117,7 +117,7 @@
     <string name="s_haptics">Scatti tattili</string>
     <string name="s_sounds">Suoni meccanici</string>
     <string name="s_animations">Animazioni dei pannelli</string>
-    <string name="s_quick_order">Scorciatoie del menu Q</string>
+    <string name="s_quick_order">Scorciatoie della ghiera Fn</string>
     <string name="s_quick_help">Tocca per mostrare o nascondere. I primi sei restano visibili.</string>
     <string name="s_save_mode">Video salvati</string>
     <string name="save_effects">Sviluppato</string>

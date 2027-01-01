@@ -62,14 +62,27 @@
     });
   }
 
-  function key(c, t, x, y, s) {
-    var b = t.button, r = s * b.corner;
-    disc(c, x, y + s * .08, s * .66, stops(c.createRadialGradient(x, y + s * .08, 0, x, y + s * .08, s * .66), [[0, 'rgba(0,0,0,.52)'], [1, 'rgba(0,0,0,0)']]));
-    round(c, x - s / 2, y - s / 2, s, s, r); c.fillStyle = b.rim; c.fill();
-    var i = s - 2.4, a = x - i / 2, o = y - i / 2; round(c, a, o, i, i, i * b.corner); c.fillStyle = vert(c, o, o + i, [[0, b.top], [1, b.bottom]]); c.fill();
-    if (b.brushed) { c.globalAlpha = .35; c.fillStyle = matter(c, t.metal.texture, t.metal.base); c.fill(); c.globalAlpha = 1; }
-    c.strokeStyle = vert(c, o, o + i, [[0, mix(b.top, '#FFFFFF', .6)], [1, b.rim]]); c.lineWidth = 1.2; c.stroke();
-    text(c, 'Q', x, y + 1, 22, b.ink, 'center');
+  /** Molette Fn : mêmes proportions que FnDial dans l'application, rainure orange gravée vers le haut. */
+  function fn(c, t, x, y, r) {
+    var b = t.button, tall = r * .15, n = 40, k, a, q, face = r * .8, low = mix(b.bottom, '#000000', .55), high = mix(b.bottom, '#000000', .15), u = mix(b.top, b.bottom, .5), v = mix(b.bottom, '#000000', .08);
+    var bright = parseInt(b.top.substr(3, 2), 16) > 148; y -= tall / 2;
+    function sweep(list) { return stops(c.createConicGradient(0, x, y), list.map(function (h, i) { return [i / 8, h]; })); }
+    function rays(from, to, shift, color, width) { c.beginPath(); for (k = 0; k < n; k++) { a = 2 * PI * k / n + shift; c.moveTo(x + r * from * Math.cos(a), y + r * from * Math.sin(a)); c.lineTo(x + r * to * Math.cos(a), y + r * to * Math.sin(a)); } c.strokeStyle = color; c.lineWidth = width; c.stroke(); }
+    disc(c, x, y + tall * 1.5, r * 1.16, stops(c.createRadialGradient(x, y + tall * 1.5, 0, x, y + tall * 1.5, r * 1.16), [[.72, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]));
+    var side = stops(c.createLinearGradient(x - r, 0, x + r, 0), [[0, low], [.28, high], [.45, mix(high, '#FFFFFF', .28)], [.66, high], [1, low]]);
+    disc(c, x, y + tall, r * .99, side); c.fillRect(x - r * .99, y, r * 1.98, tall); c.lineCap = 'butt';
+    for (k = 0; k <= n / 2; k++) { a = 2 * PI * k / n; if (Math.sin(a) <= .05) continue; c.beginPath(); c.moveTo(x + r * .985 * Math.cos(a), y + r * .985 * Math.sin(a)); c.lineTo(x + r * .985 * Math.cos(a), y + r * .985 * Math.sin(a) + tall); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .35 + .6 * Math.sin(a); c.stroke(); }
+    c.beginPath(); for (k = 0; k < n * 10; k++) { a = 2 * PI * k / (n * 10); q = r * (1 - Math.max(0, Math.cos(a * n) - .25) * .06); c.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } c.closePath();
+    c.fillStyle = sweep([u, v, u, b.top, u, v, u, b.top, u]); c.fill(); c.strokeStyle = rgba(b.rim, .8); c.lineWidth = .5; c.stroke();
+    c.lineCap = 'round'; rays(.86, .955, 0, 'rgba(0,0,0,.5)', r * .062); rays(.86, .97, .045, 'rgba(255,255,255,' + (bright ? .5 : .22) + ')', .45);
+    disc(c, x, y, face * 1.04, vert(c, y - face, y + face, [[0, mix(b.bottom, '#000000', .4)], [1, mix(b.top, '#FFFFFF', .3)]])); disc(c, x, y, face, sweep([u, b.top, u, v, u, b.top, u, v, u]));
+    for (k = 1; k < 8; k++) { c.beginPath(); c.arc(x, y, face * k / 8, 0, 2 * PI); c.strokeStyle = 'rgba(0,0,0,.05)'; c.lineWidth = .4; c.stroke(); }
+    // Gravure : arête basse éclairée, paroi dans l'ombre, émail au fond.
+    var w = r * .135, h = r * .36, gx = x - w / 2, gy = y - face * .9;
+    round(c, gx + .2, gy + .75, w, h, w / 2); c.strokeStyle = 'rgba(255,255,255,' + (bright ? .95 : .34) + ')'; c.lineWidth = .7; c.stroke();
+    round(c, gx, gy, w, h, w / 2); c.fillStyle = '#2A1206'; c.fill(); c.strokeStyle = 'rgba(0,0,0,' + (bright ? .55 : .8) + ')'; c.lineWidth = .55; c.stroke();
+    c.save(); c.clip(); round(c, gx + .15, gy + .75, w, h, w / 2); c.fillStyle = '#B04A06'; c.fill(); round(c, gx + .3, gy + 1.35, w, h, w / 2); c.fillStyle = '#F27A12'; c.fill(); c.restore();
+    text(c, 'Fn', x, y + r * .16 + (bright ? .8 : -.8), r * .65, bright ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.9)', 'center'); text(c, 'Fn', x, y + r * .16, r * .65, b.ink, 'center');
   }
 
   function groove(c, t, x, y, x2, y2) {
@@ -125,7 +138,7 @@
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { var cx = 180 + 42 * q[0], cy = 112 + 40 * q[1]; c.moveTo(cx - 14 * q[0], cy); c.lineTo(cx, cy); c.lineTo(cx, cy - 14 * q[1]); }); c.stroke();
     leather(c, t, top + 90, H - top - 90, top + 128);
     plate(c, t, 0, top, W, 116, 14);
-    key(c, t, 36, top + 31, 42); groove(c, t, 73, top + 15, 73, top + 46); groove(c, t, 293, top + 15, 293, top + 46); groove(c, t, 1, top + 62, W - 1, top + 62);
+    fn(c, t, 36, top + 31, 23); groove(c, t, 73, top + 15, 73, top + 46); groove(c, t, 293, top + 15, 293, top + 46); groove(c, t, 1, top + 62, W - 1, top + 62);
     icon(c, ICON.film, 124, top + 31, 29, t.engraving);
     var name = b.n.toUpperCase(), size = 17; c.font = '600 17px Barlow, system-ui, sans-serif'; while (size > 9 && c.measureText(name).width + name.length > 128) c.font = '600 ' + (--size) + 'px Barlow, system-ui, sans-serif';
     text(c, name, 147, top + 25, size, t.engraving, 'left', .8); text(c, 'CLASSIC 35', 147, top + 41, 11.5, t.engravingMuted, 'left', .8);

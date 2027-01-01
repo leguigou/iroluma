@@ -314,7 +314,7 @@ internal fun Choice(model: AppModel, label: String, options: List<String>, index
     }
 }
 
-/** Composition du menu Q : les réglages activés gardent leur ordre d'activation. */
+/** Composition du menu Fn : les réglages activés gardent leur ordre d'activation. */
 @Composable
 private fun QuickOrder(model: AppModel, s: AppSettings) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current

@@ -18,7 +18,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * Un réglage du menu Q sous forme de crans. Tous partagent la même réglette ;
+ * Un réglage du menu Fn sous forme de crans. Tous partagent la même réglette ;
  * [supported] reflète le matériel, jamais une simulation.
  */
 class QuickControl(

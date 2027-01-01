@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Réglages accessibles depuis le menu Q ; l'ordre et la sélection sont personnalisables. */
+/** Réglages accessibles depuis le menu Fn ; l'ordre et la sélection sont personnalisables. */
 @Serializable
 enum class QuickSetting {
     ISO, SHUTTER, WHITE_BALANCE, FPS, GRAIN, FORMAT,
@@ -93,7 +93,7 @@ data class AppSettings(
     val seasonFilms: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
 ) {
-    /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Q. */
+    /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Fn. */
     fun migrated(): AppSettings {
         var s = this
         if (version < 2) s = s.copy(quickSettings = quickSettings + (listOf(QuickSetting.TEMPERATURE) - quickSettings.toSet()))

@@ -110,6 +110,7 @@ private fun BodyColumn(
     )
     // En paysage, le tiroir ne peut pas grandir : la barre de recette prend alors la place de la réglette.
     val tight = maxDrawer < DRAWER
+    val fn = rememberFnTurn(panel == Panel.QUICK)
     val end = if (endInset) WindowInsets.displayCutout.union(WindowInsets.navigationBars).asPaddingValues().calculateEndPadding(LayoutDirection.Ltr) else 0.dp
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(leatherHeight).leather(skin, 21.dp).padding(end = end)) {
@@ -121,7 +122,7 @@ private fun BodyColumn(
                 fadeIn(tween(d, d / 2)) togetherWith fadeOut(tween(d / 2)) using null
             }, modifier = Modifier.fillMaxSize(), label = "panel") { p ->
                 when (p) {
-                    Panel.NONE -> ControlPlate(model, s, e, quiet, end)
+                    Panel.NONE -> ControlPlate(model, s, e, quiet, end, fn)
                     Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
                     Panel.LOOK -> TuneDrawer(model, s, e, maxDrawer < TUNE + if (s.recipeModified) RECIPE_BAR else 0.dp)
                     Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s, tight) }
@@ -135,7 +136,7 @@ private fun BodyColumn(
 }
 
 @Composable
-private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, end: Dp) {
+private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet: Boolean, end: Dp, fn: State<Float>) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val film = model.content.profile(s.profileId)
     val lens = model.content.lens(s.lens.id)
@@ -148,9 +149,7 @@ private fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet:
         val narrow = maxWidth < 345.dp
         Column {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = if (narrow) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            PhysicalKey({ model.toggle(Panel.QUICK) }, stringResource(Res.string.q_title), Modifier.alpha(dim), size = 44.dp) {
-                BasicText("Q", style = fonts.value.copy(color = skin.buttonInk, fontSize = 22.sp))
-            }
+            FnDial(fn, { model.toggle(Panel.QUICK) }, stringResource(Res.string.q_title), Modifier.alpha(dim))
             Box(Modifier.padding(horizontal = if (narrow) 7.dp else 14.dp).size(3.dp, 32.dp).groove(skin, true))
             Row(
                 Modifier.weight(1f).fillMaxHeight().alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.FILMS) }

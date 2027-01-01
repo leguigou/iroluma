@@ -6,7 +6,7 @@
 - Parrainage par paliers (application, `/p/`, `/i/`, `/s/`, `/adminluma/parrains/`), fermé par défaut. Le filleul reçoit Premium et compte à sa 5e prise ; « J'ai une invitation » dans les paramètres, absente pour un parrain ; suivi en pellicule ; récupération en trois cas. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
 - Recettes partagées (QR Code, fiche, photo, `.iroluma`), page web `site/r/`.
-- Viseur, menu Q, pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
+- Viseur, molette Fn (réglages rapides), pellicules, boîtier, paysage, plein écran, galerie, lecture, développement, paramètres, Premium, 6 langues.
 - Moteur Android (CameraX, OpenGL ES 3, Media3), achats Google Play côté application.
 - Mises à jour intégrées depuis iroluma.deloffre.fr/apk (plaque dans le viseur, téléchargement vérifié, installation).
 - Éditeur d'incrustations dans l'application et sur le site (`/atelier/incrustations/`, `/o/`), modèles par QR Code.
@@ -27,7 +27,7 @@
 - Administration des pellicules : l'aperçu montre le rendu (même calcul que l'application), mais ni la date, ni le papier d'une pellicule sans carte. Mode essai par QR Code (`/t/`, `/apk/trial.json`) à vérifier sur téléphone. Aperçu vérifié dans Chromium seulement, pas encore dans Safari ni sur un vrai téléphone.
 - Pellicule Foot : pas de nom de compétition, d'équipe ni de logo ; avis d'un professionnel avant toute vente, drapeaux compris.
 - Sauvegarder `/data` (Premium, parrainage, `films.db` et `films/`).
-- À vérifier sur téléphone : tailles de photo proposées, lisibilité du Reflex 76 noir dans une scène sombre, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
+- À vérifier sur téléphone : molette Fn (rotation, effet gravé à la taille réelle), tailles de photo proposées, lisibilité du Reflex 76 noir dans une scène sombre, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
 - Passport : planche décorative, pas aux normes d'un document officiel.
 - Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.
 - Développement qui continue application fermée : demanderait un service et une notification Android. À décider.

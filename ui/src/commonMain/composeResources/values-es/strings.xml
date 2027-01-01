@@ -117,7 +117,7 @@
     <string name="s_haptics">Respuesta háptica</string>
     <string name="s_sounds">Sonidos mecánicos</string>
     <string name="s_animations">Animaciones de paneles</string>
-    <string name="s_quick_order">Atajos del menú Q</string>
+    <string name="s_quick_order">Atajos del dial Fn</string>
     <string name="s_quick_help">Toca para mostrar u ocultar. Los seis primeros quedan a la vista.</string>
     <string name="s_save_mode">Vídeos guardados</string>
     <string name="save_effects">Revelado</string>

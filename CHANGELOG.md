@@ -4,6 +4,7 @@
 - Pellicules du moment : elles arrivent et repartent à leurs dates, sans mise à jour, en tête des pellicules, avec « Jusqu'au… » puis un compte à rebours. Cartes illustrées à plusieurs photos, dans la langue du téléphone. Réglage pour ne pas les recevoir. Version du site seulement.
 - Administration, « Pellicules » : créer, dater, activer, suspendre, refaire l'an prochain ; cartouche, cartes par format, textes en six langues, rendu ; masquer une pellicule livrée. Douze modèles prêts : fêtes, saisons, ski, football.
 - Administration des pellicules : aperçu du rendu en direct, avec le moteur de l'application, sur une photo d'essai, une mire ou sa propre photo ; les cartes montrent les photos développées.
+- Les réglages rapides s'ouvrent par une petite molette crantée « Fn » à rainure orange gravée, aux couleurs du boîtier, à la place de la touche Q. Elle tourne à l'ouverture et revient à la fermeture. L'atelier la dessine aussi.
 - Mode essai des pellicules : un QR Code de l'administration montre sur son téléphone toutes les pellicules, brouillons et modèles compris, sans leurs dates, la dernière modifiée en premier.
 - QR Code Premium « à vie ».
 - L'échelle de distance ne passe plus sous la feuille des pellicules à plusieurs poses.

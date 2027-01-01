@@ -27,6 +27,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import android.content.ContentProvider
 import org.robolectric.Robolectric
+import androidx.compose.foundation.layout.padding
+import com.iroluma.ui.design.metalPlate
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -127,6 +129,26 @@ class ScreenshotTest {
     @Test fun heritage() = shot("03-heritage", fr.copy(themeId = "heritage"))
     @Test fun sakura() = shot("24-sakura", fr.copy(themeId = "sakura"))
     @Test fun forest() = shot("25-forest", fr.copy(themeId = "forest"))
+    /** La molette Fn sur les huit boîtiers : au repos, en chemin, tournée. En gros caractères, « Fn » reste dans la molette. */
+    @Test fun fnDial() {
+        @Suppress("UNCHECKED_CAST")
+        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
+        org.robolectric.RuntimeEnvironment.setFontScale(1.8f)
+        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        captureRoboImage("build/screens/211-molette-fn.png") {
+            val skins = com.iroluma.ui.design.rememberSkins(content.themes); val fonts = com.iroluma.ui.design.rememberFonts()
+            androidx.compose.foundation.layout.Column {
+                skins.values.forEach { skin ->
+                    androidx.compose.runtime.CompositionLocalProvider(com.iroluma.ui.design.LocalSkin provides skin, com.iroluma.ui.design.LocalFonts provides fonts) {
+                        androidx.compose.foundation.layout.Row(Modifier.metalPlate(skin, 0.dp).padding(14.dp), androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp)) {
+                            listOf(0f, 20f, 45f).forEach { a -> com.iroluma.ui.design.FnDial(androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(a) }, {}, "") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun midnight() = shot("26-midnight", fr.copy(themeId = "midnight"))
     @Test fun burgundy() = shot("27-burgundy", fr.copy(themeId = "burgundy"))
     @Test fun titanium() = shot("28-titanium", fr.copy(themeId = "titanium"))

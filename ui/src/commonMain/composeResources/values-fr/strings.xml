@@ -117,7 +117,7 @@
     <string name="s_haptics">Crans haptiques</string>
     <string name="s_sounds">Sons mécaniques</string>
     <string name="s_animations">Animation des panneaux</string>
-    <string name="s_quick_order">Raccourcis du menu Q</string>
+    <string name="s_quick_order">Raccourcis de la molette Fn</string>
     <string name="s_quick_help">Touchez pour afficher ou masquer. Les six premiers restent visibles.</string>
     <string name="s_save_mode">Vidéos enregistrées</string>
     <string name="save_effects">Développée</string>
