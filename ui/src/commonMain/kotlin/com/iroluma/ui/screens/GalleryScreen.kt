@@ -149,14 +149,19 @@ fun PlayerScreen(model: AppModel, id: String) {
             }
             Column(Modifier.metalPlate(skin, 0.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 6.dp, vertical = 6.dp)) {
                 if (player != null) Transport(model, player, skin.engraving)
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly) {
+                val share: @Composable (Modifier) -> Unit = { at -> ActionKey(Glyph.SHARE, stringResource(Res.string.g_share), true, at) { model.click(); player?.pause(); info = false; model.sharing.toggleShare(m) } }
+                // Partager d'abord : sur toute la largeur, ou au milieu des touches quand la hauteur manque.
+                BoxWithConstraints { val wide = maxWidth > 560.dp; Column {
+                if (!wide) share(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                     @Composable fun key(g: Glyph, l: String, a: () -> Unit) = PhysicalKey({ model.click(); a() }, l, size = 46.dp) { GlyphIcon(g, skin.buttonInk, size = 25.dp) }
                     key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.gallery.toggleMediaFavorite(id) }
                     if (player != null) key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
-                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); info = false; model.sharing.toggleShare(m) }
+                    if (wide) share(Modifier.width(260.dp))
                     key(Glyph.INFO, stringResource(Res.string.g_info)) { model.sharing.closeShare(); info = !info }
                     key(Glyph.TRASH, stringResource(Res.string.delete)) { player?.pause(); confirm = true }
                 }
+                } }
             }
         }
         if (confirm) Confirm(

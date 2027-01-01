@@ -115,11 +115,11 @@ internal fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState
                 if (frame == PrintFrame.PASSPORT) FaceGuide()
                 Overlays(model, s, e, zoomLift.dp)
                 if (frame == PrintFrame.SLIT) SlitLine(model)
-                if (print?.gathered == true) PoseSheet(model, print, s, e, landscape, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp))
+                if (print?.gathered == true) OpenSheet(model, print, s, e, landscape)
                 }
             }
         }
-        Hud(model, s, e, quiet, landscape)
+        Hud(model, s, e, quiet, landscape, print?.takeIf { it.gathered })
         NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp))
         val diag by model.diagnostics.collectAsState()
         if (diag) DiagnosticsView(model, Modifier.align(Alignment.CenterStart))

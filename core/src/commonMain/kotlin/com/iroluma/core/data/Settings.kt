@@ -91,6 +91,8 @@ data class AppSettings(
     val filmSounds: Map<String, ShutterSound> = emptyMap(),
     val animations: Boolean = true,
     val fullscreen: Boolean = false,
+    /** Montrer chaque photo en grand dès qu'elle est prise. */
+    val reviewPhoto: Boolean = true,
     val minimalWhileRecording: Boolean = true,
     val language: String? = null,
     val checkUpdates: Boolean = true,

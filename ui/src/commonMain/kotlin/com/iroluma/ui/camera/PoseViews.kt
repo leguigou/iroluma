@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,46 +69,60 @@ internal fun CardArt(art: ImageBitmap?) {
     Spacer(Modifier.fillMaxSize().drawBehind { drawImage(art, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium) })
 }
 
-/** Les poses déjà prises, sur la feuille qui les attend. */
+/** Les poses déjà prises, sur la feuille qui les attend, réduite à [maxWidth] × [maxHeight]. Trop petite pour des numéros, elle ne garde que les images. */
 @Composable
-internal fun PoseSheet(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean, modifier: Modifier) {
-    val fonts = LocalFonts.current
-    val frame = print.frame; val shots = print.shots; val n = e.poses.size.coerceAtMost(shots)
-    val ratio = s.capture.shape(landscape).ratio; val side = if (frame == PrintFrame.MEMORY) 32f else 40f
-    val w = if (ratio > 1f) side * ratio else side; val h = if (ratio > 1f) side else side / ratio
+private fun PoseSheet(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean, maxWidth: Float, maxHeight: Float, numbers: Boolean) {
+    val fonts = LocalFonts.current; val amber = Color(0xFFF0A81C)
+    val shots = print.shots; val n = e.poses.size.coerceAtMost(shots); val ratio = s.capture.shape(landscape).ratio
+    val w = if (ratio > 1f) 40f * ratio else 40f; val h = if (ratio > 1f) 40f else 40f / ratio
     // Deux poses fondues en une seule image n'ont pas de feuille : elles se comptent côte à côte.
-    val l = if (frame.ghost) PrintLayout.of(PrintFrame.HALF, w, h) else print.layout(w, h)
-    // Une carte garde ses mesures : on la réduit à la place d'une petite feuille.
-    val k = if (print.card == null) 1f else minOf(128f / l.height, 104f / l.width)
+    val l = if (print.frame.ghost) PrintLayout.of(PrintFrame.HALF, w, h) else print.layout(w, h)
+    val k = minOf(maxHeight / l.height, maxWidth / l.width)
     val art = seasonArt(model, print.card?.art?.get(""), 512); val above = print.card?.above != false
-    val label = stringResource(Res.string.booth_progress, n, shots)
-    Column(modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.size((l.width * k).dp, (l.height * k).dp).shadow(6.dp, RoundedCornerShape(2.dp)).background(Color(l.paper)).semantics { contentDescription = label }) {
-                if (!above) CardArt(art)
-                l.cells.forEachIndexed { at, c ->
-                    // Un emplacement de plus que de poses reprend les premières.
-                    val i = at % shots; val uri = e.poses.getOrNull(i)
-                    val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
-                    Box(Modifier.offset((c.x * k).dp, (c.y * k).dp).size((c.w * k).dp, (c.h * k).dp).clip(RoundedCornerShape((c.r * k).dp)).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(2.dp, Color(0xFFF0A81C), RoundedCornerShape((c.r * k).dp)) else Modifier), Alignment.Center) {
-                        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                            ?: BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) Color(0xFFF0A81C) else Color(0xFF8A857C), fontSize = if (side < 40f || k < 1f) 14.sp else 17.sp))
-                    }
-                }
-                if (above) CardArt(art)
-            }
-            // Une pose ratée se refait sans recommencer les autres.
-            if (n > 0) {
-                val undo = stringResource(Res.string.booth_undo)
-                Box(Modifier.size(48.dp).clickable(enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) {
-                    Box(Modifier.size(34.dp).background(Color.Black.copy(alpha = .55f), CircleShape), Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 19.dp) }
-                }
+    Box(Modifier.size((l.width * k).dp, (l.height * k).dp).shadow(if (numbers) 10.dp else 2.dp, RoundedCornerShape(2.dp)).background(Color(l.paper))) {
+        if (!above) CardArt(art)
+        l.cells.forEachIndexed { at, c ->
+            // Un emplacement de plus que de poses reprend les premières.
+            val i = at % shots; val uri = e.poses.getOrNull(i); val shape = RoundedCornerShape((c.r * k).dp)
+            val image by produceState<ImageBitmap?>(null, uri) { value = uri?.let { model.platform.thumbnail(it) } }
+            Box(Modifier.offset((c.x * k).dp, (c.y * k).dp).size((c.w * k).dp, (c.h * k).dp).clip(shape).background(Color(0xFF26231F)).then(if (i == n) Modifier.border(if (numbers) 2.dp else 1.5.dp, amber, shape) else Modifier), Alignment.Center) {
+                image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    ?: if (numbers) BasicText("${i + 1}", style = fonts.value.copy(color = if (i == n) amber else Color(0xFF8A857C), fontSize = 19.sp)) else Unit
             }
         }
-        // Sans ce pas de côté, il n'y aurait aucun relief.
-        if (frame == PrintFrame.STEREO && n == 1) BasicText(
-            stringResource(Res.string.stereo_step), Modifier.padding(top = 8.dp).widthIn(max = 210.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(5.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
-            style = fonts.body.copy(color = Color.White, fontSize = 14.sp),
-        )
+        if (above) CardArt(art)
     }
+}
+
+/** Dans le bandeau du haut, hors de l'image : la feuille en petit, le compte, et de quoi refaire la dernière pose. Toucher la feuille l'agrandit. */
+@Composable
+internal fun PoseBadge(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean) {
+    val fonts = LocalFonts.current; val n = e.poses.size.coerceAtMost(print.shots)
+    val label = stringResource(Res.string.booth_progress, n, print.shots); val undo = stringResource(Res.string.booth_undo)
+    // Plus haut que le bandeau, sans le grossir.
+    Box(Modifier.height(22.dp), Alignment.Center) {
+        Row(Modifier.requiredHeight(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxHeight().widthIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = model.shooting::toggleSheet).clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { model.shooting.toggleSheet(); true } },
+                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                PoseSheet(model, print, s, e, landscape, 66f, 42f, false)
+                BasicText("${(n + 1).coerceAtMost(print.shots)}/${print.shots}", style = fonts.hud)
+            }
+            // Une pose ratée se refait sans recommencer les autres.
+            if (n > 0) Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 20.dp) }
+        }
+    }
+}
+
+/** La feuille agrandie à la demande, au centre : un toucher la referme, le déclencheur aussi. */
+@Composable
+internal fun BoxScope.OpenSheet(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean) {
+    val open by model.shooting.sheet.collectAsState(); val label = stringResource(Res.string.booth_progress, e.poses.size.coerceAtMost(print.shots), print.shots)
+    if (open) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = model.shooting::toggleSheet).semantics { contentDescription = label }, Alignment.Center) {
+        if (landscape) PoseSheet(model, print, s, e, true, 300f, 220f, true) else PoseSheet(model, print, s, e, false, 260f, 280f, true)
+    }
+    // Sans ce pas de côté, il n'y aurait aucun relief.
+    else if (print.frame == PrintFrame.STEREO && e.poses.size == 1) BasicText(
+        stringResource(Res.string.stereo_step), Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 56.dp).widthIn(max = 210.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(5.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
+        style = LocalFonts.current.body.copy(color = Color.White, fontSize = 14.sp),
+    )
 }

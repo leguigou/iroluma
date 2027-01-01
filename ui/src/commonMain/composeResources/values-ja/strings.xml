@@ -54,6 +54,7 @@
     <string name="back">戻る</string>
     <string name="a11y_record">録画を開始</string>
     <string name="a11y_switch">カメラを切り替え</string>
+    <string name="a11y_result">撮影したばかりの写真。開く</string>
     <string name="a11y_gallery">コンタクトシートを開く</string>
     <string name="a11y_zoom">ズーム</string>
     <string name="a11y_ev">露出補正</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">音声を録音</string>
     <string name="s_grid">グリッド表示</string>
     <string name="s_level">電子水準器</string>
+    <string name="s_review">撮影後に写真を表示</string>
     <string name="s_mirror">自撮りカメラを左右反転</string>
     <string name="s_fullscreen">ボディを隠す(全画面)</string>
     <string name="show_body">ボディを表示</string>

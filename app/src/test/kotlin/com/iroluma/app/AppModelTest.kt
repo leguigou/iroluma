@@ -464,6 +464,35 @@ class AppModelTest {
         m.edit { it.copy(photoSaveMode = SaveMode.ORIGINAL) }; assertFalse(take(false).isSigned, "un original n'est jamais signé")
     }
 
+    private fun snap(n: Int, photo: Boolean = true) = EngineEvent.Saved(CapturedMedia("demo:$n", 0, 1, 3000, 4000, photo = photo), true)
+    /** La photo se montre dès la prise, se partage de là, puis se range. */
+    @Test fun aPhotoComesOutThenIsStored() = runBlocking {
+        val p = DemoPlatform(); val m = model(p); val r = m.reveal
+        p.camera.events.emit(snap(7)); val f = r.fresh.value!!; assertTrue(f.open); assertEquals("demo:7", f.entry.uri); assertNull(m.notice.value, "le message est déjà sous la photo")
+        assertTrue(m.library.value.any { it.id == f.entry.id }, "rangée avant même d'être fermée")
+        r.share(); assertEquals(2, m.sharing.targets.value.size); r.back(); assertTrue(m.sharing.targets.value.isEmpty()); assertTrue(r.fresh.value!!.open, "le retour ferme d'abord le partage")
+        r.stored(); assertNotNull(r.fresh.value); r.share(); r.close(); assertFalse(r.fresh.value!!.open); assertTrue(m.sharing.targets.value.isEmpty()); r.share(); assertTrue(m.sharing.targets.value.isEmpty(), "fermée, elle ne se partage plus d'ici")
+        r.stored(); assertNull(r.fresh.value)
+    }
+
+    @Test fun theShutterNeverWaitsForThePhoto() = runBlocking {
+        val p = DemoPlatform(AppSettings(profileId = "jade-400")); val m = model(p); m.shooting.setMode(CaptureMode.PHOTO)
+        p.camera.events.emit(snap(7)); val n = p.camera.photos.size; m.shooting.shutter(); assertEquals(n + 1, p.camera.photos.size); assertNull(m.reveal.fresh.value)
+        p.camera.events.emit(snap(8)); m.reveal.look(); assertEquals(Screen.Player(m.reveal.fresh.value!!.entry.id), m.screen.value)
+        m.back(); assertTrue(m.reveal.fresh.value!!.open, "elle attend le retour"); m.reveal.look(); m.gallery.deleteMedia(m.reveal.fresh.value!!.entry.id); assertNull(m.reveal.fresh.value); assertEquals(Screen.Camera, m.screen.value)
+        p.camera.events.emit(snap(9)); m.gallery.openGallery(); assertNull(m.reveal.fresh.value)
+    }
+
+    @Test fun onlyAFreePhotoTakesTheScreen() = runBlocking {
+        suspend fun after(s: AppSettings = AppSettings(), e: EngineEvent = snap(7), act: (AppModel) -> Unit = {}): Reveal.Fresh? { val p = DemoPlatform(s); val m = model(p); act(m); p.camera.events.emit(e); return m.reveal.fresh.value }
+        assertEquals(true, after()?.open)
+        assertEquals(false, after(AppSettings(reviewPhoto = false))?.open, "réglage coupé : elle se range directement")
+        assertEquals(false, after(e = snap(7, photo = false))?.open, "une vidéo se range directement")
+        assertEquals(false, after { it.toggle(Panel.FILMS) }?.open, "un tiroir ouvert garde sa place")
+        assertEquals(false, after { it.codes.scan(true) }?.open)
+        assertNull(after { it.open(Screen.Settings) })
+    }
+
     @Test fun formatLensIsLockedWhileRecording() {
         val m = model(DemoPlatform(recording = true))
         m.films.selectLens(content.lens("anamorphic")); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("classic-35", m.settings.value!!.lens.id)

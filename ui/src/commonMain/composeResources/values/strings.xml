@@ -54,6 +54,7 @@
     <string name="back">Back</string>
     <string name="a11y_record">Start recording</string>
     <string name="a11y_switch">Switch camera</string>
+    <string name="a11y_result">Photo just taken. Open it</string>
     <string name="a11y_gallery">Open contact sheet</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Exposure compensation</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">Record sound</string>
     <string name="s_grid">Composition grid</string>
     <string name="s_level">Electronic level</string>
+    <string name="s_review">Show each photo once taken</string>
     <string name="s_mirror">Mirror the selfie camera</string>
     <string name="s_fullscreen">Hide the camera body (full screen)</string>
     <string name="show_body">Show the camera body</string>

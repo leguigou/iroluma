@@ -54,6 +54,7 @@
     <string name="back">Zurück</string>
     <string name="a11y_record">Aufnahme starten</string>
     <string name="a11y_switch">Kamera wechseln</string>
+    <string name="a11y_result">Gerade aufgenommenes Foto. Öffnen</string>
     <string name="a11y_gallery">Kontaktbogen öffnen</string>
     <string name="a11y_zoom">Zoom</string>
     <string name="a11y_ev">Belichtungskorrektur</string>
@@ -101,6 +102,7 @@
     <string name="s_audio">Ton aufnehmen</string>
     <string name="s_grid">Gitterlinien</string>
     <string name="s_level">Elektronische Wasserwaage</string>
+    <string name="s_review">Foto nach der Aufnahme zeigen</string>
     <string name="s_mirror">Selfie-Kamera spiegeln</string>
     <string name="s_fullscreen">Gehäuse ausblenden (Vollbild)</string>
     <string name="show_body">Gehäuse anzeigen</string>

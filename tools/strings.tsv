@@ -52,6 +52,7 @@ delete	Delete	Supprimer	Eliminar	Elimina	Löschen	削除
 back	Back	Retour	Atrás	Indietro	Zurück	戻る
 a11y_record	Start recording	Démarrer l'enregistrement	Iniciar grabación	Avvia registrazione	Aufnahme starten	録画を開始
 a11y_switch	Switch camera	Changer de caméra	Cambiar de cámara	Cambia fotocamera	Kamera wechseln	カメラを切り替え
+a11y_result	Photo just taken. Open it	Photo qui vient d'être prise. L'ouvrir	Foto recién tomada. Abrirla	Foto appena scattata. Aprila	Gerade aufgenommenes Foto. Öffnen	撮影したばかりの写真。開く
 a11y_gallery	Open contact sheet	Ouvrir la planche contact	Abrir hoja de contactos	Apri i provini	Kontaktbogen öffnen	コンタクトシートを開く
 a11y_zoom	Zoom	Zoom	Zoom	Zoom	Zoom	ズーム
 a11y_ev	Exposure compensation	Correction d'exposition	Compensación de exposición	Compensazione esposizione	Belichtungskorrektur	露出補正
@@ -99,6 +100,7 @@ s_stabilization	Stabilization	Stabilisation	Estabilización	Stabilizzazione	Stab
 s_audio	Record sound	Enregistrer le son	Grabar sonido	Registra audio	Ton aufnehmen	音声を録音
 s_grid	Composition grid	Grille de composition	Cuadrícula	Griglia di composizione	Gitterlinien	グリッド表示
 s_level	Electronic level	Niveau électronique	Nivel electrónico	Livella elettronica	Elektronische Wasserwaage	電子水準器
+s_review	Show each photo once taken	Montrer la photo dès la prise	Mostrar la foto al tomarla	Mostra la foto appena scattata	Foto nach der Aufnahme zeigen	撮影後に写真を表示
 s_mirror	Mirror the selfie camera	Caméra selfie en miroir	Cámara selfie en espejo	Fotocamera selfie a specchio	Selfie-Kamera spiegeln	自撮りカメラを左右反転
 s_fullscreen	Hide the camera body (full screen)	Masquer le boîtier (plein écran)	Ocultar el cuerpo (pantalla completa)	Nascondi il corpo (schermo intero)	Gehäuse ausblenden (Vollbild)	ボディを隠す(全画面)
 show_body	Show the camera body	Afficher le boîtier	Mostrar el cuerpo	Mostra il corpo	Gehäuse anzeigen	ボディを表示
