@@ -1,16 +1,16 @@
 """QR Code en image PNG, sans bibliothèque d'images."""
 import zlib
 
-from qrcodegen import QrCode
+from qrcodegen import qr_matrix
 
 
 def qr_png(text, scale=12, border=4):
     """QR Code en PNG noir et blanc, avec sa marge réglementaire."""
-    qr = QrCode.encode_text(text, QrCode.Ecc.MEDIUM)
-    side = (qr.get_size() + 2 * border) * scale
+    modules = qr_matrix(text)
+    side = (len(modules) + 2 * border) * scale
+    margin, blank = "1" * (border * scale), "1" * side
     rows = bytearray()
-    for y in range(-border, qr.get_size() + border):
-        line = "".join(("0" if qr.get_module(x, y) else "1") * scale for x in range(-border, qr.get_size() + border))
+    for line in [blank] * border + [margin + "".join(("0" if dark else "1") * scale for dark in row) + margin for row in modules] + [blank] * border:
         line += "0" * (-side % 8)
         rows += (b"\0" + int(line, 2).to_bytes(len(line) // 8, "big")) * scale
 

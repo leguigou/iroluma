@@ -53,7 +53,7 @@ class ArchitectureTest {
         val main = (core + ui + engine + app).filter { "est/" !in it.path }
         none("Plus de $LIMIT lignes : en sortir une partie dans un fichier voisin", main.filter { it.lines > (known[File(it.path).name] ?: LIMIT) }.map { "${it.path} : ${it.lines}" })
         none("Plafond devenu inutile : le baisser ou le retirer", known.filter { (name, max) -> main.first { it.path.endsWith("/$name") }.lines.let { it <= LIMIT || it < max - 40 } }.map { "${it.key} : ${it.value}" })
-        none("Plus de 460 lignes dans server/", sources("server", "py").filter { it.lines > 460 && !it.path.endsWith("qrcodegen.py") && !it.path.endsWith("test_app.py") }.map { "${it.path} : ${it.lines}" })
+        none("Plus de 460 lignes dans server/", sources("server", "py").filter { it.lines > 460 && !it.path.endsWith("test_app.py") }.map { "${it.path} : ${it.lines}" })
     }
 
     /** Une fonction par classe de `state/` : le noyau ne regrossit pas. */
