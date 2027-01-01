@@ -1,6 +1,5 @@
 package com.iroluma.app
 
-import android.content.ContentProvider
 import android.graphics.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Modifier
@@ -13,7 +12,6 @@ import com.iroluma.ui.IrolumaApp
 import com.iroluma.ui.design.CartridgeView
 import com.iroluma.ui.design.LocalFonts
 import com.iroluma.ui.design.rememberFonts
-import com.iroluma.ui.res.Res
 import com.iroluma.ui.state.AppModel
 import com.iroluma.ui.state.Panel
 import com.iroluma.ui.state.Screen
@@ -31,16 +29,10 @@ import org.robolectric.annotation.*
 class SiteShots {
     private val dir = System.getenv("IROLUMA_SITE_PHOTOS")?.let(::File)
 
-    private fun content(): Content {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        return runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-    }
-
     private fun shot(name: String, s: AppSettings, panel: Panel = Panel.NONE, recording: Boolean = false, premium: Boolean = false, act: (AppModel) -> Unit = {}) {
         demoPhotos = dir ?: return
         try {
-            val job = Job(); val m = AppModel(DemoPlatform(s.copy(animations = false, language = "en"), premium, recording), content(), CoroutineScope(Dispatchers.Unconfined + job))
+            val job = Job(); val m = AppModel(DemoPlatform(s.copy(animations = false, language = "en"), premium, recording), shippedContent(), CoroutineScope(Dispatchers.Unconfined + job))
             if (panel != Panel.NONE) m.toCamera(panel); act(m)
             captureRoboImage("build/site/$name.png") { IrolumaApp(m) }; job.cancel()
         } finally { demoPhotos = null }
@@ -59,7 +51,7 @@ class SiteShots {
     /** Les cartouches de l'application, détourées. */
     @Test fun cartridges() {
         if (dir == null) return
-        content().profiles.forEach { p -> captureRoboImage("build/site/cartouche-${p.id}.png") { androidx.compose.runtime.CompositionLocalProvider(LocalFonts provides rememberFonts()) { Box(Modifier.padding(6.dp)) { CartridgeView(p) } } } }
+        shippedContent().profiles.forEach { p -> captureRoboImage("build/site/cartouche-${p.id}.png") { androidx.compose.runtime.CompositionLocalProvider(LocalFonts provides rememberFonts()) { Box(Modifier.padding(6.dp)) { CartridgeView(p) } } } }
     }
 
     /**
@@ -68,7 +60,7 @@ class SiteShots {
      */
     @Test fun sheets() {
         val from = dir ?: return
-        content().profiles.filter { it.frame != null && it.frame !in listOf(PrintFrame.INSTANT, PrintFrame.BOOTH, PrintFrame.KALEIDO, PrintFrame.NEGATIVE) }.forEach { film ->
+        shippedContent().profiles.filter { it.frame != null && it.frame !in listOf(PrintFrame.INSTANT, PrintFrame.BOOTH, PrintFrame.KALEIDO, PrintFrame.NEGATIVE) }.forEach { film ->
             val f = film.frame!!; val scene = BitmapFactory.decodeFile(File(from, "${film.id}.png").path); val w = scene.width; val h = scene.height
             /** Partie de la scène : place, largeur, proportions. */
             fun part(x: Float, y: Float, side: Float, ratio: Float): Bitmap { val b = (side * w).toInt(); return Bitmap.createScaledBitmap(Bitmap.createBitmap(scene, (x * w).toInt(), (y * h).toInt(), b, minOf(b / ratio, h * (1 - y)).toInt()), (900 * ratio).toInt(), 900, true) }

@@ -7,7 +7,6 @@ import com.iroluma.core.look.*
 import com.iroluma.core.model.*
 import java.io.File
 import kotlin.test.*
-import kotlinx.coroutines.test.runTest
 
 class PhotoNoteTest {
     /** Tout ce qu'il faut pour refaire la même photo se relit dans ses informations. */

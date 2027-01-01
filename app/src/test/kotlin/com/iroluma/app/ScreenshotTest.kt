@@ -1,7 +1,5 @@
 package com.iroluma.app
 
-import android.content.ContentProvider
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +20,6 @@ import com.iroluma.core.model.CaptureMode
 import com.iroluma.ui.IrolumaApp
 import com.iroluma.ui.design.lens
 import com.iroluma.ui.design.metalPlate
-import com.iroluma.ui.res.Res
 import com.iroluma.ui.state.*
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +29,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -44,10 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = A54)
 class ScreenshotTest {
     private fun shot(name: String, s: AppSettings = AppSettings(), panel: Panel = Panel.NONE, screen: Screen? = null, premium: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None, act: (AppModel) -> Unit = {}) {
-        // Robolectric n'instancie pas le ContentProvider qui initialise les ressources Compose.
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val content = shippedContent()
         val job = Job()
         val model = AppModel(DemoPlatform(s.copy(animations = false), premium, recording, update), content, CoroutineScope(Dispatchers.Unconfined + job))
         if (panel != Panel.NONE) model.toCamera(panel)
@@ -61,60 +54,35 @@ class ScreenshotTest {
 
     /** Glisser dans le bord blanc, sous l'image, change de pellicule ; un geste vertical ne change rien. */
     @Test fun swipeOnThePaper() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false, profileId = "instant-camera")), content, CoroutineScope(Dispatchers.Unconfined + job))
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
-        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
-        a.setContent { IrolumaApp(model) }
-        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-        idle(); val v = a.window.decorView; val y = v.height * .6f
-        fun drag(x0: Float, y0: Float, x1: Float, y1: Float) {
-            val t = android.os.SystemClock.uptimeMillis()
-            fun send(action: Int, i: Int) { val e = android.view.MotionEvent.obtain(t, t + i * 16, action, v.width * (x0 + (x1 - x0) * i / 20), y0 + (y1 - y0) * i / 20, 0); v.dispatchTouchEvent(e); e.recycle(); idle() }
-            send(android.view.MotionEvent.ACTION_DOWN, 0); for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, i); send(android.view.MotionEvent.ACTION_UP, 20)
-        }
+        val stage = Stage(DemoPlatform(fr.copy(animations = false, profileId = "instant-camera"))); val model = stage.model
+        stage.start(); stage.idle(); val v = stage.view; val y = v.height * .6f
+        fun drag(x0: Float, y0: Float, x1: Float, y1: Float) = stage.drag(v.width * x0, y0, v.width * x1, y1)
         val film = { model.settings.value!!.profileId }
         drag(.5f, y, .5f, y - 60); kotlin.test.assertEquals("instant-camera", film())
         drag(.8f, y, .2f, y); kotlin.test.assertNotEquals("instant-camera", film(), "glissement ignoré à ${v.width}×${v.height}, y=$y")
         // Téléphone ralenti : le geste entier arrive d'un bloc, ou en un seul déplacement.
         fun late(steps: Int) {
-            model.films.selectFilm(content.profile("instant-camera")); idle()
+            model.films.selectFilm(stage.content.profile("instant-camera")); stage.idle()
             val t = android.os.SystemClock.uptimeMillis(); val e = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, v.width * .8f, y, 0); v.dispatchTouchEvent(e)
             val m = android.view.MotionEvent.obtain(t, t + 16, android.view.MotionEvent.ACTION_MOVE, v.width * (.8f - .6f / steps), y, 0)
             for (i in 2..steps) m.addBatch(t + i * 16, v.width * (.8f - .6f * i / steps), y, 1f, 1f, 0)
-            v.dispatchTouchEvent(m); v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + steps * 16 + 1, android.view.MotionEvent.ACTION_UP, v.width * .2f, y, 0)); idle()
+            v.dispatchTouchEvent(m); v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + steps * 16 + 1, android.view.MotionEvent.ACTION_UP, v.width * .2f, y, 0)); stage.idle()
         }
         for (n in listOf(1, 20)) { late(n); kotlin.test.assertNotEquals("instant-camera", film(), "geste en $n points arrivé d'un bloc") }
-        job.cancel()
+        stage.stop()
     }
 
     /** Dans l'éditeur, la date suit le doigt, s'arrête au bord et reste où on la lâche. */
     @Test fun editorDragsTheDate() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false, overlay = Overlay(DisplayStyle.CAMCORDER, date = true, time = true, spot = Spot(.5f, .5f)))), content, CoroutineScope(Dispatchers.Unconfined + job))
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
-        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
-        model.open(Screen.Display); a.setContent { IrolumaApp(model) }
-        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-        idle(); val v = a.window.decorView; val y = v.height * .28f
-        fun drag(dx: Float, dy: Float): Spot {
-            val t = android.os.SystemClock.uptimeMillis()
-            fun send(action: Int, i: Int) { val e = android.view.MotionEvent.obtain(t, t + i * 16, action, v.width * .5f + dx * i / 20, y + dy * i / 20, 0); v.dispatchTouchEvent(e); e.recycle(); idle() }
-            send(android.view.MotionEvent.ACTION_DOWN, 0); for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, i); send(android.view.MotionEvent.ACTION_UP, 20)
-            return model.settings.value!!.overlay.spot!!
-        }
+        val stage = Stage(DemoPlatform(fr.copy(animations = false, overlay = Overlay(DisplayStyle.CAMCORDER, date = true, time = true, spot = Spot(.5f, .5f))))); val model = stage.model
+        model.open(Screen.Display); stage.start(); stage.idle(); val v = stage.view; val x = v.width * .5f; val y = v.height * .28f
+        fun drag(dx: Float, dy: Float): Spot { stage.drag(x, y, x + dx, y + dy); return model.settings.value!!.overlay.spot!! }
         val up = drag(0f, -v.width * .2f); kotlin.test.assertTrue(up.x == .5f && up.y in .1f..<.4f, "vers le haut : $up")
         val down = drag(-v.width * .1f, v.width * .3f); kotlin.test.assertTrue(down.x < .45f && down.y > up.y + .2f, "vers le bas à gauche : $down")
         val edge = drag(-v.width * 1f, 0f); kotlin.test.assertTrue(edge.x > .1f && edge.x < down.x, "au bord : $edge")
         // Choisir un coin rend la date à l'appareil.
-        model.edit { it.copy(overlay = it.overlay.copy(corner = Corner.TOP_LEFT, spot = null)) }; idle()
-        kotlin.test.assertNull(model.settings.value!!.overlay.spot); job.cancel()
+        model.edit { it.copy(overlay = it.overlay.copy(corner = Corner.TOP_LEFT, spot = null)) }; stage.idle()
+        kotlin.test.assertNull(model.settings.value!!.overlay.spot); stage.stop()
     }
 
     private val vacances = Overlay(DisplayStyle.CAMCORDER, date = true, time = true, spot = Spot(.5f, .8f), indicators = Indicators.OFF, border = FilmBorder(BorderKind.SUPER8, .4f, BorderColor.AMBER), year = 1987, month = 8, day = 15, order = DateOrder.DMY, tape = false, captions = listOf(Caption("VACANCES 87", Spot(.5f, .14f), .6f)))
@@ -133,10 +101,8 @@ class ScreenshotTest {
     @Test fun forest() = shot("25-forest", fr.copy(themeId = "forest"))
     /** La molette Fn sur les huit boîtiers : au repos, en chemin, tournée. En gros caractères, « Fn » reste dans la molette. */
     @Test fun fnDial() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
         org.robolectric.RuntimeEnvironment.setFontScale(1.8f)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val content = shippedContent()
         captureRoboImage("build/screens/211-molette-fn.png") {
             val skins = com.iroluma.ui.design.rememberSkins(content.themes); val fonts = com.iroluma.ui.design.rememberFonts()
             androidx.compose.foundation.layout.Column {
@@ -169,9 +135,7 @@ class ScreenshotTest {
 
     /** Les trois images partagées : le QR Code doit se relire dans chacune, même réduite comme sur un réseau social. */
     @Test fun sharedImagesAreReadable() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
+        val content = shippedContent()
         val images = mutableMapOf<String, android.graphics.Bitmap>()
         captureRoboImage("build/partage.png") {
             val fonts = com.iroluma.ui.design.rememberFonts(); val skins = com.iroluma.ui.design.rememberSkins(content.themes); val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
@@ -349,43 +313,29 @@ class ScreenshotTest {
     @Test fun developKeepsOriginal() = shot("147-original-garde", fr, screen = Screen.Develop("m2"))
     /** Informations d'une prise, ouvertes d'un appui, avec l'envoi du projet. */
     @Test fun projectInfo() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(animations = false)), content, CoroutineScope(Dispatchers.Unconfined + job)); model.open(Screen.Player("p1"))
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
-        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get(); a.setContent { IrolumaApp(model) }
-        fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-        fun tap(x: Float, y: Float) { val v = a.window.decorView; val t = android.os.SystemClock.uptimeMillis(); for ((i, k) in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).withIndex()) { v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + i * 40, k, v.width * x, v.height * y, 0)); idle() } }
-        idle(); tap(.5f, .955f); a.window.decorView.captureRoboImage("build/screens/148-projet-infos.png")
-        tap(.5f, .8f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), (model.platform as DemoPlatform).vault.written!!.items.map { it.entry.id })
-        job.cancel()
+        val stage = Stage(DemoPlatform(fr.copy(animations = false))); val model = stage.model; model.open(Screen.Player("p1")); stage.start(); val v = stage.view
+        fun tap(x: Float, y: Float) { val t = android.os.SystemClock.uptimeMillis(); for ((i, k) in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).withIndex()) { v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + i * 40, k, v.width * x, v.height * y, 0)); stage.idle() } }
+        stage.idle(); tap(.5f, .955f); v.captureRoboImage("build/screens/148-projet-infos.png")
+        tap(.5f, .8f); kotlin.test.assertEquals(Screen.Backup, model.screen.value); kotlin.test.assertEquals(listOf("p1"), stage.platform.vault.written!!.items.map { it.entry.id })
+        stage.stop()
     }
     /** Deux doigts qui s'écartent agrandissent la photo ; un double appui revient à l'image entière. */
     @Test fun pinchOnAPhoto() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-        val job = Job(); val p = DemoPlatform(fr.copy(animations = false)); val model = AppModel(p, content, CoroutineScope(Dispatchers.Unconfined + job)); model.open(Screen.Player("p1"))
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
-        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get(); a.setContent { IrolumaApp(model) }
-        fun idle(ms: Long = 16) = org.robolectric.shadows.ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
-        idle(200); val v = a.window.decorView; val cx = v.width * .72f; val cy = v.height * .4f
+        val stage = Stage(DemoPlatform(fr.copy(animations = false)), step = 16); stage.model.open(Screen.Player("p1")); stage.start()
+        stage.idle(200); val v = stage.view; val cx = v.width * .72f; val cy = v.height * .4f
         val t = android.os.SystemClock.uptimeMillis(); var at = t
         fun send(action: Int, vararg xs: Float) {
             val props = Array(xs.size) { i -> android.view.MotionEvent.PointerProperties().apply { id = i; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
             val coords = Array(xs.size) { i -> android.view.MotionEvent.PointerCoords().apply { x = xs[i]; y = cy; pressure = 1f; size = 1f } }
-            at += 16; v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, at, action, xs.size, props, coords, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)); idle()
+            at += 16; v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, at, action, xs.size, props, coords, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)); stage.idle()
         }
         val second = 1 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT
         send(android.view.MotionEvent.ACTION_DOWN, cx - 60); send(android.view.MotionEvent.ACTION_POINTER_DOWN or second, cx - 60, cx + 60)
         for (i in 1..20) send(android.view.MotionEvent.ACTION_MOVE, cx - 60 - i * 8, cx + 60 + i * 8)
-        send(android.view.MotionEvent.ACTION_POINTER_UP or second, cx - 220, cx + 220); send(android.view.MotionEvent.ACTION_UP, cx - 220); idle(400)
-        v.captureRoboImage("build/screens/151-photo-agrandie.png"); kotlin.test.assertEquals(listOf(2400, 4096), p.photoSides, "l'image fine arrive en s'approchant")
-        repeat(2) { val d = android.os.SystemClock.uptimeMillis(); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)); idle(20); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + 20, android.view.MotionEvent.ACTION_UP, cx, cy, 0)); idle(80) }
-        idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); job.cancel()
+        send(android.view.MotionEvent.ACTION_POINTER_UP or second, cx - 220, cx + 220); send(android.view.MotionEvent.ACTION_UP, cx - 220); stage.idle(400)
+        v.captureRoboImage("build/screens/151-photo-agrandie.png"); kotlin.test.assertEquals(listOf(2400, 4096), stage.platform.photoSides, "l'image fine arrive en s'approchant")
+        repeat(2) { val d = android.os.SystemClock.uptimeMillis(); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)); stage.idle(20); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + 20, android.view.MotionEvent.ACTION_UP, cx, cy, 0)); stage.idle(80) }
+        stage.idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); stage.stop()
     }
     private fun finder(name: String, s: AppSettings, r: com.iroluma.core.camera.CameraReading? = null, act: (AppModel) -> Unit = {}) = shot(name, s) { m -> r?.let { (m.camera as DemoCamera).reading.value = it }; act(m) }
     private fun lit(m: AppModel, light: Float) { (m.camera.reading as kotlinx.coroutines.flow.MutableStateFlow).let { it.value = it.value.copy(light = light) } }
@@ -452,23 +402,17 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
     /** Avec les animations : la photo sort du boîtier, puis glisse dans la miniature, et l'écran redevient libre. */
     @Test fun photoTravels() {
-        @Suppress("UNCHECKED_CAST")
-        Robolectric.setupContentProvider(Class.forName("org.jetbrains.compose.resources.AndroidContextProvider") as Class<ContentProvider>)
-        val content = runBlocking { Content.load { Res.readBytes("files/$it").decodeToString() } }
-        val job = Job(); val model = AppModel(DemoPlatform(fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))).apply { reduceMotion = false }, content, CoroutineScope(Dispatchers.Unconfined + job))
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
-        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java))
+        val stage = Stage(DemoPlatform(fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))).apply { reduceMotion = false }); val model = stage.model
         // Sans ce pas à pas, l'horloge d'essai court d'un trait jusqu'à la fin de l'animation.
         org.robolectric.shadows.ShadowChoreographer.setPaused(true)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
-        val a = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
-        a.setContent { IrolumaApp(model) }
-        fun idle(ms: Long) = repeat((ms / 16).toInt()) { org.robolectric.shadows.ShadowLooper.idleMainLooper(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
-        fun see(n: String) = a.window.decorView.captureRoboImage("build/screens/$n.png")
+        stage.start()
+        fun idle(ms: Long) = repeat((ms / 16).toInt()) { stage.idle(16) }
+        fun see(n: String) = stage.view.captureRoboImage("build/screens/$n.png")
         idle(500); runBlocking { model.demo().camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:1", 0, 1, 3000, 4000, photo = true), true)) }
         idle(160); kotlin.test.assertFalse(model.reveal.fresh.value!!.out, "encore en train de sortir"); see("249-trajet-sortie"); idle(1200); kotlin.test.assertTrue(model.reveal.fresh.value!!.out, "la photo est sortie")
         model.reveal.close(); idle(260); kotlin.test.assertNotNull(model.reveal.fresh.value, "encore en route"); see("250-trajet-miniature"); idle(700)
-        kotlin.test.assertNull(model.reveal.fresh.value, "rangée"); see("251-trajet-fin"); job.cancel()
+        kotlin.test.assertNull(model.reveal.fresh.value, "rangée"); see("251-trajet-fin"); stage.stop()
     }
     private val reflex = fr.copy(finder = Finder.REFLEX_82)
     @Test fun sheetOffThePicture() = season("252-planche-hors-image", "chrome-64", christmas, reflex) { it.films.selectFrame(it.content.profile("ev-christmas")) }
