@@ -12,8 +12,9 @@ import contextlib
 import hashlib
 import re
 import secrets
-import sqlite3
 from datetime import date, datetime, timedelta
+
+from database import opened
 
 KEEP_DAYS = 90
 MAX_PHONES, MAX_ERRORS = 500, 200
@@ -88,17 +89,11 @@ class Beta:
 
     @contextlib.contextmanager
     def db(self):
-        c = sqlite3.connect(self.path, timeout=5)
-        try:
-            c.row_factory = sqlite3.Row
-            c.executescript(SCHEMA)
-            with c:
-                for table, column, kind in ADDED:
-                    if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
-                        c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-                yield c
-        finally:
-            c.close()
+        with opened(self.path, SCHEMA) as c, c:
+            for table, column, kind in ADDED:
+                if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+            yield c
 
     # --- Périodes
     def _current(self, c):

@@ -15,7 +15,8 @@ import base64
 import contextlib
 import hashlib
 import secrets
-import sqlite3
+
+from database import opened
 
 DEFAULT_TIERS = ((5, 1), (10, 6), (15, 12))
 DEFAULT_GUEST_DAYS = 7
@@ -54,14 +55,8 @@ class Referrals:
 
     @contextlib.contextmanager
     def db(self):
-        c = sqlite3.connect(self.path, timeout=5)
-        try:
-            c.row_factory = sqlite3.Row
-            c.executescript(SCHEMA)
-            with c:
-                yield c
-        finally:
-            c.close()
+        with opened(self.path, SCHEMA) as c, c:
+            yield c
 
     # ------------------------------------------------------------- règles
     @staticmethod

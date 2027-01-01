@@ -5,9 +5,9 @@ Chaque changement d'état et chaque note s'ajoutent à son fil, sans rien efface
 """
 import contextlib
 import re
-import sqlite3
 
 from beta import clean
+from database import opened
 
 KINDS = {"bug": "Bug", "change": "Évolution", "idea": "Idée", "other": "Autre"}
 STATES = {"new": "Nouveau", "todo": "À faire", "doing": "En cours", "done": "Résolu", "closed": "Sans suite"}
@@ -33,14 +33,8 @@ class Tickets:
 
     @contextlib.contextmanager
     def db(self):
-        c = sqlite3.connect(self.path, timeout=5)
-        try:
-            c.row_factory = sqlite3.Row
-            c.executescript(SCHEMA)
-            with c:
-                yield c
-        finally:
-            c.close()
+        with opened(self.path, SCHEMA) as c, c:
+            yield c
 
     def receive(self, phone, sent):
         """Messages d'un téléphone inscrit. Rend ceux qui sont rangés : l'application ne les enverra plus."""

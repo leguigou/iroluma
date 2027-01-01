@@ -11,10 +11,10 @@ import os
 import re
 import secrets
 import shutil
-import sqlite3
 import time
 from datetime import timedelta
 
+from database import opened
 from film_doc import FILE, MAX_IMAGE, MAX_SIDE, STATES, Wrong, choice, clean, files_of, image_size, number, public
 
 LEAD_DAYS = 7
@@ -35,15 +35,9 @@ class Films:
 
     @contextlib.contextmanager
     def db(self):
-        c = sqlite3.connect(self.path, timeout=5)
-        try:
-            c.row_factory = sqlite3.Row
-            c.executescript(SCHEMA)
-            with c:
-                c.execute("BEGIN IMMEDIATE")
-                yield c
-        finally:
-            c.close()
+        with opened(self.path, SCHEMA) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            yield c
 
     # --- Images
     def add_image(self, data):

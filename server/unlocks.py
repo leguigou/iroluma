@@ -8,7 +8,8 @@ Tout est dans la base. Un `unlocks.json` laissé par une ancienne version du sit
 import contextlib
 import json
 import os
-import sqlite3
+
+from database import opened
 
 # Durée « à vie » : zéro mois, et une fin au 1er janvier 2100. Les applications déjà installées n'y voient qu'une date lointaine.
 LIFETIME, FOREVER = 0, 4102444800
@@ -31,18 +32,13 @@ class Unlocks:
 
     @contextlib.contextmanager
     def db(self):
-        c = sqlite3.connect(self.path, timeout=5)
-        try:
-            c.row_factory = sqlite3.Row
-            c.executescript(SCHEMA)
+        with opened(self.path, SCHEMA) as c:
             if os.path.exists(self.old):
                 self._take_over(c)
             with c:
                 # Lire puis écrire sans que rien ne passe entre les deux : un code ne sert qu'une fois.
                 c.execute("BEGIN IMMEDIATE")
                 yield c
-        finally:
-            c.close()
 
     def _take_over(self, c):
         """Reprend l'ancien fichier, en entier ou pas du tout, et ne le supprime qu'une fois la base écrite sur le disque.
