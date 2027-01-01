@@ -50,7 +50,8 @@ fun KitDrawer(model: AppModel, panel: Panel, content: @Composable ColumnScope.()
                         Arrangement.Center, Alignment.CenterHorizontally,
                     ) {
                         BasicText(stringResource(title), style = fonts.engraved.copy(color = skin.engraving.copy(alpha = if (on) 1f else .72f), fontSize = if (narrow) 14.sp else 16.sp, letterSpacing = 0.sp), maxLines = 1)
-                        Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(2.5.dp).background(if (on) Vermilion else Color.Transparent))
+                        // Le contour sombre détache la couleur active d'un métal clair.
+                        Box(Modifier.padding(top = 2.dp).fillMaxWidth().height(3.5.dp).then(if (on) Modifier.background(skin.active).border(.5.dp, Color.Black.copy(alpha = .6f)) else Modifier))
                     }
                 } }
             }

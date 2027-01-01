@@ -72,7 +72,6 @@
     <string name="retry">Reintentar</string>
     <string name="err_publish">No se pudo crear la copia para publicar. El original está intacto.</string>
     <string name="pub_sign">Añadir la firma IROLUMA</string>
-    <string name="pub_signed">La firma IROLUMA ya está en la imagen.</string>
     <string name="pub_other">Otra aplicación, archivo intacto</string>
     <string name="pub_preparing">Preparando la copia firmada: %1$s</string>
     <string name="saved">Guardado en el teléfono</string>

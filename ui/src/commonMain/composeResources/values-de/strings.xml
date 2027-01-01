@@ -72,7 +72,6 @@
     <string name="retry">Erneut versuchen</string>
     <string name="err_publish">Die Kopie zum Teilen konnte nicht erstellt werden. Das Original ist unversehrt.</string>
     <string name="pub_sign">IROLUMA-Signatur hinzufügen</string>
-    <string name="pub_signed">Die IROLUMA-Signatur ist bereits im Bild.</string>
     <string name="pub_other">Andere App, Datei unverändert</string>
     <string name="pub_preparing">Signierte Kopie wird vorbereitet: %1$s</string>
     <string name="saved">Auf dem Telefon gespeichert</string>

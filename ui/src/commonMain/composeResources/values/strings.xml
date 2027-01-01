@@ -72,7 +72,6 @@
     <string name="retry">Try again</string>
     <string name="err_publish">The copy for sharing could not be made. The original is intact.</string>
     <string name="pub_sign">Add the IROLUMA signature</string>
-    <string name="pub_signed">The IROLUMA signature is already in the image.</string>
     <string name="pub_other">Other app, file unchanged</string>
     <string name="pub_preparing">Preparing the signed copy: %1$s</string>
     <string name="saved">Saved to your phone</string>
