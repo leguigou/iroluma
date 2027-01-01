@@ -63,7 +63,7 @@ class Unlocks(unittest.TestCase):
         return headers["Set-Cookie"].split(";")[0]
 
     def test_site_pages_and_a_new_domain(self):
-        for path in ("/", "/debloquer/", "/atelier/", "/atelier/incrustations/", "/o/", "/b/", "/r/", "/p/", "/i/"):
+        for path in ("/", "/debloquer/", "/atelier/", "/atelier/incrustations/", "/o/", "/b/", "/r/", "/p/", "/i/", "/t/", "/beta/"):
             status, body, _ = self.call("GET", path)
             self.assertEqual(200, status, path)
             # Chaque fichier cité par la page existe.
@@ -710,6 +710,201 @@ class SeasonFilms(Unlocks):
 # Les essais hérités ont déjà tourné dans leur propre classe.
 for _name in [n for n in dir(Unlocks) if n.startswith("test_")]:
     setattr(SeasonFilms, _name, None)
+
+
+class BetaTests(Unlocks):
+    """Bêta-test : inscription, suivi, tickets et pannes."""
+    KEY, PHONE = "K" * 27, "a" * 32
+
+    def setUp(self):
+        super().setUp()
+        store.REFERRAL_TRIES.clear()
+        for f in (store.BETA.path, store.TICKETS.path):
+            if os.path.exists(f):
+                os.unlink(f)
+        self.time = int(time.time())
+        store.BETA.clock = store.TICKETS.clock = lambda: self.time
+        self.cookie = self.login()
+
+    def tearDown(self):
+        store.BETA.clock = store.TICKETS.clock = lambda: int(time.time())
+
+    def day(self, after=0):
+        return (datetime.fromtimestamp(self.time).date() + timedelta(days=after)).isoformat()
+
+    def ask(self, action, **data):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        c.request("POST", f"/apk/beta/{action}", json.dumps(data))
+        r = c.getresponse()
+        answer = json.loads(r.read())
+        c.close()
+        return r.status, answer
+
+    def admin(self, action, **form):
+        return self.call("POST", f"/adminluma/beta/{action}", form or {"id": ""}, self.cookie)[:2]
+
+    def see(self, path=""):
+        status, body, _ = self.call("GET", f"/adminluma/beta/{path}", cookie=self.cookie)
+        return status, body
+
+    def start(self, first=0, last=30, **more):
+        status, body = self.admin("open", name="Mars", first=self.day(first), last=self.day(last), **more)
+        self.assertEqual(200, status)
+        return re.search(r"/beta/#([A-Za-z0-9_-]{27})", body)[1]
+
+    def join(self, code, key=KEY, phone=PHONE, name="Camille"):
+        return self.ask("join", code=code, key=key, device=phone, name=name, about={"version": "0.1.0 (90)", "model": "Pixel 9", "system": "Android 16", "language": "fr"})
+
+    @staticmethod
+    def error(n, title="IllegalStateException", detail="at com.iroluma.app.X.run(X.kt:12)", **more):
+        return {"id": f"{n:032x}", "at": 1, "kind": "crash", "title": title, "detail": detail, "journal": "écran Settings", "version": "90", **more}
+
+    @staticmethod
+    def ticket(n, subject="Le zoom saute", message="Entre 1x et 2x", **more):
+        return {"id": f"{n:032x}", "at": 1, "kind": "bug", "subject": subject, "message": message, "version": "0.1.0 (90)", **more}
+
+    def test_a_phone_joins_reports_and_leaves(self):
+        code = self.start(premium="1")
+        self.assertEqual(404, self.join("x" * 27)[0])
+        status, card = self.join(code)
+        self.assertEqual((200, "Mars", True), (status, card["name"], card["premium"]))
+        self.assertEqual(self.day(31), datetime.fromtimestamp(card["until"]).date().isoformat())
+        day = {"day": self.day(), "opens": 2, "seconds": 300, "photos": 4, "videos": 1}
+        for _ in range(2):
+            # Réponse perdue en route : le même envoi ne compte pas deux fois.
+            status, answer = self.ask("sync", key=self.KEY, about={"version": "0.1.0 (91)", "model": "Pixel 9", "system": "Android 16", "language": "fr"}, days=[day], errors=[self.error(1)], tickets=[self.ticket(1)])
+            self.assertEqual((200, [f"{1:032x}"]), (status, answer["tickets"]))
+        phone = store.BETA.phones(1)[0]
+        self.assertEqual((2, 300, 4, 1, 1, "0.1.0 (91)"), tuple(phone[n] for n in ("opens", "seconds", "photos", "videos", "errors", "version")))
+        self.assertEqual(1, len(store.TICKETS.listing()))
+        # Réinstallée, l'application a une autre clé et repart de zéro : c'est le même téléphone, ses totaux s'ajoutent.
+        self.assertEqual(200, self.join(code, key="R" * 27)[0])
+        self.assertEqual(410, self.ask("sync", key=self.KEY)[0])
+        self.ask("sync", key="R" * 27, days=[{**day, "opens": 1}])
+        self.assertEqual([3], [p["opens"] for p in store.BETA.phones(1)])
+        self.assertEqual(200, self.ask("leave", key="R" * 27)[0])
+        self.assertEqual([], store.BETA.phones(1))
+        self.assertEqual([], store.BETA.troubles())
+        left = store.TICKETS.listing()[0]
+        self.assertEqual(("Le zoom saute", "", ""), (left["subject"], left["name"], left["phone"]))
+
+    def test_one_period_at_a_time_and_everyone_starts_again(self):
+        code = self.start()
+        self.join(code)
+        self.assertIn("déjà ouverte", self.admin("open", name="Avril", first=self.day(), last=self.day(5))[1])
+        self.assertEqual(200, self.admin("renew")[0])
+        self.assertEqual(404, self.join(code, key="B" * 27, phone="b" * 32)[0], "l'ancien QR Code n'inscrit plus personne")
+        self.assertEqual(200, self.ask("sync", key=self.KEY)[0], "les inscrits restent")
+        self.admin("change", name="Mars", first=self.day(), last=self.day(2))
+        self.assertEqual(self.day(3), datetime.fromtimestamp(self.ask("sync", key=self.KEY)[1]["until"]).date().isoformat())
+        self.assertEqual(200, self.admin("close")[0])
+        self.assertEqual(410, self.ask("sync", key=self.KEY, tickets=[self.ticket(1)])[0])
+        self.assertEqual([], store.TICKETS.listing())
+        following = self.start()
+        self.assertEqual(410, self.ask("sync", key=self.KEY)[0], "un ancien testeur doit filmer le nouveau code")
+        self.assertEqual(200, self.join(following)[0])
+        # La date passée, la période se ferme seule.
+        self.time += 32 * 86400
+        self.assertEqual(410, self.ask("sync", key=self.KEY)[0])
+        self.assertIn("Ouvrir une période", self.see()[1])
+        self.assertIn("Camille", self.see("?periode=2")[1])
+
+    def test_a_planned_period_waits_for_its_day(self):
+        code = self.start(first=2, last=5)
+        self.assertEqual(409, self.join(code)[0])
+        self.time += 2 * 86400
+        self.assertEqual(200, self.join(code)[0])
+        for form in ({"name": ""}, {"first": "hier"}, {"first": self.day(4), "last": self.day(3)}, {"last": self.day(500)}):
+            self.assertEqual(400, self.admin("change", **{"name": "Mars", "first": self.day(), "last": self.day(3), **form})[0], form)
+
+    def test_an_excluded_phone_cannot_come_back(self):
+        code = self.start()
+        self.join(code)
+        key = store.BETA.phones(1)[0]["id"]
+        self.assertIn("Exclu", self.admin("exclude", id=key)[1])
+        self.assertEqual(410, self.ask("sync", key=self.KEY)[0])
+        self.assertEqual(403, self.join(code, key="B" * 27)[0], "même réinstallée")
+        self.admin("readmit", id=key)
+        self.assertEqual(200, self.join(code, key="B" * 27)[0])
+        self.admin("forget", id=key)
+        self.assertEqual(410, self.ask("sync", key="B" * 27)[0])
+        self.assertEqual(400, self.admin("exclude", id=key)[0])
+
+    def test_tickets_are_followed_to_the_end(self):
+        self.join(self.start())
+        self.ask("sync", key=self.KEY, tickets=[self.ticket(1), self.ticket(2, "", "Un fond <b>vert</b>\nSVP", kind="magie"), self.ticket(3, "", " "), {"id": "x"}])
+        body = self.see("messages")[1]
+        self.assertIn("Messages (2)", body)
+        self.assertIn("&lt;b&gt;vert", body)
+        self.assertNotIn("<b>vert", body)
+        self.assertIn("Camille", self.see("ticket?id=1")[1])
+        status, body = self.admin("update", id="1", state="doing", kind="change", fixed="", note="Vu aussi <ici>")
+        self.assertEqual(200, status)
+        for said in ("Nouveau → En cours", "Type : Bug → Évolution", "Vu aussi &lt;ici&gt;"):
+            self.assertIn(said, body)
+        self.admin("update", id="1", state="done", kind="change", fixed="92", note="")
+        self.assertNotIn("Le zoom saute", self.see("messages")[1], "résolu : hors de la liste à traiter")
+        self.assertIn("corrigé en 92", self.see("messages?etat=done")[1])
+        self.assertIn("Le zoom saute", self.see("messages?etat=tous&type=change")[1])
+        self.admin("update", id="2", state="closed", kind="other", fixed="", note="")
+        self.assertEqual(400, self.admin("update", id="2", state="ailleurs", kind="bug")[0])
+        status, body = self.admin("create", kind="idea", subject="Mode pluie", message="é" * 2000)
+        self.assertEqual(200, status)
+        self.assertIn("é" * 2000, body)
+        text = self.see("a-traiter.txt")[1]
+        self.assertIn("Mode pluie", text)
+        self.assertNotIn("Camille", text)
+        self.assertNotIn("Le zoom saute", text)
+        self.admin("delete", id="1")
+        self.assertEqual(404, self.see("ticket?id=1")[0])
+
+    def test_the_same_breakdown_is_listed_once(self):
+        code = self.start()
+        self.join(code)
+        self.join(code, key="B" * 27, phone="b" * 32, name="Lou")
+        self.ask("sync", key=self.KEY, errors=[self.error(1), self.error(2, detail="at com.iroluma.app.X.run(X.kt:14)"), self.error(3, title="<script>"), self.error(4, kind="autre")])
+        self.ask("sync", key="B" * 27, errors=[self.error(5)])
+        found = store.BETA.troubles()
+        self.assertEqual([(3, 2), (1, 1)], sorted(((t["times"], t["phones"]) for t in found), reverse=True))
+        self.assertNotIn("<script>", self.see("pannes")[1])
+        sign = next(t["sign"] for t in found if t["times"] == 3)
+        self.assertIn("écran Settings", self.see(f"panne?id={sign}")[1])
+        self.admin("from-trouble", id=sign)
+        self.admin("from-trouble", id=sign)
+        self.assertEqual(["IllegalStateException"], [t["subject"] for t in store.TICKETS.listing("todo")], "un seul ticket par panne")
+        self.assertIn("Voir le ticket", self.see(f"panne?id={sign}")[1])
+
+    def test_old_figures_disappear(self):
+        self.join(self.start(last=1))
+        self.ask("sync", key=self.KEY, errors=[self.error(1)], tickets=[self.ticket(1)])
+        self.time += 80 * 86400
+        store.BETA.clean_up()
+        self.assertEqual(1, len(store.BETA.phones(1)))
+        self.time += 20 * 86400
+        store.BETA.clean_up()
+        self.assertEqual(([], []), (store.BETA.phones(1), store.BETA.troubles()))
+        self.assertEqual(1, len(store.TICKETS.listing()))
+
+    def test_beta_refuses_what_it_cannot_read(self):
+        code = self.start()
+        for action, data in (("join", {}), ("join", {"code": code, "key": self.KEY}), ("join", {"code": code, "key": 3, "device": self.PHONE}), ("sync", {"key": "court"}), ("leave", {})):
+            self.assertEqual(400, self.ask(action, **data)[0], data)
+        self.join(code)
+        for odd in ("texte", 3, [1, None, {"id": 5}, {"day": "x"}], {"a": 1}):
+            self.assertEqual(200, self.ask("sync", key=self.KEY, about=odd, days=odd, errors=odd, tickets=odd)[0], odd)
+        self.assertEqual(404, self.call("GET", "/apk/beta/join")[0])
+        with open(store.BETA.path, "rb") as f:
+            kept = f.read()
+        for secret in (self.KEY, self.PHONE):
+            self.assertNotIn(secret.encode(), kept)
+
+    def test_beta_belongs_to_the_administrator(self):
+        self.start()
+        for path in ("", "messages", "a-traiter.txt", "pannes"):
+            self.assertEqual(303, self.call("GET", f"/adminluma/beta/{path}")[0])
+        for action in ("open", "close", "update", "delete"):
+            self.assertEqual(403, self.call("POST", f"/adminluma/beta/{action}", {"id": "1"})[0])
+        self.assertIsNotNone(store.BETA.period())
 
 
 if __name__ == "__main__":

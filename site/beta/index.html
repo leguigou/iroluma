@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>IROLUMA, bêta-test</title>
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="/assets/icone.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="head"><a href="/"><img class="logo" src="/assets/logo.svg" alt="IROLUMA" width="360" height="96"></a></header>
+    <p class="lead">Ce QR Code inscrit ce téléphone au bêta-test d’IROLUMA. Ouvrez-le dans l’application, ou visez-le avec son viseur : rien n’est partagé avant votre accord.</p>
+    <div class="actions">
+      <a class="btn primary" id="ouvrir" hidden>Ouvrir dans IROLUMA</a>
+      <a class="btn" href="/apk/latest.apk" download>Télécharger l'APK Android</a>
+    </div>
+  </main>
+  <script>
+    // Ce qui suit le # reste dans le navigateur.
+    (function () {
+      var a = document.getElementById('ouvrir');
+      function lire() {
+        var code = location.hash.slice(1), ok = /^[A-Za-z0-9_-]{27}$/.test(code);
+        a.hidden = !ok;
+        if (ok) a.href = /Android/i.test(navigator.userAgent) ? 'intent://beta?' + code + '#Intent;scheme=iroluma;end' : 'iroluma://beta?' + code;
+      }
+      addEventListener('hashchange', lire); lire();
+    })();
+  </script>
+</body>
+</html>

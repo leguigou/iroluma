@@ -1,6 +1,7 @@
 """Bases ouvertes une fois pour tout le service, et opérations qui en croisent deux.
 
-Chaque base a son module, sans HTTP ni HTML : unlocks.py (codes Premium), referral.py (parrainage), films.py (pellicules du moment).
+Chaque base a son module, sans HTTP ni HTML : unlocks.py (codes Premium), referral.py (parrainage), films.py (pellicules du moment),
+beta.py (bêta-test), tickets.py (messages des testeurs).
 Toute lecture ou écriture se fait sous `LOCK`.
 """
 import hashlib
@@ -11,8 +12,10 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import config
+from beta import Beta
 from films import Films
 from referral import DAY, Referrals
+from tickets import Tickets
 from unlocks import Unlocks
 
 REFERRAL_TRIES = {}
@@ -48,6 +51,8 @@ def digest_of(text):
 UNLOCKS = Unlocks(os.path.join(config.DATA_DIR, "unlocks.db"), config.UNLOCKS_FILE)
 FILMS = Films(os.path.join(config.DATA_DIR, "films.db"), os.path.join(config.DATA_DIR, "films"), os.path.join(config.SITE_DIR, "assets", "modeles"))
 REFERRALS = Referrals(os.path.join(config.DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))
+BETA = Beta(os.path.join(config.DATA_DIR, "beta.db"), lambda: int(time.time()))
+TICKETS = Tickets(os.path.join(config.DATA_DIR, "tickets.db"), lambda: int(time.time()))
 
 
 def create_unlock(months, name):

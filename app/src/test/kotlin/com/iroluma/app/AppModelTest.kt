@@ -733,6 +733,38 @@ class AppModelTest {
         p.feed.answer = com.iroluma.core.data.TrialResult.OK; m.shooting.shutter(); assertTrue(m.engine.value.recording.isBusy); m.codes.receive(link); assertEquals(Notice.LOCKED, m.notice.value?.second); assertFalse(m.seasons.trial.value)
     }
 
+    private val betaLink = com.iroluma.core.data.BetaCode.LINK + "B".repeat(27)
+
+    /** Filmer le QR Code ne suffit pas : l'accord se donne sur son écran. Un refus s'y lit, sans rien activer. */
+    @Test fun aTesterAgreesFirst() = runBlocking<Unit> {
+        val p = DemoPlatform(AppSettings()); val m = model(p)
+        p.camera.events.emit(EngineEvent.CodeRead(betaLink)); assertEquals(FoundKind.BETA, m.codes.found.value?.kind); m.codes.openFound()
+        assertEquals(Screen.BetaJoin("B".repeat(27)), m.screen.value); assertTrue(p.program.asked.isEmpty()); assertTrue(p.program.journal.isEmpty(), "rien n'est noté avant l'accord")
+        p.program.answer = BetaResult.EXCLUDED; m.betaTests.join("B".repeat(27), "Lou"); assertEquals(BetaResult.EXCLUDED, m.betaTests.refusal.value); assertNull(p.program.pass.value)
+        p.program.answer = BetaResult.OK; m.betaTests.join("B".repeat(27), "Lou"); assertEquals(Screen.Camera, m.screen.value); assertEquals(Notice.BETA_ON, m.notice.value?.second)
+        m.open(Screen.Settings); assertTrue("écran Settings" in p.program.journal)
+        m.toCamera(); m.shooting.shutter(); m.codes.receive(betaLink); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals(Screen.Camera, m.screen.value)
+        p.program.asked.clear(); m.betaTests.sync(); m.betaTests.visible(false); assertEquals(listOf("cachée"), p.program.asked, "rien ne part pendant une prise")
+    }
+
+    @Test fun aReportNeedsASubjectAndAMessage() {
+        val p = DemoPlatform(AppSettings()); val m = model(p); p.program.pass.value = BetaPass("Mars", 1)
+        m.open(Screen.Settings); m.betaTests.write(); m.betaTests.edit { it.copy(subject = "Le zoom saute") }; m.betaTests.send(); assertTrue(p.program.reports.isEmpty())
+        m.back(); m.betaTests.write(); m.betaTests.edit { it.copy(kind = ReportKind.IDEA, message = "Entre 1x et 2x") }; m.betaTests.send()
+        assertEquals(Report(ReportKind.IDEA, "Le zoom saute", "Entre 1x et 2x"), p.program.reports.single()); assertEquals(Screen.Settings, m.screen.value); assertEquals(Notice.REPORT_SENT, m.notice.value?.second); assertEquals("", m.betaTests.draft.value.subject)
+        assertFalse(p.program.journal.any { "zoom saute" in it }, "le journal ne contient aucun texte saisi")
+        p.program.network = BetaSync.WAITING; m.betaTests.write(); m.betaTests.edit { it.copy(subject = "a", message = "b") }; m.betaTests.send(); assertEquals(Notice.REPORT_KEPT, m.notice.value?.second)
+    }
+
+    /** Fin de période ou exclusion : l'application redevient celle de tout le monde, et le dit une fois. Partir de soi-même ne demande pas d'annonce. */
+    @Test fun theBetaTestEnds() {
+        val p = DemoPlatform(AppSettings()); val m = model(p); p.program.pass.value = BetaPass("Mars", 1)
+        m.open(Screen.Settings); m.open(Screen.Beta); m.say(Notice.FAILED); assertTrue("panne:FAILED" in p.program.asked)
+        p.program.network = BetaSync.ENDED; m.betaTests.sync(); assertEquals(Screen.Settings, m.screen.value); assertEquals(Notice.BETA_ENDED, m.notice.value?.second)
+        p.program.journal.clear(); m.toCamera(); m.say(Notice.FAILED); assertTrue(p.program.journal.isEmpty()); assertEquals(1, p.program.asked.count { it.startsWith("panne") })
+        val q = DemoPlatform(AppSettings()); val n = model(q); q.program.pass.value = BetaPass("Mars", 1); n.open(Screen.Beta); n.betaTests.leave(); assertEquals(Screen.Camera, n.screen.value); assertNull(n.notice.value); assertNull(q.program.pass.value)
+    }
+
     /** Le dernier jour passé, la pellicule choisie laisse la place à une autre, et cela se dit. */
     @Test fun anEndedFilmGivesWay() {
         val p = feast(); val m = model(p); assertTrue(m.films.selectFilm(m.content.profile("ev-midnight")))

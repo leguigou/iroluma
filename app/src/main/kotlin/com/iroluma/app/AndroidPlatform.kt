@@ -63,6 +63,7 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override val unlock: UnlockManager = createUnlockManager(app, scope)
     override val referral: ReferralManager = createReferralManager(app, scope, unlock)
     override val seasons: SeasonFeed = createSeasonFeed(app, scope)
+    override val beta: BetaProgram = createBetaProgram(app, scope, unlock)
     override val haptics = AndroidHaptics(app)
     override val sounds = AndroidSounds(app)
     override val vault = AndroidBackupVault(app, ::lutFile, ::placeFile, ::pickFile) { send("application/octet-stream") { it } }

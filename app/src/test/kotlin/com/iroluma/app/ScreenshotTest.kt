@@ -477,6 +477,14 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscape() = shot("17-paysage", fr.copy(capture = CaptureConfig(format = AspectFormat.R16_9)))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeQuick() = shot("18-paysage-q", fr, Panel.QUICK)
     @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun small() = shot("19-petit-ecran", fr, Panel.FILMS)
+
+    private fun tester(m: AppModel) { (m.platform as DemoPlatform).program.pass.value = BetaPass("Version de mars", 1_806_530_400_000) }
+    @Test fun betaJoin() = shot("225-beta-accord", fr, screen = Screen.BetaJoin("B".repeat(27)))
+    @Test fun betaRefused() = shot("226-beta-refus", fr.copy(language = "de"), screen = Screen.BetaJoin("B".repeat(27))) { (it.platform as DemoPlatform).program.answer = BetaResult.TOO_EARLY; it.betaTests.join("B".repeat(27), "Lou") }
+    @Test fun betaSettings() = shot("227-beta-parametres", fr, screen = Screen.Settings, act = ::tester)
+    @Test fun betaMine() = shot("228-beta-participation", fr, screen = Screen.Beta, act = ::tester)
+    @Test fun betaReport() = shot("229-beta-signaler", fr, screen = Screen.Report) { tester(it); it.betaTests.edit { r -> r.copy(subject = "Le zoom saute", message = "En passant de 1x à 2x, l'image se fige une seconde.") } }
+    @Test fun betaReportEmpty() = shot("230-beta-signaler-ja", AppSettings(language = "ja"), screen = Screen.Report, act = ::tester)
 }
 
 private const val A54 = "w384dp-h832dp-450dpi"

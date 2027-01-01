@@ -173,6 +173,7 @@ class Shooting internal constructor(private val app: AppModel, private val scope
                 // La prise et sa demande de développement s'écrivent d'un bloc.
                 val job = if (both) app.developments.newJob(entry, s, s.profileId, s.adjustments, s.lens) else null
                 app.platform.media.edit { l -> l.copy(entries = l.entries.filter { it.uri != entry.uri } + entry, jobs = l.jobs + listOfNotNull(job)) }
+                app.platform.beta.took(m.photo)
                 val guest = app.platform.referral.state.value.guest
                 if (guest) app.platform.referral.take()
                 // La cinquième prise peut déjà avoir annoncé la période offerte : ne pas l'effacer.

@@ -57,17 +57,18 @@ from base import Base  # noqa: E402
 from depot import prune_apks  # noqa: E402
 from film_doc import Wrong  # noqa: E402
 from routes_admin import AdminRoutes  # noqa: E402
+from routes_beta import BetaRoutes  # noqa: E402
 from routes_depot import DepotRoutes  # noqa: E402
 from routes_films import FilmRoutes  # noqa: E402
 from routes_referral import ReferralRoutes  # noqa: E402
 from routes_site import SiteRoutes  # noqa: E402
 
 
-class Handler(AdminRoutes, FilmRoutes, ReferralRoutes, DepotRoutes, SiteRoutes, Base):
+class Handler(AdminRoutes, FilmRoutes, ReferralRoutes, BetaRoutes, DepotRoutes, SiteRoutes, Base):
     """Une demande passe de partie en partie jusqu'à celle qui la reconnaît."""
     # Le dépôt en dernier : il prend tout ce qui reste sous /apk/.
-    GETS = ("get_admin", "get_films", "get_referral", "get_depot")
-    POSTS = ("post_admin", "post_films", "post_referral", "post_depot")
+    GETS = ("get_admin", "get_films", "get_referral", "get_beta", "get_depot")
+    POSTS = ("post_admin", "post_films", "post_referral", "post_beta", "post_depot")
 
     def do_GET(self):
         raw_path, _, query = self.path.partition("?")

@@ -16,6 +16,7 @@ class IrolumaApplication : Application() {
             val content = withContext(Dispatchers.Default) { Content.load { Res.readBytes("files/$it").decodeToString() } }
             // Avant le modèle : la pellicule de la dernière fois peut être une pellicule du moment.
             platform.seasons.load()
+            platform.beta.load()
             AppModel(platform, content, scope)
         }
     }

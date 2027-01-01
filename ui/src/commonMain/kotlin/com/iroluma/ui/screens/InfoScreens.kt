@@ -78,7 +78,7 @@ fun PremiumScreen(model: AppModel) {
 
 @Composable
 fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_privacy)) {
-    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + (if (model.platform.seasons.supported) "\n\n" + stringResource(Res.string.privacy_seasons) else "") + "\n\n" + stringResource(Res.string.rf_privacy) else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
+    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + (if (model.platform.seasons.supported) "\n\n" + stringResource(Res.string.privacy_seasons) else "") + "\n\n" + stringResource(Res.string.rf_privacy) + (if (model.platform.beta.supported) "\n\n" + stringResource(Res.string.privacy_beta) else "") else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
 }
 
 private val billing = "Google Play Billing Library — Google" to "Android Software Development Kit License"

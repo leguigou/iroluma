@@ -29,9 +29,9 @@ class Base(BaseHTTPRequestHandler):
             return None
         return self.rfile.read(length)
 
-    def read_json(self):
+    def read_json(self, limit=config.MAX_FORM_BYTES):
         """Objet JSON envoyé par l'application, ou None."""
-        body = self.read_body(config.MAX_FORM_BYTES)
+        body = self.read_body(limit)
         try:
             data = json.loads(body) if body else None
         except ValueError:
@@ -78,9 +78,9 @@ class Base(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def read_form(self):
+    def read_form(self, limit=config.MAX_FORM_BYTES):
         """Formulaire envoyé par une page ; vide s'il est absent ou trop lourd."""
-        body = self.read_body(config.MAX_FORM_BYTES) or b""
+        body = self.read_body(limit) or b""
         return {k: v[0].strip() for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
 
     def empty(self, code, ctype="text/html; charset=utf-8"):

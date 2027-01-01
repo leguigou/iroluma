@@ -60,6 +60,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
     val codes = Codes(this, scope)
     val referrals = Referrals(this, scope)
     val backups = Backups(this, scope)
+    val betaTests = BetaTests(this, scope)
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
@@ -70,7 +71,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
             platform.updates.check()
             if (platform.updates.state.first { it != UpdateState.Checking } == UpdateState.UpToDate) say(Notice.UP_TO_DATE)
         }
-        referrals.syncReferral()
+        referrals.syncReferral(); betaTests.sync()
     }
 
     // --- Navigation
@@ -132,7 +133,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
 
     // En dernier : tout ce qui précède est construit quand les premières valeurs arrivent.
     init {
-        films.start(); shooting.start(); developments.start(); seasons.start(); referrals.start()
+        films.start(); shooting.start(); developments.start(); seasons.start(); referrals.start(); betaTests.start()
         scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
     }

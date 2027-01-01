@@ -22,6 +22,7 @@ import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.model.*
 import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.Confirm
+import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.parts.Page
 import com.iroluma.ui.parts.fadeTop
 import com.iroluma.ui.parts.formatBytes
@@ -43,6 +44,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
     val developer by model.developer.collectAsState()
     val owned by model.platform.purchases.state.collectAsState()
     val referral by model.platform.referral.state.collectAsState()
+    val beta by model.platform.beta.pass.collectAsState()
     val caps = e.capabilities
     // La caméra est à l'arrêt derrière cet écran : ce qui s'affiche est le choix, ramené à ce que le téléphone sait faire.
     val c = caps.clamp(s.capture)
@@ -63,6 +65,14 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                     if (model.platform.referral.supported) {
                         if (referral.canJoin || referral.guest) Link(stringResource(Res.string.rf_mine), if (referral.guest) "${referral.takes} / $GUEST_TAKES" else "", keywords = listOf("QR Code")) { model.referrals.openGuest() }
                         Link(stringResource(Res.string.rf_title), referral.sponsor?.let { "${it.guests}" } ?: "") { model.referrals.openReferral() }
+                    }
+                }
+
+                // Seulement sur le téléphone d'un bêta-testeur, le temps de la période.
+                beta?.let { pass ->
+                    Group(stringResource(Res.string.beta_title)) {
+                        Link(stringResource(Res.string.report_title), "", accent = true, keywords = ReportKind.entries.map { stringResource(it.title) }) { model.betaTests.write() }
+                        Link(stringResource(Res.string.beta_mine), stringResource(Res.string.season_until, model.platform.formatDate(pass.until - 1))) { model.click(); model.open(Screen.Beta) }
                     }
                 }
 
@@ -172,6 +182,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 }
             } }
         }
+        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp), progress = false)
         if (confirmReset) Confirm(stringResource(Res.string.s_reset_confirm), stringResource(Res.string.s_reset), { confirmReset = false }) { model.resetAll() }
     }
 }

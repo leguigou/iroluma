@@ -7,7 +7,7 @@ import com.iroluma.core.model.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR, TRIAL }
+enum class FoundKind { BODY, OVERLAY, RECIPE, UNLOCK, INVITE, SPONSOR, TRIAL, BETA }
 data class Found(val text: String, val kind: FoundKind, val name: String, val premium: Boolean = false)
 
 /** Tout ce qui arrive de l'extérieur : QR Code vu dans le viseur, lien, image, fichier. [receive] aiguille vers la bonne fonction ; rien n'est appliqué sans un geste. */
@@ -19,6 +19,7 @@ class Codes internal constructor(private val app: AppModel, private val scope: C
         val token = UnlockCode.parse(text)
         if (token != null && app.platform.unlock.supported) { if (app.engine.value.recording.isBusy) app.say(Notice.LOCKED) else redeem(token); return }
         TrialCode.parse(text)?.takeIf { app.platform.seasons.supported }?.let { return if (app.engine.value.recording.isBusy) app.say(Notice.LOCKED) else app.seasons.enterTrial(it) }
+        BetaCode.parse(text)?.takeIf { app.platform.beta.supported }?.let { return app.betaTests.offer(it) }
         if (app.platform.referral.supported) {
             // Bouton du site : l'écran seulement, rien n'est demandé au site sans un geste.
             if (text.trim().trimEnd('/', '?') == SponsorKey.SCREEN) return app.referrals.showReferral(Screen.Referral)
@@ -76,6 +77,7 @@ class Codes internal constructor(private val app: AppModel, private val scope: C
             UnlockCode.parse(text) != null -> if (app.platform.unlock.supported) Found(text, FoundKind.UNLOCK, "") else return
             app.platform.referral.supported && InviteCode.parse(text) != null -> Found(text, FoundKind.INVITE, "")
             app.platform.seasons.supported && TrialCode.parse(text) != null -> Found(text, FoundKind.TRIAL, "")
+            app.platform.beta.supported && BetaCode.parse(text) != null -> Found(text, FoundKind.BETA, "")
             app.platform.referral.supported && SponsorKey.parse(text) != null -> Found(text, FoundKind.SPONSOR, "")
             else -> BodyCode.parse(text)?.let { Found(text, FoundKind.BODY, it.name) } ?: OverlayCode.parse(text)?.let { Found(text, FoundKind.OVERLAY, it.name) } ?: RecipeCode.parse(text)?.let { Found(text, FoundKind.RECIPE, it.name, app.recipes.locked(it)) } ?: return stranger(text)
         }

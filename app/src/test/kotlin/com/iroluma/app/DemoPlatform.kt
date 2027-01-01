@@ -174,6 +174,27 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override suspend fun enterTrial(code: String, language: String) = answer.also { if (it == TrialResult.OK) { trial.value = true; catalog.value = DEMO_SEASONS } }
         override fun leaveTrial(language: String) { trial.value = false; catalog.value = SeasonCatalog.EMPTY }
     }
+    val program = DemoBeta()
+    override val beta get() = program
+    class DemoBeta : BetaProgram {
+        override val supported = true
+        override val pass = MutableStateFlow<BetaPass?>(null)
+        var answer = BetaResult.OK
+        var network = BetaSync.SENT
+        /** Tout ce que l'application a demandé, dans l'ordre. */
+        val asked = mutableListOf<String>()
+        val journal = mutableListOf<String>()
+        val reports = mutableListOf<Report>()
+        override suspend fun load() = Unit
+        override suspend fun join(code: String, name: String) = answer.also { asked += "join:$name"; if (it == BetaResult.OK) pass.value = BetaPass("Version de mars", 1_806_530_400_000) }
+        override suspend fun leave() { asked += "leave"; pass.value = null }
+        override suspend fun sync(): BetaSync { if (pass.value == null) return BetaSync.NONE; asked += "sync"; if (network == BetaSync.ENDED) pass.value = null; return network }
+        override suspend fun report(report: Report): BetaSync { reports += report; return network }
+        override fun visible(on: Boolean) { asked += if (on) "visible" else "cachée" }
+        override fun took(photo: Boolean) { asked += if (photo) "photo" else "vidéo" }
+        override fun note(line: String) { journal += line }
+        override fun trouble(title: String) { asked += "panne:$title" }
+    }
     /** Dessins de démonstration, lus dans les modèles du site. */
     override suspend fun seasonArt(name: String, side: Int): ImageBitmap? = File("../site/assets/modeles/$name").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path).asImageBitmap() }
     override fun formatDay(day: Day) = "${day.day} ${listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")[day.month - 1]}"

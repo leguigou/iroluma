@@ -16,6 +16,8 @@
                 <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/s/" />
                 <!-- Mode essai des pellicules, pour l'administration. -->
                 <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/t/" />
+                <!-- QR Code de bêta-testeur. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/beta/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -26,6 +28,7 @@
                 <data android:scheme="iroluma" android:host="sponsor" />
                 <data android:scheme="iroluma" android:host="referral" />
                 <data android:scheme="iroluma" android:host="trial" />
+                <data android:scheme="iroluma" android:host="beta" />
             </intent-filter>
         </activity>
         <provider

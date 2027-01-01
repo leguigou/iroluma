@@ -41,14 +41,14 @@ class SiteUnlockManager(
 
     override fun refresh() {
         expiry?.cancel()
-        val end = maxOf(prefs.getLong("until", 0), prefs.getLong("until_sponsor", 0), prefs.getLong("until_guest", 0))
+        val end = maxOf(prefs.getLong("until", 0), prefs.getLong("until_sponsor", 0), prefs.getLong("until_guest", 0), prefs.getLong("until_beta", 0))
         if (end == 0L) { _until.value = null; return }
         val left = end - now()
         _until.value = end.takeIf { left > 0 }
         if (left > 0) expiry = scope.launch { delay(left); refresh() }
     }
 
-    /** Premium gagné par parrainage, à côté de celui des QR Codes : la date la plus lointaine l'emporte. 0 le retire. */
+    /** Premium gagné par parrainage, ou ouvert le temps d'un bêta-test, à côté de celui des QR Codes : la date la plus lointaine l'emporte. 0 le retire. */
     fun grant(source: String, end: Long) { prefs.edit().putLong("until_$source", end).apply(); refresh() }
     /** Le numéro de cette installation, si un QR Code a déjà été utilisé : le site met alors les durées bout à bout. */
     val install: String? get() = prefs.getString("device", null)

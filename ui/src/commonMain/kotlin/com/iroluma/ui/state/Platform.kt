@@ -34,6 +34,7 @@ interface AppPlatform {
     val unlock: UnlockManager get() = NoUnlock
     val referral: ReferralManager get() = NoReferral
     val seasons: SeasonFeed get() = NoSeasons
+    val beta: BetaProgram get() = NoBeta
     /** Dessin d'une pellicule du moment, gardé sur le téléphone. */
     suspend fun seasonArt(name: String, side: Int): ImageBitmap? = null
     /** « 14 févr. », dans la langue de l'application. */

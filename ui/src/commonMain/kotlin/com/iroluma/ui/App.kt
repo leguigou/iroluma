@@ -67,6 +67,9 @@ fun IrolumaApp(model: AppModel) {
                             Screen.Guest -> GuestScreen(model)
                             Screen.Recover -> RecoverScreen(model)
                             is Screen.SponsorMove -> SponsorMoveScreen(model, target.key)
+                            is Screen.BetaJoin -> BetaJoinScreen(model, target.code)
+                            Screen.Beta -> BetaScreen(model)
+                            Screen.Report -> ReportScreen(model)
                             Screen.Privacy -> PrivacyScreen(model)
                             Screen.Licenses -> LicensesScreen(model)
                         }

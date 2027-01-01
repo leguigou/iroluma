@@ -52,9 +52,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         val away = SystemClock.elapsedRealtime() - leftAt >= AWAY_MS
-        lifecycleScope.launch { app.model.await().run { if (away) checkForUpdates() else seasons.returned() } }
+        lifecycleScope.launch { app.model.await().run { betaTests.visible(true); if (away) checkForUpdates() else seasons.returned() } }
     }
-    override fun onStop() { leftAt = SystemClock.elapsedRealtime(); super.onStop() }
+    override fun onStop() {
+        leftAt = SystemClock.elapsedRealtime()
+        // Une rotation n'est pas un départ.
+        if (!isChangingConfigurations) lifecycleScope.launch { app.model.await().betaTests.visible(false) }
+        super.onStop()
+    }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); app.platform.onRotation(this) }
     override fun onDestroy() { app.platform.detach(this); super.onDestroy() }
 

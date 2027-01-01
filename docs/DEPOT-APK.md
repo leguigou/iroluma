@@ -18,6 +18,8 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/adminluma/parrains/` | page protégée : paliers, ouverture et suivi du parrainage |
+| `https://iroluma.deloffre.fr/adminluma/beta/` | page protégée : bêta-test, messages et pannes |
+| `https://iroluma.deloffre.fr/beta/` | page ouverte si le QR Code de bêta-testeur est filmé hors de l'application |
 | `https://iroluma.deloffre.fr/p/` | conditions du parrainage, et page de suivi du parrain |
 | `https://iroluma.deloffre.fr/s/` | page ouverte si la clé de secours est filmée hors de l'application |
 | `https://iroluma.deloffre.fr/i/` | invitation à envoyer aux filleuls |
@@ -131,6 +133,23 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - Changer la clé de signature de l'application change l'empreinte des téléphones : le faire avant l'ouverture, sinon les parrains doivent passer par leur QR Code de secours.
 - À faire relire par un professionnel avant l'ouverture : règlement, information RGPD, durée de conservation.
 - Code : `server/referral.py`, `app/src/site/.../Referral.kt`. Absent de la version Google Play.
+
+## Bêta-test
+
+Dans `/adminluma/beta/`, trois onglets.
+
+- **Période** : un nom, deux dates, Premium prêté ou non. Une seule période à la fois, un seul QR Code pour tous. Il apparaît à l'ouverture et reste affiché.
+  - « Nouveau QR Code » : l'ancien n'inscrit plus personne, les testeurs déjà inscrits restent.
+  - « Exclure » : le téléphone redevient comme les autres à sa prochaine ouverture avec internet, et ne peut pas revenir pendant la période, même réinstallé.
+  - « Clôturer », ou la date de fin : tout le monde redevient comme avant. Une période close ne se rouvre pas ; la suivante a un nouveau QR Code, que tous doivent filmer.
+- **Messages** : un ticket par message. États : nouveau, à faire, en cours, résolu, sans suite. Notes et version qui corrige, avec l'historique. Le testeur n'en voit rien. « Liste à traiter, en texte » sort les tickets ouverts sans les noms.
+- **Pannes** : fermetures brutales, blocages et erreurs, regroupés ; « Créer un ticket » pour en suivre une.
+
+Côté application : rien n'est noté ni envoyé avant l'accord. Ensuite, `/apk/beta/sync` est joint à l'ouverture, en quittant l'application et à l'envoi d'un message, jamais pendant une prise. Une réponse 410 met fin au test sur ce téléphone.
+
+- Données : `/data/beta.db` (téléphones sous forme d'empreintes, surnom, modèle, usage par jour, pannes), effacées 90 jours après la période ; `/data/tickets.db`, gardé. À sauvegarder avec le reste.
+- À faire relire par un professionnel : texte de l'accord, information RGPD, durée de conservation.
+- Code : `server/beta.py`, `tickets.py`, `routes_beta.py`, `beta_pages.py`, `app/src/site/.../Beta.kt` et `BetaLog.kt`. Absent de la version Google Play.
 
 ## Dans l'application
 

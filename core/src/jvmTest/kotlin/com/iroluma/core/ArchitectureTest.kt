@@ -62,7 +62,7 @@ class ArchitectureTest {
     @Test fun serverDataKnowsNothingOfTheWeb() {
         val py = sources("server", "py").associateBy { File(it.path).nameWithoutExtension }
         fun uses(name: String) = Regex("^\\s*(?:from|import) (\\w+)", RegexOption.MULTILINE).findAll(py.getValue(name).code).map { it.groupValues[1] }.toSet()
-        val data = listOf("unlocks", "referral", "films", "film_doc")
+        val data = listOf("unlocks", "referral", "films", "film_doc", "beta", "tickets")
         none("Données et règles : ni HTTP, ni HTML, ni configuration", data.flatMap { n -> uses(n).filter { it in setOf("http", "html", "config", "store", "base", "app") || it.startsWith("routes_") }.map { "$n.py : $it" } })
         none("Une partie ne connaît que l'administration commune", py.keys.filter { it.startsWith("routes_") }.flatMap { n -> uses(n).filter { it == "app" || it.startsWith("routes_") && it != "routes_admin" }.map { "$n.py : $it" } })
     }

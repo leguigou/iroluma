@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Bêta-test (version du site seulement) : un QR Code par période, à filmer ; la personne lit ce qui est partagé, coche son accord, et trouve dans les paramètres « Signaler un problème ou une idée » (type, objet, message). Hors ligne, le message part à l'ouverture suivante. « Ma participation » permet de tout relire et de quitter.
+- Administration, « Bêta-test » : ouvrir et clôturer une période, changer ses dates ou son QR Code, l'usage de chaque téléphone, l'exclure ; les messages deviennent des tickets (nouveau, à faire, en cours, résolu, sans suite) avec notes et version qui corrige ; les pannes, regroupées, se changent en tickets.
 - Cadre « Ocean Drive » : deux photos au crépuscule, palmiers, hôtels art déco, flamants roses. Piloté depuis l'administration comme les autres cadres du moment ; il s'active seul à sa mise en ligne.
 - Pellicule Flamingo 400 : crépuscule tropical, ciel rose et mauve, mer turquoise, ombres violettes, halos sur les enseignes.
 - Pellicule et cadre se choisissent séparément, chacun dans son onglet. Tirages, cadres du moment et prises spéciales s'ajoutent à n'importe quelle pellicule ; chaque cadre suggère un style, sans l'imposer. En vidéo, le cadre est mis de côté et revient en photo. Page « Tous les cadres ».

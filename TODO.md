@@ -18,18 +18,21 @@
 - Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
 
 - Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : « Ocean Drive », dessiné pour IROLUMA et activé seul, et douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
+- Bêta-test (`/adminluma/beta/`, `/beta/`, `/apk/beta/join`, `sync`, `leave`) : périodes, QR Code, accord, usage par jour, pannes, messages suivis comme des tickets. Essayé par les essais automatiques et un serveur local, pas encore sur téléphone.
 
 ## En cours
 - Essais sur téléphone.
 
 ## Reste à faire
+- Bêta-test : premier essai réel (QR Code, accord, message envoyé puis hors ligne, champ au-dessus du clavier, clôture, exclusion). Les blocages et pannes du moteur ne remontent que depuis Android 11. Chaque version publiée part encore à tout le monde : une version réservée aux testeurs n'existe pas.
+- Faire relire l'accord du bêta-test (RGPD) par un professionnel avant de l'ouvrir au-delà de proches.
 - Cadre Ocean Drive : à voir sur téléphone (arrivée sans mise à jour, place des palmiers sur les visages).
 - Flamingo 400 : à juger sur téléphone, surtout les peaux en plein soleil et les enseignes la nuit.
 - Onglet Cadre : vérifié sur émulateur (38 essais sur 38 ; Instant Camera avec Mono 80, du viseur au fichier), à essayer sur téléphone (cadre avec une autre pellicule, changement de pellicule entre deux poses, passage photo et vidéo, anciennes recettes).
 - Pellicules du moment : à essayer sur téléphone (arrivée, fin, langue, sans réseau). Refaire les douze dessins en plus grande définition : ceux des modèles sont découpés dans des images de 1254 points et agrandis environ 2,5 fois. Relire les textes par des natifs. Faire vérifier les droits des dessins, et de tout événement sportif, avant une vente.
 - Administration des pellicules : l'aperçu montre le rendu (même calcul que l'application), mais ni la date, ni le papier d'une pellicule sans carte. Mode essai par QR Code (`/t/`, `/apk/trial.json`) à vérifier sur téléphone. Aperçu vérifié dans Chromium seulement, pas encore dans Safari ni sur un vrai téléphone.
 - Pellicule Foot : pas de nom de compétition, d'équipe ni de logo ; avis d'un professionnel avant toute vente, drapeaux compris.
-- Sauvegarder `/data` (Premium, parrainage, `films.db` et `films/`).
+- Sauvegarder `/data` (Premium, parrainage, `films.db` et `films/`, `beta.db`, `tickets.db`).
 - À vérifier sur téléphone : molette Fn (rotation, effet gravé à la taille réelle), tailles de photo proposées, lisibilité du Reflex 76 noir dans une scène sombre, lampe de l'Instantané 77, posemètre des viseurs, relief de Stereo 3D avec des lunettes rouge et cyan, mouvement en Slit Scan, tirage des poses multiples. Confirmé par l'utilisateur : zoom 0,5×, souplesse de l'aiguille du Reflex 76, place du flash avec les affichages d'époque.
 - Passport : planche décorative, pas aux normes d'un document officiel.
 - Kaleido : la mise au point au toucher vise l'image d'avant les miroirs.

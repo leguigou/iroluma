@@ -22,7 +22,7 @@ fun createReferralManager(app: Context, scope: CoroutineScope, unlock: UnlockMan
  * téléphone ne compte qu'une fois, et change avec la clé de signature. L'identifiant lui-même ne quitte pas le téléphone.
  */
 @SuppressLint("HardwareIds")
-private fun phoneOf(app: Context): String? = Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID)?.takeIf { it.isNotBlank() }
+internal fun phoneOf(app: Context): String? = Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID)?.takeIf { it.isNotBlank() }
     ?.let { id -> MessageDigest.getInstance("SHA-256").digest("iroluma:$id".toByteArray()).take(16).joinToString("") { "%02x".format(it) } }
 
 /** Lien de suivi, tiré de la clé de secours sans permettre de la retrouver. Même calcul que `view_of` dans server/referral.py. */
