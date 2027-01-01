@@ -3,7 +3,7 @@
 ## 0.1.0 — non publiée
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
 - La photo sort en grand dès la prise, avec « Fermer » et « Partager », puis glisse dans la miniature. Déclencher de nouveau la range aussitôt. La toucher ouvre l'écran de lecture. Réglage « Montrer la photo dès la prise ».
-- Écran de lecture : grande touche « Partager » rouge, avec son nom et une nouvelle icône.
+- Écran de lecture : grande touche « Partager », à la couleur lumineuse du boîtier, avec son nom et une nouvelle icône.
 - Cadres à plusieurs poses : la planche ne couvre plus l'image ni la vitesse. Elle se lit en petit en haut, avec le compte ; la toucher l'agrandit.
 - Cadre « VIP » réservé aux bêta-testeurs : cuir, laiton, photos déchirées posées de travers, objectif et grue de papier qui dépassent. Il arrive à la fin de la période chez ceux qui ont 3 jours d'usage et au moins 1 message, et reste sur leur téléphone. Quatre cuirs au choix dans l'administration.
 - Bêta-test (version du site seulement) : un QR Code par période, à filmer ; la personne lit ce qui est partagé, coche son accord, et trouve dans les paramètres « Signaler un problème ou une idée » (type, objet, message). Hors ligne, le message part à l'ouverture suivante. « Ma participation » permet de tout relire et de quitter.
