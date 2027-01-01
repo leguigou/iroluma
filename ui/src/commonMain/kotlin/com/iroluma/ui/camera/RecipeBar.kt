@@ -15,6 +15,7 @@ import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.QuickSetting
 import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.DarkKey
+import com.iroluma.ui.parts.Hairline
 import com.iroluma.ui.parts.rememberRecipeNames
 import com.iroluma.ui.parts.seasonNote
 import com.iroluma.ui.res.*
@@ -37,7 +38,7 @@ fun RecipeBar(model: AppModel, s: AppSettings) {
     val r = s.recipe ?: return
     if (!s.recipeModified) return
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxWidth().height(1.dp).background(skin.cellEdge))
+    Hairline()
     Row(Modifier.fillMaxWidth().height(RECIPE_BAR - 1.dp).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         BasicText(stringResource(Res.string.recipe_changed, r.name), Modifier.weight(1f), style = fonts.label.copy(color = skin.text), maxLines = 2, overflow = TextOverflow.Ellipsis)
         BarKey(stringResource(Res.string.recipe_revert), false) { model.recipes.revertRecipe() }
@@ -48,7 +49,7 @@ fun RecipeBar(model: AppModel, s: AppSettings) {
 @Composable
 private fun BarKey(text: String, strong: Boolean, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.height(48.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick), Alignment.Center) {
+    Box(Modifier.height(48.dp).tap(Role.Button, onClick = onClick), Alignment.Center) {
         Box(Modifier.height(36.dp).cell(skin, strong).padding(horizontal = 13.dp), Alignment.Center) {
             BasicText(text, style = fonts.label.copy(color = if (strong) skin.active else skin.text), maxLines = 1)
         }
@@ -93,7 +94,7 @@ internal fun FilmOptions(model: AppModel, s: AppSettings, m: FilmMenu) {
 private fun OptionRow(glyph: Glyph, text: String, active: Boolean = false, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Row(
-        Modifier.fillMaxWidth().height(48.dp).cell(skin, active).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().height(48.dp).cell(skin, active).tap(Role.Button, onClick = onClick).padding(horizontal = 12.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph, if (active) skin.active else skin.textMuted, size = 21.dp)

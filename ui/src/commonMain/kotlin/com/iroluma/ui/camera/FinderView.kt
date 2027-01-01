@@ -6,8 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -45,6 +43,7 @@ import com.iroluma.ui.design.LocalFonts
 import com.iroluma.ui.design.LocalMotion
 import com.iroluma.ui.design.LocalSkin
 import com.iroluma.ui.design.needle
+import com.iroluma.ui.design.tap
 import com.iroluma.ui.parts.title
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
@@ -271,7 +270,7 @@ fun FindersPanel(model: AppModel, s: AppSettings, tight: Boolean) {
             items(Finder.entries, key = { it }) { f ->
                 val on = f == s.finder; val shape = RoundedCornerShape(7.dp)
                 Column(
-                    Modifier.width(124.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.RadioButton) { model.click(); model.edit { it.copy(finder = f) } }.semantics(mergeDescendants = true) { selected = on },
+                    Modifier.width(124.dp).tap(Role.RadioButton) { model.click(); model.edit { it.copy(finder = f) } }.semantics(mergeDescendants = true) { selected = on },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(4f / 3).clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF9DB4BD), Color(0xFFD8CDB2), Color(0xFF7E8468)))).border(1.5.dp, if (on) skin.active else Color.Black.copy(alpha = .6f), shape)) {

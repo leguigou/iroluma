@@ -4,9 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
@@ -26,6 +24,7 @@ import com.iroluma.core.look.PrintLayout
 import com.iroluma.ui.design.Glyph
 import com.iroluma.ui.design.GlyphIcon
 import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.tap
 import com.iroluma.ui.parts.seasonArt
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
@@ -102,13 +101,13 @@ internal fun PoseBadge(model: AppModel, print: Print, s: AppSettings, e: EngineS
     // Plus haut que le bandeau, sans le grossir.
     Box(Modifier.height(22.dp), Alignment.Center) {
         Row(Modifier.requiredHeight(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.fillMaxHeight().widthIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = model.shooting::toggleSheet).clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { model.shooting.toggleSheet(); true } },
+            Row(Modifier.fillMaxHeight().widthIn(min = 48.dp).tap(Role.Button, onClick = model.shooting::toggleSheet).clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { model.shooting.toggleSheet(); true } },
                 Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 PoseSheet(model, print, s, e, landscape, 66f, 42f, false)
                 BasicText("${(n + 1).coerceAtMost(print.shots)}/${print.shots}", style = fonts.hud)
             }
             // Une pose ratée se refait sans recommencer les autres.
-            if (n > 0) Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, enabled = !e.recording.isBusy, role = Role.Button) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 20.dp) }
+            if (n > 0) Box(Modifier.size(48.dp).tap(Role.Button, enabled = !e.recording.isBusy) { model.click(); model.camera.dropPose() }.semantics { contentDescription = undo }, Alignment.Center) { GlyphIcon(Glyph.TRASH, Color.White, size = 20.dp) }
         }
     }
 }
@@ -117,7 +116,7 @@ internal fun PoseBadge(model: AppModel, print: Print, s: AppSettings, e: EngineS
 @Composable
 internal fun BoxScope.OpenSheet(model: AppModel, print: Print, s: AppSettings, e: EngineState, landscape: Boolean) {
     val open by model.shooting.sheet.collectAsState(); val label = stringResource(Res.string.booth_progress, e.poses.size.coerceAtMost(print.shots), print.shots)
-    if (open) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = model.shooting::toggleSheet).semantics { contentDescription = label }, Alignment.Center) {
+    if (open) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).tap(Role.Button, onClick = model.shooting::toggleSheet).semantics { contentDescription = label }, Alignment.Center) {
         if (landscape) PoseSheet(model, print, s, e, true, 300f, 220f, true) else PoseSheet(model, print, s, e, false, 260f, 280f, true)
     }
     // Sans ce pas de côté, il n'y aurait aucun relief.

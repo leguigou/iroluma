@@ -21,11 +21,12 @@ import com.iroluma.core.look.Finder
 import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.model.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.BottomNotice
 import com.iroluma.ui.parts.Confirm
-import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.parts.Page
 import com.iroluma.ui.parts.fadeTop
 import com.iroluma.ui.parts.formatBytes
+import com.iroluma.ui.parts.pageInsets
 import com.iroluma.ui.parts.title
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
@@ -56,7 +57,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
             val scroll = rememberScrollState(model.settingsScroll)
             DisposableEffect(Unit) { onDispose { model.settingsScroll = scroll.value } }
             CompositionLocalProvider(LocalQuery provides query.trim()) { SettingsList(
-                Modifier.weight(1f).fillMaxWidth().fadeTop(scroll).verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
+                Modifier.weight(1f).fillMaxWidth().fadeTop(scroll).verticalScroll(scroll).pageInsets().padding(14.dp),
                 empty = { BasicText(stringResource(Res.string.s_search_none), Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) },
             ) {
                 Group(null) {
@@ -183,7 +184,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 }
             } }
         }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp), progress = false)
+        BottomNotice(model, progress = false)
         if (confirmReset) Confirm(stringResource(Res.string.s_reset_confirm), stringResource(Res.string.s_reset), { confirmReset = false }) { model.resetAll() }
     }
 }

@@ -20,9 +20,9 @@ import com.iroluma.core.data.BetaResult
 import com.iroluma.core.data.Report
 import com.iroluma.core.data.ReportKind
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.BottomNotice
 import com.iroluma.ui.parts.Confirm
 import com.iroluma.ui.parts.MetalButton
-import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.parts.Page
 import com.iroluma.ui.parts.seasonArt
 import com.iroluma.ui.res.*
@@ -115,7 +115,7 @@ fun BetaScreen(model: AppModel) {
                 }
             }
         }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp), progress = false)
+        BottomNotice(model, progress = false)
         if (leaving) Confirm(stringResource(Res.string.beta_leave_confirm), stringResource(Res.string.beta_leave), { leaving = false }) { model.betaTests.leave() }
     }
 }
@@ -139,7 +139,7 @@ fun ReportScreen(model: AppModel) {
 /** Le cadre remis à la fin du test : il est déjà rangé avec les autres, cet écran ne fait que l'annoncer. */
 @Composable
 fun BetaGiftScreen(model: AppModel, id: String) {
-    val contents by model.contents.collectAsState(); val skin = LocalSkin.current
+    val contents by model.contents.collectAsState()
     val frame = contents.profile(id); val card = frame.cards.firstOrNull()
     val art = seasonArt(model, card?.art?.get(""), 1100)
     Page(model, stringResource(Res.string.beta_gift_title)) { Scroll {

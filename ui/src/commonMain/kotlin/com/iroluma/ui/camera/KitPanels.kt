@@ -33,7 +33,7 @@ fun LensesPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     Column(Modifier.padding(top = 12.dp)) {
         LensStrip(model, lens.id, model.films::selectLens, Modifier.weight(1f))
         BasicText(lens.description[lang], Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 7.dp), style = fonts.label.copy(color = skin.textMuted, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        Hairline(14.dp)
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.lens_strength), Modifier.weight(1f), style = fonts.body.copy(color = if (neutral) skin.textMuted else skin.text), maxLines = 1)
             CompareKey(model)
@@ -55,7 +55,7 @@ fun FilmsPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     val contents by model.contents.collectAsState()
     Column(Modifier.padding(top = 8.dp)) {
         FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model.films::selectFilm, model.recipes::selectRecipe, Modifier.weight(1f), s.lens, s.recipeId, model::showMenu, if (tight) 42.dp else 80.dp, remember(contents, s.profileId, s.capture.mode) { contents.films(s) })
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        Hairline(14.dp)
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
             CompareKey(model)
@@ -83,7 +83,7 @@ fun FramesPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     }
     Column(Modifier.padding(top = 8.dp)) {
         FrameStrip(model, s, Modifier.weight(1f), if (tight) 42.dp else 80.dp)
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        Hairline(14.dp)
         // Peu de hauteur : les noms des cadres passent avant l'explication.
         if (!tight || frame == null) Row(Modifier.padding(start = 16.dp, end = 10.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             val waiting = frame != null && s.capture.mode == CaptureMode.VIDEO
@@ -107,7 +107,7 @@ fun FramesPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
 private fun RowScope.StyleKey(text: String, on: Boolean, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Box(
-        Modifier.weight(1f).fillMaxHeight().cell(skin, on).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { if (!on) onClick() }
+        Modifier.weight(1f).fillMaxHeight().cell(skin, on).tap(Role.RadioButton) { if (!on) onClick() }
             .semantics(mergeDescendants = true) { selected = on }.padding(horizontal = 8.dp),
         Alignment.Center,
     ) { BasicText(text, style = fonts.label.copy(color = if (on) skin.active else skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -123,7 +123,7 @@ fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         s.customBodies.asReversed().forEach { b ->
             val on = b.id == s.themeId
             Row(
-                Modifier.fillMaxWidth().height(70.dp).cell(skin).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { model.click(); model.edit { it.copy(themeId = b.id) } }
+                Modifier.fillMaxWidth().height(70.dp).cell(skin).tap(Role.RadioButton) { model.click(); model.edit { it.copy(themeId = b.id) } }
                     .semantics(mergeDescendants = true) { selected = on }.padding(start = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -141,7 +141,7 @@ fun BodyPanel(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
             val on = t.id == s.themeId
             val locked = t.premium && !premium.premium
             Row(
-                Modifier.fillMaxWidth().height(70.dp).cell(skin).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) {
+                Modifier.fillMaxWidth().height(70.dp).cell(skin).tap(Role.RadioButton) {
                     if (!locked || model.requirePremium()) { model.click(); model.edit { it.copy(themeId = t.id) } }
                 }.semantics(mergeDescendants = true) { selected = on }.padding(horizontal = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,

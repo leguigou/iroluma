@@ -220,7 +220,6 @@ recipe_delete_sure	Tap again to delete	Toucher encore pour supprimer	Tocar de nu
 recipe_changed	%1$s · modified	%1$s · modifiée	%1$s · modificada	%1$s · modificata	%1$s · geändert	%1$s・変更あり
 recipe_revert	Undo	Annuler	Deshacer	Annulla	Verwerfen	元に戻す
 recipe_word	Recipe	Recette	Receta	Ricetta	Rezept	レシピ
-recipe_open	Share recipe	Partager la recette	Compartir receta	Condividi ricetta	Rezept teilen	レシピを共有
 recipe_import	Import recipe	Importer une recette	Importar receta	Importa ricetta	Rezept importieren	レシピを読み込む
 recipe_received	Recipe received	Recette reçue	Receta recibida	Ricetta ricevuta	Rezept erhalten	受け取ったレシピ
 recipe_use	Use this recipe	Utiliser cette recette	Usar esta receta	Usa questa ricetta	Dieses Rezept verwenden	このレシピを使う

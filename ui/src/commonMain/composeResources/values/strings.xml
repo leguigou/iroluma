@@ -222,7 +222,6 @@
     <string name="recipe_changed">%1$s · modified</string>
     <string name="recipe_revert">Undo</string>
     <string name="recipe_word">Recipe</string>
-    <string name="recipe_open">Share recipe</string>
     <string name="recipe_import">Import recipe</string>
     <string name="recipe_received">Recipe received</string>
     <string name="recipe_use">Use this recipe</string>

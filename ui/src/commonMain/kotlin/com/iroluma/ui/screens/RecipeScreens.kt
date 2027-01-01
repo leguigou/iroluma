@@ -98,7 +98,7 @@ fun RecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>, id: 
         Page(model, stringResource(Res.string.recipe_word), trailing = {
             PhysicalKey({ model.click(); confirm = true }, stringResource(Res.string.recipe_delete), size = 40.dp) { GlyphIcon(Glyph.TRASH, skin.buttonInk, size = 22.dp) }
         }) {
-            Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f).pageInsets().padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
                 val label = stringResource(Res.string.recipe_name_label)
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).cell(skin).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(label, Modifier.padding(end = 14.dp).clearAndSetSemantics {}, style = fonts.label.copy(color = skin.textMuted))
@@ -157,7 +157,7 @@ fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Ski
     val image = remember(r, art) { art.card(sheet) }
     val locked = !premium.premium && (now.lut != null || Entitlements.needsPremium(r, model.content))
     Page(model, stringResource(Res.string.recipe_received)) {
-        Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).pageInsets().padding(14.dp), Arrangement.spacedBy(12.dp)) {
             Image(image, sheet.name + ". " + sheet.film.fullName + ", " + sheet.lensLabel + ". " + sheet.rows.joinToString { it.first + " " + it.second }, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
             val note = when { locked -> Res.string.recipe_needs_premium; now.usesLut && now.lut == null -> Res.string.recipe_lut_missing; else -> null }
             if (note != null) BasicText(stringResource(note), Modifier.fillMaxWidth(), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
@@ -168,15 +168,9 @@ fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Ski
 }
 
 @Composable
-fun ImportRecipeScreen(model: AppModel) = Page(model, stringResource(Res.string.recipe_import)) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
-            BasicText(stringResource(Res.string.import_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
-            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.codes.scan(true) }
-            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(true) }
-            MetalButton(stringResource(Res.string.import_file), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(false) }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-    }
-}
+fun ImportRecipeScreen(model: AppModel) = AddPage(
+    model, Res.string.recipe_import, Res.string.import_help,
+    Res.string.scan_title to { model.codes.scan(true) },
+    Res.string.import_image to { model.recipes.importRecipe(true) },
+    Res.string.import_file to { model.recipes.importRecipe(false) },
+)

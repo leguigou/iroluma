@@ -14,13 +14,14 @@ import com.iroluma.core.data.Site
 import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.MetalButton
 import com.iroluma.ui.parts.Page
+import com.iroluma.ui.parts.pageInsets
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(18.dp), Arrangement.spacedBy(16.dp), content = content)
+    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().verticalScroll(rememberScrollState()).pageInsets().padding(18.dp), Arrangement.spacedBy(16.dp), content = content)
 }
 
 internal val OfferPeriod.title get() = when (this) { OfferPeriod.MONTHLY -> Res.string.p_monthly; OfferPeriod.YEARLY -> Res.string.p_yearly; OfferPeriod.LIFETIME -> Res.string.p_lifetime }

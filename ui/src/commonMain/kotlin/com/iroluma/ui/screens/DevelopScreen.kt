@@ -1,7 +1,6 @@
 package com.iroluma.ui.screens
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
@@ -139,7 +138,7 @@ private fun Labeled(value: String, ruler: @Composable () -> Unit) {
 private fun Tab(text: String, active: Boolean, locked: Boolean = false, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Row(
-        Modifier.height(48.dp).cell(skin, active).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { selected = active }.padding(horizontal = 14.dp),
+        Modifier.height(48.dp).cell(skin, active).tap(Role.Tab, onClick = onClick).semantics(mergeDescendants = true) { selected = active }.padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(text, style = fonts.label.copy(color = if (active) skin.active else skin.text))

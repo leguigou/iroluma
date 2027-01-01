@@ -5,14 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,7 +20,9 @@ import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.CompareKey
 import com.iroluma.ui.parts.ControlCell
 import com.iroluma.ui.parts.ControlRuler
+import com.iroluma.ui.parts.Hairline
 import com.iroluma.ui.parts.quickControl
+import com.iroluma.ui.parts.well
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import com.iroluma.ui.state.Notice
@@ -33,7 +31,6 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState, settings: List<QuickSetting> = s.quickSettings) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
     val manual by model.shooting.manual.collectAsState()
     val premium by model.premium.collectAsState()
     var selected by rememberSaveableEnum(QuickPanelMemory.last) { QuickPanelMemory.last = it }
@@ -52,7 +49,7 @@ fun QuickPanel(model: AppModel, s: AppSettings, e: EngineState, settings: List<Q
             }
             Spacer(Modifier.height(2.dp))
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(skin.cellEdge))
+        Hairline(12.dp)
         ControlRuler(model, current, current.setting.premium && !premium.premium, e.recording.isBusy)
         RecipeBar(model, s)
     }
@@ -78,13 +75,13 @@ fun TuneDrawer(model: AppModel, s: AppSettings, e: EngineState, tight: Boolean =
             // Une recette a sa propre barre pour revenir en arrière.
             if (s.recipe == null && controls.any { it.changed && it.setting != QuickSetting.SOUND }) PhysicalKey({ model.click(); model.films.resetFilm(film.id) }, stringResource(Res.string.film_reset), size = 34.dp) { GlyphIcon(Glyph.UNDO, skin.buttonInk, size = 20.dp) }
             CompareKey(model, tint = skin.icon)
-            PhysicalKey({ model.toggle(Panel.LOOK) }, stringResource(Res.string.close), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
+            CloseKey { model.toggle(Panel.LOOK) }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp))) {
+        Column(Modifier.fillMaxWidth().weight(1f).well(skin)) {
             LazyRow(Modifier.fillMaxWidth().weight(1f), row, contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(controls, key = { it.setting }) { c -> ControlCell(c, c === current, c.setting.premium && !premium.premium, Modifier.width(104.dp), if (tight) 50.dp else 62.dp) { model.tick(); selected = c.setting } }
             }
-            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(skin.cellEdge))
+            Hairline(12.dp)
             ControlRuler(model, current, current.setting.premium && !premium.premium, e.recording.isBusy)
             RecipeBar(model, s)
         }

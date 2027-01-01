@@ -5,7 +5,6 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -54,7 +53,7 @@ internal fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet
             FnDial(fn, { model.toggle(Panel.QUICK) }, stringResource(Res.string.q_title), Modifier.alpha(dim))
             Box(Modifier.padding(horizontal = if (narrow) 7.dp else 14.dp).size(3.dp, 32.dp).groove(skin, true))
             Row(
-                Modifier.weight(1f).fillMaxHeight().alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.FILMS) }
+                Modifier.weight(1f).fillMaxHeight().alpha(dim).tap(Role.Button) { model.toggle(Panel.FILMS) }
                     .semantics(mergeDescendants = true) { contentDescription = a11yFilm },
                 Arrangement.Center, Alignment.CenterVertically,
             ) {
@@ -67,7 +66,7 @@ internal fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet
             }
             Box(Modifier.padding(horizontal = if (narrow) 4.dp else 9.dp).size(3.dp, 32.dp).groove(skin, true))
             Box(
-                Modifier.size(48.dp).alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { if (e.recording.isBusy) model.say(Notice.LOCKED) else { model.click(); model.open(Screen.Settings) } },
+                Modifier.size(48.dp).alpha(dim).tap(Role.Button) { if (e.recording.isBusy) model.say(Notice.LOCKED) else { model.click(); model.open(Screen.Settings) } },
                 Alignment.Center,
             ) { val l = stringResource(Res.string.settings_title); GlyphIcon(Glyph.GEAR, skin.icon, Modifier.semantics { contentDescription = l }, size = 29.dp) }
         }
@@ -82,7 +81,7 @@ internal fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet
             // Au bout de la réglette : elle laisse la place aux valeurs de la pellicule, vignettage, grain, contraste…
             if (s.profileId != Content.ORIGINAL) {
                 val tune = stringResource(Res.string.look_edit)
-                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).alpha(dim).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { model.toggle(Panel.LOOK) }.semantics { contentDescription = tune }, Alignment.Center) {
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(48.dp).alpha(dim).tap(Role.Button) { model.toggle(Panel.LOOK) }.semantics { contentDescription = tune }, Alignment.Center) {
                     GlyphIcon(Glyph.TUNE, skin.icon, size = 25.dp)
                 }
             }
@@ -164,7 +163,7 @@ private fun LastFrame(model: AppModel, e: EngineState) {
     Box(
         Modifier.size(68.dp).onGloballyPositioned { tray.bounds = it.boundsInRoot() }.graphicsLayer { scaleX = bump.value; scaleY = bump.value }.alpha(if (e.recording.isBusy) .4f else 1f).shadow(6.dp, shape)
             .background(Brush.verticalGradient(listOf(skin.edgeLight, skin.buttonBottom, skin.edgeLight.copy(alpha = .9f))), shape)
-            .clickable(remember { MutableInteractionSource() }, null, enabled = !e.recording.isBusy, role = Role.Button, onClick = model.gallery::openGallery)
+            .tap(Role.Button, enabled = !e.recording.isBusy, onClick = model.gallery::openGallery)
             .semantics { contentDescription = label }.padding(2.5.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF141414)),
         Alignment.Center,
     ) {

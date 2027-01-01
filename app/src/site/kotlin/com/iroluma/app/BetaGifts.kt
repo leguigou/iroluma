@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.security.MessageDigest
 
 /**
  * Cadres remis aux testeurs à la fin d'une période. Une clé attend dans [owed] jusqu'à la réponse du site, puis s'oublie.
@@ -51,21 +50,11 @@ class BetaGifts(private val art: File, private val owed: File, private val ask: 
     /** Seuls les dessins de la langue du téléphone sont pris. Le cadre n'existe qu'une fois tous ses dessins rangés. */
     private fun store(g: Gift, language: String): FilmProfile {
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("dossier refusé")
-        fun LocalizedText.own() = get(language).let { name -> write(File(folder, name), take(name, g)); LocalizedText(mapOf("en" to "$FOLDER/$name")) }
+        fun LocalizedText.own() = get(language).let { name -> File(folder, name).replaceWith(open.drawing(name, g.files.getValue(name))); LocalizedText(mapOf("en" to "$FOLDER/$name")) }
         val film = g.film.copy(cartridge = g.film.cartridge.run { copy(art = art?.own()) }, cards = g.film.cards.map { it.copy(art = it.art?.own()) })
-        write(File(folder, "${film.id}.json"), IrolumaJson.encodeToString(FilmProfile.serializer(), film).toByteArray())
+        File(folder, "${film.id}.json").replaceWith(IrolumaJson.encodeToString(FilmProfile.serializer(), film).toByteArray())
         return film
     }
-
-    /** Le nom d'un dessin est son empreinte : un fichier altéré est refusé. */
-    private fun take(name: String, g: Gift): ByteArray {
-        val data = open("films/$name").use { with(SiteUpdateManager) { it.readAtMost(g.files.getValue(name).toInt()) } }
-        if (MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) } != name.substringBefore('.')) throw IOException("empreinte différente")
-        return data
-    }
-
-    /** Écrit à part puis renomme : un fichier coupé en plein milieu n'est jamais pris pour bon. */
-    private fun write(to: File, data: ByteArray) { val part = File(to.path + ".part"); part.writeBytes(data); if (!part.renameTo(to)) { part.delete(); throw IOException("écriture refusée") } }
 
     private companion object { const val TAG = "IrolumaGifts"; const val FOLDER = "gifts"; const val MAX_OWED = 5 }
 }

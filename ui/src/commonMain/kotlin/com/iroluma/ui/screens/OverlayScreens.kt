@@ -1,7 +1,6 @@
 package com.iroluma.ui.screens
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -77,34 +76,22 @@ fun OverlayCardScreen(model: AppModel, s: AppSettings, id: String?) {
     val now = remember { model.platform.clock(model.platform.nowMs()) }
     var confirm by remember { mutableStateOf(false) }; var naming by remember { mutableStateOf(false) }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize()) {
-        Page(model, stringResource(if (id == null) Res.string.tpl_received else Res.string.tpl_one)) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
-                Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
-            ) {
-                OverlayPicture(t.overlay.on(model.content.profile(s.profileId)), now, s.watermark, Modifier.widthIn(max = if (id == null) 300.dp else 190.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, Color.Black, RoundedCornerShape(10.dp)))
-                if (id == null) {
-                    BasicText(t.name, style = fonts.title.copy(color = skin.text, textAlign = TextAlign.Center))
-                    MetalButton(stringResource(Res.string.tpl_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.workshop.keepOverlay() }
-                } else {
-                    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(min = 52.dp).cell(skin).clickable(role = Role.Button) { model.click(); naming = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(stringResource(Res.string.recipe_name_label), Modifier.padding(end = 14.dp), style = fonts.label.copy(color = skin.textMuted))
-                        BasicText(t.name, Modifier.weight(1f), style = fonts.title.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        GlyphIcon(Glyph.TUNE, skin.active, size = 20.dp)
-                    }
-                    QrView(remember(t.code) { model.platform.qr(t.link) }, stringResource(Res.string.body_qr, t.name), Modifier.widthIn(max = 260.dp).fillMaxWidth())
-                    BasicText(stringResource(Res.string.tpl_qr_help), Modifier.widthIn(max = 460.dp), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
-                    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                        MetalButton(stringResource(Res.string.delete), Modifier.weight(1f)) { model.click(); confirm = true }
-                        MetalButton(stringResource(Res.string.g_share), Modifier.weight(1f)) { model.click(); model.platform.shareText(t.link) }
-                    }
-                }
-            }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+    ScrollPage(model, stringResource(if (id == null) Res.string.tpl_received else Res.string.tpl_one), over = {
         if (naming && id != null) TextEntry(stringResource(Res.string.recipe_name_label), t.name, null, { v -> v.replace("\n", "").take(RecipeCode.NAME_MAX) }, { naming = false }) { v -> naming = false; if (v.isNotBlank()) model.workshop.renameOverlay(id, v) }
         if (confirm && id != null) Confirm(stringResource(Res.string.tpl_delete, t.name), stringResource(Res.string.delete), { confirm = false }) { model.workshop.deleteOverlay(id) }
+    }) {
+        OverlayPicture(t.overlay.on(model.content.profile(s.profileId)), now, s.watermark, Modifier.widthIn(max = if (id == null) 300.dp else 190.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, Color.Black, RoundedCornerShape(10.dp)))
+        if (id == null) {
+            BasicText(t.name, style = fonts.title.copy(color = skin.text, textAlign = TextAlign.Center))
+            MetalButton(stringResource(Res.string.tpl_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.workshop.keepOverlay() }
+        } else {
+            Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(min = 52.dp).cell(skin).clickable(role = Role.Button) { model.click(); naming = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(stringResource(Res.string.recipe_name_label), Modifier.padding(end = 14.dp), style = fonts.label.copy(color = skin.textMuted))
+                BasicText(t.name, Modifier.weight(1f), style = fonts.title.copy(color = skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                GlyphIcon(Glyph.TUNE, skin.active, size = 20.dp)
+            }
+            ShareByCode(model, t.link, t.name, Res.string.tpl_qr_help) { confirm = true }
+        }
     }
 }
 
@@ -118,8 +105,8 @@ private fun TextEntry(label: String, text: String, help: String?, clean: (String
     val skin = LocalSkin.current; val fonts = LocalFonts.current; val focus = remember { FocusRequester() }
     var v by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .66f)).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss), Alignment.TopCenter) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(14.dp).widthIn(max = 460.dp).fillMaxWidth().cell(skin).clickable(remember { MutableInteractionSource() }, null) {}.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .66f)).tap(onClick = onDismiss), Alignment.TopCenter) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(14.dp).widthIn(max = 460.dp).fillMaxWidth().cell(skin).tap {}.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             BasicText(label, style = fonts.label.copy(color = skin.textMuted))
             // Le curseur reste à sa place quand un caractère impossible est retiré ou remplacé.
             BasicTextField(v, { n -> val c = clean(n.text); v = if (c == n.text) n else TextFieldValue(c, TextRange((n.selection.end + c.length - n.text.length).coerceIn(0, c.length))) },
@@ -135,15 +122,9 @@ private fun TextEntry(label: String, text: String, help: String?, clean: (String
 }
 
 @Composable
-fun OverlayAddScreen(model: AppModel) = Page(model, stringResource(Res.string.tpl_add)) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
-            BasicText(stringResource(Res.string.tpl_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
-            MetalButton(stringResource(Res.string.body_workshop), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(OverlayCode.WORKSHOP) }
-            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.codes.scan(true) }
-            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(true) }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-    }
-}
+fun OverlayAddScreen(model: AppModel) = AddPage(
+    model, Res.string.tpl_add, Res.string.tpl_help,
+    Res.string.body_workshop to { model.platform.openLink(OverlayCode.WORKSHOP) },
+    Res.string.scan_title to { model.codes.scan(true) },
+    Res.string.import_image to { model.recipes.importRecipe(true) },
+)

@@ -81,7 +81,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
   `Navigation` contient `Screen`, `Panel`, `Notice` ; `Platform` contient `AppPlatform`, tout ce que l'interface attend du téléphone.
 - **design** : matière et pièces dessinées, sans rien savoir de l'application. `Skin`, `Materials`, `Dials`, `ShutterButton`, `ZoomRing`, `ModeSwitch`, `Rulers`, `Icons` (`Glyph`), `CartridgeView`, `LensView`, `OsdView`, `Needle`, `RecipeArt`.
-- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`, `SwitchRow` (interrupteur), `ActionKey` (grande touche nommée), `PublishCard` (vers Instagram, Facebook ou une autre application).
+- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Layout` (pages toutes faites : qui défile, d'ajout ; filet, creux, message en bas), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`, `SwitchRow` (interrupteur), `ActionKey` (grande touche nommée), `PublishCard` (vers Instagram, Facebook ou une autre application).
 - **camera** : l'écran d'accueil. `CameraScreen` (mise en page), `Viewfinder`, `Hud`, `ControlPlate`, `Drawers`, `KitPanels`, `QuickPanel`, `RecipeBar`, `FinderView`, `PoseViews`, `ScanView`, `FoundCard`, `UpdateCard`, `ResultView` (la photo en grand dès la prise et son trajet vers la miniature).
 - **screens** : les autres écrans, un fichier par sujet. `camera` et `screens` ne s'utilisent pas entre eux ✔.
 
@@ -92,9 +92,9 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 ### `server`
 
-`app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `base.py` (réponses), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
+`app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `database.py` (ouverture d'une base SQLite), `base.py` (réponses), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
 Une partie du service = un fichier de routes avec ses pages : `routes_admin.py`, `routes_films.py`, `routes_referral.py`, `routes_beta.py` (ses pages sont dans `beta_pages.py`), `routes_depot.py`, `routes_site.py`.
-Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre), `beta.py` (périodes, téléphones, usage, pannes, qui mérite le cadre), `tickets.py` (messages et suivi). `qrcodegen.py` est une copie (MIT), on n'y touche pas. Essais : `test_app.py`.
+Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre), `beta.py` (périodes, téléphones, usage, pannes, qui mérite le cadre), `tickets.py` (messages et suivi). `qrcodegen.py` est une copie réduite (MIT), comme `site/assets/qrcode.js` : voir DECISIONS.md, 109. Essais : `test_app.py`.
 
 ## 4. Ajouter une fonction : le modèle à suivre
 

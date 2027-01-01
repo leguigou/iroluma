@@ -26,6 +26,7 @@ import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.DAYLIGHT
 import com.iroluma.ui.parts.MetalButton
 import com.iroluma.ui.parts.Page
+import com.iroluma.ui.parts.pageInsets
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import kotlin.math.abs
@@ -74,7 +75,7 @@ fun DisplayScreen(model: AppModel, s: AppSettings) {
     val now = remember { model.platform.clock(model.platform.nowMs()) }
     val state = remember(now) { OsdState(now, 72, 80) }
     Page(model, stringResource(Res.string.d_title)) {
-        val insets = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 14.dp)
+        val insets = Modifier.fillMaxSize().pageInsets().padding(horizontal = 14.dp)
         BoxWithConstraints(insets) {
             // Téléphone couché : l'aperçu l'est aussi, à côté des réglages, pour rester assez grand sous le doigt.
             val wide = maxWidth > maxHeight; val ratio = s.capture.format.oriented(wide).ratio

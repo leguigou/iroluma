@@ -135,3 +135,13 @@ class SiteUpdateManager(
 
 /** Le site répond, et refuse. */
 internal class RefusedBySite : IOException("HTTP 403")
+
+/** Dessin d'un cadre, pris sur le site. Son nom est son empreinte : un fichier altéré est refusé. */
+internal fun ((String) -> InputStream).drawing(name: String, size: Long): ByteArray {
+    val data = invoke("films/$name").use { with(SiteUpdateManager) { it.readAtMost(size.toInt()) } }
+    if (MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) } != name.substringBefore('.')) throw IOException("empreinte différente")
+    return data
+}
+
+/** Écrit à part puis renomme : un fichier coupé en plein milieu n'est jamais pris pour bon. */
+internal fun File.replaceWith(data: ByteArray) { val part = File("$path.part"); part.writeBytes(data); if (!part.renameTo(this)) { part.delete(); throw IOException("écriture refusée") } }

@@ -32,46 +32,39 @@ fun CacheScreen(model: AppModel) {
     val jobs by model.developments.jobs.collectAsState(); val spare = remember(library, jobs) { Library(entries = library, jobs = jobs).spareOriginals }
     val spareBytes = spare.sumOf { if (it.original != null) it.originalBytes else it.sizeBytes }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize()) {
-        Page(model, stringResource(Res.string.cache_title)) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
-                Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
-            ) {
-                val i = info ?: return@Column
-                val photos = remember(library) { MediaUsage.of(library) { it.photo } }; val videos = remember(library) { MediaUsage.of(library) { !it.photo } }
-                val originals = remember(library) { MediaUsage.of(library) { it.kind == MediaKind.ORIGINAL }.let { o -> val p = library.filter { it.original != null }; o.copy(count = o.count + p.size, bytes = o.bytes + p.sumOf { it.originalBytes }) } }
-                val app = photos.bytes + videos.bytes + i.used
-                Plate {
-                    Total(stringResource(Res.string.sto_app), app)
-                    Bar(PHOTOS to photos.bytes, VIDEOS to videos.bytes, TEMPORARY to i.used)
-                    Line(stringResource(Res.string.sto_photos), photos.bytes, PHOTOS, "${photos.count}")
-                    Line(stringResource(Res.string.sto_videos), videos.bytes, VIDEOS, if (videos.count > 0) "${videos.count} · ${formatLongDuration(videos.durationMs)}" else "0")
-                    if (originals.count > 0) Line(stringResource(Res.string.sto_originals), originals.bytes, null, "${originals.count}")
-                    Line(stringResource(Res.string.sto_cache), i.used, TEMPORARY)
-                    if (spare.isNotEmpty()) MetalButton(stringResource(Res.string.org_free, formatBytes(spareBytes)), Modifier.padding(top = 10.dp).fillMaxWidth()) { model.click(); confirmOriginals = true }
-                }
-                Plate {
-                    Total(stringResource(Res.string.cache_disk), i.total)
-                    val other = (i.total - i.free - app).coerceAtLeast(0)
-                    Bar(APP to app, OTHERS to other, Color.Transparent to i.free)
-                    Line(stringResource(Res.string.sto_app_short), app, APP); Line(stringResource(Res.string.sto_others), other, OTHERS)
-                    Line(stringResource(Res.string.s_free_space), i.free, Color.Transparent)
-                }
-                Plate {
-                    Total(stringResource(Res.string.cache_size), i.used)
-                    if (model.platform.updates.supported) Line(stringResource(Res.string.cache_updates), i.cache[CacheKind.UPDATES] ?: 0)
-                    Line(stringResource(Res.string.cache_exports), i.cache[CacheKind.EXPORTS] ?: 0)
-                    Line(stringResource(Res.string.cache_shared), i.cache[CacheKind.SHARED] ?: 0)
-                    Line(stringResource(Res.string.cache_other), i.cache[CacheKind.OTHER] ?: 0)
-                }
-                BasicText(stringResource(Res.string.cache_safe), Modifier.widthIn(max = 460.dp).padding(horizontal = 6.dp), style = fonts.label.copy(color = skin.text))
-                MetalButton(stringResource(Res.string.s_clear_cache), Modifier.widthIn(max = 460.dp).fillMaxWidth(), enabled = i.used > 0) { model.click(); confirm = true }
-            }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+    ScrollPage(model, stringResource(Res.string.cache_title), over = {
         if (confirmOriginals) Confirm(stringResource(Res.string.org_confirm, "${spare.size}", formatBytes(spareBytes)), stringResource(Res.string.delete), { confirmOriginals = false }) { model.gallery.deleteSpareOriginals() }
         if (confirm) Confirm(stringResource(Res.string.cache_confirm), stringResource(Res.string.delete), { confirm = false }) { model.gallery.clearCache() }
+    }) {
+        val i = info ?: return@ScrollPage
+        val photos = remember(library) { MediaUsage.of(library) { it.photo } }; val videos = remember(library) { MediaUsage.of(library) { !it.photo } }
+        val originals = remember(library) { MediaUsage.of(library) { it.kind == MediaKind.ORIGINAL }.let { o -> val p = library.filter { it.original != null }; o.copy(count = o.count + p.size, bytes = o.bytes + p.sumOf { it.originalBytes }) } }
+        val app = photos.bytes + videos.bytes + i.used
+        Plate {
+            Total(stringResource(Res.string.sto_app), app)
+            Bar(PHOTOS to photos.bytes, VIDEOS to videos.bytes, TEMPORARY to i.used)
+            Line(stringResource(Res.string.sto_photos), photos.bytes, PHOTOS, "${photos.count}")
+            Line(stringResource(Res.string.sto_videos), videos.bytes, VIDEOS, if (videos.count > 0) "${videos.count} · ${formatLongDuration(videos.durationMs)}" else "0")
+            if (originals.count > 0) Line(stringResource(Res.string.sto_originals), originals.bytes, null, "${originals.count}")
+            Line(stringResource(Res.string.sto_cache), i.used, TEMPORARY)
+            if (spare.isNotEmpty()) MetalButton(stringResource(Res.string.org_free, formatBytes(spareBytes)), Modifier.padding(top = 10.dp).fillMaxWidth()) { model.click(); confirmOriginals = true }
+        }
+        Plate {
+            Total(stringResource(Res.string.cache_disk), i.total)
+            val other = (i.total - i.free - app).coerceAtLeast(0)
+            Bar(APP to app, OTHERS to other, Color.Transparent to i.free)
+            Line(stringResource(Res.string.sto_app_short), app, APP); Line(stringResource(Res.string.sto_others), other, OTHERS)
+            Line(stringResource(Res.string.s_free_space), i.free, Color.Transparent)
+        }
+        Plate {
+            Total(stringResource(Res.string.cache_size), i.used)
+            if (model.platform.updates.supported) Line(stringResource(Res.string.cache_updates), i.cache[CacheKind.UPDATES] ?: 0)
+            Line(stringResource(Res.string.cache_exports), i.cache[CacheKind.EXPORTS] ?: 0)
+            Line(stringResource(Res.string.cache_shared), i.cache[CacheKind.SHARED] ?: 0)
+            Line(stringResource(Res.string.cache_other), i.cache[CacheKind.OTHER] ?: 0)
+        }
+        BasicText(stringResource(Res.string.cache_safe), Modifier.widthIn(max = 460.dp).padding(horizontal = 6.dp), style = fonts.label.copy(color = skin.text))
+        MetalButton(stringResource(Res.string.s_clear_cache), Modifier.widthIn(max = 460.dp).fillMaxWidth(), enabled = i.used > 0) { model.click(); confirm = true }
     }
 }
 

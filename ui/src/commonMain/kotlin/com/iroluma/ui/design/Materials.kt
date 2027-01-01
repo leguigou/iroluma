@@ -176,3 +176,7 @@ fun SelectMark(selected: Boolean, modifier: Modifier = Modifier) {
         onDrawBehind { drawCircle(if (selected) skin.active else skin.textMuted, size.width / 2 - w, style = Stroke(if (selected) w * 1.3f else w * .8f)) }
     }, contentAlignment = Alignment.Center) { if (selected) GlyphIcon(Glyph.CHECK, skin.active, size = 18.dp) }
 }
+
+/** Appui sans effet d'encre : l'appareil répond par le son, la vibration ou l'enfoncement. */
+@Composable
+fun Modifier.tap(role: Role? = null, enabled: Boolean = true, onClick: () -> Unit) = clickable(remember { MutableInteractionSource() }, null, enabled, role = role, onClick = onClick)

@@ -131,7 +131,7 @@ private fun Frame(model: AppModel, m: MediaEntry, modifier: Modifier) {
 fun PlayerScreen(model: AppModel, id: String) {
     val library by model.library.collectAsState()
     val m = library.firstOrNull { it.id == id } ?: return Box(Modifier.fillMaxSize().background(Color.Black)).also { LaunchedEffect(id) { model.back() } }
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val skin = LocalSkin.current
     val player = remember(id) { if (m.photo) null else model.platform.player(m.uri) }
     DisposableEffect(player) { player?.play(); onDispose { player?.release() } }
     var info by remember { mutableStateOf(false) }

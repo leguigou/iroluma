@@ -2,19 +2,18 @@ package com.iroluma.ui.camera
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.well
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import com.iroluma.ui.state.Panel
@@ -28,12 +27,9 @@ fun Drawer(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, co
         Box(Modifier.fillMaxWidth().height(50.dp)) {
             Screw(Modifier.align(Alignment.CenterStart).padding(start = 0.dp).offset(x = 12.dp))
             BasicText(title, Modifier.align(Alignment.Center).padding(horizontal = 54.dp).semantics { heading() }, style = fonts.title.copy(color = skin.engraving, fontSize = 21.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            PhysicalKey(onClose, stringResource(Res.string.close), Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
+            CloseKey(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), onClose)
         }
-        Column(
-            Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp)),
-            content = content,
-        )
+        Column(Modifier.fillMaxWidth().weight(1f).well(skin), content = content)
     }
 }
 
@@ -49,7 +45,7 @@ fun KitDrawer(model: AppModel, panel: Panel, content: @Composable ColumnScope.()
                 Row(Modifier.fillMaxSize(), Arrangement.SpaceEvenly) { for ((p, title) in listOf(Panel.FILMS to Res.string.films_title, Panel.FRAMES to Res.string.frames_title, Panel.LENSES to Res.string.lenses_title, Panel.BODY to Res.string.body_title, Panel.FINDER to Res.string.finder_title)) {
                     val on = p == panel
                     Column(
-                        Modifier.fillMaxHeight().width(IntrinsicSize.Max).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Tab) { if (!on) model.toggle(p) }
+                        Modifier.fillMaxHeight().width(IntrinsicSize.Max).tap(Role.Tab) { if (!on) model.toggle(p) }
                             .semantics(mergeDescendants = true) { selected = on }.padding(horizontal = if (narrow) 2.dp else 4.dp),
                         Arrangement.Center, Alignment.CenterHorizontally,
                     ) {
@@ -58,11 +54,11 @@ fun KitDrawer(model: AppModel, panel: Panel, content: @Composable ColumnScope.()
                     }
                 } }
             }
-            PhysicalKey({ model.toggle(panel) }, stringResource(Res.string.close), size = 34.dp) { GlyphIcon(Glyph.CLOSE, skin.buttonInk, size = 22.dp) }
+            CloseKey { model.toggle(panel) }
         }
-        Column(
-            Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(skin.panel).border(1.dp, Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp)),
-            content = content,
-        )
+        Column(Modifier.fillMaxWidth().weight(1f).well(skin), content = content)
     }
 }
+
+@Composable
+internal fun CloseKey(modifier: Modifier = Modifier, onClick: () -> Unit) = PhysicalKey(onClick, stringResource(Res.string.close), modifier, size = 34.dp) { GlyphIcon(Glyph.CLOSE, LocalSkin.current.buttonInk, size = 22.dp) }

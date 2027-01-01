@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
 - La photo sort en grand dès la prise, avec « Fermer » et « Partager », puis glisse dans la miniature. Déclencher de nouveau la range aussitôt. La toucher ouvre l'écran de lecture. Réglage « Montrer la photo dès la prise ».
 - Écran de lecture : grande touche « Partager » rouge, avec son nom et une nouvelle icône.
 - Cadres à plusieurs poses : la planche ne couvre plus l'image ni la vitesse. Elle se lit en petit en haut, avec le compte ; la toucher l'agrandit.

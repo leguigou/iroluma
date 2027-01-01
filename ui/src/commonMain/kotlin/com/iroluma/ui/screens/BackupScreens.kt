@@ -4,7 +4,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
@@ -27,7 +26,7 @@ fun BackupScreen(model: AppModel, s: AppSettings) {
     val plan = remember(choice, library, s) { model.backups.plan(s, library, choice) }
     val whole = remember(choice, library, s) { model.backups.plan(s, library, choice.copy(originals = true)) }
     val empty = plan.preferences == null && plan.collection == null && plan.items.isEmpty()
-    BackupPage(model, stringResource(Res.string.bk_title)) {
+    ScrollPage(model, stringResource(Res.string.bk_title)) {
         work?.let { Working(model, it) } ?: run {
             report?.let { Outcome(it) }
             Group(stringResource(Res.string.bk_take)) {
@@ -55,7 +54,7 @@ fun RestoreScreen(model: AppModel) {
     val incoming by model.backups.incoming.collectAsState(); val library by model.library.collectAsState()
     val work by model.backups.work.collectAsState(); val report by model.backups.report.collectAsState()
     val ok = incoming?.read as? BackupRead.Ok
-    BackupPage(model, stringResource(Res.string.bk_restore)) {
+    ScrollPage(model, stringResource(Res.string.bk_restore)) {
         val w = work; val r = report
         when {
             w != null -> Working(model, w)
@@ -92,17 +91,6 @@ fun RestoreScreen(model: AppModel) {
 }
 
 private val WIDE = Modifier.widthIn(max = 620.dp).fillMaxWidth()
-
-@Composable
-private fun BackupPage(model: AppModel, title: String, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
-    Page(model, title) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
-            Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally, content,
-        )
-    }
-    NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-}
 
 @Composable
 private fun Help(text: String, alert: Boolean = false) { val skin = LocalSkin.current; BasicText(text, WIDE.padding(horizontal = 6.dp), style = LocalFonts.current.label.copy(color = if (alert) skin.active else skin.text)) }

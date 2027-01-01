@@ -29,7 +29,7 @@ fun ControlCell(c: QuickControl, active: Boolean, locked: Boolean, modifier: Mod
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val tint = if (active) skin.active else skin.textMuted
     Column(
-        modifier.height(height).cell(skin, active).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick)
+        modifier.height(height).cell(skin, active).tap(Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { selected = active; if (!c.supported) disabled() }.alpha(if (c.supported) 1f else .42f).padding(horizontal = 4.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
@@ -64,7 +64,7 @@ fun ControlRuler(model: AppModel, c: QuickControl, locked: Boolean, recording: B
 @Composable
 fun DarkKey(glyph: Glyph, label: String, active: Boolean = false, onClick: () -> Unit) {
     val skin = LocalSkin.current
-    Box(Modifier.size(44.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label }, Alignment.Center) {
+    Box(Modifier.size(44.dp).tap(Role.Button, onClick = onClick).semantics { contentDescription = label }, Alignment.Center) {
         GlyphIcon(glyph, if (active) skin.active else skin.textMuted, size = 22.dp)
     }
 }

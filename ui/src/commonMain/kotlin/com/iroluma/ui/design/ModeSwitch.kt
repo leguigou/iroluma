@@ -3,8 +3,6 @@ package com.iroluma.ui.design
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +23,7 @@ fun ModeSwitch(photo: Boolean, label: String, value: String, enabled: Boolean, o
     Box(
         // La zone à toucher dépasse la rainure.
         modifier.size(72.dp, 44.dp).alpha(if (enabled) 1f else .4f)
-            .clickable(remember { MutableInteractionSource() }, null, enabled, role = Role.Switch, onClick = onToggle)
+            .tap(Role.Switch, enabled, onToggle)
             .semantics(mergeDescendants = true) { contentDescription = label; stateDescription = value; if (locked) disabled() }
             .drawWithCache {
                 val px = 1.dp.toPx(); val h = 28.dp.toPx(); val top = (size.height - h) / 2; val r = CornerRadius(h / 2)

@@ -1,7 +1,6 @@
 package com.iroluma.ui.parts
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -47,7 +46,7 @@ internal fun NoFrame(selected: Boolean, cartridge: Dp, onClick: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val name = stringResource(Res.string.frames_none); val a11y = stringResource(Res.string.a11y_frame, name)
     Column(
-        Modifier.width(98.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = a11y; this.selected = selected },
+        Modifier.width(98.dp).tap(Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = a11y; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val line = skin.textMuted

@@ -222,7 +222,6 @@
     <string name="recipe_changed">%1$s · modificada</string>
     <string name="recipe_revert">Deshacer</string>
     <string name="recipe_word">Receta</string>
-    <string name="recipe_open">Compartir receta</string>
     <string name="recipe_import">Importar receta</string>
     <string name="recipe_received">Receta recibida</string>
     <string name="recipe_use">Usar esta receta</string>

@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.*
 import com.iroluma.core.data.QrMatrix
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.BottomNotice
 import com.iroluma.ui.parts.FilmStrip
 import com.iroluma.ui.parts.MetalButton
-import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.parts.Page
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
@@ -235,7 +235,7 @@ fun RescueScreen(model: AppModel) {
                 }
             }
         }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+        BottomNotice(model)
     }
 }
 

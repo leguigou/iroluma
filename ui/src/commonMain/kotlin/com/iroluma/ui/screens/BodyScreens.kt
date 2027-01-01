@@ -21,12 +21,13 @@ import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.BodyCode
 import com.iroluma.core.data.QrMatrix
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.AddPage
 import com.iroluma.ui.parts.Confirm
 import com.iroluma.ui.parts.MetalButton
-import com.iroluma.ui.parts.NoticeBar
-import com.iroluma.ui.parts.Page
+import com.iroluma.ui.parts.ScrollPage
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Boîtier reçu, à essayer du regard avant de l'installer ; ou boîtier installé, à montrer et à partager. */
@@ -38,27 +39,12 @@ fun BodyScreen(model: AppModel, s: AppSettings, id: String?) {
     if (b == null) { LaunchedEffect(Unit) { model.back() }; return }
     val look = rememberSkins(remember(b) { listOf(b.theme) })[b.id]
     var confirm by remember { mutableStateOf(false) }
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize()) {
-        Page(model, stringResource(if (id == null) Res.string.body_received else Res.string.body_custom)) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(14.dp),
-                Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
-            ) {
-                look?.let { BodyPreview(it, b.name) }
-                if (id == null) MetalButton(stringResource(Res.string.body_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.workshop.keepBody() }
-                else {
-                    QrView(remember(b) { model.platform.qr(b.link) }, stringResource(Res.string.body_qr, b.name), Modifier.widthIn(max = 260.dp).fillMaxWidth())
-                    BasicText(stringResource(Res.string.body_qr_help), Modifier.widthIn(max = 460.dp), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
-                    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                        MetalButton(stringResource(Res.string.delete), Modifier.weight(1f)) { model.click(); confirm = true }
-                        MetalButton(stringResource(Res.string.g_share), Modifier.weight(1f)) { model.click(); model.platform.shareText(b.link) }
-                    }
-                }
-            }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+    ScrollPage(model, stringResource(if (id == null) Res.string.body_received else Res.string.body_custom), over = {
         if (confirm) Confirm(stringResource(Res.string.body_delete, b.name), stringResource(Res.string.delete), { confirm = false }) { model.workshop.deleteBody(b) }
+    }) {
+        look?.let { BodyPreview(it, b.name) }
+        if (id == null) MetalButton(stringResource(Res.string.body_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.workshop.keepBody() }
+        else ShareByCode(model, b.link, b.name, Res.string.body_qr_help) { confirm = true }
     }
 }
 
@@ -85,6 +71,17 @@ private fun BodyPreview(look: Skin, name: String) {
     }
 }
 
+/** Ce que l'on a fait soi-même se donne par son QR Code ou son lien, ou se supprime. */
+@Composable
+internal fun ColumnScope.ShareByCode(model: AppModel, link: String, name: String, help: StringResource, onDelete: () -> Unit) {
+    QrView(remember(link) { model.platform.qr(link) }, stringResource(Res.string.body_qr, name), Modifier.widthIn(max = 260.dp).fillMaxWidth())
+    BasicText(stringResource(help), Modifier.widthIn(max = 460.dp), style = LocalFonts.current.label.copy(color = LocalSkin.current.text, textAlign = TextAlign.Center))
+    Row(Modifier.widthIn(max = 460.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        MetalButton(stringResource(Res.string.delete), Modifier.weight(1f)) { model.click(); onDelete() }
+        MetalButton(stringResource(Res.string.g_share), Modifier.weight(1f)) { model.click(); model.platform.shareText(link) }
+    }
+}
+
 @Composable
 internal fun QrView(m: QrMatrix, label: String, modifier: Modifier) = Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White).semantics { contentDescription = label }) {
     // Marge de quatre modules, exigée par la norme ; pas entier, pour des bords francs.
@@ -93,15 +90,9 @@ internal fun QrView(m: QrMatrix, label: String, modifier: Modifier) = Canvas(mod
 }
 
 @Composable
-fun BodyAddScreen(model: AppModel) = Page(model, stringResource(Res.string.body_add)) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
-            BasicText(stringResource(Res.string.body_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
-            MetalButton(stringResource(Res.string.body_workshop), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(BodyCode.WORKSHOP) }
-            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.codes.scan(true) }
-            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(true) }
-        }
-        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-    }
-}
+fun BodyAddScreen(model: AppModel) = AddPage(
+    model, Res.string.body_add, Res.string.body_help,
+    Res.string.body_workshop to { model.platform.openLink(BodyCode.WORKSHOP) },
+    Res.string.scan_title to { model.codes.scan(true) },
+    Res.string.import_image to { model.recipes.importRecipe(true) },
+)

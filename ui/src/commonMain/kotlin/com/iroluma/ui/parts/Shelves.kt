@@ -45,7 +45,7 @@ fun LensStrip(model: AppModel, lensId: String, onLens: (LensProfile) -> Unit, mo
             val on = p.id == lensId; val locked = p.premium && !premium.premium
             val a11y = stringResource(Res.string.a11y_lens, p.name)
             Column(
-                Modifier.width(98.dp).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { onLens(p) }
+                Modifier.width(98.dp).tap(Role.RadioButton) { onLens(p) }
                     .semantics(mergeDescendants = true) { contentDescription = a11y; selected = on },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -68,7 +68,6 @@ fun FilmStrip(
     recipeId: String? = null, onOptions: ((FilmMenu) -> Unit)? = null, cartridge: Dp = 80.dp,
     /** Pellicules à montrer : celles du mode en cours, ou toutes celles qui vont à une vidéo. */ films: List<FilmProfile>,
 ) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val content by model.contents.collectAsState()
     val films = remember(favorites, films) { films.sortedByDescending { it.id in favorites } }

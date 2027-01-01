@@ -1,7 +1,6 @@
 package com.iroluma.ui.parts
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -56,10 +55,10 @@ fun MetalButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
 @Composable
 fun Confirm(text: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .66f)).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss), Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .66f)).tap(onClick = onDismiss), Alignment.Center) {
         Column(
             Modifier.padding(28.dp).widthIn(max = 420.dp).background(skin.panel, RoundedCornerShape(14.dp)).border(1.dp, skin.cellEdge, RoundedCornerShape(14.dp))
-                .clickable(remember { MutableInteractionSource() }, null) {}.padding(22.dp),
+                .tap {}.padding(22.dp),
         ) {
             BasicText(text, style = fonts.body.copy(color = skin.text))
             Row(Modifier.padding(top = 22.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
