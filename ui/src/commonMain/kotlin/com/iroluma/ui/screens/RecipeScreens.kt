@@ -41,6 +41,7 @@ private fun recipeRows(model: AppModel, r: Recipe): List<Pair<String, String>> {
     fun p(v: Float) = "${(v * 100).roundToInt()} %"
     fun s(v: Float) = signedPercent((v * 100).roundToInt())
     return buildList {
+        model.content.frameOf(r)?.let { add(stringResource(Res.string.frames_title) to it.fullName) }
         add(stringResource(Res.string.q_grain) to p(e.grain.amount)); add(stringResource(Res.string.q_halation) to p(e.halation))
         add(stringResource(Res.string.q_vignette) to p(e.vignette)); add(stringResource(Res.string.q_contrast) to s(a.contrast))
         add(stringResource(Res.string.q_saturation) to s(a.saturation - 1f))
@@ -151,7 +152,7 @@ fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Ski
     val now = shared ?: x
     val fonts = LocalFonts.current; val skin = LocalSkin.current
     val premium by model.premium.collectAsState()
-    val r = remember(now) { Recipe("", now.name, now.filmId, now.adjustments, now.lens) }
+    val r = remember(now) { Recipe("", now.name, now.filmId, now.adjustments, now.lens, frameId = now.frameId) }
     val sheet = recipeSheet(model, r); val art = rememberArt(skins)
     val image = remember(r, art) { art.card(sheet) }
     val locked = !premium.premium && (now.lut != null || Entitlements.needsPremium(r, model.content))

@@ -50,7 +50,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 - **look** : ce qui décrit une image. `FilmProfile` (pellicule), `Lens`, `Lut` (`LutBaker`), `PrintFrame` et `FilmCard` (tirages et cartes), `Overlay` (date, affichages d'époque) et `Osd` (leur tracé), `FilmBorder`, `Finder` (viseurs optiques), `Distance`, `ShutterSound`, `Signature`, `PhotoNote`.
 - **render** : calculs d'image communs à tous les moteurs. `Shaders`, `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
 - **camera** : le contrat `CameraEngine` et ses états, `WideLens`, `ZoomScale`, `Scales`, `ColorTemperature`.
-- **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Content` (catalogue), `Season`, `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Update`, `Search`, `Site` (seule adresse du site).
+- **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Media` (prises), `Content` (catalogue), `Kit` (pellicule et cadre, choisis séparément : toutes les règles entre les deux), `Season`, `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Update`, `Search`, `Site` (seule adresse du site).
 
 ### `engine-android` : gl < data < media < camera
 
@@ -79,7 +79,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
   `Navigation` contient `Screen`, `Panel`, `Notice` ; `Platform` contient `AppPlatform`, tout ce que l'interface attend du téléphone.
 - **design** : matière et pièces dessinées, sans rien savoir de l'application. `Skin`, `Materials`, `Dials`, `ShutterButton`, `ZoomRing`, `ModeSwitch`, `Rulers`, `Icons` (`Glyph`), `CartridgeView`, `LensView`, `OsdView`, `Needle`, `RecipeArt`.
-- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Shelves` (rangées de pellicules et d'objectifs), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`.
+- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`.
 - **camera** : l'écran d'accueil. `CameraScreen` (mise en page), `Viewfinder`, `Hud`, `ControlPlate`, `Drawers`, `KitPanels`, `QuickPanel`, `RecipeBar`, `FinderView`, `PoseViews`, `ScanView`, `FoundCard`, `UpdateCard`.
 - **screens** : les autres écrans, un fichier par sujet. `camera` et `screens` ne s'utilisent pas entre eux ✔.
 

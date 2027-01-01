@@ -1,6 +1,7 @@
 key	en	fr	es	it	de	ja
 q_title	Quick menu	Réglages rapides	Ajustes rápidos	Regolazioni rapide	Schnellmenü	クイックメニュー
 films_title	Film	Pellicule	Película	Pellicola	Film	フィルム
+frames_title	Frame	Cadre	Marco	Cornice	Rahmen	フレーム
 body_title	Body	Boîtier	Cuerpo	Corpo	Gehäuse	ボディ
 settings_title	Settings	Paramètres	Ajustes	Impostazioni	Einstellungen	設定
 gallery_title	Contact sheet	Planche contact	Hoja de contactos	Provini	Kontaktbogen	コンタクトシート
@@ -56,6 +57,7 @@ a11y_zoom	Zoom	Zoom	Zoom	Zoom	Zoom	ズーム
 a11y_ev	Exposure compensation	Correction d'exposition	Compensación de exposición	Compensazione esposizione	Belichtungskorrektur	露出補正
 a11y_viewfinder	Viewfinder	Viseur	Visor	Mirino	Sucher	ファインダー
 a11y_film	Film: %1$s	Pellicule : %1$s	Película: %1$s	Pellicola: %1$s	Film: %1$s	フィルム：%1$s
+a11y_frame	Frame: %1$s	Cadre : %1$s	Marco: %1$s	Cornice: %1$s	Rahmen: %1$s	フレーム：%1$s
 ae_af_lock	AE/AF LOCK	AE/AF VERROUILLÉ	AE/AF BLOQUEADO	AE/AF BLOCCATO	AE/AF GESPERRT	AE/AFロック
 perm_camera_title	The viewfinder needs the camera	Le viseur a besoin de la caméra	El visor necesita la cámara	Il mirino ha bisogno della fotocamera	Der Sucher braucht die Kamera	ファインダーにはカメラの許可が必要です
 perm_camera_text	Images stay on this phone. Nothing is ever sent.	Les images restent sur ce téléphone. Rien n'est jamais envoyé.	Las imágenes se quedan en este teléfono. Nunca se envía nada.	Le immagini restano su questo telefono. Nulla viene mai inviato.	Alle Bilder bleiben auf diesem Telefon. Nichts wird gesendet.	映像はこの端末にのみ保存され、送信されることはありません。
@@ -359,6 +361,13 @@ snd_digital	Digital	Numérique	Digital	Digitale	Digital	デジタル
 snd_none	Silent	Muet	Silencio	Muto	Stumm	無音
 d_style_surveillance	Security camera	Surveillance	Vigilancia	Sorveglianza	Überwachung	防犯カメラ
 films_all	See all films	Voir toutes les pellicules	Ver todas las películas	Vedi tutte le pellicole	Alle Filme ansehen	すべてのフィルムを見る
+frames_all	See all frames	Voir tous les cadres	Ver todos los marcos	Vedi tutte le cornici	Alle Rahmen ansehen	すべてのフレームを見る
+frames_none	None	Aucun	Ninguno	Nessuna	Keiner	なし
+frames_paper	Prints	Tirages	Copias en papel	Stampe	Abzüge	プリント
+frames_special	Special shots	Prises spéciales	Tomas especiales	Scatti speciali	Spezialaufnahmen	特殊撮影
+frames_help	Goes around the photo and leaves your film unchanged.	S'ajoute autour de la photo, sans changer la pellicule.	Rodea la foto sin cambiar tu película.	Si aggiunge intorno alla foto, senza cambiare pellicola.	Kommt um das Foto herum, dein Film bleibt gleich.	写真のまわりに付きます。フィルムは変わりません。
+frames_waiting	Set aside for video. It comes back in photo mode.	Mis de côté en vidéo. Il revient en photo.	En vídeo se aparta. Vuelve en modo foto.	In video è messa da parte. Torna in modalità foto.	Beim Filmen zurückgelegt. Im Fotomodus ist er wieder da.	動画では外れます。写真モードで戻ります。
+frame_style	Suggested look	Style suggéré	Estilo sugerido	Stile suggerito	Stilvorschlag	おすすめの色調
 films_favorites	Favorites	Favoris	Favoritas	Preferite	Favoriten	お気に入り
 films_recipes	Recipes	Recettes	Recetas	Ricette	Rezepte	レシピ
 films_photo	Photos only	Photo seulement	Solo foto	Solo foto	Nur Foto	写真専用
@@ -561,6 +570,7 @@ season_left	%1$s days left	Plus que %1$s jours	Quedan %1$s días	Mancano %1$s gi
 season_last	Last day	Dernier jour	Último día	Ultimo giorno	Letzter Tag	最終日
 season_new	NEW	NOUVEAU	NUEVO	NOVITÀ	NEU	NEW
 film_ended	This film is no longer available. Your photos and videos stay as they are.	Cette pellicule n'est plus disponible. Vos photos et vidéos ne changent pas.	Esta película ya no está disponible. Tus fotos y vídeos no cambian.	Questa pellicola non è più disponibile. Le tue foto e i tuoi video non cambiano.	Dieser Film ist nicht mehr verfügbar. Deine Fotos und Videos bleiben unverändert.	このフィルムは終了しました。撮影した写真と動画はそのままです。
+frame_ended	This frame is no longer available. Your photos stay as they are.	Ce cadre n'est plus disponible. Vos photos ne changent pas.	Este marco ya no está disponible. Tus fotos no cambian.	Questa cornice non è più disponibile. Le tue foto non cambiano.	Dieser Rahmen ist nicht mehr verfügbar. Deine Fotos bleiben unverändert.	このフレームは提供を終了しました。写真はそのまま残ります。
 privacy_seasons	Limited-time films: when you open it, this version asks {site} for the films of the moment and their artwork, and keeps them on your phone. No identifier is sent; as with any website, the server sees your IP address. You can turn this off in the settings.	Pellicules du moment : à l'ouverture, cette version demande à {site} les pellicules du moment et leurs dessins, puis les garde sur votre téléphone. Aucun identifiant n'est envoyé ; comme pour tout site web, le serveur voit votre adresse IP. Vous pouvez désactiver cette recherche dans les paramètres.	Películas del momento: al abrirse, esta versión pide a {site} las películas del momento y sus dibujos, y los guarda en tu teléfono. No se envía ningún identificador; como en cualquier sitio web, el servidor ve tu dirección IP. Puedes desactivarlo en los ajustes.	Pellicole del momento: all'apertura, questa versione chiede a {site} le pellicole del momento e i loro disegni, e li conserva sul tuo telefono. Nessun identificativo viene inviato; come per ogni sito web, il server vede il tuo indirizzo IP. Puoi disattivarlo nelle impostazioni.	Filme der Saison: Beim Öffnen fragt diese Version {site} nach den aktuellen Filmen und ihren Bildern und speichert sie auf deinem Telefon. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server deine IP-Adresse. Du kannst das in den Einstellungen abschalten.	期間限定フィルム:このバージョンは起動時に{site}から期間限定フィルムとそのイラストを受け取り、スマートフォンに保存します。識別子は送信されません。ほかのウェブサイトと同様に、サーバーにはIPアドレスが伝わります。設定でオフにできます。
 s_trial	Preview mode	Mode essai	Modo de prueba	Modalità di prova	Testmodus	お試しモード
 trial_on	Preview mode: all films are here, without their dates	Mode essai : toutes les pellicules sont là, sans leurs dates	Modo de prueba: están todas las películas, sin sus fechas	Modalità di prova: ci sono tutte le pellicole, senza le loro date	Testmodus: Alle Filme sind da, ohne ihre Daten	お試しモード:すべてのフィルムを日付に関係なく表示しています

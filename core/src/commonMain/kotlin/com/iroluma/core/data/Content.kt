@@ -25,11 +25,14 @@ class ContentException(message: String, cause: Throwable? = null) : IllegalArgum
 class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val lenses: List<LensProfile>, val seasons: List<Season> = emptyList(), hidden: Set<String> = emptySet(), past: List<FilmProfile> = emptyList()) {
     /** Ce qui se choisit aujourd'hui, les pellicules du moment d'abord. */
     val profiles: List<FilmProfile> = seasons.map { it.film } + shipped.filter { it.id == ORIGINAL || it.id !in hidden }
+    /** Ce qui se choisit dans l'onglet Pellicule, puis dans l'onglet Cadre. */
+    val films: List<FilmProfile> = profiles.filter { !it.isFrame }
+    val frames: List<FilmProfile> = profiles.filter { it.isFrame }
     private val byId = (past + shipped + seasons.map { it.film }).associateBy { it.id }
     private val choice = profiles.mapTo(HashSet()) { it.id }
     val original: FilmProfile = byId.getValue(ORIGINAL)
     /** Pellicule de repli, toujours gratuite et livrée avec l'application. */
-    val fallback: FilmProfile = shipped.filter { !it.premium && it.id in choice }.let { l -> l.firstOrNull { it.id == AppSettings().profileId } ?: l.firstOrNull { it.id != ORIGINAL } ?: original }
+    val fallback: FilmProfile = shipped.filter { !it.premium && it.id in choice }.let { l -> l.firstOrNull { it.id == AppSettings().profileId } ?: l.firstOrNull { it.id != ORIGINAL && !it.isFrame } ?: original }
 
     fun profile(id: String?): FilmProfile = byId[id] ?: original
     fun available(id: String) = id in choice
@@ -139,17 +142,18 @@ object Entitlements {
     /** Une recette faite uniquement d'éléments gratuits s'ouvre à tous, d'où qu'elle vienne. */
     fun needsPremium(r: Recipe, content: Content): Boolean {
         val a = r.adjustments
-        return content.profile(r.profileId).premium || r.lens?.let { content.lens(it.id).premium } == true || a.lutId != null || a.halation != null ||
+        return content.profile(r.profileId).premium || content.frameOf(r)?.premium == true || r.lens?.let { content.lens(it.id).premium } == true || a.lutId != null || a.halation != null ||
             a.diffusion != null || a.contrast != 0f || a.saturation != 1f || a.sharpness != 0f || a.temperature != null
     }
 
     /** Ramène les réglages à ce que permet la version gratuite, sans effacer les préférences enregistrées. */
     fun enforce(chosen: AppSettings, content: Content, premium: Boolean): AppSettings {
-        // Une pellicule du moment dont la date est passée rend la place à celle de tous les jours.
-        val s = if (content.available(chosen.profileId)) chosen else chosen.withFilm(content.fallback.id)
+        // Une pellicule ou un cadre du moment dont la date est passée rend la place à ceux de tous les jours.
+        val s = content.current(content.settled(chosen))
         if (premium) return s
         val d = com.iroluma.core.look.LookAdjustments()
         return s.copy(
+            frameId = s.frameId?.takeIf { !content.profile(it).premium },
             profileId = if (content.profile(s.profileId).premium) content.fallback.id else s.profileId,
             watermark = true,
             lens = if (content.lens(s.lens.id).premium) LensChoice() else s.lens,

@@ -1,5 +1,6 @@
 package com.iroluma.ui.camera
 
+import com.iroluma.core.data.mount
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -38,8 +39,10 @@ internal fun ControlPlate(model: AppModel, s: AppSettings, e: EngineState, quiet
     val film = model.content.profile(s.profileId)
     val lens = model.content.lens(s.lens.id)
     // Une recette choisie donne son nom à la plaque ; sa pellicule passe à la seconde ligne, à côté de l'objectif.
-    val name = s.recipe?.name ?: film.fullName; val under = listOfNotNull(film.fullName.takeIf { s.recipe != null }, lens.name).joinToString(" · ")
-    val a11yFilm = listOfNotNull(s.recipe?.name).joinToString("") { "$it, " } + stringResource(Res.string.a11y_film, film.fullName) + ", " + stringResource(Res.string.a11y_lens, lens.name)
+    // Le cadre en place s'y lit aussi, sauf quand son style lui a déjà donné son nom.
+    val frame = model.content.mount(model.shooting.framed(s))?.takeIf { it.id != film.id }
+    val name = s.recipe?.name ?: film.fullName; val under = listOfNotNull(film.fullName.takeIf { s.recipe != null }, frame?.fullName, lens.name).joinToString(" · ")
+    val a11yFilm = listOfNotNull(s.recipe?.name).joinToString("") { "$it, " } + stringResource(Res.string.a11y_film, film.fullName) + (frame?.let { ", " + stringResource(Res.string.a11y_frame, it.fullName) } ?: "") + ", " + stringResource(Res.string.a11y_lens, lens.name)
     val dim by animateFloatAsState(if (quiet) .38f else 1f, label = "dim")
     BoxWithConstraints(Modifier.fillMaxSize().metalPlate(skin).padding(end = end)) {
         // En paysage la plaque est étroite : elle se resserre pour que les noms se lisent en entier.
@@ -131,7 +134,7 @@ private fun DoneKey(model: AppModel) {
 /** Dernière prise, et dessous le choix entre film et photo. */
 @Composable
 private fun LeftHand(model: AppModel, e: EngineState) {
-    val s by model.settings.collectAsState(); val framed = s?.let { model.content.profile(it.profileId).frame } != null
+    val s by model.settings.collectAsState(); val framed = s?.let { model.content.profile(it.profileId).photoOnly } == true
     val photo = e.active.mode == CaptureMode.PHOTO
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (e.recording is RecordingState.Active) DoneKey(model) else LastFrame(model, e)

@@ -15,13 +15,13 @@ import kotlin.math.roundToInt
 object PhotoNotes {
     private val LINK = Regex("https://[^ /]+/r/#[!-~]+")
 
-    fun of(recipe: Recipe, film: FilmProfile, lens: LensProfile, lut: String?, date: Boolean, e: EngineState, manual: ManualControls, distance: Distance? = null): PhotoNote {
+    fun of(recipe: Recipe, film: FilmProfile, lens: LensProfile, lut: String?, date: Boolean, e: EngineState, manual: ManualControls, distance: Distance? = null, frame: FilmProfile? = null): PhotoNote {
         val a = recipe.adjustments; val fx = LookResolver.resolve(film, a).effects
         fun pct(v: Float) = "${(v * 100).roundToInt()}%"
         fun signed(v: Float) = (if (v > 0) "+" else "") + pct(v)
         fun ev(v: Float) = (v * 10).roundToInt().let { (if (it > 0) "+" else if (it < 0) "-" else "") + "${abs(it) / 10}.${abs(it) % 10}" }
         val rows = buildList {
-            add("Film" to film.name)
+            add("Film" to film.name); frame?.let { add("Photo frame" to it.name) }
             add("Lens" to lens.name + recipe.lens.let { if (it != null && it.intensity < 1f) " " + pct(it.intensity) else "" })
             add("Intensity" to pct(a.intensity)); add("Grain" to pct(fx.grain.amount)); add("Imperfections" to pct(a.imperfections))
             add("Artistic exposure" to signed(a.exposure)); add("Contrast" to signed(a.contrast)); add("Saturation" to signed(a.saturation - 1f))

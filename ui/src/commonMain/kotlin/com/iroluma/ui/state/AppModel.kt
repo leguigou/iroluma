@@ -107,7 +107,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
     fun dismissNotice(token: Int) { _notice.update { if (it?.first == token) null else it } }
 
     // --- Réglages
-    fun edit(t: (AppSettings) -> AppSettings) { scope.launch { platform.settings.update(t) } }
+    fun edit(t: (AppSettings) -> AppSettings) { scope.launch { platform.settings.update { t(content.settled(it)) } } }
     fun adjust(t: (LookAdjustments) -> LookAdjustments) = edit { it.adjusted(t) }
     fun capture(t: (CaptureConfig) -> CaptureConfig) {
         if (engine.value.recording.isBusy) return say(Notice.LOCKED)

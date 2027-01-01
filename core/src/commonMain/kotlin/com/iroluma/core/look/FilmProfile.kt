@@ -23,7 +23,7 @@ data class FilmProfile(
     val display: DisplayStyle = DisplayStyle.CINE,
     /** L'appareil écrivait toujours la date sur l'image. */
     val dated: Boolean = false,
-    /** Pellicule réservée à la photo, et son papier. */
+    /** Tirage de ce profil : il se choisit alors comme cadre, et [look] n'est que son style suggéré. Un négatif reste une pellicule. */
     val frame: PrintFrame? = null,
     /** Cartes illustrées, au plus une par format. Présentes, elles remplacent [frame]. */
     val cards: List<FilmCard> = emptyList(),
@@ -32,11 +32,20 @@ data class FilmProfile(
 ) {
     val fullName: String get() = if (speed.isEmpty()) name else "$name $speed"
 
+    /** Pellicule qui n'existe qu'en photo : un négatif entre ses perforations. */
+    val photoOnly: Boolean get() = frame == PrintFrame.NEGATIVE
+    /** Se choisit dans l'onglet Cadre, avec n'importe quelle pellicule. */
+    val isFrame: Boolean get() = frame != null && !photoOnly
+    /** Image de caméscope ou de surveillance : bande, compteur, REC. */
+    val camcorder: Boolean get() = !isFrame && (display == DisplayStyle.CAMCORDER || display == DisplayStyle.MINIDV || display == DisplayStyle.SURVEILLANCE)
+
     /** Le tirage pour le format voulu, ou le premier que la pellicule propose. */
     fun print(wanted: AspectFormat): Print? = when {
         cards.isNotEmpty() -> (cards.firstOrNull { it.shape == wanted } ?: cards.firstOrNull { it.shape.oriented(false) == wanted.oriented(false) } ?: cards.first()).let { Print(PrintFrame.CARD, it, "$id-${it.shape.name.lowercase()}") }
-        else -> frame?.let { Print(it) }
+        else -> frame?.let { Print(it, mirrors = look.mirrors) }
     }
+    /** Le tirage pris par défaut. */
+    val print: Print? get() = print(AspectFormat.R3_4)
     /** Formats de prise de vue, ou `null` si la pellicule n'en impose aucun. */
     val shapes: List<AspectFormat>? get() = if (cards.isNotEmpty()) cards.map { it.shape } else frame?.shapes
 
@@ -189,6 +198,8 @@ data class Recipe(
     /** `null` : recette antérieure aux objectifs, qui laisse l'objectif en place. */
     val lens: LensChoice? = null,
     val createdAt: Long = 0,
+    /** Cadre qui va avec. `null` : aucun, ou recette d'avant les cadres (voir `frameOf`). */
+    val frameId: String? = null,
 )
 
 /** Rendu final : profil + réglages, prêt pour le moteur GPU. */
@@ -207,8 +218,8 @@ data class ResolvedLook(
     val overlay: Overlay = Overlay(),
     /** Début de la prise pour une vidéo existante ; `null` = en direct. */
     val shotAt: Long? = null,
-    /** Tirage en place, s'il n'est pas celui que la pellicule impose toute seule. */
-    val print: Print? = profile.frame?.let { Print(it) },
+    /** Tirage en place, `null` sans cadre. */
+    val print: Print? = profile.print,
     /** En bas à droite, sauf sur une copie à publier ([Signature.room]). */
     val markAt: Corner = Corner.BOTTOM_RIGHT,
 ) {
@@ -217,7 +228,7 @@ data class ResolvedLook(
 }
 
 object LookResolver {
-    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null, lens: LensLook = LensLook(), watermark: Boolean = false, overlay: Overlay = Overlay(), shotAt: Long? = null): ResolvedLook {
+    fun resolve(profile: FilmProfile, a: LookAdjustments, userLut: CubeLut? = null, lens: LensLook = LensLook(), watermark: Boolean = false, overlay: Overlay = Overlay(), shotAt: Long? = null, print: Print? = profile.print): ResolvedLook {
         // Deux voiles se cumulent sans jamais dépasser 1.
         fun Float.plus01(b: Float) = if (b == 0f) this else 1f - (1f - coerceIn(0f, 1f)) * (1f - b.coerceIn(0f, 1f))
         val k = a.intensity.coerceIn(0f, 1f)
@@ -244,12 +255,15 @@ object LookResolver {
                 weave = l.weave * imp,
                 flicker = l.flicker * imp,
                 analog = l.analog.copy(amount = (l.analog.amount * k).coerceIn(0f, 1f), tracking = (l.analog.tracking * imp).coerceIn(0f, 1f), dropouts = (l.analog.dropouts * imp).coerceIn(0f, 1f)),
+                // Les miroirs appartiennent au cadre, pas au style qu'il suggère.
+                mirrors = maxOf(print?.mirrors ?: 0f, if (profile.isFrame) 0f else l.mirrors),
             ),
             userLut = userLut,
             optics = lens,
             watermark = watermark,
-            overlay = overlay.on(profile),
+            overlay = overlay.on(profile, print?.frame),
             shotAt = shotAt,
+            print = print,
         )
     }
 }

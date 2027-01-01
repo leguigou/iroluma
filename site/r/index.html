@@ -58,7 +58,8 @@
         $('fiche').hidden = !ok; $('ouvrir').hidden = !ok; $('vide').hidden = ok;
         if (!ok) return;
         $('nom').textContent = (p.get('n') || titre(p.get('f'))).slice(0, 32);
-        var kit = titre(p.get('f'));
+        var kit = titre(p.get('f')), cadre = p.get('fr') || '';
+        if (id.test(cadre) && cadre !== p.get('f')) kit += ' · ' + titre(cadre.replace(/^ev-/, ''));
         if (id.test(p.get('l') || '')) kit += ' · ' + titre(p.get('l')) + (/^\d{1,3}$/.test(p.get('lf') || '') ? ' ' + p.get('lf') + ' %' : '');
         $('kit').textContent = kit;
         var dl = $('valeurs'); dl.textContent = '';

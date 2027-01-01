@@ -12,9 +12,11 @@ class RecipeBook internal constructor(private val app: AppModel, private val sco
     fun selectRecipe(r: Recipe): Boolean {
         if (app.content.knows(r.profileId) && !app.content.available(r.profileId)) { app.say(Notice.FILM_ENDED); return false }
         if (Entitlements.needsPremium(r, app.content) && !app.requirePremium()) return false
+        val ended = r.frameId?.takeUnless(app.content::available) != null
         val lens = r.lens?.let { app.content.lens(it.id) }
-        if (lens != null && app.films.formatLocked(lens) || app.films.modeLocked(r.profileId)) { app.say(Notice.LOCKED); return false }
-        app.click(); app.edit { it.withRecipe(r, lens) }
+        if (lens != null && app.films.formatLocked(lens) || app.films.modeLocked(r.profileId) || app.films.frameLocked(app.content.frameOf(r)?.id)) { app.say(Notice.LOCKED); return false }
+        app.click(); app.edit { app.content.withRecipe(it, if (ended) r.copy(frameId = null) else r, lens) }
+        if (ended) app.say(Notice.FRAME_ENDED)
         return true
     }
     /** Ouvert à tous : une recette partagée fait connaître l'application. */
@@ -25,7 +27,7 @@ class RecipeBook internal constructor(private val app: AppModel, private val sco
             val on = Entitlements.enforce(s, app.content, app.premium.value.premium)
             // Deux appuis de suite n'écrasent rien : chaque recette a son numéro.
             val n = generateSequence(1) { it + 1 }.first { i -> s.recipes.none { it.name == name(i) } }
-            s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now), recipeId = "r$now")
+            s.copy(recipes = s.recipes + Recipe("r$now", name(n), on.profileId, on.adjustments, on.lens, now, on.frameId), recipeId = "r$now")
         }
         // La fiche s'ouvre aussitôt : c'est là qu'on nomme et qu'on partage. Jamais par-dessus une prise en cours.
         if (app.engine.value.recording.isBusy) app.say(Notice.RECIPE_SAVED) else app.open(Screen.RecipeCard("r$now"))
@@ -35,7 +37,7 @@ class RecipeBook internal constructor(private val app: AppModel, private val sco
         app.click()
         app.edit { s ->
             val on = Entitlements.enforce(s, app.content, app.premium.value.premium)
-            s.copy(recipes = s.recipes.map { if (it.id == s.recipeId) it.copy(adjustments = on.adjustments, lens = on.lens) else it })
+            s.copy(recipes = s.recipes.map { if (it.id == s.recipeId) it.copy(adjustments = on.adjustments, lens = on.lens, frameId = on.frameId) else it })
         }
         app.say(Notice.RECIPE_SAVED)
     }
@@ -51,13 +53,13 @@ class RecipeBook internal constructor(private val app: AppModel, private val sco
         app.restack { st -> st.filterNot { it == Screen.RecipeReceived || it == Screen.RecipeImport } + Screen.RecipeReceived }
     }
     /** Une recette qui emploie des éléments Premium ne s'installe pas sans eux. */
-    fun locked(r: SharedRecipe) = !app.premium.value.premium && (r.lut != null || Entitlements.needsPremium(Recipe("", r.name, r.filmId, r.adjustments, r.lens), app.content))
+    fun locked(r: SharedRecipe) = !app.premium.value.premium && (r.lut != null || Entitlements.needsPremium(Recipe("", r.name, r.filmId, r.adjustments, r.lens, frameId = r.frameId), app.content))
     fun importRecipe(image: Boolean) { scope.launch { app.platform.pickRecipe(image)?.let(app.codes::receive) } }
 
     /** Range la recette reçue, puis la charge si les droits le permettent. */
     fun keepReceived() {
         val r = _received.value ?: return
-        val recipe = Recipe("r${app.platform.nowMs()}", r.name, r.filmId, r.adjustments, r.lens)
+        val recipe = Recipe("r${app.platform.nowMs()}", r.name, r.filmId, r.adjustments, r.lens, frameId = r.frameId)
         if (locked(r) && !app.requirePremium()) return
         scope.launch {
             var kept = recipe

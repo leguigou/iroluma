@@ -102,6 +102,7 @@ private fun BodyColumn(
                     Panel.QUICK -> Drawer(stringResource(Res.string.q_title), { model.toggle(Panel.QUICK) }) { QuickPanel(model, s, e) }
                     Panel.LOOK -> TuneDrawer(model, s, e, maxDrawer < TUNE + if (s.recipeModified) RECIPE_BAR else 0.dp)
                     Panel.FILMS -> KitDrawer(model, Panel.FILMS) { FilmsPanel(model, s, tight) }
+                    Panel.FRAMES -> KitDrawer(model, Panel.FRAMES) { FramesPanel(model, s, tight) }
                     Panel.LENSES -> KitDrawer(model, Panel.LENSES) { LensesPanel(model, s, tight) }
                     Panel.BODY -> KitDrawer(model, Panel.BODY) { BodyPanel(model, s, skins) }
                     Panel.FINDER -> KitDrawer(model, Panel.FINDER) { FindersPanel(model, s, tight) }

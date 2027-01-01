@@ -1,7 +1,7 @@
 package com.iroluma.ui.state
 
 /** Tiroirs du viseur. */
-enum class Panel { NONE, QUICK, FILMS, LENSES, BODY, FINDER, LOOK }
+enum class Panel { NONE, QUICK, FILMS, FRAMES, LENSES, BODY, FINDER, LOOK }
 
 /** Options d'une pellicule, ou d'une recette si [recipeId] est donné. */
 data class FilmMenu(val filmId: String, val recipeId: String? = null)
@@ -17,6 +17,7 @@ sealed interface Screen {
     data object RecipeReceived : Screen
     data object RecipeImport : Screen
     data object Films : Screen
+    data object Frames : Screen
     /** Boîtier reçu, ou installé s'il a un identifiant. */
     data class Body(val id: String?) : Screen
     data object BodyAdd : Screen
@@ -44,6 +45,6 @@ sealed interface Screen {
 }
 
 /** Messages brefs affichés dans le viseur ; le texte est résolu par l'interface. */
-enum class Notice { TRIAL_ON, FILM_ENDED, UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
+enum class Notice { TRIAL_ON, FILM_ENDED, FRAME_ENDED, UNSUPPORTED, WIDE_REFUSED, SAVED, NO_SPACE, INTERRUPTED, TOO_SHORT, FAILED, EXPORT_FAILED, LUT_ERROR, IMPORT_ERROR, HEAT, UNLOCKED, UNLOCK_USED, UNLOCK_UNKNOWN, UNLOCK_OFFLINE, AUDIO_LOST, MIC_DENIED, RECIPE_SAVED, LOCKED, DELETE_FAILED, UP_TO_DATE, RECIPE_UNREADABLE, RECIPE_NEWER, IMAGE_SAVED, BODIES_FULL, OVERLAYS_FULL, CACHE_CLEARED, CACHE_IN_USE, SWITCH_REFUSED, PHOTO_ONLY, FLASH_OFF, FLASH_AUTO, FLASH_ON, FLASH_MANUAL, LAMP_OFF, LAMP_ON, INVITED, GUEST_TAKE, GIFT, FRIEND, TIER_REACHED, BE_SPONSOR, SPONSOR_MOVED, ORIGINALS_DELETED, PUBLISH_FAILED }
 
 

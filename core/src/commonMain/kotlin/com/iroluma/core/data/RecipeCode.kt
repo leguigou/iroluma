@@ -14,6 +14,7 @@ data class SharedRecipe(
     /** La recette s'appuie sur une LUT, qui ne tient pas dans un QR Code. */
     val usesLut: Boolean = false,
     val lut: LutText? = null,
+    val frameId: String? = null,
 )
 
 @Serializable
@@ -35,6 +36,7 @@ object RecipeCode {
 
     fun encode(r: Recipe): String = buildString {
         append("v=$VERSION&n=").append(escape(cleanName(r.name))).append("&f=").append(r.profileId)
+        r.frameId?.let { append("&fr=").append(it) }
         r.lens?.let { append("&l=").append(it.id); if (it.intensity != 1f) append("&lf=").append(pct(it.intensity)) }
         val a = r.adjustments; val d = LookAdjustments()
         fun put(k: String, v: Float?, default: Float?) { if (v != null && v != default) append("&$k=").append(pct(v)) }
@@ -67,6 +69,7 @@ object RecipeCode {
         return SharedRecipe(
             name = cleanName(unescape(m["n"].orEmpty())).ifEmpty { film },
             filmId = film,
+            frameId = m["fr"]?.takeIf(ID::matches),
             lens = m["l"]?.takeIf(ID::matches)?.let { LensChoice(it, num("lf", 0, 100) ?: 1f) },
             adjustments = LookAdjustments(
                 intensity = num("i", 0, 100) ?: d.intensity, grain = num("g", 0, 100), halation = num("h", 0, 100), diffusion = num("d", 0, 100),

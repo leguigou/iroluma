@@ -1,5 +1,6 @@
 package com.iroluma.ui.camera
 
+import com.iroluma.core.data.written
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -39,7 +40,7 @@ internal fun BoxScope.Hud(model: AppModel, s: AppSettings, e: EngineState, quiet
     val rec = e.recording as? RecordingState.Active
     val photo = e.active.mode == CaptureMode.PHOTO
     // Un affichage de caméscope montre déjà le compteur et la batterie.
-    val replaced = e.status == EngineStatus.RUNNING && s.overlay.indicators != Indicators.OFF && s.overlay.on(model.content.profile(s.profileId)).style != DisplayStyle.CINE
+    val replaced = e.status == EngineStatus.RUNNING && s.overlay.indicators != Indicators.OFF && model.content.written(s).style != DisplayStyle.CINE
     Box(
         Modifier.fillMaxWidth().align(Alignment.TopCenter)
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .42f), Color.Transparent)))

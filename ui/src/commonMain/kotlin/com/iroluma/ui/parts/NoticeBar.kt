@@ -64,6 +64,7 @@ private val Notice.text get() = when (this) {
     Notice.LUT_ERROR -> Res.string.err_lut
     Notice.IMPORT_ERROR -> Res.string.err_import
     Notice.HEAT -> Res.string.warn_heat
+    Notice.FRAME_ENDED -> Res.string.frame_ended
     Notice.PHOTO_ONLY -> Res.string.photo_only
     Notice.FILM_ENDED -> Res.string.film_ended
     Notice.SWITCH_REFUSED -> Res.string.switch_refused

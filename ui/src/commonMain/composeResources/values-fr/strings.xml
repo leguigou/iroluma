@@ -3,6 +3,7 @@
 <resources>
     <string name="q_title">Réglages rapides</string>
     <string name="films_title">Pellicule</string>
+    <string name="frames_title">Cadre</string>
     <string name="body_title">Boîtier</string>
     <string name="settings_title">Paramètres</string>
     <string name="gallery_title">Planche contact</string>
@@ -58,6 +59,7 @@
     <string name="a11y_ev">Correction d'exposition</string>
     <string name="a11y_viewfinder">Viseur</string>
     <string name="a11y_film">Pellicule : %1$s</string>
+    <string name="a11y_frame">Cadre : %1$s</string>
     <string name="ae_af_lock">AE/AF VERROUILLÉ</string>
     <string name="perm_camera_title">Le viseur a besoin de la caméra</string>
     <string name="perm_camera_text">Les images restent sur ce téléphone. Rien n'est jamais envoyé.</string>
@@ -361,6 +363,13 @@
     <string name="snd_none">Muet</string>
     <string name="d_style_surveillance">Surveillance</string>
     <string name="films_all">Voir toutes les pellicules</string>
+    <string name="frames_all">Voir tous les cadres</string>
+    <string name="frames_none">Aucun</string>
+    <string name="frames_paper">Tirages</string>
+    <string name="frames_special">Prises spéciales</string>
+    <string name="frames_help">S'ajoute autour de la photo, sans changer la pellicule.</string>
+    <string name="frames_waiting">Mis de côté en vidéo. Il revient en photo.</string>
+    <string name="frame_style">Style suggéré</string>
     <string name="films_favorites">Favoris</string>
     <string name="films_recipes">Recettes</string>
     <string name="films_photo">Photo seulement</string>
@@ -563,6 +572,7 @@
     <string name="season_last">Dernier jour</string>
     <string name="season_new">NOUVEAU</string>
     <string name="film_ended">Cette pellicule n'est plus disponible. Vos photos et vidéos ne changent pas.</string>
+    <string name="frame_ended">Ce cadre n'est plus disponible. Vos photos ne changent pas.</string>
     <string name="privacy_seasons">Pellicules du moment : à l'ouverture, cette version demande à iroluma.deloffre.fr les pellicules du moment et leurs dessins, puis les garde sur votre téléphone. Aucun identifiant n'est envoyé ; comme pour tout site web, le serveur voit votre adresse IP. Vous pouvez désactiver cette recherche dans les paramètres.</string>
     <string name="s_trial">Mode essai</string>
     <string name="trial_on">Mode essai : toutes les pellicules sont là, sans leurs dates</string>

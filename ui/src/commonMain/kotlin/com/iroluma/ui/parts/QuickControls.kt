@@ -1,5 +1,7 @@
 package com.iroluma.ui.parts
 
+import com.iroluma.core.data.gear
+import com.iroluma.core.data.written
 import androidx.compose.runtime.Composable
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
@@ -187,11 +189,11 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
                 QuickControl(q, label, (0..n).map { formatEv(caps.evMin + it * caps.evStep) }, ((e.ev - caps.evMin) / caps.evStep).roundToInt()) { i -> model.camera.setExposure(caps.evMin + i * caps.evStep) }
             }
         }
-        QuickSetting.DATE -> QuickControl(q, label, dateModes(), dateMode(s.overlay.on(model.content.profile(s.profileId)))) { i -> model.edit { it.copy(overlay = it.overlay.withDateMode(i)) } }
+        QuickSetting.DATE -> QuickControl(q, label, dateModes(), dateMode(model.content.written(s))) { i -> model.edit { it.copy(overlay = it.overlay.withDateMode(i)) } }
         QuickSetting.INDICATORS -> QuickControl(q, label, listOf(stringResource(Res.string.d_none), stringResource(Res.string.d_viewfinder), stringResource(Res.string.d_video)), s.overlay.indicators.ordinal) { i ->
             model.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.entries[i])) }
         }
-        QuickSetting.SOUND -> model.content.profile(s.profileId).let { film ->
+        QuickSetting.SOUND -> model.content.gear(model.shooting.framed(s)).let { film ->
             QuickControl(q, label, ShutterSound.entries.map { stringResource(it.title) }, (if (s.shutterSound) s.soundOf(film) else ShutterSound.NONE).ordinal, origin = film.sound.ordinal) { i -> model.films.setSound(film, ShutterSound.entries[i]) }
         }
         else -> off()

@@ -66,13 +66,12 @@ fun FilmStrip(
     model: AppModel, profileId: String, adjustments: LookAdjustments, recipes: List<Recipe>, favorites: Set<String>,
     onFilm: (FilmProfile) -> Unit, onRecipe: (Recipe) -> Unit, modifier: Modifier = Modifier, lens: LensChoice? = null,
     recipeId: String? = null, onOptions: ((FilmMenu) -> Unit)? = null, cartridge: Dp = 80.dp,
-    /** Faux au développement d'une vidéo : les pellicules photo n'y ont pas de sens. */ photo: Boolean = true,
+    /** Pellicules à montrer : celles du mode en cours, ou toutes celles qui vont à une vidéo. */ films: List<FilmProfile>,
 ) {
-    @Suppress("NAME_SHADOWING") val recipes = if (photo) recipes else recipes.filter { model.content.profile(it.profileId).frame == null }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val content by model.contents.collectAsState()
-    val films = remember(favorites, content) { content.profiles.filter { photo || it.frame == null }.sortedByDescending { it.id in favorites } }
+    val films = remember(favorites, films) { films.sortedByDescending { it.id in favorites } }
     // Dans le viseur, la recette chargée le reste pendant qu'on la modifie.
     val activeRecipe = if (onOptions != null) recipes.firstOrNull { it.id == recipeId } else recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
     val state = rememberLazyListState((recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)

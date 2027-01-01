@@ -3,6 +3,7 @@
 <resources>
     <string name="q_title">Regolazioni rapide</string>
     <string name="films_title">Pellicola</string>
+    <string name="frames_title">Cornice</string>
     <string name="body_title">Corpo</string>
     <string name="settings_title">Impostazioni</string>
     <string name="gallery_title">Provini</string>
@@ -58,6 +59,7 @@
     <string name="a11y_ev">Compensazione esposizione</string>
     <string name="a11y_viewfinder">Mirino</string>
     <string name="a11y_film">Pellicola: %1$s</string>
+    <string name="a11y_frame">Cornice: %1$s</string>
     <string name="ae_af_lock">AE/AF BLOCCATO</string>
     <string name="perm_camera_title">Il mirino ha bisogno della fotocamera</string>
     <string name="perm_camera_text">Le immagini restano su questo telefono. Nulla viene mai inviato.</string>
@@ -361,6 +363,13 @@
     <string name="snd_none">Muto</string>
     <string name="d_style_surveillance">Sorveglianza</string>
     <string name="films_all">Vedi tutte le pellicole</string>
+    <string name="frames_all">Vedi tutte le cornici</string>
+    <string name="frames_none">Nessuna</string>
+    <string name="frames_paper">Stampe</string>
+    <string name="frames_special">Scatti speciali</string>
+    <string name="frames_help">Si aggiunge intorno alla foto, senza cambiare pellicola.</string>
+    <string name="frames_waiting">In video è messa da parte. Torna in modalità foto.</string>
+    <string name="frame_style">Stile suggerito</string>
     <string name="films_favorites">Preferite</string>
     <string name="films_recipes">Ricette</string>
     <string name="films_photo">Solo foto</string>
@@ -563,6 +572,7 @@
     <string name="season_last">Ultimo giorno</string>
     <string name="season_new">NOVITÀ</string>
     <string name="film_ended">Questa pellicola non è più disponibile. Le tue foto e i tuoi video non cambiano.</string>
+    <string name="frame_ended">Questa cornice non è più disponibile. Le tue foto non cambiano.</string>
     <string name="privacy_seasons">Pellicole del momento: all'apertura, questa versione chiede a iroluma.deloffre.fr le pellicole del momento e i loro disegni, e li conserva sul tuo telefono. Nessun identificativo viene inviato; come per ogni sito web, il server vede il tuo indirizzo IP. Puoi disattivarlo nelle impostazioni.</string>
     <string name="s_trial">Modalità di prova</string>
     <string name="trial_on">Modalità di prova: ci sono tutte le pellicole, senza le loro date</string>

@@ -3,6 +3,7 @@
 <resources>
     <string name="q_title">Schnellmenü</string>
     <string name="films_title">Film</string>
+    <string name="frames_title">Rahmen</string>
     <string name="body_title">Gehäuse</string>
     <string name="settings_title">Einstellungen</string>
     <string name="gallery_title">Kontaktbogen</string>
@@ -58,6 +59,7 @@
     <string name="a11y_ev">Belichtungskorrektur</string>
     <string name="a11y_viewfinder">Sucher</string>
     <string name="a11y_film">Film: %1$s</string>
+    <string name="a11y_frame">Rahmen: %1$s</string>
     <string name="ae_af_lock">AE/AF GESPERRT</string>
     <string name="perm_camera_title">Der Sucher braucht die Kamera</string>
     <string name="perm_camera_text">Alle Bilder bleiben auf diesem Telefon. Nichts wird gesendet.</string>
@@ -361,6 +363,13 @@
     <string name="snd_none">Stumm</string>
     <string name="d_style_surveillance">Überwachung</string>
     <string name="films_all">Alle Filme ansehen</string>
+    <string name="frames_all">Alle Rahmen ansehen</string>
+    <string name="frames_none">Keiner</string>
+    <string name="frames_paper">Abzüge</string>
+    <string name="frames_special">Spezialaufnahmen</string>
+    <string name="frames_help">Kommt um das Foto herum, dein Film bleibt gleich.</string>
+    <string name="frames_waiting">Beim Filmen zurückgelegt. Im Fotomodus ist er wieder da.</string>
+    <string name="frame_style">Stilvorschlag</string>
     <string name="films_favorites">Favoriten</string>
     <string name="films_recipes">Rezepte</string>
     <string name="films_photo">Nur Foto</string>
@@ -563,6 +572,7 @@
     <string name="season_last">Letzter Tag</string>
     <string name="season_new">NEU</string>
     <string name="film_ended">Dieser Film ist nicht mehr verfügbar. Deine Fotos und Videos bleiben unverändert.</string>
+    <string name="frame_ended">Dieser Rahmen ist nicht mehr verfügbar. Deine Fotos bleiben unverändert.</string>
     <string name="privacy_seasons">Filme der Saison: Beim Öffnen fragt diese Version iroluma.deloffre.fr nach den aktuellen Filmen und ihren Bildern und speichert sie auf deinem Telefon. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server deine IP-Adresse. Du kannst das in den Einstellungen abschalten.</string>
     <string name="s_trial">Testmodus</string>
     <string name="trial_on">Testmodus: Alle Filme sind da, ohne ihre Daten</string>

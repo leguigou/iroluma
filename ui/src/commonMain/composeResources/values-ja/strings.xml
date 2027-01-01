@@ -3,6 +3,7 @@
 <resources>
     <string name="q_title">クイックメニュー</string>
     <string name="films_title">フィルム</string>
+    <string name="frames_title">フレーム</string>
     <string name="body_title">ボディ</string>
     <string name="settings_title">設定</string>
     <string name="gallery_title">コンタクトシート</string>
@@ -58,6 +59,7 @@
     <string name="a11y_ev">露出補正</string>
     <string name="a11y_viewfinder">ファインダー</string>
     <string name="a11y_film">フィルム：%1$s</string>
+    <string name="a11y_frame">フレーム：%1$s</string>
     <string name="ae_af_lock">AE/AFロック</string>
     <string name="perm_camera_title">ファインダーにはカメラの許可が必要です</string>
     <string name="perm_camera_text">映像はこの端末にのみ保存され、送信されることはありません。</string>
@@ -361,6 +363,13 @@
     <string name="snd_none">無音</string>
     <string name="d_style_surveillance">防犯カメラ</string>
     <string name="films_all">すべてのフィルムを見る</string>
+    <string name="frames_all">すべてのフレームを見る</string>
+    <string name="frames_none">なし</string>
+    <string name="frames_paper">プリント</string>
+    <string name="frames_special">特殊撮影</string>
+    <string name="frames_help">写真のまわりに付きます。フィルムは変わりません。</string>
+    <string name="frames_waiting">動画では外れます。写真モードで戻ります。</string>
+    <string name="frame_style">おすすめの色調</string>
     <string name="films_favorites">お気に入り</string>
     <string name="films_recipes">レシピ</string>
     <string name="films_photo">写真専用</string>
@@ -563,6 +572,7 @@
     <string name="season_last">最終日</string>
     <string name="season_new">NEW</string>
     <string name="film_ended">このフィルムは終了しました。撮影した写真と動画はそのままです。</string>
+    <string name="frame_ended">このフレームは提供を終了しました。写真はそのまま残ります。</string>
     <string name="privacy_seasons">期間限定フィルム:このバージョンは起動時にiroluma.deloffre.frから期間限定フィルムとそのイラストを受け取り、スマートフォンに保存します。識別子は送信されません。ほかのウェブサイトと同様に、サーバーにはIPアドレスが伝わります。設定でオフにできます。</string>
     <string name="s_trial">お試しモード</string>
     <string name="trial_on">お試しモード:すべてのフィルムを日付に関係なく表示しています</string>

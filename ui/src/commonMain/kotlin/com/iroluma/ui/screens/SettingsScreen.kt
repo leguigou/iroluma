@@ -100,7 +100,7 @@ fun SettingsScreen(model: AppModel, s: AppSettings) {
                 }
 
                 Group(stringResource(Res.string.s_film)) {
-                    val films = model.content.profiles.filter { !it.premium || purchases.premium }
+                    val films = model.content.films.filter { !it.premium || purchases.premium }
                     Choice(model, stringResource(Res.string.s_default_film), listOf(stringResource(Res.string.s_last_film)) + films.map { it.fullName }, films.indexOfFirst { it.id == s.defaultProfileId } + 1) { i -> model.edit { it.copy(defaultProfileId = films.getOrNull(i - 1)?.id) } }
                     // Toujours visible : sans Premium, il reste activé et grisé, et le toucher mène à Premium.
                     Switch(model, stringResource(Res.string.s_watermark), s.watermark || !purchases.premium, locked = !purchases.premium, keywords = listOf(stringResource(Res.string.s_watermark_off), "watermark"), onChange = model::toggleWatermark)

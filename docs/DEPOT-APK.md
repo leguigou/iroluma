@@ -13,7 +13,7 @@ Le site sert la page de présentation d'IROLUMA et un dépôt qui garde les
 | `https://iroluma.deloffre.fr/apk/latest.apk` | dernier APK, pour l'installation directe |
 | `https://iroluma.deloffre.fr/apk/latest.json` | version du dernier APK (versionName, versionCode, sha256) |
 | `https://iroluma.deloffre.fr/adminluma/` | page protégée : créer un QR Code qui ouvre Premium |
-| `https://iroluma.deloffre.fr/adminluma/pellicules/` | page protégée : pellicules du moment |
+| `https://iroluma.deloffre.fr/adminluma/pellicules/` | page protégée : cadres et pellicules du moment |
 | `https://iroluma.deloffre.fr/apk/films.json` | pellicules du moment, lues par l'application ; dessins sous `/apk/films/` |
 | `https://iroluma.deloffre.fr/apk/redeem` | (POST) validation d'un QR Code par l'application |
 | `https://iroluma.deloffre.fr/u/` | page ouverte si le QR Code est filmé hors de l'application |
@@ -67,12 +67,12 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 ## Fonctionnement du service
 
-- Serveur Python sans dépendance (`server/app.py`), une image, un conteneur.
+- Serveur Python sans dépendance (`server/app.py` ; une partie par fichier, voir ARCHITECTURE.md), une image, un conteneur.
 - Données dans le volume Docker `iroluma_data` (`/data/apk` et `/data/apk.json`).
 - `APK_KEEP=4` : au-delà, les plus anciens sont supprimés (le fichier servi par
   `latest.apk` n'est jamais supprimé).
 - `APK_PUBLIC=1` : le dépôt est ouvert à tous, sans code d'accès.
-- La page `/apk/` et le dépôt d'images sont aussi décrits dans `server/app.py`.
+- La page `/apk/` et le dépôt d'images sont aussi dans `server/routes_depot.py`.
 
 ## Ouvrir Premium par QR Code
 
@@ -91,12 +91,14 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 - Absent de la version Google Play.
 - Tests : `python3 -B -m unittest server/test_app.py`.
 
-## Pellicules du moment
+## Cadres et pellicules du moment
+
+Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rendu n'est qu'un style suggéré. Sans carte, c'est une pellicule.
 
 `/adminluma/pellicules/`, avec le même mot de passe.
 
 1. Douze modèles sont fournis, avec leurs dates 2027. Quand une langue a son propre dessin (le français des modèles de saison), elle ne reçoit pas le texte anglais ; un texte saisi pour cette langue s'ajoute au dessin.
-   Partir d'un modèle ou de « Créer une pellicule ». Tout commence en brouillon.
+   Partir d'un modèle ou de « Créer un cadre ou une pellicule ». Tout commence en brouillon.
 2. Régler les dates (dernier jour inclus), les noms, la cartouche, les cartes et le rendu. L'image anglaise est obligatoire ; les autres langues prennent la leur si elle existe.
    Pour tout voir avant d'activer : « Tout voir sur mon téléphone » donne un QR Code à viser avec IROLUMA, ou un bouton si l'administration est ouverte sur le téléphone. Il montre brouillons, suspendues, passées et modèles, sans dates, la dernière modifiée en premier, et se met à jour à chaque retour dans l'application. En sortir : Paramètres, « Mode essai ». « Changer ce QR Code » en fait sortir tous les téléphones.
 3. « Enregistrer et activer ». Les téléphones la reçoivent à leur prochaine ouverture avec internet, quelques jours avant le début (réglage « jours à l'avance »).

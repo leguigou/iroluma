@@ -17,8 +17,9 @@ class SeasonFilms internal constructor(private val app: AppModel, private val sc
                 .filterNotNull().collect { next ->
                     val before = content; _content.value = next
                     // Le choix enregistré suit : sans cela, la pellicule reviendrait d'elle-même l'année d'après.
-                    val lost = app.stored.first().profileId
-                    if (!next.available(lost) && (before.available(lost) || next.knows(lost))) { app.platform.settings.update { if (it.profileId == lost) it.withFilm(next.fallback.id) else it }; app.say(Notice.FILM_ENDED) }
+                    val s = next.settled(app.stored.first())
+                    fun lost(id: String?) = id != null && !next.available(id) && (before.available(id) || next.knows(id))
+                    if (lost(s.profileId) || lost(s.frameId)) { app.platform.settings.update { next.current(next.settled(it)) }; app.say(if (lost(s.frameId)) Notice.FRAME_ENDED else Notice.FILM_ENDED) }
                 }
         }
         if (app.platform.seasons.supported) scope.launch { while (true) { delay(60_000); checkDay() } }
@@ -42,8 +43,8 @@ class SeasonFilms internal constructor(private val app: AppModel, private val sc
     /** Pellicules, boîtiers et objectifs. Les pellicules du moment y entrent et en sortent à leur date, jamais pendant une prise. */
     val contents: StateFlow<Content> = _content
     val content: Content get() = _content.value
-    /** Une prise en cours, ou une carte commencée, se termine avec sa pellicule. */
-    private val occupied = app.engine.map { it.recording.isBusy || it.poses.isNotEmpty() && content.season(app.films.look.value?.profile?.id.orEmpty()) != null }.distinctUntilChanged()
+    /** Une prise en cours, ou une carte commencée, se termine avec son cadre. */
+    private val occupied = app.engine.map { it.recording.isBusy || it.poses.isNotEmpty() && app.settings.value?.frameId?.let(content::season) != null }.distinctUntilChanged()
     /** Au retour dans l'application, et une fois par minute pendant qu'elle est ouverte. */
     fun checkDay() { _day.value = today() }
 

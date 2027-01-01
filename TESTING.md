@@ -2,7 +2,7 @@
 
 | Niveau | Commande | Couvre |
 |---|---|---|
-| Moteur | `:core:jvmTest` | profils, thèmes, LUT, intensité, recadrages, orientation, cadence, capacités, droits, traductions |
+| Moteur | `:core:jvmTest` | profils, thèmes, LUT, intensité, recadrages, orientation, cadence, capacités, droits, traductions, architecture (`ArchitectureTest` : couches, réseau, taille des fichiers, guide complet) |
 | Application | `:app:testDebugUnitTest` | états de capture, erreurs, recettes, achats, sauvegarde |
 | Visuel | `:app:recordRoborazziDebug` | tous les écrans, huit boîtiers, paysage, petit écran, allemand, japonais |
 | Appareil | `:app:connectedDebugAndroidTest` | filme réellement, vérifie pistes, dimensions, effet présent, viseur contre fichier |

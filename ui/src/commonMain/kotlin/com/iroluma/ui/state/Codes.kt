@@ -37,7 +37,8 @@ class Codes internal constructor(private val app: AppModel, private val scope: C
         if (app.engine.value.recording.isBusy) return app.say(Notice.LOCKED)
         if (app.content.knows(r.filmId) && !app.content.available(r.filmId)) return app.say(Notice.FILM_ENDED)
         if (app.content.profiles.none { it.id == r.filmId } || r.lens?.let { l -> app.content.lenses.none { it.id == l.id } } == true) return app.say(Notice.RECIPE_NEWER)
-        app.recipes.offer(r)
+        // Un cadre qui ne se propose plus, ou plus récent que cette version, n'empêche pas de reprendre le rendu.
+        app.recipes.offer(r.copy(frameId = r.frameId?.takeIf(app.content::available)))
     }
 
     private var redeeming = false

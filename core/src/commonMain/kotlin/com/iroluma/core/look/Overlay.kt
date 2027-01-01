@@ -56,11 +56,12 @@ data class Overlay(
     val baked get() = stamped || indicators == Indicators.VIDEO || border.visible || captions.any { it.text.isNotBlank() }
     /** « Vidéo aussi » ne concerne que les vidéos : REC et compteur n'ont pas de sens sur une photo. La date et la bordure, elles, restent. */
     val still get() = copy(indicators = if (indicators == Indicators.VIDEO) Indicators.OFF else indicators, counter = false)
-    fun on(film: FilmProfile): Overlay {
+    /** @param frame tirage en place, celui de la pellicule si rien d'autre n'est précisé */
+    fun on(film: FilmProfile, frame: PrintFrame? = film.frame): Overlay {
         var o = if (style != DisplayStyle.AUTO) this else copy(style = film.display.takeIf { it != DisplayStyle.AUTO } ?: DisplayStyle.CINE)
         // Un négatif montre toujours ses perforations ; un tirage a déjà son bord de papier.
-        if (film.frame == PrintFrame.NEGATIVE) o = o.copy(border = FilmBorder.negative(film.look.color.monoMix == null))
-        else if (film.frame != null && border.visible) o = o.copy(border = FilmBorder())
+        if (frame == PrintFrame.NEGATIVE) o = o.copy(border = FilmBorder.negative(film.look.color.monoMix == null))
+        else if (frame != null && border.visible) o = o.copy(border = FilmBorder())
         return if (film.dated && tape && !date && !time) o.copy(date = true, time = true) else o
     }
 }

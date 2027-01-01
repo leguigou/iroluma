@@ -120,7 +120,7 @@ def render_admin(message="", error="", fresh=None, search="", page=1):
 </form>
 <p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
 <h2>QR Codes créés</h2>
-{body}""", f'<a href="{config.FILMS_PATH}/">Pellicules</a><a href="{config.REFERRAL_PATH}/">Parrainage</a><a href="{config.ADMIN_PATH}/logout">Se déconnecter</a>')
+{body}""", f'<a href="{config.FILMS_PATH}/">Cadres et pellicules</a><a href="{config.REFERRAL_PATH}/">Parrainage</a><a href="{config.ADMIN_PATH}/logout">Se déconnecter</a>')
 
 
 class AdminRoutes:

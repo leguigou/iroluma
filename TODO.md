@@ -13,7 +13,7 @@
 - Site : accueil, `/debloquer/` (parrainage expliqué, achat annoncé sans prix), ateliers, en 6 langues.
 - Originaux au choix, développements repris après une fermeture, sauvegarde, restauration et transfert (`.iroluma`).
 - Six viseurs optiques (vitesse, ouverture, mise au point et lumière mesurées), jamais dans les fichiers.
-- Dix pellicules réservées à la photo, dont quatre à plusieurs poses.
+- Pellicule et cadre choisis séparément : dix cadres livrés (dont cinq à plusieurs poses) et ceux du moment, avec n'importe quelle pellicule ; recettes qui retiennent les deux. Deux pellicules négatives, réservées à la photo.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 - Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
 
@@ -23,6 +23,7 @@
 - Essais sur téléphone.
 
 ## Reste à faire
+- Onglet Cadre : à essayer sur téléphone (cadre avec une autre pellicule, changement de pellicule entre deux poses, passage photo et vidéo, anciennes recettes).
 - Pellicules du moment : à essayer sur téléphone (arrivée, fin, langue, sans réseau). Refaire les douze dessins en plus grande définition : ceux des modèles sont découpés dans des images de 1254 points et agrandis environ 2,5 fois. Relire les textes par des natifs. Faire vérifier les droits des dessins, et de tout événement sportif, avant une vente.
 - Administration des pellicules : l'aperçu montre le rendu (même calcul que l'application), mais ni la date, ni le papier d'une pellicule sans carte. Mode essai par QR Code (`/t/`, `/apk/trial.json`) à vérifier sur téléphone. Aperçu vérifié dans Chromium seulement, pas encore dans Safari ni sur un vrai téléphone.
 - Pellicule Foot : pas de nom de compétition, d'équipe ni de logo ; avis d'un professionnel avant toute vente, drapeaux compris.

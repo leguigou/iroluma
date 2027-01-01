@@ -1,4 +1,4 @@
-"""/adminluma/pellicules/ : liste et éditeur des pellicules du moment, et ce que les téléphones en lisent. Chaque `get_`/`post_` rend True si la demande était pour lui."""
+"""/adminluma/pellicules/ : liste et éditeur des cadres et pellicules du moment, et ce que les téléphones en lisent. Chaque `get_`/`post_` rend True si la demande était pour lui."""
 import hashlib
 import html
 import json
@@ -15,7 +15,7 @@ from formats import film_day
 from qr import qr_png
 from routes_admin import admin_page, render_admin_login
 
-FILM_STATES = {"draft": "Brouillon", "on": "Active", "off": "Suspendue"}
+FILM_STATES = {"draft": "Brouillon", "on": "Actif", "off": "Suspendu"}
 FILM_STYLE = """
 .season{align-items:flex-start} .season small{margin-top:2px} .film{width:74px;height:112px;object-fit:contain;flex:none} .chip{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-bottom:16px;border-radius:8px;border-block:10px solid #111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)} .chip i{height:6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .acts .key{min-height:46px;padding:8px 14px;font-size:16px} details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;padding:0 8px;color:#f0c79a} .warn{color:#8d0f0a}
@@ -53,24 +53,26 @@ def render_films(message="", error=""):
         on = it["state"] == "on"
         turn = button("state", key, "Suspendre" if on else "Activer", f'<input type="hidden" name="state" value="{"off" if on else "on"}">')
         cards = ", ".join(SHAPES[c["shape"]] for c in doc["cards"])
+        # Avec une carte ou un papier, l'application le range dans l'onglet Cadre.
+        kind = "Cadre" if doc["cards"] or doc["frame"] else "Pellicule"
         return f"""<li class="season">{film_picture(doc["cartridge"], "/apk/films")}<div><b>{html.escape(doc["names"].get("fr") or doc["names"]["en"])}</b>
 <small>Du {film_day(doc["from"])} au {film_day(doc["until"])}</small>
-<small>{FILM_STATES[it["state"]]} · {"Premium" if doc["premium"] else "gratuite"}{f" · cartes {cards}" if cards else ""}</small>
+<small>{kind} · {FILM_STATES[it["state"]].lower()} · {"Premium" if doc["premium"] else "gratuit"}{f" · cartes {cards}" if cards else ""}</small>
 <div class="acts"><a class="key plate" href="{config.FILMS_PATH}/editer?id={html.escape(key)}">Modifier</a>{turn}{button("duplicate", key, "Refaire l'an prochain")}
 <details><summary>Supprimer</summary>{button("delete", key, "Supprimer pour toujours", style="plate warn")}</details></div></div></li>"""
     groups = [("En ce moment", [f for f in films if f["state"] == "on" and f["first"] <= today <= f["last"]]), ("À venir", [f for f in films if f["state"] == "on" and f["first"] > today]),
-              ("Brouillons et suspendues", [f for f in films if f["state"] != "on" and f["last"] >= today]), ("Terminées", [f for f in reversed(films) if f["last"] < today])]
-    lists = "".join(f'<h2>{title}</h2><ul>{"".join(map(row, found))}</ul>' for title, found in groups if found) or '<p class="sub">Aucune pellicule du moment. Partez d\'un modèle, ou d\'une page blanche.</p>'
+              ("Brouillons et suspendus", [f for f in films if f["state"] != "on" and f["last"] >= today]), ("Terminés", [f for f in reversed(films) if f["last"] < today])]
+    lists = "".join(f'<h2>{title}</h2><ul>{"".join(map(row, found))}</ul>' for title, found in groups if found) or '<p class="sub">Rien pour le moment. Partez d\'un modèle, ou d\'une page blanche.</p>'
     models = "".join(f"""<form method="post" action="{config.FILMS_PATH}/model" class="model"><input type="hidden" name="id" value="{html.escape(m["id"])}">
 <button type="submit">{film_picture(m["doc"]["cartridge"], "/assets/modeles")}<span>{html.escape(m["doc"]["names"].get("fr") or m["doc"]["names"]["en"])}</span></button></form>""" for m in store.FILMS.model_list())
     hidden = "".join(f"""<label class="check"><input type="checkbox" name="hide_{html.escape(p["id"])}" value="1"{" checked" if p["id"] in settings["hidden"] else ""}> {html.escape(p["name"])} {html.escape(p.get("speed", ""))}</label>"""
                      for p in shipped_films() if p["id"] not in ("original", "soleil-200"))
-    return admin_page(f"""<h1>Pellicules du moment</h1>
-<p class="sub">Elles apparaissent dans l'application à leur date et s'en vont toutes seules, sans mise à jour.</p>
+    return admin_page(f"""<h1>Cadres et pellicules du moment</h1>
+<p class="sub">Ils apparaissent dans l'application à leur date et s'en vont tout seuls, sans mise à jour. Avec une carte, c'est un cadre : chacun y met la pellicule de son choix. Sans carte, c'est une pellicule, pour la photo et la vidéo.</p>
 <p class="msg{'' if error else ' ok'}" role="alert">{html.escape(error or message)}</p>
-<a class="key red" href="{config.FILMS_PATH}/editer">Créer une pellicule</a>
+<a class="key red" href="{config.FILMS_PATH}/editer">Créer un cadre ou une pellicule</a>
 <details class="trial"><summary>Tout voir sur mon téléphone</summary>
-<p class="sub">Visez ce QR Code avec IROLUMA, ou touchez le bouton si cette page est ouverte sur le téléphone. Il montre alors toutes les pellicules, brouillons et modèles compris, sans tenir compte des dates, la dernière modifiée en premier. Les autres téléphones ne changent pas.</p>
+<p class="sub">Visez ce QR Code avec IROLUMA, ou touchez le bouton si cette page est ouverte sur le téléphone. Il montre alors tous les cadres et toutes les pellicules, brouillons et modèles compris, sans tenir compte des dates, les derniers modifiés en premier. Les autres téléphones ne changent pas.</p>
 <div class="print"><img src="{image}" alt="QR Code du mode essai"><p>À garder pour vous : il montre vos brouillons à qui le filme.</p></div>
 <a class="key red open" href="/t/#{trial}">Ouvrir sur ce téléphone</a>
 <p class="sub">Pour en sortir : Paramètres de l'application, « Mode essai ».</p>
@@ -80,8 +82,8 @@ def render_films(message="", error=""):
 <h2>Réglages</h2>
 <form method="post" action="{config.FILMS_PATH}/settings">
 <div class="tier"><span>Envoyer aux téléphones</span><input class="text" type="number" name="lead" min="0" max="60" value="{settings["lead"]}" aria-label="Jours d'avance"><span>jours à l'avance</span></div>
-<p class="sub">Ainsi, un téléphone sans réseau le jour dit montre quand même la pellicule. Une personne curieuse peut aussi la découvrir dans la liste publique dès ce moment.</p>
-<details class="hide"><summary>Masquer des pellicules livrées avec l'application</summary><p class="sub">Elles disparaissent du choix au prochain démarrage de chaque téléphone connecté. Les photos déjà prises ne changent pas. Original et Soleil restent toujours.</p>{hidden}</details>
+<p class="sub">Ainsi, un téléphone sans réseau le jour dit montre quand même le cadre. Une personne curieuse peut aussi le découvrir dans la liste publique dès ce moment.</p>
+<details class="hide"><summary>Masquer des pellicules et des cadres livrés avec l'application</summary><p class="sub">Ils disparaissent du choix au prochain démarrage de chaque téléphone connecté. Les photos déjà prises ne changent pas. Original et Soleil restent toujours.</p>{hidden}</details>
 <button class="key red" type="submit">Enregistrer les réglages</button></form>""", f'<a href="{config.ADMIN_PATH}/">QR Codes</a><a href="{config.REFERRAL_PATH}/">Parrainage</a>', FILM_STYLE)
 
 
@@ -96,8 +98,8 @@ def render_film_editor(it):
             "frames": FRAMES, "sounds": SOUNDS, "displays": DISPLAYS, "maxCells": MAX_CELLS, "version": version, "shipped": shipped_films()}
     # « < » échappé : aucune donnée ne peut refermer la balise.
     packed = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    return admin_page(f"""<div id="app"><h1>Pellicule du moment</h1><noscript><p class="msg">Cette page a besoin de JavaScript.</p></noscript></div>
-<script type="application/json" id="data">{packed}</script><script src="/assets/rendu.js?v={version}"></script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{config.FILMS_PATH}/">Toutes les pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
+    return admin_page(f"""<div id="app"><h1>Cadre ou pellicule du moment</h1><noscript><p class="msg">Cette page a besoin de JavaScript.</p></noscript></div>
+<script type="application/json" id="data">{packed}</script><script src="/assets/rendu.js?v={version}"></script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{config.FILMS_PATH}/">Tous les cadres et pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
 
 
 class FilmRoutes:
@@ -161,7 +163,7 @@ class FilmRoutes:
             with store.LOCK:
                 it = store.FILMS.get(key) if key else None
             if key and it is None:
-                self.reply_admin(404, render_films(error="Cette pellicule a été supprimée."))
+                self.reply_admin(404, render_films(error="Ce cadre ou cette pellicule a été supprimé."))
                 return
             self.reply_admin(200, render_film_editor(it), {"Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
                                                            "img-src 'self' data: blob:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"})
@@ -207,9 +209,9 @@ class FilmRoutes:
                 if action == "state":
                     on = form.get("state") == "on"
                     done = store.FILMS.set_state(key, "on" if on else "off")
-                    said = "Pellicule active : les téléphones la recevront à leur prochaine ouverture." if on else "Pellicule suspendue : elle disparaîtra de chaque téléphone à sa prochaine ouverture avec internet."
+                    said = "Activé : les téléphones le recevront à leur prochaine ouverture." if on else "Suspendu : il disparaîtra de chaque téléphone à sa prochaine ouverture avec internet."
                 elif action == "delete":
-                    done, said = store.FILMS.delete(key), "Pellicule supprimée."
+                    done, said = store.FILMS.delete(key), "Supprimé."
                 elif action == "duplicate":
                     done, said = store.FILMS.duplicate(key), "Copie créée en brouillon, un an plus tard. Vérifiez ses dates et ses textes."
                 elif action == "model":
@@ -221,7 +223,7 @@ class FilmRoutes:
                     store.FILMS.set_settings(int(form.get("lead") or 0), [k[5:] for k in form if k.startswith("hide_")], {p["id"] for p in shipped_films()})
                     done, said = True, "Réglages enregistrés."
             self.log_message("pellicules : %s %s", action, key)
-            self.reply_admin(200 if done else 404, render_films(said) if done else render_films(error="Cette pellicule a déjà été supprimée."))
+            self.reply_admin(200 if done else 404, render_films(said) if done else render_films(error="Déjà supprimé."))
         except Wrong as error:
             self.reply_admin(400, render_films(error=str(error)))
         except (OSError, ValueError, sqlite3.Error):

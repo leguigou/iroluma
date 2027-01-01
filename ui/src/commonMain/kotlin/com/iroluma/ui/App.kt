@@ -52,6 +52,7 @@ fun IrolumaApp(model: AppModel) {
                             is Screen.Body -> BodyScreen(model, s, target.id)
                             Screen.BodyAdd -> BodyAddScreen(model)
                             Screen.Films -> FilmsScreen(model, s)
+                            Screen.Frames -> FramesScreen(model, s)
                             Screen.RecipeImport -> ImportRecipeScreen(model)
                             Screen.Display -> DisplayScreen(model, s)
                             is Screen.OverlayCard -> OverlayCardScreen(model, s, target.id)

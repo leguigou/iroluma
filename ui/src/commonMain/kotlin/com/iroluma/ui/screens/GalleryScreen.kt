@@ -236,6 +236,7 @@ private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
     val rows = buildList {
         add(stringResource(Res.string.i_date) to model.platform.formatDate(m.createdAt)); add(stringResource(Res.string.i_kind) to kind)
         m.profileId?.let { add(stringResource(Res.string.i_film) to model.content.profile(it).fullName + (m.adjustments?.let { a -> "  ${(a.intensity * 100).roundToInt()} %" } ?: "")) }
+        m.frameId?.let { add(stringResource(Res.string.frames_title) to model.content.profile(it).fullName) }
         if (!m.photo) add(stringResource(Res.string.i_duration) to formatDuration(m.durationMs))
         m.original?.let { add(stringResource(Res.string.kind_original) to formatBytes(m.originalBytes)) }
         add(stringResource(Res.string.i_dimensions) to "${m.width} × ${m.height}"); add(stringResource(Res.string.i_size) to formatBytes(m.sizeBytes))

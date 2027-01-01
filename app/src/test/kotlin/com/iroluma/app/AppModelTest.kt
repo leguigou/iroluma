@@ -206,14 +206,15 @@ class AppModelTest {
         assertEquals(LensFacing.BACK, m.settings.value!!.capture.facing); assertEquals(Notice.SWITCH_REFUSED, m.notice.value?.second)
     }
 
-    /** Une pellicule à tirage impose la photo sans effacer les choix de la vidéo. */
-    @Test fun printFilmsOnlyTakePhotos() {
+    /** Un cadre appelle la photo et impose son format, sans effacer celui qu'on avait choisi. En vidéo il attend, puis revient. */
+    @Test fun framesOnlyServeInPhotos() {
         val chosen = CaptureConfig(format = AspectFormat.R9_16)
         val p = DemoPlatform(AppSettings(capture = chosen)); val m = model(p)
         fun s() = m.settings.value!!
         assertTrue(m.films.selectFilm(content.profile("photobooth")))
-        assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(s()).mode); assertEquals(AspectFormat.R3_4, m.shooting.captureConfig(s()).format); assertEquals(chosen, s().capture)
-        m.shooting.setMode(CaptureMode.VIDEO); assertEquals(Notice.PHOTO_ONLY, m.notice.value?.second); assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(s()).mode)
+        assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(s()).mode); assertEquals(AspectFormat.R3_4, m.shooting.captureConfig(s()).format); assertEquals(AspectFormat.R9_16, s().capture.format)
+        m.shooting.setMode(CaptureMode.VIDEO); assertEquals(CaptureMode.VIDEO, m.shooting.captureConfig(s()).mode); assertEquals(AspectFormat.R9_16, m.shooting.captureConfig(s()).format); assertNull(m.films.look.value!!.print); assertEquals("photobooth", s().frameId)
+        m.shooting.setMode(CaptureMode.PHOTO); assertEquals(PrintFrame.BOOTH, m.films.look.value!!.print?.frame)
         // Ni date ni signature sur chaque pose : elles vont sur la feuille.
         assertFalse(m.films.look.value!!.watermark); assertFalse(m.films.look.value!!.overlay.baked)
         repeat(3) { m.shooting.shutter() }
@@ -221,16 +222,60 @@ class AppModelTest {
         val asked = p.camera.photos.last(); assertEquals(PrintFrame.BOOTH, asked.print?.frame); assertTrue(asked.developed && asked.finish!!.watermark)
         m.films.selectFilm(content.profile("instant-camera")); m.shooting.shutter()
         assertEquals(PrintFrame.INSTANT, p.camera.photos.last().print?.frame); assertNull(p.camera.photos.last().finish)
-        m.films.selectFilm(content.profile("soleil-200")); assertEquals(CaptureMode.VIDEO, m.shooting.captureConfig(s()).mode); assertEquals(AspectFormat.R9_16, m.shooting.captureConfig(s()).format)
-        // Pendant une vidéo, on ne passe pas à une pellicule photo.
+        m.films.selectFrame(null); assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(s()).mode); assertEquals(AspectFormat.R9_16, m.shooting.captureConfig(s()).format); assertEquals("soleil-200", s().profileId, "le style suggéré part avec son cadre")
+        // Pendant une vidéo, on ne pose pas de cadre : la caméra devrait se rouvrir.
+        m.shooting.setMode(CaptureMode.VIDEO)
         m.shooting.shutter(); assertFalse(m.films.selectFilm(content.profile("instant-camera"))); assertEquals(Notice.LOCKED, m.notice.value?.second); assertEquals("soleil-200", s().profileId)
+    }
+
+    /** Cadre et pellicule se choisissent séparément : changer l'un ne touche jamais l'autre. */
+    @Test fun frameAndFilmAreIndependent() {
+        val p = feast(AppSettings(profileId = "mono-80")); val m = model(p)
+        fun s() = m.settings.value!!
+        fun look() = m.films.look.value!!
+        assertTrue(m.films.selectFrame(m.content.profile("ev-midnight"))); assertEquals("mono-80", s().profileId); assertEquals("mono-80", look().profile.id); assertEquals("ev-midnight", s().frameId); assertTrue(look().print?.card != null)
+        // Entre deux poses, la pellicule change, la feuille commencée reste.
+        m.shooting.shutter(); m.films.selectFilm(content.profile("jade-400").takeIf { m.content.available(it.id) } ?: content.profile("super-8")); assertEquals(1, m.engine.value.poses.size); assertEquals("ev-midnight", s().frameId)
+        // Le style suggéré se prend et se rend.
+        val mine = s().profileId; m.films.frameStyle(true); assertEquals("ev-midnight", s().profileId); m.films.frameStyle(false); assertEquals(mine, s().profileId); assertEquals("ev-midnight", s().frameId)
+        // Glisser sur l'image parcourt les pellicules, jamais les cadres.
+        repeat(content.profiles.size) { m.films.stepFilm(1); assertFalse(m.content.profile(s().profileId).isFrame); assertFalse(m.content.profile(s().profileId).camcorder, s().profileId); assertEquals("ev-midnight", s().frameId) }
+        // Les miroirs viennent du cadre, avec n'importe quelle pellicule.
+        m.films.selectFilm(content.profile("mono-80")); m.films.selectFrame(content.profile("kaleido")); assertEquals("mono-80", look().profile.id); assertTrue(look().effects.mirrors > 0f)
+        m.films.selectFrame(null); assertEquals(0f, look().effects.mirrors); assertNull(look().print); assertEquals("mono-80", s().profileId)
+        // La photo se souvient des deux.
+        m.films.selectFrame(content.profile("instant-camera")); runBlocking { p.camera.events.emit(EngineEvent.Saved(CapturedMedia("x:cadre", 0, 10, 3000, 4000, photo = true), applyEffects = true)) }
+        m.library.value.first { it.uri == "x:cadre" }.let { assertEquals("mono-80" to "instant-camera", it.profileId to it.frameId) }
+    }
+
+    /** Un style de caméscope attend le retour en vidéo ; choisi exprès en photo, il reste. */
+    @Test fun camcordersStayInVideo() {
+        val m = model(DemoPlatform(AppSettings(profileId = "super-8"))); fun id() = m.settings.value!!.profileId
+        m.films.selectFilm(content.profile("vhs-1995")); m.adjust { it.copy(grain = .7f) }
+        m.shooting.setMode(CaptureMode.PHOTO); assertEquals("super-8", id()); m.shooting.setMode(CaptureMode.VIDEO); assertEquals("vhs-1995", id()); assertEquals(.7f, m.settings.value!!.adjustments.grain)
+        m.shooting.setMode(CaptureMode.PHOTO); m.films.selectFilm(content.profile("mono-80")); m.shooting.setMode(CaptureMode.VIDEO); assertEquals("mono-80", id(), "le dernier choix l'emporte")
+        m.shooting.setMode(CaptureMode.PHOTO); m.films.selectFilm(content.profile("vhs-1995")); assertEquals("vhs-1995", id()); m.adjust { it.copy(grain = .2f) }; assertEquals("vhs-1995", id())
+        // Un négatif n'existe qu'en photo.
+        m.films.selectFilm(content.profile("negative-color")); m.shooting.setMode(CaptureMode.VIDEO); assertEquals(Notice.PHOTO_ONLY, m.notice.value?.second)
+    }
+
+    /** Une recette retient la pellicule et le cadre ; celles d'avant gardent leur image. */
+    @Test fun recipesRememberBoth() {
+        val old = Recipe("o", "Avant", "photobooth"); val m = model(DemoPlatform(AppSettings(profileId = "mono-80", recipes = listOf(old))))
+        fun s() = m.settings.value!!
+        m.recipes.selectRecipe(old); assertEquals("photobooth" to "photobooth", s().profileId to s().frameId); assertFalse(s().recipeModified); assertEquals(PrintFrame.BOOTH, m.films.look.value!!.print?.frame)
+        m.films.selectFrame(null); m.films.selectFilm(content.profile("super-8")); m.films.selectFrame(content.profile("postcard")); m.recipes.saveRecipe { "R$it" }
+        val kept = s().recipes.last(); assertEquals("super-8" to "postcard", kept.profileId to kept.frameId); assertFalse(s().recipeModified); m.toCamera()
+        m.films.selectFrame(content.profile("half-frame")); assertTrue(s().recipeModified); m.recipes.revertRecipe(); assertEquals("postcard", s().frameId); assertFalse(s().recipeModified)
+        m.films.selectFrame(null); m.films.selectFilm(content.profile("mono-80")); m.codes.receive(RecipeCode.link(kept)); m.recipes.keepReceived(); assertEquals("super-8" to "postcard", s().profileId to s().frameId)
+        m.codes.receive(RecipeCode.link(kept.copy(frameId = "ev-inconnu"))); assertNull(m.recipes.received.value!!.frameId)
     }
 
     /** Chaque pellicule photo dit ce qui se fait pose par pose et ce qui se pose une fois sur l'image finie. */
     @Test fun gatheredFilmsSignOnce() {
         val p = DemoPlatform(AppSettings(photoSaveMode = SaveMode.BOTH, overlay = Overlay(date = true, time = true, order = DateOrder.DMY))); val m = model(p)
         for (f in content.profiles.filter { it.frame != null }) {
-            val frame = f.frame!!; assertTrue(m.films.selectFilm(f), f.id); assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(m.settings.value!!).mode); val before = p.camera.photos.size
+            val frame = f.frame!!; m.films.selectFrame(null); assertTrue(m.films.selectFilm(f), f.id); assertEquals(CaptureMode.PHOTO, m.shooting.captureConfig(m.settings.value!!).mode); val before = p.camera.photos.size
             assertEquals(!frame.late, m.films.look.value!!.watermark, f.id); assertEquals(if (frame.late) false else true, m.films.look.value!!.overlay.stamped, f.id)
             m.shooting.shutter(); val r = p.camera.photos.last(); assertEquals(before + 1, p.camera.photos.size); assertEquals(frame, r.print?.frame); assertTrue(r.developed)
             assertEquals(frame.late, r.finish != null, f.id); assertEquals(frame != PrintFrame.SLIT, r.original, f.id)
@@ -532,7 +577,7 @@ class AppModelTest {
         val m = model(DemoPlatform()); fun shown() = m.films.look.value!!.overlay.indicators
         assertEquals(Indicators.VIDEO, shown()); m.shooting.setMode(CaptureMode.PHOTO); assertEquals(Indicators.OFF, shown())
         m.shooting.setMode(CaptureMode.VIDEO); assertEquals(Indicators.VIDEO, shown())
-        m.films.selectFilm(content.profile("instant-camera")); assertEquals(Indicators.OFF, shown()); m.films.selectFilm(content.profile("vhs-1995")); assertEquals(Indicators.VIDEO, shown())
+        m.films.selectFilm(content.profile("instant-camera")); assertEquals(Indicators.OFF, shown()); m.films.selectFilm(content.profile("vhs-1995")); m.shooting.setMode(CaptureMode.VIDEO); assertEquals(Indicators.VIDEO, shown())
         // Une installation d'avant les reçoit une fois ; un « Non » choisi ensuite tient.
         fun kept(version: Int) = model(DemoPlatform(AppSettings(version = version, overlay = Overlay()))).settings.value!!.overlay.indicators
         assertTrue(model(DemoPlatform(AppSettings(version = 10, capture = CaptureConfig(mirrorSelfie = false)))).settings.value!!.capture.mirrorSelfie)
@@ -692,10 +737,12 @@ class AppModelTest {
     @Test fun anEndedFilmGivesWay() {
         val p = feast(); val m = model(p); assertTrue(m.films.selectFilm(m.content.profile("ev-midnight")))
         p.today = at(2027, 11, 1); m.seasons.checkDay()
-        assertEquals("soleil-200", m.settings.value!!.profileId); assertEquals(Notice.FILM_ENDED, m.notice.value?.second); assertFalse(m.films.selectFilm(m.content.profile("ev-midnight")))
+        assertEquals("soleil-200", m.settings.value!!.profileId); assertNull(m.settings.value!!.frameId); assertEquals(Notice.FRAME_ENDED, m.notice.value?.second); assertFalse(m.films.selectFilm(m.content.profile("ev-midnight")))
         p.today = at(2027, 10, 5); m.seasons.checkDay(); assertEquals("soleil-200", m.settings.value!!.profileId, "elle ne revient pas d'elle-même")
         // Fermée pendant des semaines : au retour, l'application n'est pas restée sur une pellicule finie.
         val q = feast(AppSettings(profileId = "ev-midnight"), at(2027, 12, 2)); val n = model(q); assertEquals("soleil-200", n.settings.value!!.profileId); assertEquals("soleil-200", n.films.look.value!!.profile.id)
+        // La pellicule choisie avec le cadre ne s'en va pas avec lui.
+        val r = feast(AppSettings(profileId = "mono-80", frameId = "ev-midnight", capture = CaptureConfig(mode = CaptureMode.PHOTO)), at(2027, 12, 2)); val o = model(r); assertEquals("mono-80", o.settings.value!!.profileId); assertNull(o.settings.value!!.frameId); assertEquals(Notice.FRAME_ENDED, o.notice.value?.second)
     }
 
     /** Une prise ou une carte commencée se termine avec sa pellicule, même après minuit ou si le site la retire. */
@@ -708,13 +755,13 @@ class AppModelTest {
         n.shooting.finish(); assertEquals("soleil-200", n.settings.value!!.profileId)
     }
 
-    /** La carte impose son format et le nombre de photos ; quitter la pellicule rend le format d'avant. */
+    /** La carte impose son format et le nombre de photos ; retirer le cadre rend le format d'avant. */
     @Test fun aCardDecidesTheShape() {
         val p = feast(AppSettings(capture = CaptureConfig(mode = CaptureMode.PHOTO, format = AspectFormat.R9_16))); val m = model(p); fun c() = m.shooting.captureConfig(m.settings.value!!)
         m.films.selectFilm(m.content.profile("ev-midnight")); assertEquals(CaptureMode.PHOTO, c().mode); assertEquals(AspectFormat.R4_3, c().format)
         assertTrue(c().fixed); assertEquals(AspectFormat.R4_3, c().shape(landscape = false), "le sens est celui de la carte, téléphone debout ou couché")
         m.shooting.shutter(); val asked = p.camera.photos.last().print!!; assertEquals(2, asked.shots); assertEquals("fr", if (asked.card!!.art!!.get("") == DEMO_SEASONS.seasons[1].film.localized("fr").cards[0].art!!.get("")) "fr" else "autre")
         assertFalse(m.films.look.value!!.watermark); assertTrue(p.camera.photos.last().finish!!.watermark)
-        p.camera.dropPose(); m.films.selectFilm(m.content.profile("soleil-200")); assertEquals(AspectFormat.R9_16, c().format)
+        p.camera.dropPose(); m.films.selectFrame(null); assertEquals(AspectFormat.R9_16, c().format)
     }
 }

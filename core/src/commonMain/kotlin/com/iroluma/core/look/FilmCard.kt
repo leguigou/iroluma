@@ -40,8 +40,8 @@ data class FilmCard(
     }
 }
 
-/** Ce que donne la pellicule en place : un de nos papiers, ou une carte illustrée. [id] distingue les poses en attente de chacun. */
-data class Print(val frame: PrintFrame, val card: FilmCard? = null, val id: String = frame.name.lowercase()) {
+/** Ce que donne le cadre en place : un de nos papiers, ou une carte illustrée. [id] distingue les poses en attente de chacun. */
+data class Print(val frame: PrintFrame, val card: FilmCard? = null, val id: String = frame.name.lowercase(), /** Côté des miroirs du kaléidoscope. */ val mirrors: Float = 0f) {
     val shots get() = card?.shots ?: frame.shots
     /** Plusieurs déclenchements pour une seule photo. */
     val gathered get() = shots > 1

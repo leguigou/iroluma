@@ -275,6 +275,13 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun displayLandscape() = shot("58-affichage-paysage", fr.copy(overlay = osd(DisplayStyle.CINE)), screen = Screen.Display)
     @Test fun fullscreen34() = shot("39-plein-ecran-34", fr.copy(profileId = "epoca-1950", themeId = "graphite", fullscreen = true))
     @Test fun quick() = shot("04-menu-q", fr, Panel.QUICK)
+    @Test fun framesNone() = shot("212-cadres-aucun", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), Panel.FRAMES)
+    @Test fun framesStyle() = shot("213-cadre-et-pellicule", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), profileId = "chrome-64", frameId = "instant-camera", favoriteProfiles = setOf("instant-camera")), Panel.FRAMES)
+    @Test fun framesWaiting() = shot("214-cadre-en-video", AppSettings(language = "de", themeId = "classic-silver", frameId = "postcard"), Panel.FRAMES, premium = false)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun framesLandscape() = shot("215-paysage-cadres", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), frameId = "photobooth"), Panel.FRAMES)
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun framesSmall() = shot("216-petit-ecran-cadres", AppSettings(capture = CaptureConfig(mode = CaptureMode.PHOTO), language = "es", frameId = "postcard"), Panel.FRAMES)
+    @Test fun allFrames() = shot("217-tous-les-cadres", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), frameId = "half-frame", favoriteProfiles = setOf("photobooth")), screen = Screen.Frames)
+    @Test fun filmsInPhoto() = shot("218-pellicules-en-photo", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO), profileId = "super-8"), Panel.FILMS)
     @Test fun films() = shot("05-pellicules", fr, Panel.FILMS)
     @Test fun eras() = shot("20-epoca", fr.copy(profileId = "epoca-1960"), Panel.FILMS)
     private val info = UpdateInfo(42, "0.1.0", "iroluma-0.1.0-42.apk", 15_300_000, "a".repeat(64))
@@ -450,6 +457,10 @@ class ScreenshotTest {
     @Test fun seasonGalleryJapanese() = season("202-pellicules-du-moment-ja", "ev-christmas", christmas, AppSettings(language = "ja", themeId = "graphite"), Screen.Films)
     @Test fun seasonStrip() = season("203-tiroir-du-moment", "ev-ho-ho-ho", christmas, panel = Panel.FILMS)
     @Test fun seasonOptions() = season("204-options-du-moment", "ev-christmas", christmas, panel = Panel.FILMS) { it.showMenu(FilmMenu("ev-christmas")) }
+    @Test fun seasonFrames() = season("219-cadres-du-moment", "mono-80", christmas, fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), panel = Panel.FRAMES) { it.films.selectFrame(it.content.profile("ev-christmas")) }
+    @Test fun seasonFramesJapanese() = season("220-cadres-du-moment-ja", "mono-80", christmas, AppSettings(language = "ja", themeId = "graphite"), Screen.Frames) { it.films.selectFrame(it.content.profile("ev-ho-ho-ho")) }
+    @Test fun seasonOnFinder() = season("221-viseur-cadre-et-pellicule", "mono-80", christmas) { it.films.selectFrame(it.content.profile("ev-ho-ho-ho")) }
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun framesItalian() = shot("222-petit-ecran-cadres-it", AppSettings(language = "it", frameId = "stereo-3d"), Panel.FRAMES)
     @Test fun seasonFinder() = season("205-viseur-minuit", "ev-midnight", com.iroluma.core.look.OsdClock(2027, 10, 20, 21, 0, 0)) { it.shooting.shutter() }
     @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shooting.shutter() } }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun seasonLandscape() = season("207-paysage-jungle", "ev-jungle", com.iroluma.core.look.OsdClock(2027, 8, 1, 10, 0, 0)) { it.shooting.shutter() }

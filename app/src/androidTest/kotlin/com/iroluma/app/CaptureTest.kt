@@ -349,17 +349,29 @@ class CaptureTest {
         // Un flash forcé ne doit pas empêcher la photo.
         if (m.engine.value.capabilities.flash) { m.shooting.nextLight(); m.shooting.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
-        // Glisser dans le bord blanc, sous l'image, change de pellicule.
+        // Glisser dans le bord blanc, sous l'image, change de pellicule sans changer de cadre.
         val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
         val y = at[1] + view.height + view.height / 12
         val swiped = withContext(Dispatchers.IO) { swipe(at[0] + view.width * .8f, at[0] + view.width * .2f, y.toFloat()) }
         if (withTimeoutOrNull(20_000) { m.settings.first { it!!.profileId != "instant-camera" } } == null) {
             screenshot("ecran-glissement"); fail("glissement sans effet à y=$y, image ${at.toList()} ${view.width}×${view.height}, envoyé : $swiped, ${m.engine.value.recording}")
         }
-        // Une autre pellicule rend la vidéo.
-        m.films.selectFilm(m.content.profile("soleil-200"))
+        // Le cadre reste avec la nouvelle pellicule, et se met de côté en vidéo.
+        assertEquals("instant-camera", m.settings.value!!.frameId)
+        m.films.selectFilm(m.content.profile("soleil-200")); m.shooting.setMode(CaptureMode.VIDEO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)
+    }
+
+    /** Cadre et pellicule séparés : le papier de l'Instant Camera, les gris de Mono. Le kaléidoscope se pose lui aussi sur n'importe quelle pellicule. */
+    @Test fun aFrameKeepsTheChosenFilm(): Unit = run { m ->
+        m.ready("mono-80", AspectFormat.R3_4); m.films.selectFrame(m.content.profile("instant-camera"))
+        m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; m.lit(); screenshot("ecran-cadre-mono")
+        val b = m.sheet("photo-cadre-mono", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
+        val (r, g, bl) = mean(Bitmap.createBitmap(b, b.width / 4, b.height / 4, b.width / 2, b.height / 3)).toList()
+        assertTrue(maxOf(r, g, bl) - minOf(r, g, bl) < 12f, "image en couleur : $r $g $bl"); assertTrue(g < 250f, "image vide")
+        m.library.value.maxBy { it.createdAt }.let { assertEquals("mono-80" to "instant-camera", it.profileId to it.frameId) }
+        m.films.selectFrame(m.content.profile("kaleido")); assertEquals("mono-80", m.settings.first { it!!.frameId == "kaleido" }!!.profileId); assertTrue(m.films.look.first { it?.print?.frame == PrintFrame.KALEIDO }!!.effects.mirrors > 0f)
     }
 
     /** L'émulateur développe une photo en vingt-cinq secondes : quatre poses et leur feuille en demandent plus de cent vingt. */

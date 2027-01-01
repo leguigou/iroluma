@@ -12,6 +12,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.AppSettings
+import com.iroluma.core.data.films
+import com.iroluma.core.data.frame
+import com.iroluma.core.model.CaptureMode
 import com.iroluma.core.look.LensLook
 import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.*
@@ -49,8 +52,9 @@ fun FilmsPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
     val profile = model.content.profile(s.profileId)
     val menu by model.menu.collectAsState()
     menu?.let { return FilmOptions(model, s, it) }
+    val contents by model.contents.collectAsState()
     Column(Modifier.padding(top = 8.dp)) {
-        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model.films::selectFilm, model.recipes::selectRecipe, Modifier.weight(1f), s.lens, s.recipeId, model::showMenu, if (tight) 42.dp else 80.dp)
+        FilmStrip(model, s.profileId, s.adjustments, s.recipes, s.favoriteProfiles, model.films::selectFilm, model.recipes::selectRecipe, Modifier.weight(1f), s.lens, s.recipeId, model::showMenu, if (tight) 42.dp else 80.dp, remember(contents, s.profileId, s.capture.mode) { contents.films(s) })
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
         Row(Modifier.padding(start = 16.dp, end = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(stringResource(Res.string.q_intensity), Modifier.weight(1f), style = fonts.body.copy(color = skin.text), maxLines = 1)
@@ -66,6 +70,47 @@ fun FilmsPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
         Spacer(Modifier.height(4.dp))
         RecipeBar(model, s)
     }
+}
+
+/** Cadres : ce qui entoure la photo. La pellicule reste celle qu'on a choisie ; le style suggéré se prend ou se laisse d'un geste. */
+@Composable
+fun FramesPanel(model: AppModel, s: AppSettings, tight: Boolean = false) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    val contents by model.contents.collectAsState(); val frame = contents.frame(s)
+    val keys: @Composable () -> Unit = {
+        DarkKey(Glyph.GRID, stringResource(Res.string.frames_all)) { model.films.openFrames() }
+        if (frame != null) DarkKey(if (frame.id in s.favoriteProfiles) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite), frame.id in s.favoriteProfiles) { model.tick(); model.films.toggleFavorite(frame.id) }
+    }
+    Column(Modifier.padding(top = 8.dp)) {
+        FrameStrip(model, s, Modifier.weight(1f), if (tight) 42.dp else 80.dp)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(skin.cellEdge))
+        // Peu de hauteur : les noms des cadres passent avant l'explication.
+        if (!tight || frame == null) Row(Modifier.padding(start = 16.dp, end = 10.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            val waiting = frame != null && s.capture.mode == CaptureMode.VIDEO
+            BasicText(stringResource(if (waiting) Res.string.frames_waiting else Res.string.frames_help), Modifier.weight(1f).padding(end = 6.dp), style = fonts.label.copy(color = if (waiting) skin.active else skin.textMuted), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            keys()
+        } else Spacer(Modifier.height(8.dp))
+        if (frame != null) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = if (tight) 4.dp else 14.dp).height(48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            val styled = s.profileId == frame.id
+            val mine = contents.profile(if (styled) s.everyday?.profileId ?: contents.fallback.id else s.profileId)
+            StyleKey(mine.fullName, !styled) { model.films.frameStyle(false) }
+            StyleKey(stringResource(Res.string.frame_style), styled) { model.films.frameStyle(true) }
+            if (tight) Row { keys() }
+        }
+        Spacer(Modifier.height(8.dp))
+        RecipeBar(model, s)
+    }
+}
+
+/** L'un des deux styles d'une photo encadrée : sa pellicule, ou celui que le cadre suggère. */
+@Composable
+private fun RowScope.StyleKey(text: String, on: Boolean, onClick: () -> Unit) {
+    val skin = LocalSkin.current; val fonts = LocalFonts.current
+    Box(
+        Modifier.weight(1f).fillMaxHeight().cell(skin, on).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.RadioButton) { if (!on) onClick() }
+            .semantics(mergeDescendants = true) { selected = on }.padding(horizontal = 8.dp),
+        Alignment.Center,
+    ) { BasicText(text, style = fonts.label.copy(color = if (on) skin.active else skin.text), maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable

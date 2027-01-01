@@ -3,6 +3,7 @@
 <resources>
     <string name="q_title">Quick menu</string>
     <string name="films_title">Film</string>
+    <string name="frames_title">Frame</string>
     <string name="body_title">Body</string>
     <string name="settings_title">Settings</string>
     <string name="gallery_title">Contact sheet</string>
@@ -58,6 +59,7 @@
     <string name="a11y_ev">Exposure compensation</string>
     <string name="a11y_viewfinder">Viewfinder</string>
     <string name="a11y_film">Film: %1$s</string>
+    <string name="a11y_frame">Frame: %1$s</string>
     <string name="ae_af_lock">AE/AF LOCK</string>
     <string name="perm_camera_title">The viewfinder needs the camera</string>
     <string name="perm_camera_text">Images stay on this phone. Nothing is ever sent.</string>
@@ -361,6 +363,13 @@
     <string name="snd_none">Silent</string>
     <string name="d_style_surveillance">Security camera</string>
     <string name="films_all">See all films</string>
+    <string name="frames_all">See all frames</string>
+    <string name="frames_none">None</string>
+    <string name="frames_paper">Prints</string>
+    <string name="frames_special">Special shots</string>
+    <string name="frames_help">Goes around the photo and leaves your film unchanged.</string>
+    <string name="frames_waiting">Set aside for video. It comes back in photo mode.</string>
+    <string name="frame_style">Suggested look</string>
     <string name="films_favorites">Favorites</string>
     <string name="films_recipes">Recipes</string>
     <string name="films_photo">Photos only</string>
@@ -563,6 +572,7 @@
     <string name="season_last">Last day</string>
     <string name="season_new">NEW</string>
     <string name="film_ended">This film is no longer available. Your photos and videos stay as they are.</string>
+    <string name="frame_ended">This frame is no longer available. Your photos stay as they are.</string>
     <string name="privacy_seasons">Limited-time films: when you open it, this version asks iroluma.deloffre.fr for the films of the moment and their artwork, and keeps them on your phone. No identifier is sent; as with any website, the server sees your IP address. You can turn this off in the settings.</string>
     <string name="s_trial">Preview mode</string>
     <string name="trial_on">Preview mode: all films are here, without their dates</string>

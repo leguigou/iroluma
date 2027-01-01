@@ -1,4 +1,4 @@
-/* Éditeur des pellicules du moment. Le serveur contrôle tout ce qui est envoyé (server/films.py) ;
+/* Éditeur des cadres et pellicules du moment. Le serveur contrôle tout ce qui est envoyé (server/films.py) ;
    l'application ne reçoit que des images finies : les textes sont peints ici, une fois par langue. */
 (() => {
   "use strict";
@@ -346,7 +346,7 @@
       textEditor(k, size, again, b.lay));
   };
   const cards = () => section("cards", "Cartes photo", doc.cards.length ? doc.cards.map(c => D.shapes[c.shape]).join(", ") : doc.frame ? D.frames[doc.frame] : "aucune",
-    el("p", { className: "hint" }, "Une carte par format de photo : les formats présents ici sont les seuls proposés dans le viseur. Image PNG ou WebP, avec des fenêtres transparentes à la place des photos, idéalement de 1 200 à 2 400 points de large. Une pellicule avec carte ne prend que des photos ; sans carte, elle filme aussi."),
+    el("p", { className: "hint" }, "Une carte par format de photo : les formats présents ici sont les seuls proposés dans le viseur. Image PNG ou WebP, avec des fenêtres transparentes à la place des photos, idéalement de 1 200 à 2 400 points de large. Avec une carte, c'est un cadre : il se choisit à part, et chacun garde sa pellicule. Sans carte, c'est une pellicule, qui filme aussi."),
     ...doc.cards.map(card),
     doc.cards.length < Object.keys(D.shapes).length ? el("label", { className: "key plate file" }, doc.cards.length ? "Ajouter une carte pour un autre format" : "Ajouter une carte", el("input", { type: "file", accept: "image/png,image/webp", "aria-label": "Choisir l'image de la carte", onchange: async e => {
       const file = e.target.files[0]; if (!file) return;
@@ -358,15 +358,17 @@
         lang = "en"; changed(); say(found.length ? "" : "Aucune fenêtre transparente dans cette image : placez l'emplacement de la photo à la main.", !found.length); build();
       } catch (error) { say(error.message); }
     } })) : null,
-    doc.cards.length ? null : el("div", { className: "row", style: "margin-top:14px" }, pick("Ou un papier déjà connu de l'application", { "": "Aucun", ...D.frames }, doc.frame, v => { doc.frame = v; })));
+    doc.cards.length ? null : el("div", { className: "row", style: "margin-top:14px" }, pick("Ou un papier déjà connu de l'application", { "": "Aucun", ...D.frames }, doc.frame, v => { doc.frame = v; build(); })));
 
   const at = path => path.split(".").reduce((o, k) => (o == null ? o : o[k]), doc.look);
   const put = (path, v) => { const names = path.split("."), last = names.pop(); let o = doc.look; for (const n of names) o = o[n] ??= {}; if (v == null) delete o[last]; else o[last] = v; tint(); };
   const several = (path, names, low, high, neutral) => el("div", { className: "row" }, ...names.map((n, i) => slide(n, (at(path) || [])[i] ?? neutral, low, high, .01, v => { const a = [...(at(path) || names.map(() => neutral))]; a[i] = v; put(path, a); })));
+  const framed = () => doc.cards.length > 0 || !!doc.frame;
   const look = () => {
     const groups = [...new Set(D.look.map(l => l[6]))], HUES = ["Rouges", "Jaunes", "Verts", "Cyans", "Bleus", "Magentas"], RVB = ["Rouge", "Vert", "Bleu"];
     const fold = (title, ...kids) => el("details", { className: "g" }, el("summary", {}, title), ...kids);
-    return section("look", "Rendu des photos et des vidéos", doc.base ? `d'après ${(D.shipped.find(p => p.id === doc.base) || {}).name || doc.base}` : "réglages libres",
+    return section("look", framed() ? "Style suggéré" : "Rendu des photos et des vidéos", doc.base ? `d'après ${(D.shipped.find(p => p.id === doc.base) || {}).name || doc.base}` : "réglages libres",
+      framed() ? el("p", { className: "hint" }, "Le cadre n'impose jamais ce style : la photo garde la pellicule en place, et l'application propose celui-ci d'une touche. Le bruit du déclencheur, lui, accompagne toujours le cadre.") : null,
       el("p", { className: "hint" }, "Partez d'une pellicule de l'application, puis ajustez : l'aperçu est calculé comme dans l'application. La date et le papier n'y figurent pas. « Ma photo » reste dans ce navigateur, elle n'est pas envoyée."), ...preview(),
       el("div", { className: "row" }, pick("Partir de", { "": "Choisir…", ...Object.fromEntries(D.shipped.map(p => [p.id, `${p.name} ${p.speed || ""}`.trim()])) }, doc.base, v => {
         const p = D.shipped.find(q => q.id === v); if (!p) return;
@@ -381,16 +383,16 @@
 
   const build = () => {
     boards = []; view = null;
-    const y = scrollY, title = doc.names.fr || doc.names.en || "Nouvelle pellicule", folds = [...app.querySelectorAll("details")].map(d => d.open);
+    const y = scrollY, title = doc.names.fr || doc.names.en || "Nouveau cadre ou nouvelle pellicule", folds = [...app.querySelectorAll("details")].map(d => d.open);
     const day = (label, k) => field(label, el("input", { className: "text", type: "date", value: doc[k], required: true, onchange: e => { doc[k] = e.target.value; changed(); } }));
     const store = to => save(to);
-    app.replaceChildren(el("h1", {}, title), el("p", { className: "sub" }, { draft: "Brouillon : aucun téléphone ne la voit.", on: "Active : les changements enregistrés partent vers les téléphones.", off: "Suspendue : aucun téléphone ne la voit." }[state]),
+    app.replaceChildren(el("h1", {}, title), el("p", { className: "sub" }, { draft: "Brouillon : aucun téléphone ne le voit.", on: "Actif : les changements enregistrés partent vers les téléphones.", off: "Suspendu : aucun téléphone ne le voit." }[state]),
       section("who", "Nom et dates", "",
         el("div", { className: "row" }, day("Premier jour", "from"), day("Dernier jour inclus", "until")),
         check("Afficher la date de fin dans l'application", doc.showEnd, v => { doc.showEnd = v; }),
         el("div", { className: "row" }, field("Compte à rebours, en jours avant la fin (0 : jamais)", el("input", { className: "text", type: "number", min: 0, max: 60, value: doc.countdown, oninput: e => { doc.countdown = +e.target.value; changed(); } })),
           text("Sensibilité écrite (facultatif)", () => doc.speed, v => { doc.speed = v; }, { maxLength: 8, placeholder: "400" })),
-        check("Macaron « Nouveau »", doc.badge, v => { doc.badge = v; }), check("Réservée à Premium", doc.premium, v => { doc.premium = v; }),
+        check("Macaron « Nouveau »", doc.badge, v => { doc.badge = v; }), check("Réservé à Premium", doc.premium, v => { doc.premium = v; }),
         spoken("Nom", doc.names, 24), spoken("Description", doc.descriptions, 160, true)),
       cartridge(), cards(), look(),
       el("div", { className: "bar" }, message, el("div", { className: "btns" }, button(state === "on" ? "Enregistrer et mettre à jour" : "Enregistrer et activer", () => store("on"), "red"), button(state === "on" ? "Enregistrer et suspendre" : "Enregistrer", () => store(state === "on" ? "off" : state)))));
@@ -406,7 +408,7 @@
       for (const k of doc.cards) await finish(k, k.width, k.height);
       const answer = await send("save", JSON.stringify({ id, doc, state: to }), "application/json");
       id = answer.id; state = to; dirty = false; history.replaceState(null, "", `?id=${encodeURIComponent(id)}`);
-      build(); say(to === "on" ? "Enregistrée et active. Les téléphones la recevront à leur prochaine ouverture, à l'approche du premier jour." : "Enregistrée.", true);
+      build(); say(to === "on" ? "Enregistré et actif. Les téléphones le recevront à leur prochaine ouverture, à l'approche du premier jour." : "Enregistré.", true);
     } catch (e) { say(e.message); all.forEach(b => { b.disabled = false; }); }
   };
   addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });

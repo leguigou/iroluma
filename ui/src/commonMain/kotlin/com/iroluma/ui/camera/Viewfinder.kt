@@ -1,5 +1,7 @@
 package com.iroluma.ui.camera
 
+import com.iroluma.core.data.print
+import com.iroluma.core.data.written
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -57,7 +59,7 @@ private fun Modifier.paperSwipe(model: AppModel) = pointerInput(model) {
 @Composable
 internal fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState, quiet: Boolean, landscape: Boolean) {
     val content by model.contents.collectAsState()
-    val s = model.shooting.framed(chosen); val print = content.profile(s.profileId).print(s.capture.format); val frame = print?.frame
+    val s = model.shooting.framed(chosen); val print = content.print(s); val frame = print?.frame
     val permissions by model.platform.permissions.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
         // Zone exacte de l'image enregistrée : ce qui est hors cadre reste noir.
@@ -74,7 +76,7 @@ internal fun ViewfinderArea(model: AppModel, chosen: AppSettings, e: EngineState
         // En plein écran vertical, le zoom reste au-dessus du déclencheur flottant.
         val clear = if (s.fullscreen && maxWidth < maxHeight) (126 - if (gap > 72) gap / 2 else 0f).coerceAtLeast(14f) else 14f
         // La bague de zoom passe au-dessus d'une date écrite en bas, où qu'on l'ait placée.
-        val written = s.overlay.on(model.content.profile(s.profileId)); val unit = minOf(iw, ih) / 1000f
+        val written = model.content.written(s); val unit = minOf(iw, ih) / 1000f
         val clock = remember { OsdState(model.platform.clock(model.platform.nowMs()), 0, null) }
         val rim = written.border.insets(iw / unit, ih / unit).bottom * unit
         val ring = zoomRingWidth(e.capabilities.zoomMin, e.capabilities.zoomMax).value / 2
@@ -216,14 +218,14 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
         // Dans la vidéo, c'est le moteur qui les dessine : les tracer ici aussi les doublerait.
         val battery by model.platform.batteryPercent.collectAsState(); val charging by model.platform.charging.collectAsState()
         val elapsed = (e.recording as? RecordingState.Active)?.let { (it.elapsedMs / 1000).toInt() }
-        OsdView(s.overlay.on(model.content.profile(s.profileId)), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging, photo = e.active.mode == CaptureMode.PHOTO), false, true, s.watermark, Modifier.fillMaxSize())
+        OsdView(model.content.written(s), OsdState(remember { model.platform.clock(model.platform.nowMs()) }, elapsed, battery, charging, photo = e.active.mode == CaptureMode.PHOTO), false, true, s.watermark, Modifier.fillMaxSize())
     }
     val photo = e.active.mode == CaptureMode.PHOTO
     // Les réglages choisis : en photo, ceux du cadrage ont déjà perdu leurs témoins de vidéo.
     val distances = photo && e.status == EngineStatus.RUNNING && model.settings.collectAsState().value?.let(model.shooting::showsDistance) == true
     if (distances) {
         val distance by remember { model.camera.reading.map { it.distance }.distinctUntilChanged() }.collectAsState(model.camera.reading.value.distance)
-        distance?.let { DistanceView(s.overlay.on(model.content.profile(s.profileId)), it, remember { model.platform.clock(model.platform.nowMs()) }, s.watermark, Modifier.fillMaxSize()) }
+        distance?.let { DistanceView(model.content.written(s), it, remember { model.platform.clock(model.platform.nowMs()) }, s.watermark, Modifier.fillMaxSize()) }
     }
     if (s.finder != Finder.NONE && e.status == EngineStatus.RUNNING) {
         val reading by model.camera.reading.collectAsState()
@@ -233,7 +235,7 @@ private fun BoxScope.Overlays(model: AppModel, s: AppSettings, e: EngineState, z
             FinderState(
                 reading.shutterNs, reading.aperture, reading.focus,
                 reading.light, lens?.focalEquivalent?.let { it * e.zoom }, focus,
-                gauge = if (photo) distances && reading.distance != null else s.overlay.on(model.content.profile(s.profileId)).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
+                gauge = if (photo) distances && reading.distance != null else model.content.written(s).let { it.style == DisplayStyle.CINE && it.indicators != Indicators.OFF },
             ),
             Modifier.fillMaxSize(), top = 50.dp, bottom = zoomLift + if (e.capabilities.zoomMax > e.capabilities.zoomMin) 54.dp else 6.dp,
         )

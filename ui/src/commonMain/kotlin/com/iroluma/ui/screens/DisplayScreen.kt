@@ -1,5 +1,6 @@
 package com.iroluma.ui.screens
 
+import com.iroluma.core.data.written
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -69,7 +70,7 @@ private val YEARS = 1930..2035
 fun DisplayScreen(model: AppModel, s: AppSettings) {
     val o = s.overlay; val film = model.content.profile(s.profileId)
     fun change(t: (Overlay) -> Overlay) = model.edit { it.copy(overlay = t(it.overlay)) }
-    val shown = o.on(film); var entry by remember { mutableStateOf<Int?>(null) }
+    val shown = model.content.written(s); var entry by remember { mutableStateOf<Int?>(null) }
     val now = remember { model.platform.clock(model.platform.nowMs()) }
     val state = remember(now) { OsdState(now, 72, 80) }
     Page(model, stringResource(Res.string.d_title)) {

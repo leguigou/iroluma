@@ -82,9 +82,10 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
                 }
             }, Modifier.height(158.dp).padding(top = 14.dp))
             else FilmStrip(
-                model, profileId, adjustments, s.recipes, s.favoriteProfiles,
+                // Ce qui entoure une photo n'a pas de sens autour d'une vidéo : ni cadres, ni négatifs.
+                model, profileId, adjustments, s.recipes.filter { model.content.profile(it.profileId).frame == null }, s.favoriteProfiles,
                 onFilm = { p -> if (!p.premium || model.requirePremium()) { model.click(); if (p.id != profileId) { tried[profileId] = adjustments; profileId = p.id; adjustments = (tried[p.id] ?: s.adjustmentsOf(p.id)).copy(dateStamp = adjustments.dateStamp, lutId = adjustments.lutId) } } },
-                onRecipe = { r -> if (!Entitlements.needsPremium(r, model.content) || model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments; r.lens?.let { lens = it; format = model.content.lens(it.id).format ?: format } } }, Modifier.height(158.dp), lens, photo = false,
+                onRecipe = { r -> if (!Entitlements.needsPremium(r, model.content) || model.requirePremium()) { model.click(); profileId = r.profileId; adjustments = r.adjustments; r.lens?.let { lens = it; format = model.content.lens(it.id).format ?: format } } }, Modifier.height(158.dp), lens, films = model.content.films.filter { !it.photoOnly },
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
                 Tab(stringResource(Res.string.lens_virtual), selected == Tool.LENS) { selected = Tool.LENS }

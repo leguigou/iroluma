@@ -17,10 +17,12 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 Dix JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
 Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
 
-## Pellicules réservées à la photo
-`frame` choisit le tirage (`PrintFrame`), réuni par `PrintLab`.
+## Cadres
+`frame` (ou `cards`) donne un tirage (`PrintFrame`), réuni par `PrintLab`. Le profil se choisit alors dans l'onglet Cadre, avec n'importe quelle pellicule : son `look` n'est qu'un style suggéré. Règles : `core/data/Kit.kt`. En vidéo, le cadre est mis de côté.
+Exception : `NEGATIVE` reste une pellicule, réservée à la photo ; ses couleurs sont sa raison d'être.
+Un profil dont `display` est `CAMCORDER`, `MINIDV` ou `SURVEILLANCE` ne figure pas dans le tiroir en photo, seulement dans « Toutes les pellicules ».
 
-| Pellicule | Poses | Ce qui se passe |
+| Cadre | Poses | Ce qui se passe |
 |---|---|---|
 | Instant Camera, Postcard | 1 | photo sur son papier |
 | Photobooth | 4 | quatre poses sur une feuille |
@@ -33,8 +35,8 @@ Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il
 | Slit Scan | 1 | cinq secondes, ligne par ligne ; un second appui achève |
 | Negative Color, Negative Mono | 1 | inversion (`color.negative`) et perforations |
 
-## Pellicules du moment
-Même format JSON, reçu du site (`SeasonCatalog`), avec un identifiant en `ev-`. En plus : `names` (nom par langue), `cartridge.art` (dessin par langue ; `cartridge.label` si ce n'est que l'étiquette) et `cards`.
+## Cadres et pellicules du moment
+Avec une carte ou un papier, c'est un cadre ; sinon, une pellicule. Même format JSON, reçu du site (`SeasonCatalog`), avec un identifiant en `ev-`. En plus : `names` (nom par langue), `cartridge.art` (dessin par langue ; `cartridge.label` si ce n'est que l'étiquette) et `cards`.
 
 Une carte (`FilmCard`) : `shape` (format demandé au viseur), `width` et `height` du dessin, `cells` (1 à 8 emplacements `x y w h r`, en points du dessin), `shots`, `art`, `above` (dessin devant les photos), `paper`. Une carte par format au plus. `PrintLab.card` agrandit le tirage pour que chaque photo garde environ 1 200 points de petit côté, dans la limite de 12 millions de points.
 
