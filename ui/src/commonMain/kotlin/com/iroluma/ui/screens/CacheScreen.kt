@@ -15,19 +15,21 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.*
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.NoticeBar
-import com.iroluma.ui.design.*
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.LocalSkin
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.CacheKind
 import org.jetbrains.compose.resources.stringResource
 
 /** Place prise par les photos, les vidéos et les fichiers provisoires, celle qui reste sur le téléphone, et de quoi faire le ménage. */
 @Composable
 fun CacheScreen(model: AppModel) {
-    val info by model.storage.collectAsState(); val library by model.library.collectAsState()
-    LaunchedEffect(Unit) { model.readStorage() }
+    val info by model.gallery.storage.collectAsState(); val library by model.library.collectAsState()
+    LaunchedEffect(Unit) { model.gallery.readStorage() }
     var confirm by remember { mutableStateOf(false) }; var confirmOriginals by remember { mutableStateOf(false) }
-    val jobs by model.jobs.collectAsState(); val spare = remember(library, jobs) { Library(entries = library, jobs = jobs).spareOriginals }
+    val jobs by model.developments.jobs.collectAsState(); val spare = remember(library, jobs) { Library(entries = library, jobs = jobs).spareOriginals }
     val spareBytes = spare.sumOf { if (it.original != null) it.originalBytes else it.sizeBytes }
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     Box(Modifier.fillMaxSize()) {
@@ -68,15 +70,9 @@ fun CacheScreen(model: AppModel) {
             }
         }
         NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-        if (confirmOriginals) Confirm(stringResource(Res.string.org_confirm, "${spare.size}", formatBytes(spareBytes)), stringResource(Res.string.delete), { confirmOriginals = false }) { model.deleteSpareOriginals() }
-        if (confirm) Confirm(stringResource(Res.string.cache_confirm), stringResource(Res.string.delete), { confirm = false }) { model.clearCache() }
+        if (confirmOriginals) Confirm(stringResource(Res.string.org_confirm, "${spare.size}", formatBytes(spareBytes)), stringResource(Res.string.delete), { confirmOriginals = false }) { model.gallery.deleteSpareOriginals() }
+        if (confirm) Confirm(stringResource(Res.string.cache_confirm), stringResource(Res.string.delete), { confirm = false }) { model.gallery.clearCache() }
     }
-}
-
-@Composable
-internal fun Plate(content: @Composable ColumnScope.() -> Unit) {
-    val skin = LocalSkin.current; val shape = RoundedCornerShape(12.dp)
-    Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(shape).background(skin.panel).border(1.dp, skin.cellEdge, shape).padding(16.dp), content = content)
 }
 
 @Composable
@@ -90,9 +86,13 @@ private fun Total(label: String, bytes: Long) {
 
 /** Teintes d'encres d'imprimerie, assez éloignées pour se distinguer sur la barre comme dans la légende. */
 private val PHOTOS = Color(0xFFF0A81C)
+
 private val VIDEOS = Color(0xFFD8452E)
+
 private val TEMPORARY = Color(0xFF4FA39B)
+
 private val APP = Color(0xFFF0A81C)
+
 private val OTHERS = Color(0xFF9A8C7C)
 
 /** Une ligne partagée en couleurs. Une part non nulle reste toujours visible ; la légende donne les vrais chiffres. */

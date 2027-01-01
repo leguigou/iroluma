@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.*
 import com.iroluma.core.look.*
 import com.iroluma.core.model.AspectFormat
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 private val developSettings = listOf(
     QuickSetting.INTENSITY, QuickSetting.GRAIN, QuickSetting.IMPERFECTIONS, QuickSetting.VIGNETTE, QuickSetting.HALATION,
@@ -53,20 +53,20 @@ fun DevelopScreen(model: AppModel, s: AppSettings, id: String) {
     var compare by remember { mutableStateOf(false) }
     var keep by remember { mutableStateOf(true) }
     val profile = model.content.profile(profileId)
-    val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark, s.overlay) { value = model.resolve(profileId, adjustments, lens, s.watermark, if (m.photo) s.overlay.still else s.overlay, m.createdAt - m.durationMs) }
+    val look by produceState<ResolvedLook?>(null, profileId, adjustments, lens, s.watermark, s.overlay) { value = model.films.resolve(profileId, adjustments, lens, s.watermark, if (m.photo) s.overlay.still else s.overlay, m.createdAt - m.durationMs) }
     LaunchedEffect(look, compare) { look?.let { player.setLook(if (compare) null else it) } }
 
     val running = export as? ExportState.Running
     Page(model, stringResource(Res.string.develop_title), trailing = {
         MetalButton(if (running != null) "${(running.progress * 100).roundToInt()} %" else stringResource(Res.string.e_export), enabled = running == null && look != null) {
             model.click(); player.pause()
-            model.develop(model.newJob(m, s, profileId, adjustments, lens).copy(format = format, startMs = start, endMs = end.takeIf { e -> e < m.durationMs }, dropOriginal = m.kind == MediaKind.ORIGINAL && !keep))
+            model.developments.develop(model.developments.newJob(m, s, profileId, adjustments, lens).copy(format = format, startMs = start, endMs = end.takeIf { e -> e < m.durationMs }, dropOriginal = m.kind == MediaKind.ORIGINAL && !keep))
         }
     }) {
         Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
             VideoFrame(model, player, m, format?.ratio)
             NoticeBar(model, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
-            if (running != null) MetalButton(stringResource(Res.string.cancel), Modifier.align(Alignment.Center)) { model.click(); model.cancelDevelopment() }
+            if (running != null) MetalButton(stringResource(Res.string.cancel), Modifier.align(Alignment.Center)) { model.click(); model.developments.cancelDevelopment() }
         }
         Column(Modifier.background(skin.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             Row(verticalAlignment = Alignment.CenterVertically) {

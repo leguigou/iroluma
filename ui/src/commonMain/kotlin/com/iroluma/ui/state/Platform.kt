@@ -1,11 +1,11 @@
-package com.iroluma.ui
+package com.iroluma.ui.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import com.iroluma.core.camera.CameraEngine
 import com.iroluma.core.data.*
-import com.iroluma.core.look.QrMatrix
+import com.iroluma.core.data.QrMatrix
 import com.iroluma.core.look.ResolvedLook
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

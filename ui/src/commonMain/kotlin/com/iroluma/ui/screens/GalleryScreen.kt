@@ -1,6 +1,10 @@
 package com.iroluma.ui.screens
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -10,31 +14,29 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
-import com.iroluma.core.render.PhotoZoom
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import com.iroluma.core.data.*
 import com.iroluma.core.render.Framing
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.*
+import com.iroluma.core.render.PhotoZoom
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Screen
+import com.iroluma.ui.state.ShareTarget
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private val filmBase = Color(0xFF17100B)
 private val edgeInk = Color(0xFFE79A2E)
@@ -48,7 +50,7 @@ fun GalleryScreen(model: AppModel) {
     val shown = if (favorites) library.filter { it.favorite } else library
     Page(model, stringResource(Res.string.gallery_title), trailing = {
         PhysicalKey({ model.click(); favorites = !favorites }, stringResource(if (favorites) Res.string.g_all else Res.string.g_favorites), size = 40.dp) { GlyphIcon(if (favorites) Glyph.STAR_ON else Glyph.STAR, skin.buttonInk, size = 22.dp) }
-        PhysicalKey({ model.click(); model.importVideo() }, stringResource(Res.string.g_import), size = 40.dp) { GlyphIcon(Glyph.IMPORT, skin.buttonInk, size = 22.dp) }
+        PhysicalKey({ model.click(); model.gallery.importVideo() }, stringResource(Res.string.g_import), size = 40.dp) { GlyphIcon(Glyph.IMPORT, skin.buttonInk, size = 22.dp) }
     }) {
         DevelopBand(model)
         Box(Modifier.fillMaxSize().background(Color(0xFFE9E6DF))) {
@@ -68,7 +70,7 @@ fun GalleryScreen(model: AppModel) {
 /** Développements en cours ou arrêtés. Rien ne s'affiche quand tout est rangé. */
 @Composable
 private fun DevelopBand(model: AppModel) {
-    val jobs by model.jobs.collectAsState(); val export by model.platform.exporter.state.collectAsState()
+    val jobs by model.developments.jobs.collectAsState(); val export by model.platform.exporter.state.collectAsState()
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val running = export as? ExportState.Running; val stopped = jobs.count { it.stopped }
     if (running == null && stopped == 0) return
@@ -79,13 +81,13 @@ private fun DevelopBand(model: AppModel) {
                 val waiting = jobs.count { !it.stopped && it.id != running.jobId }
                 if (waiting > 0) BasicText(stringResource(Res.string.dev_waiting, "$waiting"), style = fonts.label.copy(color = skin.textMuted))
             }
-            MetalButton(stringResource(Res.string.cancel)) { model.click(); model.cancelDevelopment() }
+            MetalButton(stringResource(Res.string.cancel)) { model.click(); model.developments.cancelDevelopment() }
         }
         if (stopped > 0) {
             BasicText(stringResource(Res.string.dev_stopped, "$stopped"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = skin.text))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                MetalButton(stringResource(Res.string.dev_drop), Modifier.weight(1f)) { model.dropStoppedJobs() }
-                MetalButton(stringResource(Res.string.dev_resume), Modifier.weight(1f)) { model.resumeJobs() }
+                MetalButton(stringResource(Res.string.dev_drop), Modifier.weight(1f)) { model.developments.dropStoppedJobs() }
+                MetalButton(stringResource(Res.string.dev_resume), Modifier.weight(1f)) { model.developments.resumeJobs() }
             }
         }
     }
@@ -134,9 +136,9 @@ fun PlayerScreen(model: AppModel, id: String) {
     val player = remember(id) { if (m.photo) null else model.platform.player(m.uri) }
     DisposableEffect(player) { player?.play(); onDispose { player?.release() } }
     var info by remember { mutableStateOf(false) }
-    val targets by model.targets.collectAsState()
+    val targets by model.sharing.targets.collectAsState()
     // Un réseau ne s'ouvre pas de lui-même une fois l'écran quitté.
-    DisposableEffect(Unit) { onDispose { model.closeShare() } }
+    DisposableEffect(Unit) { onDispose { model.sharing.closeShare() } }
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Page(model, model.platform.formatDate(m.createdAt)) {
@@ -150,17 +152,17 @@ fun PlayerScreen(model: AppModel, id: String) {
                 if (player != null) Transport(model, player, skin.engraving)
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly) {
                     @Composable fun key(g: Glyph, l: String, a: () -> Unit) = PhysicalKey({ model.click(); a() }, l, size = 46.dp) { GlyphIcon(g, skin.buttonInk, size = 25.dp) }
-                    key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.toggleMediaFavorite(id) }
+                    key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.gallery.toggleMediaFavorite(id) }
                     if (player != null) key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
-                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); info = false; model.toggleShare(m) }
-                    key(Glyph.INFO, stringResource(Res.string.g_info)) { model.closeShare(); info = !info }
+                    key(Glyph.SHARE, stringResource(Res.string.g_share)) { player?.pause(); info = false; model.sharing.toggleShare(m) }
+                    key(Glyph.INFO, stringResource(Res.string.g_info)) { model.sharing.closeShare(); info = !info }
                     key(Glyph.TRASH, stringResource(Res.string.delete)) { player?.pause(); confirm = true }
                 }
             }
         }
         if (confirm) Confirm(
             stringResource(if (m.kind == MediaKind.IMPORTED) Res.string.g_remove_confirm else Res.string.g_delete_confirm), stringResource(Res.string.delete), { confirm = false },
-        ) { model.deleteMedia(id) }
+        ) { model.gallery.deleteMedia(id) }
     }
 }
 
@@ -249,7 +251,7 @@ private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
 private fun PublishCard(model: AppModel, m: MediaEntry, targets: List<ShareTarget>, modifier: Modifier) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val s = model.settings.collectAsState().value ?: return
-    val premium by model.premium.collectAsState(); val progress by model.preparing.collectAsState()
+    val premium by model.premium.collectAsState(); val progress by model.sharing.preparing.collectAsState()
     // Le choix d'une publication ne change pas le réglage de l'appareil.
     var sign by remember(m.id, s.watermark) { mutableStateOf(s.watermark) }
     // Téléphone couché, la hauteur manque : les trois touches tiennent sur une ligne.
@@ -257,11 +259,11 @@ private fun PublishCard(model: AppModel, m: MediaEntry, targets: List<ShareTarge
         val p = progress
         if (p != null) {
             BasicText(stringResource(Res.string.pub_preparing, "${(p * 100).roundToInt()} %"), Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = skin.text, textAlign = TextAlign.Center))
-            MetalButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { model.click(); model.cancelPublish() }
+            MetalButton(stringResource(Res.string.cancel), Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { model.click(); model.sharing.cancelPublish() }
             return@Column
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
-            for (t in targets) MetalButton(t.label, Modifier.weight(1f)) { model.publish(m, t, sign) }
+            for (t in targets) MetalButton(t.label, Modifier.weight(1f)) { model.sharing.publish(m, t, sign) }
             if (wide) OtherApp(model, m, Modifier.weight(1.4f))
         }
         if (m.signable) {

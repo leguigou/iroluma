@@ -1,6 +1,6 @@
 package com.iroluma.app
 
-import com.iroluma.ui.CacheKind
+import com.iroluma.ui.state.CacheKind
 import java.io.File
 
 /** Inventaire et nettoyage du dossier temporaire. Les photos, vidéos, recettes et réglages n'y sont jamais. */

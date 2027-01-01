@@ -11,14 +11,14 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.core.net.toUri
 import com.iroluma.core.data.*
-import com.iroluma.engine.camera.AndroidCameraEngine
-import kotlinx.coroutines.*
+import com.iroluma.engine.media.Albums
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.*
 
 /** @param place demande où ranger un fichier · @param choose demande quel fichier ouvrir · @param share ouvre le partage du téléphone */
 class AndroidBackupVault(
@@ -86,7 +86,7 @@ class AndroidBackupVault(
         val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(e.createdAt)) + if (raw) "_ORIGINAL" else if (!original && !e.photo) "_DEV" else ""
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name + if (e.photo) ".jpg" else ".mp4"); put(MediaStore.MediaColumns.MIME_TYPE, if (e.photo) "image/jpeg" else "video/mp4")
-            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.MediaColumns.DATE_TAKEN, e.createdAt); put(MediaStore.MediaColumns.RELATIVE_PATH, if (original) AndroidCameraEngine.CAMERA_ROLL else AndroidCameraEngine.FOLDER); put(MediaStore.MediaColumns.IS_PENDING, 1) }
+            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.MediaColumns.DATE_TAKEN, e.createdAt); put(MediaStore.MediaColumns.RELATIVE_PATH, if (original) Albums.CAMERA_ROLL else Albums.FOLDER); put(MediaStore.MediaColumns.IS_PENDING, 1) }
         }
         val uri = try { resolver.insert(if (e.photo) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) } catch (x: Exception) { throw BackupArchive.WriteFailed(x) }
             ?: throw BackupArchive.WriteFailed(IOException("MediaStore a refusé la création"))

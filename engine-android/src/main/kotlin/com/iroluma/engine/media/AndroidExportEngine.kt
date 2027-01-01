@@ -18,14 +18,13 @@ import com.iroluma.core.model.ExportCodec
 import com.iroluma.core.model.QualityTier
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
-import com.iroluma.engine.camera.AndroidCameraEngine
 import com.iroluma.engine.gl.LookSlot
-import kotlinx.coroutines.*
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.*
 
 /** Développement différé par Media3 Transformer. Écrit dans le cache puis publie un nouveau fichier. */
 class AndroidExportEngine private constructor(private val app: Context) {
@@ -98,7 +97,7 @@ class AndroidExportEngine private constructor(private val app: Context) {
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(now)) + "_DEV")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Video.Media.RELATIVE_PATH, AndroidCameraEngine.FOLDER); put(MediaStore.Video.Media.IS_PENDING, 1) }
+            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Video.Media.RELATIVE_PATH, Albums.FOLDER); put(MediaStore.Video.Media.IS_PENDING, 1) }
         }
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("MediaStore a refusé la création")
         try {

@@ -19,12 +19,12 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.camera.ZoomScale
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.ln
-import kotlin.math.exp
-import kotlin.math.roundToInt
 
 /**
  * Bague de zoom : l'échelle blanche gravée sur le fût noir d'un objectif, et un curseur dans le métal du boîtier.

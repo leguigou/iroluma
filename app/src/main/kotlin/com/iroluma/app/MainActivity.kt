@@ -1,9 +1,5 @@
 package com.iroluma.app
 
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -14,8 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import com.iroluma.ui.AppModel
+import androidx.lifecycle.lifecycleScope
 import com.iroluma.ui.IrolumaApp
+import com.iroluma.ui.state.AppModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as IrolumaApplication
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         lifecycleScope.launch {
             val text = withContext(Dispatchers.IO) { Recipes.fromIntent(this@MainActivity, i) } ?: return@launch
-            app.model.await().receive(text)
+            app.model.await().codes.receive(text)
         }
     }
 
@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         val away = SystemClock.elapsedRealtime() - leftAt >= AWAY_MS
-        lifecycleScope.launch { app.model.await().run { if (away) checkForUpdates() else returned() } }
+        lifecycleScope.launch { app.model.await().run { if (away) checkForUpdates() else seasons.returned() } }
     }
     override fun onStop() { leftAt = SystemClock.elapsedRealtime(); super.onStop() }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); app.platform.onRotation(this) }

@@ -15,10 +15,12 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iroluma.core.camera.ScanPath
-import com.iroluma.ui.AppModel
-import com.iroluma.ui.design.*
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.LocalSkin
+import com.iroluma.ui.parts.MetalButton
+import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.res.*
-import com.iroluma.ui.screens.MetalButton
+import com.iroluma.ui.state.AppModel
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,9 +32,9 @@ private fun ScanPath.line() = "$images · $width×$height · $dark–$light · $
 @Composable
 fun ScanView(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    model.platform.OnBack(true) { model.scan(false) }
+    model.platform.OnBack(true) { model.codes.scan(false) }
     // Quitter l'écran arrête la lecture.
-    DisposableEffect(Unit) { onDispose { if (model.scanning.value) model.scan(false) } }
+    DisposableEffect(Unit) { onDispose { if (model.codes.scanning.value) model.codes.scan(false) } }
     BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
         val wide = maxWidth > maxHeight
         val side = minOf(maxWidth * .72f, maxHeight * (if (wide) .74f else .42f), 340.dp)
@@ -55,7 +57,7 @@ fun ScanView(model: AppModel) {
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = fonts.body.copy(color = if (late) skin.active else Color.White, textAlign = TextAlign.Center),
             )
             if (late) BasicText("${model.platform.version}\nA ${r.camera.line()}\nB ${r.screen.line()}", style = fonts.label.copy(color = Color.White.copy(alpha = .6f), textAlign = TextAlign.Center))
-            MetalButton(stringResource(Res.string.scan_cancel)) { model.click(); model.scan(false) }
+            MetalButton(stringResource(Res.string.scan_cancel)) { model.click(); model.codes.scan(false) }
         }
     }
 }

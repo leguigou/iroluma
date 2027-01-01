@@ -15,10 +15,12 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.iroluma.ui.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.MetalButton
 import com.iroluma.ui.res.*
-import com.iroluma.ui.screens.MetalButton
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Found
+import com.iroluma.ui.state.FoundKind
 import org.jetbrains.compose.resources.stringResource
 
 /** Un QR Code IROLUMA est dans le viseur : plaque à toucher pour l'ouvrir. Rien ne se passe sans ce geste. */
@@ -42,9 +44,9 @@ fun FoundCard(model: AppModel, found: Found?, modifier: Modifier = Modifier) {
                         if (f.premium) BasicText(stringResource(Res.string.premium_only), Modifier.padding(top = 2.dp), style = fonts.label.copy(color = skin.active))
                     }
                     val close = stringResource(Res.string.close)
-                    Box(Modifier.size(48.dp).clickable(role = Role.Button) { model.dismissFound() }.semantics { contentDescription = close }, Alignment.Center) { GlyphIcon(Glyph.CLOSE, skin.textMuted, size = 22.dp) }
+                    Box(Modifier.size(48.dp).clickable(role = Role.Button) { model.codes.dismissFound() }.semantics { contentDescription = close }, Alignment.Center) { GlyphIcon(Glyph.CLOSE, skin.textMuted, size = 22.dp) }
                 }
-                MetalButton(stringResource(Res.string.found_open), Modifier.fillMaxWidth().padding(end = 4.dp)) { model.openFound() }
+                MetalButton(stringResource(Res.string.found_open), Modifier.fillMaxWidth().padding(end = 4.dp)) { model.codes.openFound() }
             }
         }
     }

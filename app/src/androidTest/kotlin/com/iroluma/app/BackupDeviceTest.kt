@@ -9,15 +9,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.iroluma.core.data.*
 import com.iroluma.core.look.LookAdjustments
-import com.iroluma.engine.camera.AndroidCameraEngine
+import com.iroluma.engine.media.Albums
 import com.iroluma.engine.media.PhotoLab
-import com.iroluma.ui.Backups
+import com.iroluma.ui.state.Backups
+import java.io.File
+import kotlin.test.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import kotlin.test.*
 
 /** Sauvegarde et reprise avec la vraie galerie d'Android. */
 @RunWith(AndroidJUnit4::class)
@@ -30,7 +30,7 @@ class BackupDeviceTest {
     /** Écrire l'archive, effacer les fichiers, restaurer : la galerie retrouve les mêmes octets. */
     @Test fun galleryComesBackFromTheArchive(): Unit = runBlocking {
         val at = 1_600_000_000_000L; val mp4 = File(app.cacheDir, "essai.mp4"); video(mp4, 1500)
-        val clip = app.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "essai.mp4"); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); put(MediaStore.MediaColumns.RELATIVE_PATH, AndroidCameraEngine.FOLDER) })!!
+        val clip = app.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "essai.mp4"); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); put(MediaStore.MediaColumns.RELATIVE_PATH, Albums.FOLDER) })!!
         app.contentResolver.openOutputStream(clip)!!.use { o -> mp4.inputStream().use { it.copyTo(o) } }; mp4.delete()
         val photo = PhotoLab.save(app, picture(0xFF804020.toInt()), at, false, null); val raw = PhotoLab.save(app, picture(0xFF208040.toInt()), at, true, null)
         val before = Library(entries = listOf(
@@ -50,7 +50,7 @@ class BackupDeviceTest {
             assertEquals(BackupResult(BackupEnd.DONE, 2, 0), vault.restore(Uri.fromFile(file).toString(), Backup.missing(read.manifest, Library()) { "n$it" }, read.manifest.luts, {}) { back += it; made += it.uri; it.original?.let(made::add) })
             assertContentEquals(was[0], bytes(back[0].uri), "vidéo"); assertContentEquals(was[1], bytes(back[1].uri), "photo"); assertContentEquals(was[2], bytes(back[1].original!!), "original de la photo")
             assertEquals(was[0].size.toLong(), back[0].sizeBytes); assertEquals(.5f, back[0].adjustments!!.intensity)
-            app.contentResolver.query(Uri.parse(back[0].uri), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.IS_PENDING), null, null, null)!!.use { assertTrue(it.moveToFirst()); assertEquals(AndroidCameraEngine.FOLDER + "/", it.getString(0)); assertEquals(0, it.getInt(1), "visible dans la galerie") }
+            app.contentResolver.query(Uri.parse(back[0].uri), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.IS_PENDING), null, null, null)!!.use { assertTrue(it.moveToFirst()); assertEquals(Albums.FOLDER + "/", it.getString(0)); assertEquals(0, it.getInt(1), "visible dans la galerie") }
             // Le fichier préparé pour l'autre téléphone se rouvre comme une sauvegarde, pas comme une recette.
             assertEquals(BackupEnd.DONE, vault.send(plan.copy(items = emptyList()), "essai-envoi.iroluma") {}.end)
             val link = assertNotNull(Recipes.fromIntent(app, Intent(Intent.ACTION_VIEW).setDataAndType(shared, "application/octet-stream"))); assertEquals(Backups.PREFIX + shared, link)

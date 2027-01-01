@@ -1,6 +1,7 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Code réorganisé sans changement visible : un noyau réduit et une classe par fonction, des écrans partagés en petits fichiers, un serveur découpé par partie. ARCHITECTURE.md guide la suite, `ArchitectureTest` la vérifie.
 - Pellicules du moment : elles arrivent et repartent à leurs dates, sans mise à jour, en tête des pellicules, avec « Jusqu'au… » puis un compte à rebours. Cartes illustrées à plusieurs photos, dans la langue du téléphone. Réglage pour ne pas les recevoir. Version du site seulement.
 - Administration, « Pellicules » : créer, dater, activer, suspendre, refaire l'an prochain ; cartouche, cartes par format, textes en six langues, rendu ; masquer une pellicule livrée. Douze modèles prêts : fêtes, saisons, ski, football.
 - Administration des pellicules : aperçu du rendu en direct, avec le moteur de l'application, sur une photo d'essai, une mire ou sa propre photo ; les cartes montrent les photos développées.

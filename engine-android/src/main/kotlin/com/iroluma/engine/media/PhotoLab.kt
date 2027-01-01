@@ -8,11 +8,11 @@ import android.graphics.Rect
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
-import com.iroluma.core.camera.CapturedMedia
 import androidx.exifinterface.media.ExifInterface
+import com.iroluma.core.camera.CapturedMedia
+import com.iroluma.core.data.PhotoNotes
 import com.iroluma.core.look.PhotoNote
 import com.iroluma.core.look.ResolvedLook
-import com.iroluma.engine.camera.AndroidCameraEngine
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -44,7 +44,7 @@ object PhotoLab {
         val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date(takenAt)) + if (original) "_ORIGINAL" else ""
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "$name.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Images.Media.DATE_TAKEN, takenAt); put(MediaStore.Images.Media.RELATIVE_PATH, if (original) AndroidCameraEngine.CAMERA_ROLL else AndroidCameraEngine.FOLDER); put(MediaStore.Images.Media.IS_PENDING, 1) }
+            if (Build.VERSION.SDK_INT >= 29) { put(MediaStore.Images.Media.DATE_TAKEN, takenAt); put(MediaStore.Images.Media.RELATIVE_PATH, if (original) Albums.CAMERA_ROLL else Albums.FOLDER); put(MediaStore.Images.Media.IS_PENDING, 1) }
         }
         // Préparée à part : la galerie ne reçoit qu'un fichier complet.
         val file = File.createTempFile("photo", ".jpg", context.cacheDir)
@@ -73,7 +73,7 @@ object PhotoLab {
     }
 
     /** Lien de la recette portée par une photo IROLUMA. */
-    fun recipeLink(input: InputStream): String? = PhotoNote.link(ExifInterface(input).getAttribute(ExifInterface.TAG_USER_COMMENT))
+    fun recipeLink(input: InputStream): String? = PhotoNotes.link(ExifInterface(input).getAttribute(ExifInterface.TAG_USER_COMMENT))
 
     private fun publish(context: Context, file: File, values: ContentValues, width: Int, height: Int): CapturedMedia {
         val r = context.contentResolver

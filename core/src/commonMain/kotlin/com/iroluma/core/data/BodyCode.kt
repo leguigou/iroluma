@@ -1,6 +1,6 @@
 package com.iroluma.core.data
 
-import com.iroluma.core.look.RecipeCode
+import com.iroluma.core.data.RecipeCode
 import com.iroluma.core.model.BodyTheme
 import com.iroluma.core.model.LocalizedText
 import com.iroluma.core.model.LogoVariant

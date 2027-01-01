@@ -12,14 +12,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.*
 import com.iroluma.core.look.FilmProfile
-import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.OsdClock
 import com.iroluma.core.look.ResolvedLook
+import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.model.*
 import com.iroluma.core.render.PixelSize
-import com.iroluma.ui.*
-import kotlinx.coroutines.awaitCancellation
+import com.iroluma.ui.state.*
 import java.io.File
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.*
 
 /** Scène dessinée réservée aux tests visuels. Absente de l'application, elle ne peut pas remplacer la caméra. */

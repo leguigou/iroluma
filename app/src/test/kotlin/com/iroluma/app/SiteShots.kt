@@ -9,15 +9,20 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.iroluma.core.data.*
 import com.iroluma.core.look.*
 import com.iroluma.engine.media.PrintLab
-import com.iroluma.ui.*
-import com.iroluma.ui.design.*
+import com.iroluma.ui.IrolumaApp
+import com.iroluma.ui.design.CartridgeView
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.rememberFonts
 import com.iroluma.ui.res.Res
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Panel
+import com.iroluma.ui.state.Screen
+import java.io.File
 import kotlinx.coroutines.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.annotation.*
-import java.io.File
 
 /** Images du site : lancées par tools/site_shots.sh, qui donne le dossier des photos. Sans lui, rien à produire. */
 @RunWith(RobolectricTestRunner::class)

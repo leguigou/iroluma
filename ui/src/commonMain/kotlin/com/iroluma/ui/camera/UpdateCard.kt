@@ -19,12 +19,13 @@ import com.iroluma.core.data.UpdateState
 import com.iroluma.core.look.Cartridge
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.model.LocalizedText
-import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.Plate
+import com.iroluma.ui.parts.formatBytes
 import com.iroluma.ui.res.*
-import com.iroluma.ui.screens.formatBytes
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** Mise à jour annoncée par une petite plaque du boîtier : métal gravé et vissé, alvéole sombre, cartouche numérotée. */
 @Composable

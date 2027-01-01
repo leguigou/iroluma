@@ -1,7 +1,7 @@
 package com.iroluma.ui.screens
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,10 +23,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.*
-import com.iroluma.core.look.QrMatrix
-import com.iroluma.ui.*
+import com.iroluma.core.data.QrMatrix
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.FilmStrip
+import com.iroluma.ui.parts.MetalButton
+import com.iroluma.ui.parts.NoticeBar
+import com.iroluma.ui.parts.Page
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Notice
+import com.iroluma.ui.state.Screen
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,7 +56,7 @@ private fun Entry(label: String, value: String, done: Boolean = false) {
 /** Pourquoi la demande n'a pas abouti, sous le bouton qui l'a lancée. */
 @Composable
 private fun Refusal(model: AppModel) {
-    val r by model.refusal.collectAsState()
+    val r by model.referrals.refusal.collectAsState()
     val text = when (r) {
         null, ReferralResult.OK, ReferralResult.REWARD, ReferralResult.FRIEND -> return
         ReferralResult.OFFLINE -> Res.string.rf_offline
@@ -113,7 +119,7 @@ private fun FilmStrip(total: Int, done: Int, waiting: Int, tiers: List<ReferralT
 fun ReferralScreen(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val state by model.platform.referral.state.collectAsState()
-    val asking by model.asking.collectAsState()
+    val asking by model.referrals.asking.collectAsState()
     val s = state.sponsor
     Page(model, stringResource(Res.string.rf_title)) {
         Scroll {
@@ -125,11 +131,11 @@ fun ReferralScreen(model: AppModel) {
                     }
                 }
                 Text(stringResource(Res.string.rf_privacy), skin.textMuted)
-                MetalButton(stringResource(Res.string.rf_become), Modifier.fillMaxWidth(), !asking) { model.becomeSponsor() }
+                MetalButton(stringResource(Res.string.rf_become), Modifier.fillMaxWidth(), !asking) { model.referrals.becomeSponsor() }
                 Refusal(model)
                 MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
                 Text(stringResource(Res.string.rf_lost))
-                MetalButton(stringResource(Res.string.rf_recover), Modifier.fillMaxWidth()) { model.openRecover() }
+                MetalButton(stringResource(Res.string.rf_recover), Modifier.fillMaxWidth()) { model.referrals.openRecover() }
             } else if (s.blocked) Text(stringResource(Res.string.rf_blocked), skin.active)
             else {
                 val next = s.next; val goal = (next ?: s.tiers.last()).guests
@@ -161,7 +167,7 @@ fun ReferralScreen(model: AppModel) {
 fun InviteScreen(model: AppModel, code: String) {
     val skin = LocalSkin.current
     val state by model.platform.referral.state.collectAsState()
-    val asking by model.asking.collectAsState()
+    val asking by model.referrals.asking.collectAsState()
     Page(model, stringResource(Res.string.rf_invite)) {
         Scroll {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.SpaceEvenly) {
@@ -170,7 +176,7 @@ fun InviteScreen(model: AppModel, code: String) {
             Box(Modifier.fillMaxWidth().cell(skin).padding(18.dp)) { Text(if (state.sponsor != null) stringResource(Res.string.rf_is_sponsor) else if (state.joined) stringResource(Res.string.rf_already) else stringResource(Res.string.rf_invited, "$GUEST_TAKES")) }
             GuestProgress(model)
             if (state.canJoin) {
-                MetalButton(stringResource(Res.string.rf_accept), Modifier.fillMaxWidth(), !asking) { model.acceptInvite(code) }
+                MetalButton(stringResource(Res.string.rf_accept), Modifier.fillMaxWidth(), !asking) { model.referrals.acceptInvite(code) }
                 Refusal(model)
                 Text(stringResource(Res.string.rf_privacy), skin.textMuted)
             }
@@ -186,8 +192,8 @@ fun GuestScreen(model: AppModel) {
         Scroll {
             if (state.canJoin) {
                 Box(Modifier.fillMaxWidth().cell(LocalSkin.current).padding(18.dp)) { Text(stringResource(Res.string.rf_guest_help, "$GUEST_TAKES")) }
-                MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.filmInvite() }
-                MetalButton(stringResource(Res.string.rf_paste), Modifier.fillMaxWidth()) { model.pasteInvite() }
+                MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.referrals.filmInvite() }
+                MetalButton(stringResource(Res.string.rf_paste), Modifier.fillMaxWidth()) { model.referrals.pasteInvite() }
                 Refusal(model)
             } else {
                 Box(Modifier.fillMaxWidth().cell(LocalSkin.current).padding(18.dp)) { Text(stringResource(if (state.sponsor != null) Res.string.rf_is_sponsor else Res.string.rf_already)) }
@@ -229,7 +235,7 @@ fun RescueScreen(model: AppModel) {
                 }
             }
         }
-        com.iroluma.ui.camera.NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
+        NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
     }
 }
 
@@ -237,7 +243,7 @@ fun RescueScreen(model: AppModel) {
 @Composable
 fun RecoverScreen(model: AppModel) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
-    val asking by model.asking.collectAsState()
+    val asking by model.referrals.asking.collectAsState()
     @Composable fun way(title: String, help: String, button: String, act: () -> Unit) = Column(Modifier.fillMaxWidth().cell(skin).padding(18.dp), Arrangement.spacedBy(10.dp)) {
         BasicText(title, Modifier.semantics { heading() }, style = fonts.title.copy(color = skin.text, fontSize = 18.sp))
         Text(help, skin.textMuted)
@@ -246,9 +252,9 @@ fun RecoverScreen(model: AppModel) {
     Page(model, stringResource(Res.string.rf_recover)) {
         Scroll {
             Refusal(model)
-            way(stringResource(Res.string.rf_same), stringResource(Res.string.rf_same_help), stringResource(Res.string.rf_same_do)) { model.findSponsor() }
-            way(stringResource(Res.string.rf_new), stringResource(Res.string.rf_new_help), stringResource(Res.string.scan_title)) { model.click(); model.scan(true) }
-            way(stringResource(Res.string.rf_saved), stringResource(Res.string.rf_saved_help), stringResource(Res.string.rf_saved_do)) { model.pickRescue() }
+            way(stringResource(Res.string.rf_same), stringResource(Res.string.rf_same_help), stringResource(Res.string.rf_same_do)) { model.referrals.findSponsor() }
+            way(stringResource(Res.string.rf_new), stringResource(Res.string.rf_new_help), stringResource(Res.string.scan_title)) { model.click(); model.codes.scan(true) }
+            way(stringResource(Res.string.rf_saved), stringResource(Res.string.rf_saved_help), stringResource(Res.string.rf_saved_do)) { model.referrals.pickRescue() }
             Text(stringResource(Res.string.rf_privacy), skin.textMuted)
         }
     }
@@ -258,11 +264,11 @@ fun RecoverScreen(model: AppModel) {
 @Composable
 fun SponsorMoveScreen(model: AppModel, key: String) {
     val skin = LocalSkin.current
-    val asking by model.asking.collectAsState()
+    val asking by model.referrals.asking.collectAsState()
     Page(model, stringResource(Res.string.rf_title)) {
         Scroll {
             Box(Modifier.fillMaxWidth().cell(skin).padding(18.dp)) { Text(stringResource(Res.string.rf_move)) }
-            MetalButton(stringResource(Res.string.rf_move_do), Modifier.fillMaxWidth(), !asking) { model.moveSponsor(key) }
+            MetalButton(stringResource(Res.string.rf_move_do), Modifier.fillMaxWidth(), !asking) { model.referrals.moveSponsor(key) }
             Refusal(model)
             Text(stringResource(Res.string.rf_privacy), skin.textMuted)
         }

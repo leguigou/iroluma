@@ -1,13 +1,13 @@
-package com.iroluma.ui
+package com.iroluma.ui.state
 
 import com.iroluma.core.data.*
-import com.iroluma.core.look.RecipeFile
+import com.iroluma.core.data.RecipeFile
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 /** Sauvegarde, restauration et transfert. Un seul travail à la fois ; il continue si l'on quitte l'écran. */
-class Backups(private val model: AppModel, private val scope: CoroutineScope) {
-    private val platform get() = model.platform
+class Backups(private val app: AppModel, private val scope: CoroutineScope) {
+    private val platform get() = app.platform
 
     data class Work(val restoring: Boolean, val progress: Float = 0f)
     data class Incoming(val uri: String, /** `null` pendant la lecture. */ val read: BackupRead?)
@@ -22,42 +22,42 @@ class Backups(private val model: AppModel, private val scope: CoroutineScope) {
     val report: StateFlow<Report?> = _report
     private var job: Job? = null
 
-    fun plan(s: AppSettings, l: List<MediaEntry>, c: BackupChoice) = Backup.plan(platform.nowMs(), platform.version, s, Library(entries = l), c)
+    fun plan(s: AppSettings, l: List<MediaEntry>, c: BackupChoice) = Backup.plan(app.platform.nowMs(), app.platform.version, s, Library(entries = l), c)
 
-    fun save(m: BackupManifest) = run(false) { p -> platform.vault.save(m, name(), p) }
-    fun send(m: BackupManifest) = run(false) { p -> platform.vault.send(m, name(), p) }
+    fun save(m: BackupManifest) = run(false) { p -> app.platform.vault.save(m, name(), p) }
+    fun send(m: BackupManifest) = run(false) { p -> app.platform.vault.send(m, name(), p) }
     /** Un seul projet vers un autre téléphone, avec son original. */
     fun sendProject(id: String) {
-        val s = model.settings.value ?: return
-        val m = Backup.plan(platform.nowMs(), platform.version, s, Library(entries = model.library.value), id, true)
-        model.open(Screen.Backup); send(m)
+        val s = app.settings.value ?: return
+        val m = Backup.plan(app.platform.nowMs(), app.platform.version, s, Library(entries = app.library.value), id, true)
+        app.open(Screen.Backup); send(m)
     }
-    fun cancel() { model.click(); job?.cancel() }
+    fun cancel() { app.click(); job?.cancel() }
 
-    fun pick() { model.click(); scope.launch { platform.vault.pick()?.let(::open) } }
+    fun pick() { app.click(); scope.launch { app.platform.vault.pick()?.let(::open) } }
     fun open(uri: String) {
-        if (model.engine.value.recording.isBusy) return model.say(Notice.LOCKED)
+        if (app.engine.value.recording.isBusy) return app.say(Notice.LOCKED)
         if (_work.value != null) return
-        _report.value = null; _incoming.value = Incoming(uri, null); model.show(Screen.Restore)
+        _report.value = null; _incoming.value = Incoming(uri, null); app.show(Screen.Restore)
         scope.launch {
             // Un projet effacé depuis n'est plus « déjà là ».
-            platform.media.prune()
-            val r = platform.vault.read(uri)
+            app.platform.media.prune()
+            val r = app.platform.vault.read(uri)
             _incoming.update { if (it?.uri == uri) Incoming(uri, r) else it }
         }
     }
 
     /** Projets de la sauvegarde absents de ce téléphone. */
-    fun missing(m: BackupManifest, l: List<MediaEntry>): List<BackupItem> { val now = platform.nowMs(); return Backup.missing(m, Library(entries = l)) { "b$now-$it" } }
+    fun missing(m: BackupManifest, l: List<MediaEntry>): List<BackupItem> { val now = app.platform.nowMs(); return Backup.missing(m, Library(entries = l)) { "b$now-$it" } }
 
     fun restore(preferences: Boolean, collection: Boolean, projects: Boolean) {
         val i = _incoming.value ?: return; val m = (i.read as? BackupRead.Ok)?.manifest ?: return
         run(true) { p ->
-            val items = if (projects) missing(m, platform.media.library.first().entries) else emptyList()
-            val r = platform.vault.restore(i.uri, items, m.luts, p) { e -> platform.media.add(e) }
+            val items = if (projects) missing(m, app.platform.media.library.first().entries) else emptyList()
+            val r = app.platform.vault.restore(i.uri, items, m.luts, p) { e -> app.platform.media.add(e) }
             if (r.end == BackupEnd.DONE) {
-                val now = platform.nowMs()
-                platform.settings.update { s ->
+                val now = app.platform.nowMs()
+                app.platform.settings.update { s ->
                     var x = Backup.withLuts(s, m.luts)
                     m.collection?.takeIf { collection }?.let { c -> x = Backup.merge(x, c) { "r$now-$it" } }
                     m.preferences?.takeIf { preferences }?.let { x = Backup.prefer(x, it) }
@@ -69,8 +69,8 @@ class Backups(private val model: AppModel, private val scope: CoroutineScope) {
     }
 
     private fun run(restoring: Boolean, block: suspend ((Float) -> Unit) -> BackupResult?) {
-        model.click()
-        if (model.engine.value.recording.isBusy) return model.say(Notice.LOCKED)
+        app.click()
+        if (app.engine.value.recording.isBusy) return app.say(Notice.LOCKED)
         if (_work.value != null) return
         _report.value = null; _work.value = Work(restoring)
         job = scope.launch {
@@ -79,7 +79,7 @@ class Backups(private val model: AppModel, private val scope: CoroutineScope) {
     }
 
     private fun name(): String {
-        val c = platform.clock(platform.nowMs())
+        val c = app.platform.clock(app.platform.nowMs())
         fun two(n: Int) = "$n".padStart(2, '0')
         return "IROLUMA_${c.year}-${two(c.month)}-${two(c.day)}_${two(c.hour)}${two(c.minute)}.${RecipeFile.EXTENSION}"
     }

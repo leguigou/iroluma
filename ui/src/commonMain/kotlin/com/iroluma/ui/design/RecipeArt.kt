@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.*
+import com.iroluma.core.data.QrMatrix
 import com.iroluma.core.look.*
 import com.iroluma.core.model.Logo
 

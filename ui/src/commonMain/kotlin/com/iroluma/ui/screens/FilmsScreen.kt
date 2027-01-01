@@ -12,10 +12,14 @@ import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.Entitlements
 import com.iroluma.core.look.FilmProfile
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.*
-import com.iroluma.ui.design.*
+import com.iroluma.ui.design.Glyph
+import com.iroluma.ui.design.GlyphIcon
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.LocalSkin
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Screen
 import org.jetbrains.compose.resources.stringResource
 
 /** Toutes les pellicules d'un coup d'œil : favoris, recettes, puis le reste par famille. Toucher en charge une et rend le viseur. */
@@ -51,8 +55,8 @@ fun FilmsScreen(model: AppModel, s: AppSettings) {
                     items(list, key = { it.id }) { p ->
                         val fav = p.id in s.favoriteProfiles
                         Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-                            FilmItem(p, p.fullName, p.id == s.profileId && s.recipe == null, p.premium && !premium.premium, false, null, 80.dp, { if (model.selectFilm(p)) model.toCamera() }, content.season(p.id)?.let { seasonNote(model, it) }, content.season(p.id)?.badge == true)
-                            Box(Modifier.align(Alignment.TopStart).size(44.dp).offset((-6).dp, (-6).dp).clickable(role = Role.Checkbox) { model.tick(); model.toggleFavorite(p.id) }.semantics { contentDescription = label + ", " + p.fullName; selected = fav }, Alignment.Center) {
+                            FilmItem(p, p.fullName, p.id == s.profileId && s.recipe == null, p.premium && !premium.premium, false, null, 80.dp, { if (model.films.selectFilm(p)) model.toCamera() }, content.season(p.id)?.let { seasonNote(model, it) }, content.season(p.id)?.badge == true)
+                            Box(Modifier.align(Alignment.TopStart).size(44.dp).offset((-6).dp, (-6).dp).clickable(role = Role.Checkbox) { model.tick(); model.films.toggleFavorite(p.id) }.semantics { contentDescription = label + ", " + p.fullName; selected = fav }, Alignment.Center) {
                                 GlyphIcon(if (fav) Glyph.STAR_ON else Glyph.STAR, if (fav) skin.active else skin.textMuted, size = 21.dp)
                             }
                         }
@@ -64,7 +68,7 @@ fun FilmsScreen(model: AppModel, s: AppSettings) {
                     title("recipes") { stringResource(Res.string.films_recipes) }
                     items(s.recipes, key = { "recipe-" + it.id }) { r ->
                         Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-                            FilmItem(model.content.profile(r.profileId), r.name, r.id == s.recipeId, !premium.premium && Entitlements.needsPremium(r, model.content), false, null, 80.dp, { if (model.selectRecipe(r)) model.toCamera() })
+                            FilmItem(model.content.profile(r.profileId), r.name, r.id == s.recipeId, !premium.premium && Entitlements.needsPremium(r, model.content), false, null, 80.dp, { if (model.recipes.selectRecipe(r)) model.toCamera() })
                         }
                     }
                 }

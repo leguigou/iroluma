@@ -20,15 +20,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.*
 import com.iroluma.core.look.*
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Notice
+import com.iroluma.ui.state.Screen
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private enum class Format { CARD, PHOTO, CODE, FILE }
 
@@ -89,7 +89,7 @@ fun RecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>, id: 
         model.click(); loading = true
         scope.launch {
             // Sans signature en surimpression : l'affiche porte déjà le logo.
-            model.platform.developPhoto(model.resolve(r.profileId, r.adjustments, r.lens ?: LensChoice(), false), RecipeArt.W, RecipeArt.H)?.let { photo = it }
+            model.platform.developPhoto(model.films.resolve(r.profileId, r.adjustments, r.lens ?: LensChoice(), false), RecipeArt.W, RecipeArt.H)?.let { photo = it }
             loading = false
         }
     }
@@ -102,7 +102,7 @@ fun RecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>, id: 
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).cell(skin).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(label, Modifier.padding(end = 14.dp).clearAndSetSemantics {}, style = fonts.label.copy(color = skin.textMuted))
                     BasicTextField(
-                        name, { v -> name = v.replace("\n", "").take(RecipeCode.NAME_MAX); RecipeCode.cleanName(name).takeIf { it.isNotEmpty() }?.let { model.renameRecipe(id, it) } },
+                        name, { v -> name = v.replace("\n", "").take(RecipeCode.NAME_MAX); RecipeCode.cleanName(name).takeIf { it.isNotEmpty() }?.let { model.recipes.renameRecipe(id, it) } },
                         Modifier.weight(1f).semantics { contentDescription = label }, textStyle = fonts.title.copy(color = skin.text), singleLine = true, cursorBrush = SolidColor(skin.active),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     )
@@ -133,20 +133,20 @@ fun RecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>, id: 
                     }
                     MetalButton(stringResource(Res.string.g_share), Modifier.weight(1f), enabled = image != null || format == Format.FILE) {
                         model.click()
-                        if (format == Format.FILE) scope.launch { model.platform.shareRecipeFile("$file.${RecipeFile.EXTENSION}", model.recipeFile(r)) }
+                        if (format == Format.FILE) scope.launch { model.platform.shareRecipeFile("$file.${RecipeFile.EXTENSION}", model.recipes.recipeFile(r)) }
                         else image?.let { model.platform.shareImage(it, "IROLUMA-$file") }
                     }
                 }
             }
         }
-        if (confirm) Confirm(r.name, stringResource(Res.string.recipe_delete), { confirm = false }) { model.back(); model.deleteRecipe(id) }
+        if (confirm) Confirm(r.name, stringResource(Res.string.recipe_delete), { confirm = false }) { model.back(); model.recipes.deleteRecipe(id) }
     }
 }
 
 /** Une recette venue d'ailleurs : on la voit entière avant de l'accepter. */
 @Composable
 fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
-    val shared by model.received.collectAsState()
+    val shared by model.recipes.received.collectAsState()
     val x = remember { shared } ?: return
     val now = shared ?: x
     val fonts = LocalFonts.current; val skin = LocalSkin.current
@@ -161,7 +161,7 @@ fun ReceivedRecipeScreen(model: AppModel, s: AppSettings, skins: Map<String, Ski
             val note = when { locked -> Res.string.recipe_needs_premium; now.usesLut && now.lut == null -> Res.string.recipe_lut_missing; else -> null }
             if (note != null) BasicText(stringResource(note), Modifier.fillMaxWidth(), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
             if (locked) MetalButton(stringResource(Res.string.recipe_see_premium), Modifier.fillMaxWidth()) { model.click(); model.open(Screen.Premium) }
-            else MetalButton(stringResource(Res.string.recipe_use), Modifier.fillMaxWidth()) { model.click(); model.keepReceived() }
+            else MetalButton(stringResource(Res.string.recipe_use), Modifier.fillMaxWidth()) { model.click(); model.recipes.keepReceived() }
         }
     }
 }
@@ -172,9 +172,9 @@ fun ImportRecipeScreen(model: AppModel) = Page(model, stringResource(Res.string.
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
             BasicText(stringResource(Res.string.import_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
-            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.scan(true) }
-            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.importRecipe(true) }
-            MetalButton(stringResource(Res.string.import_file), Modifier.fillMaxWidth()) { model.click(); model.importRecipe(false) }
+            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.codes.scan(true) }
+            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(true) }
+            MetalButton(stringResource(Res.string.import_file), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(false) }
         }
         NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
     }

@@ -27,6 +27,9 @@ tasks.withType<Test>().configureEach {
     systemProperty("iroluma.root", rootDir.absolutePath)
     providers.gradleProperty("writeSite").orNull?.let { systemProperty("iroluma.writeSite", it) }
     inputs.files(rootDir.resolve("site/assets/moteur.json"), rootDir.resolve("tools/films-exemple.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // ArchitectureTest lit les sources de tous les modules, et le guide.
+    inputs.files(listOf("core", "ui", "engine-android", "app").map { rootProject.fileTree("$it/src") { include("**/*.kt") } }, rootProject.fileTree("server") { include("*.py") }, rootDir.resolve("ARCHITECTURE.md"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     providers.gradleProperty("shaderLabOut").orNull?.let { systemProperty("iroluma.shaderLabOut", it) }
 }
 

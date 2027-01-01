@@ -46,7 +46,7 @@ fun OsdView(o: Overlay, s: OsdState, date: Boolean, indicators: Boolean, mark: B
 /** Échelle de distance du viseur photo. L'aiguille se redessine seule, sans retracer l'échelle. */
 @Composable
 fun DistanceView(o: Overlay, d: Distance, date: OsdClock, mark: Boolean, modifier: Modifier = Modifier) {
-    val hand = com.iroluma.ui.camera.needle(d.at * SWEEP); val metric = d.metres != null
+    val hand = needle(d.at * SWEEP); val metric = d.metres != null
     val drawn = remember(o, metric, date, mark) { Modifier.drawWithCache {
         val m = size.minDimension; val w = size.width / m * 1000f; val h = size.height / m * 1000f
         // Une date écrite sur le bord gauche garde sa place : l'échelle se range à côté.

@@ -19,10 +19,9 @@ import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
-import com.iroluma.core.look.QrMatrix
-import com.iroluma.core.look.RecipeCode
+import com.iroluma.core.data.QrMatrix
+import com.iroluma.ui.state.Backups
 import java.io.ByteArrayOutputStream
-import com.iroluma.ui.Backups
 import java.io.File
 
 /** QR Codes, images et fichiers de recettes. Rien ne quitte le téléphone sans un partage explicite. */

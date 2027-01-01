@@ -2,8 +2,8 @@ package com.iroluma.app
 
 import android.app.Application
 import com.iroluma.core.data.Content
-import com.iroluma.ui.AppModel
 import com.iroluma.ui.res.Res
+import com.iroluma.ui.state.AppModel
 import kotlinx.coroutines.*
 
 class IrolumaApplication : Application() {

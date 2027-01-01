@@ -1,7 +1,8 @@
 FROM python:3.12-alpine
 
 WORKDIR /app
-COPY server/app.py server/qrcodegen.py server/referral.py server/unlocks.py server/films.py /app/server/
+# Tout module ajouté dans server/ part avec les autres ; les essais restent dehors (.dockerignore).
+COPY server/*.py /app/server/
 COPY site /site
 
 ENV DATA_DIR=/data \

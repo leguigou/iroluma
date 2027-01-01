@@ -17,20 +17,22 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.BodyCode
-import com.iroluma.core.look.QrMatrix
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.NoticeBar
+import com.iroluma.core.data.QrMatrix
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.Confirm
+import com.iroluma.ui.parts.MetalButton
+import com.iroluma.ui.parts.NoticeBar
+import com.iroluma.ui.parts.Page
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
 import org.jetbrains.compose.resources.stringResource
 
 /** Boîtier reçu, à essayer du regard avant de l'installer ; ou boîtier installé, à montrer et à partager. */
 @Composable
 fun BodyScreen(model: AppModel, s: AppSettings, id: String?) {
-    val received by model.receivedBody.collectAsState()
+    val received by model.workshop.receivedBody.collectAsState()
     // Gardé pendant le fondu de sortie, quand il vient d'être supprimé.
     val b = remember(id, received) { if (id == null) received else s.customBodies.firstOrNull { it.id == id } }
     if (b == null) { LaunchedEffect(Unit) { model.back() }; return }
@@ -44,7 +46,7 @@ fun BodyScreen(model: AppModel, s: AppSettings, id: String?) {
                 Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
             ) {
                 look?.let { BodyPreview(it, b.name) }
-                if (id == null) MetalButton(stringResource(Res.string.body_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.keepBody() }
+                if (id == null) MetalButton(stringResource(Res.string.body_use), Modifier.widthIn(max = 460.dp).fillMaxWidth()) { model.click(); model.workshop.keepBody() }
                 else {
                     QrView(remember(b) { model.platform.qr(b.link) }, stringResource(Res.string.body_qr, b.name), Modifier.widthIn(max = 260.dp).fillMaxWidth())
                     BasicText(stringResource(Res.string.body_qr_help), Modifier.widthIn(max = 460.dp), style = fonts.label.copy(color = skin.text, textAlign = TextAlign.Center))
@@ -56,7 +58,7 @@ fun BodyScreen(model: AppModel, s: AppSettings, id: String?) {
             }
         }
         NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
-        if (confirm) Confirm(stringResource(Res.string.body_delete, b.name), stringResource(Res.string.delete), { confirm = false }) { model.deleteBody(b) }
+        if (confirm) Confirm(stringResource(Res.string.body_delete, b.name), stringResource(Res.string.delete), { confirm = false }) { model.workshop.deleteBody(b) }
     }
 }
 
@@ -97,8 +99,8 @@ fun BodyAddScreen(model: AppModel) = Page(model, stringResource(Res.string.body_
         Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.spacedBy(16.dp)) {
             BasicText(stringResource(Res.string.body_help), Modifier.fillMaxWidth().cell(skin).padding(20.dp), style = fonts.body.copy(color = skin.text))
             MetalButton(stringResource(Res.string.body_workshop), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(BodyCode.WORKSHOP) }
-            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.scan(true) }
-            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.importRecipe(true) }
+            MetalButton(stringResource(Res.string.scan_title), Modifier.fillMaxWidth()) { model.click(); model.codes.scan(true) }
+            MetalButton(stringResource(Res.string.import_image), Modifier.fillMaxWidth()) { model.click(); model.recipes.importRecipe(true) }
         }
         NoticeBar(model, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp))
     }

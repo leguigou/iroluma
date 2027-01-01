@@ -1,21 +1,21 @@
-package com.iroluma.ui.camera
+package com.iroluma.ui.parts
 
 import androidx.compose.runtime.Composable
 import com.iroluma.core.camera.*
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.data.QuickSetting
-import com.iroluma.core.look.LookAdjustments
-import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.look.FilmProfile
 import com.iroluma.core.look.Indicators
+import com.iroluma.core.look.LookAdjustments
 import com.iroluma.core.look.Overlay
+import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.model.*
-import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.formatEv
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /**
  * Un réglage du menu Fn sous forme de crans. Tous partagent la même réglette ;
@@ -136,32 +136,32 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
             val isos = caps.isoRange?.let(Scales::iso).orEmpty()
             if (isos.isEmpty()) off()
             else QuickControl(q, label, listOf(auto) + isos.map { "$it" }, m.iso?.let { 1 + Scales.nearest(isos, it.toDouble()) } ?: 0, automatic = m.iso == null) { i ->
-                model.setManual { it.copy(iso = if (i == 0) null else isos[i - 1]) }
+                model.shooting.setManual { it.copy(iso = if (i == 0) null else isos[i - 1]) }
             }
         }
         QuickSetting.SHUTTER -> {
             val speeds = caps.shutterRangeNs?.let { Scales.shutter(it, e.active.fps) }.orEmpty()
             if (speeds.isEmpty()) off()
             else QuickControl(q, label, listOf(auto) + speeds.map { "1/$it" }, m.shutterNs?.let { 1 + Scales.nearest(speeds, 1e9 / it) } ?: 0, automatic = m.shutterNs == null) { i ->
-                model.setManual { it.copy(shutterNs = if (i == 0) null else 1_000_000_000L / speeds[i - 1]) }
+                model.shooting.setManual { it.copy(shutterNs = if (i == 0) null else 1_000_000_000L / speeds[i - 1]) }
             }
         }
         QuickSetting.WHITE_BALANCE -> {
             val modes = caps.whiteBalances
             if (modes.size < 2) off()
             else QuickControl(q, label, modes.map { stringResource(it.title) }, if (m.kelvin != null) -1 else modes.indexOf(m.whiteBalance), automatic = m.whiteBalance == WhiteBalance.AUTO && m.kelvin == null) { i ->
-                model.setManual { it.copy(whiteBalance = modes[i], kelvin = null) }
+                model.shooting.setManual { it.copy(whiteBalance = modes[i], kelvin = null) }
             }
         }
         QuickSetting.KELVIN ->
             if (!caps.kelvin) off()
             else QuickControl(q, label, listOf(auto) + Scales.KELVIN.map { "$it K" }, m.kelvin?.let { 1 + Scales.nearest(Scales.KELVIN, it.toDouble()) } ?: 0, automatic = m.kelvin == null) { i ->
-                model.setManual { it.copy(kelvin = if (i == 0) null else Scales.KELVIN[i - 1], whiteBalance = WhiteBalance.AUTO) }
+                model.shooting.setManual { it.copy(kelvin = if (i == 0) null else Scales.KELVIN[i - 1], whiteBalance = WhiteBalance.AUTO) }
             }
         QuickSetting.FOCUS ->
             if (!caps.manualFocus) off()
             else QuickControl(q, label, listOf(auto, stringResource(Res.string.v_infinity)) + (1..20).map { "${it * 5}" }, m.focus?.let { 1 + (it * 20).roundToInt() } ?: 0, automatic = m.focus == null) { i ->
-                model.setManual { it.copy(focus = if (i == 0) null else (i - 1) / 20f) }
+                model.shooting.setManual { it.copy(focus = if (i == 0) null else (i - 1) / 20f) }
             }
         QuickSetting.FPS -> {
             val rates = caps.frameRates[e.active.resolution].orEmpty()
@@ -176,7 +176,7 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
             }
         }
         QuickSetting.FORMAT ->
-            model.shapes(s).let { l -> QuickControl(q, label, model.shapeLabels(s), model.shapeIndex(s), structural = true) { i -> model.capture { it.copy(format = l[i]) } } }
+            model.shooting.shapes(s).let { l -> QuickControl(q, label, model.shooting.shapeLabels(s), model.shooting.shapeIndex(s), structural = true) { i -> model.capture { it.copy(format = l[i]) } } }
         QuickSetting.STABILIZATION ->
             if (!caps.stabilization) off()
             else QuickControl(q, label, listOf(stringResource(Res.string.v_off), stringResource(Res.string.v_on)), if (e.active.stabilization) 1 else 0, structural = true) { i -> model.capture { it.copy(stabilization = i == 1) } }
@@ -192,7 +192,7 @@ fun quickControl(q: QuickSetting, model: AppModel, s: AppSettings, e: EngineStat
             model.edit { it.copy(overlay = it.overlay.copy(indicators = Indicators.entries[i])) }
         }
         QuickSetting.SOUND -> model.content.profile(s.profileId).let { film ->
-            QuickControl(q, label, ShutterSound.entries.map { stringResource(it.title) }, (if (s.shutterSound) s.soundOf(film) else ShutterSound.NONE).ordinal, origin = film.sound.ordinal) { i -> model.setSound(film, ShutterSound.entries[i]) }
+            QuickControl(q, label, ShutterSound.entries.map { stringResource(it.title) }, (if (s.shutterSound) s.soundOf(film) else ShutterSound.NONE).ordinal, origin = film.sound.ordinal) { i -> model.films.setSound(film, ShutterSound.entries[i]) }
         }
         else -> off()
     }

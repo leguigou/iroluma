@@ -11,9 +11,11 @@ import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.FOREVER
 import com.iroluma.core.data.OfferPeriod
 import com.iroluma.core.data.Site
-import com.iroluma.ui.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.MetalButton
+import com.iroluma.ui.parts.Page
 import com.iroluma.ui.res.*
+import com.iroluma.ui.state.AppModel
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -67,7 +69,7 @@ fun PremiumScreen(model: AppModel) {
                     MetalButton(stringResource(Res.string.rf_site), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
                     BasicText(stringResource(Res.string.rf_site_help), style = fonts.label.copy(color = skin.textMuted))
                 }
-                MetalButton(stringResource(Res.string.rf_title), Modifier.fillMaxWidth()) { model.openReferral() }
+                MetalButton(stringResource(Res.string.rf_title), Modifier.fillMaxWidth()) { model.referrals.openReferral() }
             }
             if (model.platform.purchases.store) MetalButton(stringResource(Res.string.p_restore), Modifier.fillMaxWidth()) { model.click(); model.platform.purchases.restore() }
         }

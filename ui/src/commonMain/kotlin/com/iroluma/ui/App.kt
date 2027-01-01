@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import com.iroluma.ui.camera.CameraScreen
 import com.iroluma.ui.design.*
 import com.iroluma.ui.screens.*
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Screen
 
 /** Force la langue des ressources. `null` = langue du système. */
 expect object AppLocale {

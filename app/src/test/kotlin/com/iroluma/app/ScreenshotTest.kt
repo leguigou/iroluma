@@ -1,36 +1,38 @@
 package com.iroluma.app
 
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureRoboImage
-import com.iroluma.core.data.AppSettings
-import com.iroluma.core.data.*
-import com.iroluma.core.camera.*
-import com.iroluma.core.look.*
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import kotlin.test.assertEquals
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
+import android.content.ContentProvider
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.update
-import com.iroluma.core.model.CaptureMode
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.iroluma.core.camera.*
+import com.iroluma.core.data.*
+import com.iroluma.core.data.AppSettings
+import com.iroluma.core.look.*
 import com.iroluma.core.model.AspectFormat
 import com.iroluma.core.model.CaptureConfig
-import com.iroluma.ui.*
+import com.iroluma.core.model.CaptureMode
+import com.iroluma.ui.IrolumaApp
+import com.iroluma.ui.design.lens
+import com.iroluma.ui.design.metalPlate
 import com.iroluma.ui.res.Res
+import com.iroluma.ui.state.*
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
-import android.content.ContentProvider
-import org.robolectric.Robolectric
-import androidx.compose.foundation.layout.padding
-import com.iroluma.ui.design.metalPlate
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -79,7 +81,7 @@ class ScreenshotTest {
         drag(.8f, y, .2f, y); kotlin.test.assertNotEquals("instant-camera", film(), "glissement ignoré à ${v.width}×${v.height}, y=$y")
         // Téléphone ralenti : le geste entier arrive d'un bloc, ou en un seul déplacement.
         fun late(steps: Int) {
-            model.selectFilm(content.profile("instant-camera")); idle()
+            model.films.selectFilm(content.profile("instant-camera")); idle()
             val t = android.os.SystemClock.uptimeMillis(); val e = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, v.width * .8f, y, 0); v.dispatchTouchEvent(e)
             val m = android.view.MotionEvent.obtain(t, t + 16, android.view.MotionEvent.ACTION_MOVE, v.width * (.8f - .6f / steps), y, 0)
             for (i in 2..steps) m.addBatch(t + i * 16, v.width * (.8f - .6f * i / steps), y, 1f, 1f, 0)
@@ -120,7 +122,7 @@ class ScreenshotTest {
     private val rangees = listOf(OverlayCode.encode(vacances, "Vacances 87"), OverlayCode.encode(noel, "Noël en famille"))
     @Test fun editorTemplates() = shot("131-editeur-modeles", fr.copy(overlay = rangees[0].overlay, overlays = rangees.map { it.code }), screen = Screen.Display)
     @Test fun editorTemplateCard() = shot("132-modele-partage", fr.copy(overlay = rangees[0].overlay, overlays = rangees.map { it.code }), screen = Screen.OverlayCard(rangees[0].id))
-    @Test fun editorTemplateReceived() = shot("133-modele-recu", fr) { it.receive(rangees[1].link) }
+    @Test fun editorTemplateReceived() = shot("133-modele-recu", fr) { it.codes.receive(rangees[1].link) }
     @Test fun editorTemplateAdd() = shot("134-modele-ajout", fr, screen = Screen.OverlayAdd)
     @Test fun editorOnPicture() = shot("135-viseur-modele", fr.copy(overlay = rangees[0].overlay))
     @Test fun editorPremiumReferral() = shot("136-premium-parrainage", fr, screen = Screen.Premium)
@@ -163,7 +165,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w891dp-h411dp-land-420dpi") fun recipeOnThePlateWide() = shot("138-recette-plaque-paysage", fr.copy(recipes = listOf(tokyo.copy(name = "Été indien à la mer 2026")), profileId = "epoca-1980", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"))
     @Test fun recipeInStrip() = shot("35-recettes-tiroir", fr.copy(recipes = listOf(tokyo), profileId = "night-800", adjustments = tokyo.adjustments, lens = tokyo.lens!!, recipeId = "t"), Panel.FILMS)
     @Test fun recipeImport() = shot("36-recette-import", fr.copy(themeId = "forest"), screen = Screen.RecipeImport)
-    @Test fun recipeReceived() = shot("37-recette-recue", AppSettings(language = "ja"), premium = false) { it.receive(RecipeCode.link(tokyo)) }
+    @Test fun recipeReceived() = shot("37-recette-recue", AppSettings(language = "ja"), premium = false) { it.codes.receive(RecipeCode.link(tokyo)) }
 
     /** Les trois images partagées : le QR Code doit se relire dans chacune, même réduite comme sur un réseau social. */
     @Test fun sharedImagesAreReadable() {
@@ -200,19 +202,19 @@ class ScreenshotTest {
     @Test fun shutterSounds() = shot("102-son-declencheur", fr.copy(profileId = "chrome-64", quickSettings = listOf(com.iroluma.core.data.QuickSetting.SOUND, com.iroluma.core.data.QuickSetting.FORMAT, com.iroluma.core.data.QuickSetting.DATE)), Panel.QUICK)
     @Test fun surveillance() = shot("103-surveillance", fr.copy(profileId = "cctv", overlay = Overlay(indicators = Indicators.VIEWFINDER)), recording = true)
     @Test fun allFilmsForest() = shot("104-toutes-les-pellicules-bandes", fr.copy(themeId = "forest", favoriteProfiles = setOf("peephole", "cctv", "photobooth")), screen = Screen.Films)
-    @Test fun foreignCode() = shot("105-code-etranger", fr) { m -> m.scan(true); runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead("https://example.com")) } }
-    private fun lost(m: com.iroluma.ui.AppModel) { m.scan(true)
+    @Test fun foreignCode() = shot("105-code-etranger", fr) { m -> m.codes.scan(true); runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead("https://example.com")) } }
+    private fun lost(m: com.iroluma.ui.state.AppModel) { m.codes.scan(true)
         (m.camera as DemoCamera).diagnostics.value = Diagnostics(scan = ScanReport(ScanPath(24, 1080, 810, 18, 231, 41), ScanPath(14, 1080, 1440, 12, 240, 63))) }
     @Test fun scanWithoutResult() = shot("106-qr-introuvable", fr) { lost(it) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanWithoutResultLandscape() = shot("107-qr-introuvable-paysage", fr) { lost(it) }
     private val photo get() = fr.copy(capture = com.iroluma.core.model.CaptureConfig(mode = com.iroluma.core.model.CaptureMode.PHOTO))
     @Test fun flashAuto() = shot("108-flash-auto", photo.copy(flash = com.iroluma.core.model.FlashMode.AUTO))
-    @Test fun lamp() = shot("109-lampe", fr, recording = true) { it.nextLight() }
+    @Test fun lamp() = shot("109-lampe", fr, recording = true) { it.shooting.nextLight() }
     @Test fun lowBattery() = shot("110-batterie-faible", fr) { (it.platform.batteryPercent as kotlinx.coroutines.flow.MutableStateFlow).value = 9 }
     @Test fun closedByTheLens() = shot("117-non-disponible", fr.copy(quickSettings = listOf(QuickSetting.KELVIN, QuickSetting.FOCUS, QuickSetting.RESOLUTION, QuickSetting.FPS, QuickSetting.FORMAT, QuickSetting.CONTRAST)), Panel.QUICK) {
         (it.camera as DemoCamera).state.update { s -> s.copy(capabilities = s.capabilities.copy(kelvin = false, manualFocus = false)) }; it.say(Notice.UNSUPPORTED)
     }
-    @Test fun flashWithManualExposure() = shot("165-flash-pose-manuelle", photo.copy(flash = com.iroluma.core.model.FlashMode.ON)) { it.setManual { c -> c.copy(shutterNs = 8_000_000) }; it.nextLight() }
+    @Test fun flashWithManualExposure() = shot("165-flash-pose-manuelle", photo.copy(flash = com.iroluma.core.model.FlashMode.ON)) { it.shooting.setManual { c -> c.copy(shutterNs = 8_000_000) }; it.shooting.nextLight() }
     @Test fun noFlash() = shot("111-sans-flash", fr) { (it.camera as DemoCamera).state.update { s -> s.copy(capabilities = s.capabilities.copy(flash = false)) } }
     @Test fun charging() = shot("96-en-charge") { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
     @Test fun chargingCamcorder() = shot("97-en-charge-camescope", fr.copy(profileId = "vhs-1995", overlay = osd(DisplayStyle.AUTO))) { (it.platform.charging as kotlinx.coroutines.flow.MutableStateFlow).value = true }
@@ -225,24 +227,24 @@ class ScreenshotTest {
     @Test fun settingsFollowTheChoice() = shot("180-reglages-choix", fr, screen = Screen.Settings) { m ->
         (m.camera as DemoCamera).asleep = true; m.capture { it.copy(resolution = com.iroluma.core.model.VideoResolution.HD720) }; m.capture { it.copy(fps = 60) }; m.capture { it.copy(photoMegapixels = 5) }
     }
-    @Test fun stereo() = shot("166-stereo", fr.copy(profileId = "stereo-3d")) { it.shutter() }
+    @Test fun stereo() = shot("166-stereo", fr.copy(profileId = "stereo-3d")) { it.shooting.shutter() }
     @Test fun kaleido() = shot("167-kaleido", fr.copy(profileId = "kaleido"))
-    @Test fun slitScan() = shot("168-slit-scan", fr.copy(profileId = "slit-scan")) { it.shutter() }
-    @Test fun doubleExposure() = shot("169-double-exposure", fr.copy(profileId = "double-exposure")) { it.shutter() }
-    @Test fun halfFrame() = shot("170-half-frame", fr.copy(profileId = "half-frame")) { it.shutter() }
+    @Test fun slitScan() = shot("168-slit-scan", fr.copy(profileId = "slit-scan")) { it.shooting.shutter() }
+    @Test fun doubleExposure() = shot("169-double-exposure", fr.copy(profileId = "double-exposure")) { it.shooting.shutter() }
+    @Test fun halfFrame() = shot("170-half-frame", fr.copy(profileId = "half-frame")) { it.shooting.shutter() }
     @Test fun postcard() = shot("171-postcard", fr.copy(profileId = "postcard"))
     @Test fun passport() = shot("172-passport", fr.copy(profileId = "passport"))
-    @Test fun memoryStrip() = shot("173-memory-strip", fr.copy(profileId = "memory-strip")) { m -> repeat(2) { m.shutter() } }
+    @Test fun memoryStrip() = shot("173-memory-strip", fr.copy(profileId = "memory-strip")) { m -> repeat(2) { m.shooting.shutter() } }
     @Test fun negativeColor() = shot("174-negative", fr.copy(profileId = "negative-color"))
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeStereo() = shot("175-paysage-stereo", AppSettings(language = "de", profileId = "stereo-3d")) { it.shutter() }
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeMemory() = shot("176-paysage-memory", fr.copy(profileId = "memory-strip")) { it.shutter() }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeStereo() = shot("175-paysage-stereo", AppSettings(language = "de", profileId = "stereo-3d")) { it.shooting.shutter() }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeMemory() = shot("176-paysage-memory", fr.copy(profileId = "memory-strip")) { it.shooting.shutter() }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapePostcard() = shot("177-paysage-postcard", fr.copy(profileId = "postcard"))
-    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun smallStereo() = shot("178-petit-ecran-stereo", AppSettings(language = "ja", profileId = "stereo-3d")) { it.shutter() }
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun smallStereo() = shot("178-petit-ecran-stereo", AppSettings(language = "ja", profileId = "stereo-3d")) { it.shooting.shutter() }
     @Test fun fisheye() = shot("179-objectif-fisheye", fr.copy(lens = LensChoice("fisheye")), Panel.LENSES)
-    @Test fun photobooth() = shot("93-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
+    @Test fun photobooth() = shot("93-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shooting.shutter() } }
     /** Noms entiers sur la plaque étroite, date de la cassette au-dessus du zoom. */
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeTape() = shot("124-paysage-vhs", fr.copy(profileId = "vhs-1995", lens = LensChoice("portrait-50")))
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeBooth() = shot("94-paysage-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shutter() } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeBooth() = shot("94-paysage-photobooth", fr.copy(profileId = "photobooth")) { m -> repeat(2) { m.shooting.shutter() } }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun landscapeInstant() = shot("95-paysage-instant", fr.copy(profileId = "instant-camera"))
     @Test fun recipeValues() = shot("42-valeurs-recette", edited, Panel.LOOK)
     @Test fun recipeEditedStrip() = shot("43-recette-modifiee", edited, Panel.FILMS)
@@ -292,25 +294,25 @@ class ScreenshotTest {
     @Test fun signatureInPremium() = shot("140-signature-premium", fr, screen = Screen.Settings) { it.settingsQuery = "watermark" }
     @Test fun premiumCancelled() = shot("113-premium-resilie", fr.copy(language = "de"), screen = Screen.Premium, act = plan(OfferPeriod.MONTHLY, false))
     @Test fun premiumInSettings() = shot("114-premium-parametres", fr, screen = Screen.Settings, act = plan(OfferPeriod.LIFETIME, true))
-    @Test fun premiumByCode() = shot("115-premium-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
-    @Test fun premiumByCodePage() = shot("116-premium-code-page", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
+    @Test fun premiumByCode() = shot("115-premium-code", fr, screen = Screen.Settings, premium = false) { it.codes.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings) }
+    @Test fun premiumByCodePage() = shot("116-premium-code-page", fr, screen = Screen.Settings, premium = false) { it.codes.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Premium) }
     private fun sponsor(m: AppModel, s: Sponsorship = DEMO_SPONSOR) { (m.platform.referral.state as kotlinx.coroutines.flow.MutableStateFlow).value = ReferralState(sponsor = s) }
     @Test fun referralStart() = shot("118-parrainage-accord", fr, screen = Screen.Referral, premium = false)
-    @Test fun referralClosed() = shot("119-parrainage-ferme", fr.copy(language = "de"), screen = Screen.Referral, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.CLOSED; it.becomeSponsor() }
+    @Test fun referralClosed() = shot("119-parrainage-ferme", fr.copy(language = "de"), screen = Screen.Referral, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.CLOSED; it.referrals.becomeSponsor() }
     @Test fun referralCount() = shot("120-parrainage-compteur", fr, screen = Screen.Referral, premium = false) { sponsor(it) }
     @Test fun referralReached() = shot("121-parrainage-palier", AppSettings(language = "ja"), screen = Screen.Referral) { sponsor(it, DEMO_SPONSOR.copy(guests = 11, months = 6, until = 4_000_000_000_000)) }
     @Test fun invitation() = shot("122-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false)
     private fun guest(takes: Int): (AppModel) -> Unit = { (it.platform as DemoPlatform).referral.state.value = ReferralState(joined = true, takes = takes) }
     @Test fun guestProgress() = shot("137-filleul-prises", fr, screen = Screen.Premium, premium = false, act = guest(3))
     @Test fun guestAccepted() = shot("138-filleul-invitation", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false, act = guest(4))
-    @Test fun haveInvitation() = shot("142-j-ai-une-invitation", fr, screen = Screen.Guest, premium = false) { it.pasteInvite() }
+    @Test fun haveInvitation() = shot("142-j-ai-une-invitation", fr, screen = Screen.Guest, premium = false) { it.referrals.pasteInvite() }
     @Test fun invitationForASponsor() = shot("143-invitation-parrain", fr, screen = Screen.Invite("Ab3_-Ab3_-xy"), premium = false) { sponsor(it) }
     @Test fun settingsGuest() = shot("144-parametres-filleul", fr, screen = Screen.Settings, premium = false, act = guest(3))
     @Test fun settingsSponsor() = shot("145-parametres-parrain", fr, screen = Screen.Settings, premium = false) { sponsor(it) }
     @Test fun rescue() = shot("139-parrainage-secours", fr, screen = Screen.Referral, premium = false) { sponsor(it); it.open(Screen.Rescue) }
-    @Test fun recover() = shot("140-parrainage-recuperer", fr, screen = Screen.Recover, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.NONE; it.findSponsor() }
+    @Test fun recover() = shot("140-parrainage-recuperer", fr, screen = Screen.Recover, premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.NONE; it.referrals.findSponsor() }
     @Test fun recoverGerman() = shot("141-parrainage-recuperer-de", fr.copy(language = "de"), screen = Screen.Recover, premium = false)
-    @Test fun sponsorMove() = shot("123-parrainage-deplacer", fr, screen = Screen.SponsorMove("Z".repeat(27)), premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.TOO_SOON; it.moveSponsor("Z".repeat(27)) }
+    @Test fun sponsorMove() = shot("123-parrainage-deplacer", fr, screen = Screen.SponsorMove("Z".repeat(27)), premium = false) { (it.platform as DemoPlatform).referralAnswer = ReferralResult.TOO_SOON; it.referrals.moveSponsor("Z".repeat(27)) }
     @Test fun premium() = shot("11-premium", fr, screen = Screen.Premium, premium = false)
     @Test fun japanese() = shot("12-japonais", AppSettings(language = "ja"), Panel.QUICK)
     private fun search(name: String, q: String, s: AppSettings = fr) = shot(name, s, screen = Screen.Settings) { it.settingsQuery = q }
@@ -323,7 +325,7 @@ class ScreenshotTest {
     private val worn = fr.copy(bodies = listOf(azur.code), themeId = azur.id)
     @Test fun customBody() = shot("81-boitier-personnel", worn)
     @Test fun customBodyList() = shot("82-boitier-liste", worn, Panel.BODY)
-    @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.receive(azur.link) }
+    @Test fun customBodyReceived() = shot("83-boitier-recu", fr) { it.codes.receive(azur.link) }
     @Test fun customBodyShared() = shot("84-boitier-partage", worn, screen = Screen.Body(azur.id))
     @Test fun premiumCodeInViewfinder() = shot("88-recette-premium", fr, premium = false) { m -> runBlocking { (m.camera as DemoCamera).events.emit(EngineEvent.CodeRead(RecipeCode.link(tokyo))) } }
     private fun AppModel.demo() = platform as DemoPlatform
@@ -425,37 +427,37 @@ class ScreenshotTest {
     @Test fun photoViewer() = shot("77-photo-lecture", fr, screen = Screen.Player("p1"))
     @Test fun photoFullscreen() = shot("78-photo-plein-ecran", fr.copy(fullscreen = true, capture = CaptureConfig(mode = CaptureMode.PHOTO)))
     @Test fun zoom() = shot("72-zoom", fr.copy(themeId = "forest")) { it.camera.setZoom(1.4f) }
-    @Test fun scan() = shot("68-filmer-qr", fr) { it.scan(true) }
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.scan(true) }
-    @Test fun unlocked() = shot("70-premium-par-code", fr, screen = Screen.Settings, premium = false) { it.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "premium" }
+    @Test fun scan() = shot("68-filmer-qr", fr) { it.codes.scan(true) }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun scanLandscape() = shot("69-filmer-qr-paysage", fr) { it.codes.scan(true) }
+    @Test fun unlocked() = shot("70-premium-par-code", fr, screen = Screen.Settings, premium = false) { it.codes.receive(UnlockCode.LINK + "A".repeat(27)); it.open(Screen.Settings); it.settingsQuery = "premium" }
     @Test fun searchNothing() = search("64-recherche-vide", "zzz", fr.copy(themeId = "sakura"))
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))
     @Test fun fullscreen() = shot("15-plein-ecran", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
     /** Écran de lecture, panneau de publication ouvert. */
     private fun publishing(name: String, id: String, s: AppSettings = fr, premium: Boolean = true, act: (AppModel, com.iroluma.core.data.MediaEntry) -> Unit = { _, _ -> }) =
-        shot(name, s, screen = Screen.Player(id), premium = premium) { m -> val e = m.library.value.first { it.id == id }; m.toggleShare(e); act(m, e) }
+        shot(name, s, screen = Screen.Player(id), premium = premium) { m -> val e = m.library.value.first { it.id == id }; m.sharing.toggleShare(e); act(m, e) }
     @Test fun publishSigned() = publishing("180-publier", "p1")
     @Test fun publishOriginal() = publishing("181-publier-original", "m2")
     @Test fun publishFree() = publishing("182-publier-gratuit", "m2", premium = false)
     @Test fun publishGerman() = publishing("183-publier-allemand", "m2", AppSettings(language = "de"))
-    @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.publish(e, m.targets.value.first(), true) }
+    @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.sharing.publish(e, m.sharing.targets.value.first(), true) }
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
     private fun season(name: String, id: String, day: com.iroluma.core.look.OsdClock, s: AppSettings = fr, screen: Screen? = null, panel: Panel = Panel.NONE, act: (AppModel) -> Unit = {}) = shot(name, s, panel, screen) { m ->
-        val p = m.platform as DemoPlatform; p.feed.catalog.value = DEMO_SEASONS; p.today = day; m.checkDay(); m.selectFilm(m.content.profile(id)); act(m) }
+        val p = m.platform as DemoPlatform; p.feed.catalog.value = DEMO_SEASONS; p.today = day; m.seasons.checkDay(); m.films.selectFilm(m.content.profile(id)); act(m) }
     private val christmas = com.iroluma.core.look.OsdClock(2027, 12, 29, 10, 24, 35)
     @Test fun seasonGallery() = season("201-pellicules-du-moment", "ev-christmas", christmas, screen = Screen.Films)
     @Test fun seasonGalleryJapanese() = season("202-pellicules-du-moment-ja", "ev-christmas", christmas, AppSettings(language = "ja", themeId = "graphite"), Screen.Films)
     @Test fun seasonStrip() = season("203-tiroir-du-moment", "ev-ho-ho-ho", christmas, panel = Panel.FILMS)
     @Test fun seasonOptions() = season("204-options-du-moment", "ev-christmas", christmas, panel = Panel.FILMS) { it.showMenu(FilmMenu("ev-christmas")) }
-    @Test fun seasonFinder() = season("205-viseur-minuit", "ev-midnight", com.iroluma.core.look.OsdClock(2027, 10, 20, 21, 0, 0)) { it.shutter() }
-    @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shutter() } }
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun seasonLandscape() = season("207-paysage-jungle", "ev-jungle", com.iroluma.core.look.OsdClock(2027, 8, 1, 10, 0, 0)) { it.shutter() }
-    @Test fun seasonEnded() = season("208-pellicule-finie", "ev-christmas", christmas) { m -> (m.platform as DemoPlatform).today = com.iroluma.core.look.OsdClock(2028, 1, 1, 0, 0, 5); m.checkDay() }
+    @Test fun seasonFinder() = season("205-viseur-minuit", "ev-midnight", com.iroluma.core.look.OsdClock(2027, 10, 20, 21, 0, 0)) { it.shooting.shutter() }
+    @Test fun seasonFinderStrip() = season("206-viseur-noel", "ev-christmas", christmas) { m -> repeat(2) { m.shooting.shutter() } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun seasonLandscape() = season("207-paysage-jungle", "ev-jungle", com.iroluma.core.look.OsdClock(2027, 8, 1, 10, 0, 0)) { it.shooting.shutter() }
+    @Test fun seasonEnded() = season("208-pellicule-finie", "ev-christmas", christmas) { m -> (m.platform as DemoPlatform).today = com.iroluma.core.look.OsdClock(2028, 1, 1, 0, 0, 5); m.seasons.checkDay() }
     /** Mode essai : la liste telle que le site l'envoie, dates neutralisées. Toutes sont là, quel que soit le jour. */
     private fun trial(name: String, screen: Screen, act: (AppModel) -> Unit = {}) = shot(name, fr, screen = screen) { m ->
         val text = java.io.File("../tools/films-exemple.json").readText().replace(Regex("\"from\":\"[0-9-]+\""), "\"from\":\"2020-01-01\"").replace(Regex("\"until\":\"[0-9-]+\""), "\"until\":\"2099-12-31\"").replace("\"showEnd\":true", "\"showEnd\":false")
-        val p = m.platform as DemoPlatform; p.feed.trial.value = true; p.feed.catalog.value = com.iroluma.core.data.SeasonCatalog.parse(text)!!; p.today = christmas; m.checkDay(); check(m.content.seasons.size == 12); act(m) }
+        val p = m.platform as DemoPlatform; p.feed.trial.value = true; p.feed.catalog.value = com.iroluma.core.data.SeasonCatalog.parse(text)!!; p.today = christmas; m.seasons.checkDay(); check(m.content.seasons.size == 12); act(m) }
     @Test @Config(qualifiers = "w384dp-h1100dp-420dpi") fun seasonTrial() = trial("209-mode-essai", Screen.Films)
     @Test fun seasonTrialSetting() = trial("210-mode-essai-reglage", Screen.Settings) { it.settingsQuery = "essai" }
     @Test fun player() = shot("16-lecture", fr, screen = Screen.Player("m2"))

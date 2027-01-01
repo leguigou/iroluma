@@ -10,12 +10,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.*
-import com.iroluma.ui.*
-import com.iroluma.ui.camera.NoticeBar
-import com.iroluma.ui.design.*
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.LocalSkin
+import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
+import com.iroluma.ui.state.Backups
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** Emporter ses préférences, ses recettes et ses projets dans un fichier, ou les envoyer vers un autre téléphone. */
 @Composable
@@ -59,7 +61,7 @@ fun RestoreScreen(model: AppModel) {
             w != null -> Working(model, w)
             r != null -> {
                 Outcome(r)
-                if (r.restored && r.result.end == BackupEnd.DONE) MetalButton(stringResource(Res.string.gallery_title), WIDE) { model.toCamera(); model.openGallery() }
+                if (r.restored && r.result.end == BackupEnd.DONE) MetalButton(stringResource(Res.string.gallery_title), WIDE) { model.toCamera(); model.gallery.openGallery() }
                 else MetalButton(stringResource(Res.string.bk_again), WIDE) { model.click(); incoming?.uri?.let(model.backups::open) }
             }
             incoming?.read == null -> Help(stringResource(Res.string.bk_reading))

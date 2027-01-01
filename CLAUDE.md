@@ -1,6 +1,6 @@
 # IROLUMA — règles permanentes
 
-Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
+Lire d'abord ARCHITECTURE.md (où est chaque chose, où ajouter la suite), puis TODO.md (état réel) et DECISIONS.md (pourquoi).
 
 ## Produit
 - Caméra vidéo argentique, hors ligne. Seules exceptions, dans `app/src/site` et absentes de la version Play, toutes sur iroluma.deloffre.fr/apk : la recherche de mise à jour, la validation d'un QR Code ouvrant Premium au moment où il est filmé, les pellicules du moment (liste et dessins lus sans aucun identifiant, gardés sur le téléphone, réglage pour couper, aucune demande lancée pendant une prise ; un téléphone d'essai, qui a filmé le QR Code de l'administration, envoie ce code, le même pour tous), et le parrainage pour ceux qui y participent (jamais avant leur accord, jamais pendant une prise). Pas de backend, compte, télémétrie, publicité, ni IA.
@@ -14,6 +14,7 @@ Lire d'abord TODO.md (état réel) puis DECISIONS.md (pourquoi).
 - Aucun nom, logo ou habillage de marque existante.
 
 ## Technique
+- Respecter ARCHITECTURE.md ; `ArchitectureTest` le vérifie. Une fonction nouvelle = une classe dans `ui/state/` (jamais dans `AppModel`), un fichier de routes dans `server/`. Un fichier qui dépasse 300 lignes se partage. Une réorganisation ne change aucun comportement. Tout fichier ajouté est nommé dans ARCHITECTURE.md.
 - `core` ne dépend ni d'Android ni de Compose. `ui` ne dépend ni de CameraX ni de Media3.
 - Aucune image vidéo dans Kotlin partagé ou Compose. Pas de lecture GPU → CPU par image (seule lecture admise : `CodeScanner`, une petite image par seconde dans le viseur au repos, trois pendant la recherche demandée d'un QR Code, et le viseur affiché relu une fois par seconde au repos, deux pendant cette recherche ; jamais pendant une prise ; `LightMeter`, 32 × 32 points cinq fois par seconde au plus quand un viseur optique est choisi, prise comprise ; la photo Slit Scan finie, relue une fois). Pas d'allocation par image.
 - Un seul moteur de rendu (`FilmRenderer`) pour viseur, enregistrement et export.

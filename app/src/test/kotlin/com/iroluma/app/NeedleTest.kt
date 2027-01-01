@@ -7,7 +7,8 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
-import com.iroluma.ui.camera.needle
+import com.iroluma.ui.design.needle
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -18,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
 
 /** L'aiguille du posemètre glisse entre deux mesures : ni marche, ni arrêt, ni à-coup. */
 @RunWith(RobolectricTestRunner::class)

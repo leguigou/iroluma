@@ -41,29 +41,20 @@ import com.iroluma.core.camera.FocusState
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.look.Finder
 import com.iroluma.core.look.FinderScale
-import com.iroluma.ui.AppModel
-import com.iroluma.ui.design.*
+import com.iroluma.ui.design.LocalFonts
+import com.iroluma.ui.design.LocalMotion
+import com.iroluma.ui.design.LocalSkin
+import com.iroluma.ui.design.needle
+import com.iroluma.ui.parts.title
 import com.iroluma.ui.res.*
-import kotlinx.coroutines.flow.first
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
+import com.iroluma.ui.state.AppModel
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-val Finder.title: StringResource
-    get() = when (this) {
-        Finder.NONE -> Res.string.finder_none
-        Finder.REFLEX_82 -> Res.string.finder_reflex_82
-        Finder.RANGEFINDER_84 -> Res.string.finder_rangefinder_84
-        Finder.REFLEX_76 -> Res.string.finder_reflex_76
-        Finder.AUTOFOCUS_94 -> Res.string.finder_autofocus_94
-        Finder.MEDIUM_57 -> Res.string.finder_medium_57
-        Finder.INSTANT_77 -> Res.string.finder_instant_77
-    }
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val Finder.help: StringResource
     get() = when (this) {
@@ -114,35 +105,6 @@ fun FinderView(finder: Finder, s: FinderState, modifier: Modifier = Modifier, to
         }
     }
 }
-
-/** Aiguille au repos, tout en bas : posemètre éteint. */
-private const val OFF = -3f
-
-/**
- * Aiguille de galvanomètre : un ressort et une masse, calculés d'une image à l'autre. Elle garde son élan entre deux mesures
- * (cinq par seconde), dépasse à peine et se pose. Une animation relancée à chaque mesure s'arrêterait le temps d'une image, cinq fois
- * par seconde. C'est un instrument, pas un ornement : elle glisse même quand le téléphone coupe ses animations.
- */
-@Composable
-fun needle(ev: Float?): State<Float> {
-    val at = rememberUpdatedState((ev ?: OFF).coerceIn(-3.2f, 3.2f)); val hand = remember { mutableFloatStateOf(at.value) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            // Posée, elle ne demande plus aucun calcul.
-            snapshotFlow { at.value }.first { abs(it - hand.floatValue) > REST }
-            var speed = 0f; var last = withFrameNanos { it }
-            while (abs(at.value - hand.floatValue) > REST || abs(speed) > REST) withFrameNanos { now ->
-                val dt = ((now - last) / 1e9f).coerceIn(0f, .04f); last = now
-                speed += (STIFFNESS * (at.value - hand.floatValue) - DAMPING * speed) * dt; hand.floatValue += speed * dt
-            }
-        }
-    }
-    return hand
-}
-private const val REST = .002f
-private const val STIFFNESS = 26f
-/** Huit dixièmes de l'amortissement critique. */
-private const val DAMPING = 8.2f
 
 /** Mesures d'un dépoli de 24 × 36 : le petit côté de l'image vaut 24 mm. */
 private class FinderPen(val d: DrawScope, val text: TextMeasurer, val style: TextStyle, val small: Boolean, val top: Float, val bottom: Float) {

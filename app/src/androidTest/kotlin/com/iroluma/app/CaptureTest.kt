@@ -17,15 +17,15 @@ import com.iroluma.core.look.Overlay
 import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.PrintLayout
 import com.iroluma.core.model.*
-import com.iroluma.ui.*
+import com.iroluma.ui.state.AppModel
+import java.io.File
+import kotlin.math.abs
+import kotlin.test.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import kotlin.math.abs
-import kotlin.test.*
 
 /**
  * Chaîne complète sur appareil ou émulateur : la vraie caméra, le vrai moteur GPU, un vrai fichier.
@@ -63,9 +63,9 @@ class CaptureTest {
 
     private suspend fun AppModel.film(seconds: Int): MediaEntry {
         val before = library.value.map { it.id }.toSet()
-        shutter()
+        shooting.shutter()
         engine.first { it.recording is RecordingState.Active && (it.recording as RecordingState.Active).elapsedMs > seconds * 1000 }
-        finish()
+        shooting.finish()
         return library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
     }
 
@@ -98,7 +98,7 @@ class CaptureTest {
         try {
             m.ready("original", AspectFormat.R3_4)
             m.platform.settings.update { it.copy(overlay = com.iroluma.core.look.Overlay(com.iroluma.core.look.DisplayStyle.CINE, date = true, time = true, corner = com.iroluma.core.look.Corner.BOTTOM_LEFT, direction = com.iroluma.core.look.Direction.HORIZONTAL)) }
-            m.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING && it.output != null }; m.lit()
+            m.shooting.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING && it.output != null }; m.lit()
             assertTrue(m.engine.value.active.mirrorSelfie); screenshot("ecran-date-avant")
             val seen = assertNotNull(findPreview(app.platform)?.bitmap); save(seen, "viseur-date-avant"); orangeAtBottomLeft(seen, "viseur")
             orangeAtBottomLeft(check(m.film(2), .75f, "video-date-avant"), "fichier")
@@ -216,16 +216,16 @@ class CaptureTest {
         m.ready("soleil-200", AspectFormat.R3_4, overlay = AppSettings().overlay); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
         val start = android.os.SystemClock.elapsedRealtime()
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2000 } == true }
-        m.shutter(); assertTrue(take().paused); val filmed = android.os.SystemClock.elapsedRealtime() - start
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2000 } == true }
+        m.shooting.shutter(); assertTrue(take().paused); val filmed = android.os.SystemClock.elapsedRealtime() - start
         // L'encodeur logiciel de l'émulateur finit d'abord d'écrire ce qui précède la pause. Ensuite, plus rien n'avance.
         val seen = mutableListOf(take().elapsedMs)
         while (seen.size < 25 && (seen.size < 4 || seen.takeLast(4).distinct().size > 1)) { delay(1000); seen += take().elapsedMs }
         val held = seen.last(); assertTrue(held <= filmed + 300, "la pause est comptée : $filmed ms filmées, compteur $seen")
         screenshot("ecran-pause"); delay(5000); assertTrue(take().paused); assertEquals(held, take().elapsedMs, "le compteur avance en pause : $seen")
         val again = android.os.SystemClock.elapsedRealtime()
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 2000 } == true }
-        val total = take().elapsedMs; m.finish()
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 2000 } == true }
+        val total = take().elapsedMs; m.shooting.finish()
         // Le compteur suit l'encodeur, en retard de plusieurs secondes sur l'émulateur : la borne haute est le temps filmé à la montre, sans la pause.
         val clock = filmed + android.os.SystemClock.elapsedRealtime() - again
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
@@ -261,11 +261,11 @@ class CaptureTest {
     @Test fun cameraSwitchedDuringAPauseStaysInOneFile(): Unit = run { m ->
         m.ready("original", AspectFormat.R9_16); val before = m.library.value.map { it.id }.toSet()
         fun take() = m.engine.value.recording as RecordingState.Active
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
-        m.shutter(); delay(3000); val held = take().elapsedMs
-        m.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING }
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+        m.shooting.shutter(); delay(3000); val held = take().elapsedMs
+        m.shooting.switchCamera(); m.engine.first { it.active.facing == LensFacing.FRONT && it.status == EngineStatus.RUNNING }
         assertTrue(take().paused); m.lit(); screenshot("ecran-pause-avant")
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.shooting.finish()
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
         assertEquals(before.size + 1, m.library.value.size, "un seul fichier")
         check(e, .5625f, "video-deux-cameras")
@@ -284,13 +284,13 @@ class CaptureTest {
             m.ready("original", AspectFormat.R9_16); m.camera.setZoom(1f)
             m.capture { it.copy(mirrorSelfie = !it.mirrorSelfie) }; m.engine.first { it.capabilities.zoomMin == .5f && it.status == EngineStatus.RUNNING }; m.lit()
             val before = m.library.value.map { it.id }.toSet()
-            m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+            m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
             assertEquals(1f, m.engine.value.capabilities.zoomMin, "pas de changement d'objectif pendant la prise")
             m.camera.setZoom(.5f); assertEquals(1f, m.engine.value.zoom)
-            m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
+            m.shooting.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
             assertEquals(.5f, m.engine.value.capabilities.zoomMin)
             m.camera.setZoom(.5f); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); assertEquals(.5f, m.engine.value.zoom, .01f); screenshot("ecran-ultra-grand-angle")
-            m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+            m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.shooting.finish()
             val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; delay(1500)
             check(e, .5625f, "video-deux-objectifs")
             read(e) { r ->
@@ -305,26 +305,26 @@ class CaptureTest {
     /** En 4:3, les deux caméras de l'émulateur n'ont pas la même taille : le refus garde la prise, qui reprend et se termine. */
     @Test fun mismatchedCameraKeepsTheTake(): Unit = run { m ->
         m.ready("original", AspectFormat.R3_4); val before = m.library.value.map { it.id }.toSet()
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
-        m.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }
+        m.shooting.shutter(); delay(3000); val held = (m.engine.value.recording as RecordingState.Active).elapsedMs
         val facing = m.engine.value.active.facing
-        m.switchCamera(); delay(4000); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); screenshot("ecran-refus")
+        m.shooting.switchCamera(); delay(4000); m.engine.first { it.status == EngineStatus.RUNNING }; m.lit(); screenshot("ecran-refus")
         // La même prise, toujours suspendue : pas une caméra relancée après avoir clos le fichier.
         assertTrue((m.engine.value.recording as? RecordingState.Active)?.paused == true, "la prise n'a pas survécu au refus : ${m.engine.value.recording}")
         assertEquals(facing, m.engine.value.active.facing); assertEquals(before, m.library.value.map { it.id }.toSet(), "fichier clos par le refus")
         assertEquals(m.engine.value.active.facing, m.settings.value!!.capture.facing, "réglage et caméra en désaccord")
-        m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.finish()
+        m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > held + 3000 } == true }; m.shooting.finish()
         check(m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }, .75f, "video-refus")
     }
 
     /** Les deux voies de lecture reçoivent de vraies images de la caméra, y compris après une prise. */
     @Test fun scannerReceivesTheCameraImage(): Unit = run { m ->
         m.ready("vhs-1995", AspectFormat.R3_4); m.film(2)
-        m.scan(true); screenshot("ecran-qr")
+        m.codes.scan(true); screenshot("ecran-qr")
         val s = m.camera.diagnostics.first { it.scan.camera.images > 2 && it.scan.screen.images > 2 }.scan
         for (p in listOf(s.camera, s.screen)) assertTrue(p.light - p.dark > 60 && minOf(p.width, p.height) > 400, "image vide : $s")
         // Le viseur au repos relit lui aussi l'image affichée.
-        m.scan(false); assertTrue(m.camera.diagnostics.first { it.scan.screen.images in 1..2 }.scan.screen.light > 60)
+        m.codes.scan(false); assertTrue(m.camera.diagnostics.first { it.scan.screen.images in 1..2 }.scan.screen.light > 60)
     }
 
     /** Quitter l'application pendant une prise garde ce qui a été filmé. */
@@ -334,7 +334,7 @@ class CaptureTest {
                 val m = app.model.await()
                 val before = withContext(Dispatchers.Main) {
                     m.ready("soleil-200", AspectFormat.R3_4); val b = m.library.value.map { it.id }.toSet()
-                    m.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }; b
+                    m.shooting.shutter(); m.engine.first { (it.recording as? RecordingState.Active)?.let { r -> r.elapsedMs > 2500 } == true }; b
                 }
                 sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
                 val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
@@ -347,7 +347,7 @@ class CaptureTest {
     @Test fun instantFilmMakesAPaperSheet(): Unit = run { m ->
         m.ready("soleil-200", AspectFormat.R3_4, overlay = com.iroluma.core.look.Overlay(date = true, time = true)); m.loadPrint("instant-camera"); screenshot("ecran-instant")
         // Un flash forcé ne doit pas empêcher la photo.
-        if (m.engine.value.capabilities.flash) { m.nextLight(); m.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
+        if (m.engine.value.capabilities.flash) { m.shooting.nextLight(); m.shooting.nextLight(); assertEquals(FlashMode.ON, m.settings.value!!.flash) }
         m.sheet("photo-instant", 1, PrintLayout.of(PrintFrame.INSTANT, 3f, 4f).ratio)
         // Glisser dans le bord blanc, sous l'image, change de pellicule.
         val view = assertNotNull(findPreview(app.platform)); val at = IntArray(2); view.getLocationOnScreen(at)
@@ -357,7 +357,7 @@ class CaptureTest {
             screenshot("ecran-glissement"); fail("glissement sans effet à y=$y, image ${at.toList()} ${view.width}×${view.height}, envoyé : $swiped, ${m.engine.value.recording}")
         }
         // Une autre pellicule rend la vidéo.
-        m.selectFilm(m.content.profile("soleil-200"))
+        m.films.selectFilm(m.content.profile("soleil-200"))
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)
     }
@@ -384,7 +384,7 @@ class CaptureTest {
             val b = m.sheet("photo-carte", 2, .6f, paper = false)
             for ((x, y) in listOf(360 to 20, 20 to 600, 360 to 540, 360 to 1150)) b.getPixel(x, y).let { assertTrue(android.graphics.Color.red(it) > 180 && android.graphics.Color.green(it) < 60, "bord $x,$y ${Integer.toHexString(it)}") }
             for (y in listOf(290, 780)) b.getPixel(360, y).let { assertTrue(!(android.graphics.Color.red(it) in 190..210 && android.graphics.Color.green(it) in 20..40), "photo absente en $y") }
-        } finally { m.selectFilm(m.content.profile("soleil-200")); lock.deleteRecursively(); list.delete(); art.delete() }
+        } finally { m.films.selectFilm(m.content.profile("soleil-200")); lock.deleteRecursively(); list.delete(); art.delete() }
     }
 
     /** Deux prises réunies en une photo en relief : même format que le viseur, sans papier, et rien d'éteint. */
@@ -401,7 +401,7 @@ class CaptureTest {
     /** La photo se construit pendant que la caméra tourne, puis se range seule ; le viseur reprend. */
     @Test fun slitScanFillsThePictureLineByLine(): Unit = run(300_000) { m ->
         m.ready("soleil-200", AspectFormat.R3_4); m.loadPrint("slit-scan")
-        val before = m.library.value.map { it.id }.toSet(); m.shutter()
+        val before = m.library.value.map { it.id }.toSet(); m.shooting.shutter()
         val half = m.camera.slit.first { it != null && it > .3f }!!; assertTrue(half < 1f); screenshot("ecran-slit-scan")
         val e = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }; assertTrue(e.photo)
         val b = assertNotNull(app.contentResolver.openInputStream(Uri.parse(e.uri)).use { android.graphics.BitmapFactory.decodeStream(it) })
@@ -424,7 +424,7 @@ class CaptureTest {
     }
 
     private suspend fun AppModel.loadPrint(id: String) {
-        selectFilm(content.profile(id))
+        films.selectFilm(content.profile(id))
         engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null && it.recording == RecordingState.Idle }; lit()
     }
 
@@ -433,7 +433,7 @@ class CaptureTest {
         repeat(shots) { i ->
             // Un appui pendant une relance de la caméra est ignoré : le viseur doit être vivant.
             engine.first { it.status == EngineStatus.RUNNING && it.recording == RecordingState.Idle }
-            shutter(); assertTrue(engine.value.recording != RecordingState.Idle, "$name : pose ${i + 1} ignorée, ${engine.value}")
+            shooting.shutter(); assertTrue(engine.value.recording != RecordingState.Idle, "$name : pose ${i + 1} ignorée, ${engine.value}")
             if (i < shots - 1) { engine.first { it.poses.size == i + 1 && it.recording == RecordingState.Idle }; assertEquals(before, library.value.map { it.id }.toSet(), "pose rangée seule") }
         }
         val e = library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
@@ -447,7 +447,7 @@ class CaptureTest {
     /** Mode photo : une vraie image fixe, plus grande que la vidéo, droite et développée ; puis retour au film. */
     @Test fun takesDevelopedPhoto(): Unit = run { m ->
         m.ready("mono-1600", AspectFormat.R3_4, SaveMode.BOTH)
-        m.setMode(CaptureMode.PHOTO)
+        m.shooting.setMode(CaptureMode.PHOTO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.PHOTO && it.output != null }
         // Sans témoins, rien n'est lu. Avec eux, la photo relève la mise au point pour son échelle, mais pas la lumière.
         delay(1000); assertEquals(com.iroluma.core.camera.CameraReading(), m.camera.reading.value)
@@ -457,7 +457,7 @@ class CaptureTest {
         m.platform.settings.update { it.copy(overlay = plain) }
         m.lit(); screenshot("ecran-photo")
         val seen = assertNotNull(findPreview(app.platform)?.bitmap); val before = m.library.value.map { it.id }.toSet()
-        m.shutter()
+        m.shooting.shutter()
         val shot = m.library.first { l -> l.any { it.id !in before } }.first { it.id !in before }
         assertTrue(shot.photo); assertEquals("DCIM/IROLUMA/", folder(Uri.parse(shot.uri)))
         // L'original est rangé avec les autres prises du téléphone.
@@ -470,7 +470,7 @@ class CaptureTest {
             save(Bitmap.createScaledBitmap(b, 720, 960, true), "photo-" + kind.name.lowercase()); b
         }
         // La photo dit d'où elle vient, et redonne sa recette ; l'original n'a pas de pellicule.
-        assertEquals("mono-1600", com.iroluma.core.look.RecipeCode.parse(Recipes.read(app, Uri.parse(shot.uri)))?.filmId)
+        assertEquals("mono-1600", com.iroluma.core.data.RecipeCode.parse(Recipes.read(app, Uri.parse(shot.uri)))?.filmId)
         app.contentResolver.openInputStream(original)!!.use { androidx.exifinterface.media.ExifInterface(it) }.let { assertTrue(it.getAttribute("Software")!!.startsWith("IROLUMA")); assertNull(it.getAttribute("UserComment")) }
         val dev = open(MediaKind.DEVELOPED); val raw = open(MediaKind.ORIGINAL)
         val c = mean(dev); assertTrue(c.sum() > 20 && abs(c[0] - c[2]) < 4, "photo non développée ${c.toList()}")
@@ -484,7 +484,7 @@ class CaptureTest {
             val less = m.engine.first { it.status == EngineStatus.RUNNING && it.still != null && it.still != full }.still!!
             assertTrue(less.megapixels <= sizes.first().megapixels, "$less pour ${sizes.first()}"); m.capture { it.copy(photoMegapixels = CaptureConfig.PHOTO_MAX) }
         }
-        m.setMode(CaptureMode.VIDEO)
+        m.shooting.setMode(CaptureMode.VIDEO)
         m.engine.first { it.status == EngineStatus.RUNNING && it.active.mode == CaptureMode.VIDEO && it.output != null }
         m.lit(); assertTrue(m.film(2).durationMs > 1000)
     }

@@ -11,13 +11,17 @@ import threading
 import time
 import unittest
 import zlib
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from http.server import ThreadingHTTPServer
 from urllib.parse import urlencode
 
 os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_PUBLIC="1", UNLOCK_CODE="",
                   SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app  # noqa: E402
+import config  # noqa: E402
+import routes_admin  # noqa: E402
+import store  # noqa: E402
 from films import files_of  # noqa: E402
 from referral import view_of  # noqa: E402
 
@@ -25,7 +29,7 @@ from referral import view_of  # noqa: E402
 class Unlocks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     @classmethod
@@ -34,8 +38,8 @@ class Unlocks(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self):
-        app.ADMIN_TRIES.clear()
-        for f in (app.UNLOCKS_FILE, app.UNLOCKS.path):
+        routes_admin.ADMIN_TRIES.clear()
+        for f in (config.UNLOCKS_FILE, store.UNLOCKS.path):
             if os.path.exists(f):
                 os.unlink(f)
 
@@ -66,14 +70,14 @@ class Unlocks(unittest.TestCase):
                 if not link.startswith(("http", "/apk/")):
                     self.assertEqual(200, self.call_status(link if link.startswith("/") else path + link), (path, link))
         self.assertEqual("/debloquer/", self.call("GET", "/debloquer")[2]["Location"])
-        app.BASE_URL = "https://exemple.test"
+        config.BASE_URL = "https://exemple.test"
         try:
             for path in ("/", "/sitemap.xml", "/robots.txt"):
                 body = self.call("GET", path)[1]
                 self.assertIn("https://exemple.test/", body)
                 self.assertNotIn("deloffre", body, path)
         finally:
-            app.BASE_URL = ""
+            config.BASE_URL = ""
 
     def call_status(self, path):
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
@@ -101,10 +105,10 @@ class Unlocks(unittest.TestCase):
         return r.status, answer
 
     def test_code_works_once(self):
-        token = app.create_unlock(3, "x")
+        token = store.create_unlock(3, "x")
         status, first = self.redeem(token)
         self.assertEqual(200, status)
-        expected = app.add_months(app.now(), 3).timestamp()
+        expected = store.add_months(store.now(), 3).timestamp()
         self.assertAlmostEqual(expected, first["until"], delta=5)
         self.assertEqual((409, {"error": "code deja utilise"}), self.redeem(token, "b" * 32))
         # Réponse perdue en route : le même téléphone la retrouve, sans gagner de temps.
@@ -112,15 +116,15 @@ class Unlocks(unittest.TestCase):
 
     def test_lifetime_code(self):
         self.assertIn("Premium à vie", self.create(0, "cadeau"))
-        token = app.create_unlock(0, "x")
+        token = store.create_unlock(0, "x")
         self.assertEqual((200, {"until": 4102444800}), self.redeem(token))
         self.assertEqual((409, {"error": "code deja utilise"}), self.redeem(token, "b" * 32))
         self.assertIn("actif à vie", self.call("GET", "/adminluma/", cookie=self.login())[1])
         # Un code ordinaire filmé ensuite ne raccourcit rien.
-        self.assertGreaterEqual(self.redeem(app.create_unlock(1, "y"))[1]["until"], 4102444800)
+        self.assertGreaterEqual(self.redeem(store.create_unlock(1, "y"))[1]["until"], 4102444800)
 
     def test_only_one_phone_wins_a_race(self):
-        token = app.create_unlock(1, "")
+        token = store.create_unlock(1, "")
         results = []
         threads = [threading.Thread(target=lambda i=i: results.append(self.redeem(token, f"{i:032x}")[0])) for i in range(12)]
         for x in threads:
@@ -130,10 +134,10 @@ class Unlocks(unittest.TestCase):
         self.assertEqual([200] + [409] * 11, sorted(results))
 
     def test_second_code_extends(self):
-        first = self.redeem(app.create_unlock(1, ""))[1]["until"]
-        second = self.redeem(app.create_unlock(12, ""))[1]["until"]
+        first = self.redeem(store.create_unlock(1, ""))[1]["until"]
+        second = self.redeem(store.create_unlock(12, ""))[1]["until"]
         self.assertGreater(second - first, 364 * 86400)
-        self.assertLess(self.redeem(app.create_unlock(1, ""), "c" * 32)[1]["until"], first + 60)
+        self.assertLess(self.redeem(store.create_unlock(1, ""), "c" * 32)[1]["until"], first + 60)
 
     def test_page_shows_code_once_and_cancels(self):
         body = self.create(6, "<b>Test</b>")
@@ -144,15 +148,15 @@ class Unlocks(unittest.TestCase):
         self.assertNotIn("data:image", again)
         key = re.search(r'name="id" value="([0-9a-f]{64})"', again).group(1)
         self.assertEqual(200, self.call("POST", "/adminluma/cancel", {"id": key}, cookie)[0])
-        token = app.create_unlock(1, "")
+        token = store.create_unlock(1, "")
         self.redeem(token)
-        self.assertEqual(409, self.call("POST", "/adminluma/cancel", {"id": app.digest_of(token)}, cookie)[0])
+        self.assertEqual(409, self.call("POST", "/adminluma/cancel", {"id": store.digest_of(token)}, cookie)[0])
 
     def test_secret_is_never_stored(self):
-        token = app.create_unlock(1, "")
-        with open(app.UNLOCKS.path, "rb") as f:
+        token = store.create_unlock(1, "")
+        with open(store.UNLOCKS.path, "rb") as f:
             data = f.read()
-        self.assertIn(app.digest_of(token).encode(), data)
+        self.assertIn(store.digest_of(token).encode(), data)
         self.assertNotIn(token.encode(), data)
 
     def test_refuses_invalid_requests(self):
@@ -165,81 +169,81 @@ class Unlocks(unittest.TestCase):
             self.assertEqual(400, self.call("POST", "/adminluma/create", {"months": months}, cookie)[0])
 
     def test_months_end_on_real_days(self):
-        d = lambda *a: app.datetime(*a, tzinfo=app.timezone.utc)
-        self.assertEqual(d(2027, 2, 28), app.add_months(d(2026, 11, 30), 3))
-        self.assertEqual(d(2028, 2, 29), app.add_months(d(2028, 1, 31), 1))
-        self.assertEqual(d(2027, 12, 30), app.add_months(d(2026, 12, 30), 12))
+        d = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        self.assertEqual(d(2027, 2, 28), store.add_months(d(2026, 11, 30), 3))
+        self.assertEqual(d(2028, 2, 29), store.add_months(d(2028, 1, 31), 1))
+        self.assertEqual(d(2027, 12, 30), store.add_months(d(2026, 12, 30), 12))
 
     def test_nothing_without_login(self):
         visitor = app.Handler.make_cookie(None)
         for cookie in (None, "iroluma_admin=9999999999.faux", f"iroluma_admin={visitor}", "iroluma_admin=\u00b2.x".encode().decode("latin-1")):
             self.assertEqual(403, self.call("POST", "/adminluma/create", {"months": 1}, cookie)[0])
             self.assertNotIn("/adminluma/create", self.call("GET", "/adminluma/", cookie=cookie)[1])
-        self.assertFalse(os.path.exists(app.UNLOCKS.path))
+        self.assertFalse(os.path.exists(store.UNLOCKS.path))
 
     def test_wrong_password_is_limited(self):
-        for _ in range(app.LOGIN_MAX_TRIES):
+        for _ in range(config.LOGIN_MAX_TRIES):
             self.assertEqual(403, self.call("POST", "/adminluma/login", {"code": "non"})[0])
         self.assertEqual(429, self.call("POST", "/adminluma/login", {"code": "jeton-de-test"})[0])
 
     def test_closed_without_password(self):
-        saved, app.UNLOCK_CODE = app.UNLOCK_CODE, ""
+        saved, config.UNLOCK_CODE = config.UNLOCK_CODE, ""
         try:
             self.assertEqual(503, self.call("POST", "/adminluma/login", {"code": ""})[0])
             self.assertEqual(403, self.call("POST", "/adminluma/create", {"months": 1})[0])
         finally:
-            app.UNLOCK_CODE = saved
+            config.UNLOCK_CODE = saved
 
     def test_damaged_file_is_left_alone(self):
         cookie = self.login()
-        with open(app.UNLOCKS_FILE, "w") as f:
+        with open(config.UNLOCKS_FILE, "w") as f:
             f.write("{abime")
         self.assertEqual(503, self.redeem("A" * 27)[0])
         self.assertEqual(503, self.call("POST", "/adminluma/create", {"months": 1}, cookie)[0])
         self.assertEqual(503, self.call("GET", "/adminluma/", cookie=cookie)[0])
-        with open(app.UNLOCKS_FILE) as f:
+        with open(config.UNLOCKS_FILE) as f:
             self.assertEqual("{abime", f.read())
 
         # Réparé, il est repris : aucun code distribué n'est perdu.
-        with open(app.UNLOCKS_FILE, "w") as f:
-            json.dump({app.digest_of("A" * 27): {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"}}, f)
+        with open(config.UNLOCKS_FILE, "w") as f:
+            json.dump({store.digest_of("A" * 27): {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"}}, f)
         self.assertEqual(200, self.redeem("A" * 27)[0])
 
     def test_old_file_is_taken_over_once(self):
-        until = int(app.now().timestamp()) + 40 * 86400
-        old = {app.digest_of("A" * 27): {"months": 3, "name": "Marché", "at": "2026-12-01T10:00:00Z"},
-               app.digest_of("B" * 27): {"months": 1, "name": "", "at": "2026-12-02T10:00:00Z", "until": until, "device": app.digest_of("b" * 32), "usedAt": "2026-12-03T10:00:00Z"}}
-        with open(app.UNLOCKS_FILE, "w") as f:
+        until = int(store.now().timestamp()) + 40 * 86400
+        old = {store.digest_of("A" * 27): {"months": 3, "name": "Marché", "at": "2026-12-01T10:00:00Z"},
+               store.digest_of("B" * 27): {"months": 1, "name": "", "at": "2026-12-02T10:00:00Z", "until": until, "device": store.digest_of("b" * 32), "usedAt": "2026-12-03T10:00:00Z"}}
+        with open(config.UNLOCKS_FILE, "w") as f:
             json.dump(old, f)
         # Le code déjà utilisé le reste : même réponse à la même installation, refus aux autres.
         self.assertEqual((200, {"until": until}), self.redeem("B" * 27, "b" * 32))
         self.assertEqual(409, self.redeem("B" * 27, "c" * 32)[0])
         self.assertEqual(200, self.redeem("A" * 27, "b" * 32)[0])
-        self.assertGreater(app.unlocked_until("b" * 32), until + 80 * 86400)
-        self.assertFalse(os.path.exists(app.UNLOCKS_FILE), "le fichier doit disparaître une fois repris")
+        self.assertGreater(store.unlocked_until("b" * 32), until + 80 * 86400)
+        self.assertFalse(os.path.exists(config.UNLOCKS_FILE), "le fichier doit disparaître une fois repris")
         self.assertEqual(409, self.redeem("A" * 27, "c" * 32)[0])
 
     def test_file_already_taken_over_is_only_deleted(self):
         """Le site a déjà repris le fichier sans le supprimer : un code annulé depuis ne doit pas revenir."""
-        key = app.digest_of("A" * 27)
+        key = store.digest_of("A" * 27)
         self.assertEqual(404, self.redeem("A" * 27)[0])
-        with contextlib.closing(sqlite3.connect(app.UNLOCKS.path)) as c, c:
+        with contextlib.closing(sqlite3.connect(store.UNLOCKS.path)) as c, c:
             c.execute("INSERT INTO facts VALUES('json','1')")
-        with open(app.UNLOCKS_FILE, "w") as f:
+        with open(config.UNLOCKS_FILE, "w") as f:
             json.dump({key: {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"}}, f)
         self.assertEqual(404, self.redeem("A" * 27)[0])
-        self.assertFalse(os.path.exists(app.UNLOCKS_FILE))
+        self.assertFalse(os.path.exists(config.UNLOCKS_FILE))
         # Un fichier écrit plus tard par une ancienne version est repris, sans rendre un code utilisé.
-        token = app.create_unlock(1, "")
+        token = store.create_unlock(1, "")
         self.redeem(token)
-        with open(app.UNLOCKS_FILE, "w") as f:
-            json.dump({k: {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"} for k in (key, app.digest_of(token))}, f)
+        with open(config.UNLOCKS_FILE, "w") as f:
+            json.dump({k: {"months": 1, "name": "", "at": "2026-12-01T00:00:00Z"} for k in (key, store.digest_of(token))}, f)
         self.assertEqual(200, self.redeem("A" * 27)[0])
         self.assertEqual(409, self.redeem(token, "c" * 32)[0])
 
     def test_fifty_thousand_codes(self):
-        entries = {app.digest_of(f"{i:027d}"): {"months": 1, "name": f"lot {i}", "at": f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z", **({"until": 1_700_000_000 + i, "device": app.digest_of(f"{i:032x}")} if i % 2 else {})} for i in range(50_000)}
-        with open(app.UNLOCKS_FILE, "w") as f:
+        entries = {store.digest_of(f"{i:027d}"): {"months": 1, "name": f"lot {i}", "at": f"2026-01-01T{i // 3600:02d}:{i // 60 % 60:02d}:{i % 60:02d}Z", **({"until": 1_700_000_000 + i, "device": store.digest_of(f"{i:032x}")} if i % 2 else {})} for i in range(50_000)}
+        with open(config.UNLOCKS_FILE, "w") as f:
             json.dump(entries, f)
         cookie = self.login()
         page = self.call("GET", "/adminluma/", cookie=cookie)[1]
@@ -256,7 +260,7 @@ class Unlocks(unittest.TestCase):
             self.assertNotIn("<script>", page)
         begin = time.perf_counter()
         for i in range(0, 200, 2):
-            self.assertEqual(200, app.redeem(f"{i:027d}", f"{i:032x}")[0])
+            self.assertEqual(200, store.redeem(f"{i:027d}", f"{i:032x}")[0])
         self.assertLess((time.perf_counter() - begin) / 100, .1, "un code validé doit rester immédiat")
 
     def test_existing_pages_still_answer(self):
@@ -271,17 +275,17 @@ class Sponsoring(unittest.TestCase):
     call, login = Unlocks.call, Unlocks.login
 
     def setUp(self):
-        app.ADMIN_TRIES.clear()
-        app.REFERRAL_TRIES.clear()
-        for f in (app.UNLOCKS_FILE, app.UNLOCKS.path, app.REFERRALS.path):
+        routes_admin.ADMIN_TRIES.clear()
+        store.REFERRAL_TRIES.clear()
+        for f in (config.UNLOCKS_FILE, store.UNLOCKS.path, store.REFERRALS.path):
             if os.path.exists(f):
                 os.unlink(f)
         self.time = 1_800_000_000
-        app.REFERRALS.clock = lambda: self.time
+        store.REFERRALS.clock = lambda: self.time
         self.rules()
 
     def rules(self, tiers=((5, 1), (10, 6), (15, 12)), days=7, is_open=True):
-        app.REFERRALS.set_rules(tiers, days, is_open)
+        store.REFERRALS.set_rules(tiers, days, is_open)
 
     def ask(self, action, **data):
         c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
@@ -300,13 +304,13 @@ class Sponsoring(unittest.TestCase):
 
     def bring(self, invite, count, start=0, valid=True):
         for i in range(start, start + count):
-            app.REFERRAL_TRIES.clear()
+            store.REFERRAL_TRIES.clear()
             self.assertEqual(200, self.ask("join", invite=invite, device=f"{i:032x}")[0])
             if valid:
                 self.assertEqual(200, self.ask("valid", device=f"{i:032x}")[0])
 
     def after(self, months, start=None):
-        return app.add_months_ts(start or self.time, months)
+        return store.add_months_ts(start or self.time, months)
 
     def test_tiers_open_premium_up_to_one_year(self):
         me = self.sponsor()
@@ -385,8 +389,8 @@ class Sponsoring(unittest.TestCase):
         self.assertEqual({"until": 0, "valid": True}, self.ask("valid", device=f"{1:032x}")[1])
 
     def test_gift_follows_premium_already_there(self):
-        app.REFERRALS.clock = lambda: int(app.time.time())
-        end = app.redeem(app.create_unlock(3, ""), "f" * 32)[1]["until"]
+        store.REFERRALS.clock = lambda: int(time.time())
+        end = store.redeem(store.create_unlock(3, ""), "f" * 32)[1]["until"]
         self.bring(self.sponsor()["invite"], 1, valid=False)
         self.assertEqual(end + 7 * 86400, self.ask("valid", device=f"{0:032x}", install="f" * 32)[1]["until"])
 
@@ -427,17 +431,17 @@ class Sponsoring(unittest.TestCase):
         self.assertEqual(409, self.ask("move", key=self.KEY, device="e" * 32)[0], "ses propres filleuls seraient perdus")
 
     def test_time_adds_to_a_site_code_both_ways(self):
-        app.REFERRALS.clock = lambda: int(app.time.time())
+        store.REFERRALS.clock = lambda: int(time.time())
         install = "f" * 32
-        code_end = app.redeem(app.create_unlock(3, ""), install)[1]["until"]
+        code_end = store.redeem(store.create_unlock(3, ""), install)[1]["until"]
         me = self.sponsor()
         self.bring(me["invite"], 5)
         until = self.ask("open", key=self.KEY, device=self.PHONE, install=install)[1]["until"]
         self.assertEqual(self.after(1, code_end), until)
-        self.assertEqual(self.after(1, until), app.redeem(app.create_unlock(1, ""), "1" * 32, self.PHONE)[1]["until"])
+        self.assertEqual(self.after(1, until), store.redeem(store.create_unlock(1, ""), "1" * 32, self.PHONE)[1]["until"])
 
     def test_closed_by_default(self):
-        os.unlink(app.REFERRALS.path)
+        os.unlink(store.REFERRALS.path)
         self.assertEqual(403, self.ask("open", key=self.KEY, device=self.PHONE)[0])
         self.assertFalse(json.loads(self.call("GET", "/apk/referral/rules")[1])["open"])
         self.rules()
@@ -477,7 +481,7 @@ class Sponsoring(unittest.TestCase):
     def test_nothing_readable_is_stored(self):
         me = self.sponsor()
         self.bring(me["invite"], 1)
-        with open(app.REFERRALS.path, "rb") as f:
+        with open(store.REFERRALS.path, "rb") as f:
             data = f.read()
         for secret in (self.KEY, view_of(self.KEY), self.PHONE, f"{0:032x}", "127.0.0.1"):
             self.assertNotIn(secret.encode(), data)
@@ -500,7 +504,7 @@ class Sponsoring(unittest.TestCase):
             self.assertEqual(403, self.call("POST", f"/adminluma/parrains/{action}", {"id": "x"})[0])
 
     def test_damaged_file_is_left_alone(self):
-        with open(app.REFERRALS.path, "w") as f:
+        with open(store.REFERRALS.path, "w") as f:
             f.write("ceci n'est pas une base, " * 50)
         self.assertEqual(503, self.ask("open", key=self.KEY, device=self.PHONE)[0])
         self.assertEqual(503, self.call("GET", "/apk/referral/rules")[0])
@@ -529,7 +533,7 @@ class SeasonFilms(Unlocks):
     """Pellicules du moment. Hérite des outils d'appel, pas des essais déjà faits."""
     def setUp(self):
         super().setUp()
-        for f in (app.FILMS.path,):
+        for f in (store.FILMS.path,):
             if os.path.exists(f):
                 os.unlink(f)
         self.cookie = self.login()
@@ -549,7 +553,7 @@ class SeasonFilms(Unlocks):
 
     def film(self, begin=0, end=10, **more):
         day = date.today()
-        doc = json.loads(json.dumps(app.FILMS.model_list()[0]["doc"]))
+        doc = json.loads(json.dumps(store.FILMS.model_list()[0]["doc"]))
         name = self.send("image", png(300, 400))[1]["file"]
         doc["cartridge"].update(images={"en": name}, art={"en": name}, texts=[])
         doc["cards"] = [{"shape": "R3_4", "width": 300, "height": 400, "cells": [{"x": 10, "y": 10, "w": 200, "h": 260}], "shots": 1, "images": {"en": name}, "art": {"en": name}}]
@@ -595,17 +599,17 @@ class SeasonFilms(Unlocks):
             keys.append(answer["id"])
         page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
         self.assertIn("QR Code du mode essai", page)
-        code = app.FILMS.trial_code()
+        code = store.FILMS.trial_code()
         self.assertRegex(code, r"^[A-Za-z0-9_-]{27}$")
         for bad in (None, "", "faux", code[:-1]):
             self.assertEqual(403, self.trial(bad)[0], bad)
-        with app.FILMS.db() as c:  # la première enregistrée est la dernière modifiée
+        with store.FILMS.db() as c:  # la première enregistrée est la dernière modifiée
             for key, at in zip(keys, (300, 100, 200)):
                 c.execute("UPDATE films SET at=? WHERE id=?", (at, key))
         status, got = self.trial(code)
         ids = [f["film"]["id"] for f in got["films"]]
         self.assertEqual((200, [keys[0], keys[2], keys[1]]), (status, ids[:3]))
-        self.assertEqual(3 + len(app.FILMS.model_list()), len(ids))  # puis les modèles
+        self.assertEqual(3 + len(store.FILMS.model_list()), len(ids))  # puis les modèles
         self.assertEqual({("2020-01-01", "2099-12-31", False)}, {(f["from"], f["until"], f["showEnd"]) for f in got["films"]})
         for f in got["files"]:
             self.assertEqual(200, self.call_status(f"/apk/films/{f}"))
@@ -650,9 +654,9 @@ class SeasonFilms(Unlocks):
         self.assertEqual(404, self.call_status("/apk/films/films.db"))
 
     def test_models_copy_and_cleaning(self):
-        for m in app.FILMS.model_list():
+        for m in store.FILMS.model_list():
             self.assertEqual(200, self.call("POST", "/adminluma/pellicules/model", {"id": m["id"]}, self.cookie)[0])
-        films = app.FILMS.every()
+        films = store.FILMS.every()
         self.assertEqual({"draft"}, {f["state"] for f in films})
         self.assertEqual(12, len(films))
         page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
@@ -660,17 +664,17 @@ class SeasonFilms(Unlocks):
         key = films[0]["id"]
         self.assertEqual(200, self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[0])
         self.assertEqual(200, self.call("POST", "/adminluma/pellicules/duplicate", {"id": key}, self.cookie)[0])
-        self.assertEqual(13, len(app.FILMS.every()))
+        self.assertEqual(13, len(store.FILMS.every()))
         old = time.time() - 2 * 86400
-        for name in os.listdir(app.FILMS.folder):
-            os.utime(os.path.join(app.FILMS.folder, name), (old, old))
-        for f in app.FILMS.every()[1:]:
+        for name in os.listdir(store.FILMS.folder):
+            os.utime(os.path.join(store.FILMS.folder, name), (old, old))
+        for f in store.FILMS.every()[1:]:
             self.call("POST", "/adminluma/pellicules/delete", {"id": f["id"]}, self.cookie)
-        left = app.FILMS.every()
-        self.assertEqual(files_of(left[0]["doc"]), set(os.listdir(app.FILMS.folder)))
+        left = store.FILMS.every()
+        self.assertEqual(files_of(left[0]["doc"]), set(os.listdir(store.FILMS.folder)))
 
     def test_the_editor_never_closes_its_own_script(self):
-        key = app.FILMS.save("", {**self.film(), "names": {"en": "</script><b>"}}, "draft")
+        key = store.FILMS.save("", {**self.film(), "names": {"en": "</script><b>"}}, "draft")
         page = self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[1]
         self.assertNotIn("</script><b>", page)
 

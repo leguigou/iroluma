@@ -9,9 +9,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.media.AudioAttributes
 import android.media.MediaMetadataRetriever
-import android.media.SoundPool
 import android.net.Uri
 import android.os.*
 import android.provider.OpenableColumns
@@ -36,22 +34,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import com.iroluma.core.look.ShutterSound
 import com.iroluma.core.data.*
+import com.iroluma.core.look.ResolvedLook
 import com.iroluma.engine.camera.AndroidCameraEngine
 import com.iroluma.engine.data.AndroidMediaRepository
 import com.iroluma.engine.data.AndroidSettingsRepository
 import com.iroluma.engine.media.AndroidExportEngine
 import com.iroluma.engine.media.AndroidPlayer
+import com.iroluma.engine.media.PrintLab
 import com.iroluma.engine.media.StillDeveloper
-import com.iroluma.core.look.ResolvedLook
-import com.iroluma.ui.*
+import com.iroluma.ui.state.*
+import java.io.File
+import kotlin.math.atan2
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
-import com.iroluma.engine.media.PrintLab
-import java.io.File
-import kotlin.math.atan2
 
 class AndroidPlatform(private val app: Context, private val scope: CoroutineScope) : AppPlatform {
     private var activity: ComponentActivity? = null
@@ -375,40 +372,4 @@ private fun Context.findActivity(): ComponentActivity? {
     var c: Context? = this
     while (c is ContextWrapper) { if (c is ComponentActivity) return c; c = c.baseContext }
     return null
-}
-
-class AndroidHaptics(app: Context) : HapticFeedbackManager {
-    private val vibrator: Vibrator? = (if (Build.VERSION.SDK_INT >= 31) app.getSystemService(VibratorManager::class.java)?.defaultVibrator
-    else @Suppress("DEPRECATION") app.getSystemService(Vibrator::class.java))?.takeIf { it.hasVibrator() }
-
-    private fun play(effect: Int, ms: Long, amplitude: Int) {
-        val v = vibrator ?: return
-        v.vibrate(if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(effect) else VibrationEffect.createOneShot(ms, amplitude))
-    }
-    override fun tick() = play(2 /* EFFECT_TICK */, 8, 60)
-    override fun click() = play(0 /* EFFECT_CLICK */, 14, 110)
-    override fun shutter() = play(5 /* EFFECT_HEAVY_CLICK */, 28, 200)
-}
-
-class AndroidSounds(private val app: Context) : SoundManager {
-    private var pool: SoundPool? = null
-    private var click = 0; private val shutters = java.util.EnumMap<ShutterSound, Int>(ShutterSound::class.java)
-    override fun load() {
-        if (pool != null) return
-        val p = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
-        click = p.load(app, R.raw.click, 1); for (s in ShutterSound.entries) resource(s)?.let { shutters[s] = p.load(app, it, 1) }; pool = p
-    }
-    override fun click() { pool?.play(click, .35f, .35f, 1, 0, 1f) }
-    override fun shutter(sound: ShutterSound) { shutters[sound]?.let { pool?.play(it, .8f, .8f, 2, 0, 1f) } }
-    private fun resource(s: ShutterSound) = when (s) {
-        ShutterSound.REFLEX -> R.raw.shutter_reflex
-        ShutterSound.RANGEFINDER -> R.raw.shutter_rangefinder
-        ShutterSound.MEDIUM -> R.raw.shutter_medium
-        ShutterSound.INSTANT -> R.raw.shutter_instant
-        ShutterSound.BOOTH -> R.raw.shutter_booth
-        ShutterSound.CINE -> R.raw.shutter_cine
-        ShutterSound.CAMCORDER -> R.raw.shutter_camcorder
-        ShutterSound.DIGITAL -> R.raw.shutter_digital
-        ShutterSound.NONE -> null
-    }
 }

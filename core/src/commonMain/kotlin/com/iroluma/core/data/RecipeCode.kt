@@ -1,9 +1,9 @@
-package com.iroluma.core.look
+package com.iroluma.core.data
 
-import com.iroluma.core.data.Site
+import com.iroluma.core.look.*
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.math.roundToInt
 
 /** Recette reçue d'une autre personne, déjà vérifiée et bornée. */
 data class SharedRecipe(

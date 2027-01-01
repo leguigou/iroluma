@@ -1,7 +1,7 @@
 package com.iroluma.core
 
 import com.iroluma.core.data.*
-import com.iroluma.core.look.RecipeCode
+import com.iroluma.core.data.RecipeCode
 import kotlin.test.*
 
 class SiteTest {

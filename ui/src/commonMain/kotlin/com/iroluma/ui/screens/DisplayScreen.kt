@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,13 +21,15 @@ import androidx.compose.ui.unit.dp
 import com.iroluma.core.data.AppSettings
 import com.iroluma.core.look.*
 import com.iroluma.core.model.SaveMode
-import com.iroluma.ui.AppModel
-import com.iroluma.ui.camera.*
 import com.iroluma.ui.design.*
+import com.iroluma.ui.parts.DAYLIGHT
+import com.iroluma.ui.parts.MetalButton
+import com.iroluma.ui.parts.Page
 import com.iroluma.ui.res.*
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 val DisplayStyle.title get() = when (this) {
     DisplayStyle.AUTO -> Res.string.d_style_auto
@@ -53,12 +54,14 @@ fun displayKeywords() = (DisplayStyle.entries.map { it.title } + listOf(Res.stri
 
 /** Couleurs proposées, dans l'ordre des pastilles. */
 private val inks = listOf(DisplayColor.AUTO, DisplayColor.WHITE, DisplayColor.ORANGE, DisplayColor.RED, DisplayColor.YELLOW, DisplayColor.GREEN, DisplayColor.CUSTOM)
-internal val DAYLIGHT = Brush.verticalGradient(0f to Color(0xFF6D8CA6), .55f to Color(0xFFD8B892), .56f to Color(0xFF4A5B5E), 1f to Color(0xFF2B3130))
+
 private val DisplayColor.title get() = when (this) {
     DisplayColor.AUTO -> Res.string.d_color_auto; DisplayColor.WHITE -> Res.string.d_white; DisplayColor.ORANGE -> Res.string.d_orange; DisplayColor.RED -> Res.string.d_red
     DisplayColor.YELLOW -> Res.string.d_yellow; DisplayColor.GREEN -> Res.string.d_green; DisplayColor.CUSTOM -> Res.string.d_custom
 }
+
 private val BorderColor.title get() = when (this) { BorderColor.BLACK -> Res.string.d_black; BorderColor.AMBER -> Res.string.d_amber; BorderColor.WHITE -> Res.string.d_white; BorderColor.CREAM -> Res.string.d_cream }
+
 private val YEARS = 1930..2035
 
 /** Éditeur d'incrustations : l'aperçu reste en place pendant qu'on règle, et la date s'y déplace au doigt. */

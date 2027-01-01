@@ -6,11 +6,11 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.hardware.camera2.CameraManager
-import android.hardware.camera2.CaptureRequest as R
-import android.hardware.camera2.CameraMetadata as M
 import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraMetadata as M
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureRequest as R
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.ColorSpaceTransform
@@ -23,9 +23,9 @@ import android.util.Log
 import android.util.Rational
 import android.view.Surface
 import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
-import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.*
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -40,26 +40,27 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.iroluma.core.camera.*
 import com.iroluma.core.camera.CameraEngine
+import com.iroluma.core.look.DateOrder
+import com.iroluma.core.look.Print
+import com.iroluma.core.look.PrintFrame
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.*
 import com.iroluma.core.render.Framing
 import com.iroluma.core.render.PixelSize
-import com.iroluma.engine.gl.LookSlot
-import com.iroluma.core.look.DateOrder
-import com.iroluma.core.look.Print
-import com.iroluma.core.look.PrintFrame
 import com.iroluma.engine.gl.CodeScanner
+import com.iroluma.engine.gl.LookSlot
+import com.iroluma.engine.media.Albums
 import com.iroluma.engine.media.PhotoLab
 import com.iroluma.engine.media.PoseRoll
 import com.iroluma.engine.media.PrintLab
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwable) -> Unit) :
     CameraEffect(targets, p.executor, p, { onError(it) })
@@ -69,8 +70,7 @@ private class FilmEffect(targets: Int, p: FilmSurfaceProcessor, onError: (Throwa
  * quitter l'écran caméra libère le capteur. Appels sur le fil principal.
  */
 class AndroidCameraEngine(private val app: Context, private val scope: CoroutineScope) : CameraEngine {
-    /** Poses en attente, une réserve par pellicule : changer de pellicule n'en perd aucune. */
-    /** Poses en attente de ce tirage, s'il en réunit plusieurs. */
+    /** Poses en attente de ce tirage, s'il en réunit plusieurs. Une réserve par pellicule : changer de pellicule n'en perd aucune. */
     private fun roll(p: Print?) = p?.takeIf { it.gathered }?.let { PoseRoll(app, it) }
     private fun poses() = roll(rendered?.print)?.list().orEmpty().map { android.net.Uri.fromFile(it).toString() }
     private val _state = MutableStateFlow(EngineState())
@@ -572,7 +572,7 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         val name = "IROLUMA_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, name); put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, if (request.applyEffects) FOLDER else CAMERA_ROLL)
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, if (request.applyEffects) Albums.FOLDER else Albums.CAMERA_ROLL)
         }
         val options = MediaStoreOutputOptions.Builder(app.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
         val audio = request.audio && granted(android.Manifest.permission.RECORD_AUDIO)
@@ -799,9 +799,5 @@ class AndroidCameraEngine(private val app: Context, private val scope: Coroutine
         private const val STALL_NS = 8_000_000_000L
         private const val STABLE_NS = 12_000_000_000L
         private const val MAX_ATTEMPTS = 5
-        /** Un seul album pour les vidéos et les photos développées. */
-        const val FOLDER = "DCIM/IROLUMA"
-        /** Les originaux rejoignent les autres prises du téléphone. */
-        const val CAMERA_ROLL = "DCIM/Camera"
     }
 }

@@ -1,4 +1,4 @@
-package com.iroluma.ui.camera
+package com.iroluma.ui.parts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
@@ -14,12 +14,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.Season
-import com.iroluma.ui.AppModel
 import com.iroluma.ui.design.LocalFonts
 import com.iroluma.ui.res.*
-import org.jetbrains.compose.resources.stringResource
+import com.iroluma.ui.state.AppModel
 import kotlin.math.cos
 import kotlin.math.sin
+import org.jetbrains.compose.resources.stringResource
 
 /** Dessin d'une pellicule du moment, lu une fois sur le téléphone. */
 @Composable
@@ -31,7 +31,7 @@ internal fun seasonArt(model: AppModel, name: String?, side: Int = 1600): ImageB
 /** « Jusqu'au 14 févr. », puis le compte à rebours. `null` si la date ne doit pas se voir. */
 @Composable
 internal fun seasonNote(model: AppModel, s: Season): String? {
-    val today by model.day.collectAsState(); val left = s.left(today)
+    val today by model.seasons.day.collectAsState(); val left = s.left(today)
     return when {
         !s.showEnd -> null
         left == 1 && s.countdown > 0 -> stringResource(Res.string.season_last)
