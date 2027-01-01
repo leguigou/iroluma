@@ -21,15 +21,17 @@ MAX_NAME, MAX_TITLE, MAX_DETAIL, MAX_JOURNAL = 40, 200, 12000, 8000
 ABOUT = {"version": 40, "model": 60, "system": 40, "language": 8}
 COUNTS = ("opens", "seconds", "photos", "videos")
 KINDS = ("crash", "native", "freeze", "memory", "error")
+# Ce qui vaut le cadre de remerciement : avoir vraiment essayé, et avoir dit quelque chose.
+GIFT_DAYS, GIFT_MESSAGES = 3, 1
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS periods(
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, first TEXT NOT NULL, last TEXT NOT NULL, premium INTEGER NOT NULL,
-  code TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0);
+  code TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0, frame TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS phones(
   id TEXT PRIMARY KEY, period INTEGER NOT NULL, device TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL, at INTEGER NOT NULL,
   seen INTEGER NOT NULL, out INTEGER NOT NULL DEFAULT 0, version TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
-  system TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '', UNIQUE(period, device));
+  system TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '', given INTEGER NOT NULL DEFAULT 0, UNIQUE(period, device));
 CREATE INDEX IF NOT EXISTS phones_key ON phones(key);
 CREATE TABLE IF NOT EXISTS usage(
   phone TEXT NOT NULL, run TEXT NOT NULL, day TEXT NOT NULL, opens INTEGER NOT NULL, seconds INTEGER NOT NULL, photos INTEGER NOT NULL, videos INTEGER NOT NULL,
@@ -40,6 +42,10 @@ CREATE TABLE IF NOT EXISTS errors(
 CREATE INDEX IF NOT EXISTS errors_sign ON errors(sign);
 CREATE TABLE IF NOT EXISTS signs(sign TEXT PRIMARY KEY, ticket INTEGER NOT NULL);
 """
+
+
+# Colonnes venues après la première mise en ligne du bêta-test.
+ADDED = (("periods", "frame", "TEXT NOT NULL DEFAULT ''"), ("phones", "given", "INTEGER NOT NULL DEFAULT 0"))
 
 
 class Wrong(ValueError):
@@ -69,6 +75,11 @@ def sign_of(kind, title, detail):
     return digest(re.sub(r"0x[0-9a-f]+|\d+", "#", "|".join([kind, title, *own])))[:16]
 
 
+def missing(days, messages):
+    """Ce qui manque à un testeur pour mériter le cadre : (jours d'usage, messages)."""
+    return max(0, GIFT_DAYS - days), max(0, GIFT_MESSAGES - messages)
+
+
 class Beta:
     """Toutes les méthodes sont appelées sous le verrou du service. Les refus aux téléphones sont des couples (statut HTTP, réponse)."""
 
@@ -82,6 +93,9 @@ class Beta:
             c.row_factory = sqlite3.Row
             c.executescript(SCHEMA)
             with c:
+                for table, column, kind in ADDED:
+                    if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                        c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
                 yield c
         finally:
             c.close()
@@ -219,6 +233,25 @@ class Beta:
         at = e.get("at") if isinstance(e.get("at"), int) else now
         title, detail = clean(e.get("title"), MAX_TITLE) or "sans titre", clean(e.get("detail"), MAX_DETAIL)
         c.execute("INSERT OR IGNORE INTO errors VALUES(?,?,?,?,?,?,?,?,?)", (e["id"], phone, min(max(at, 0), now), clean(e.get("version"), 40), e["kind"], sign_of(e["kind"], title, detail), title, detail, clean(e.get("journal"), MAX_JOURNAL)))
+
+    def finished(self, key):
+        """(statut, téléphone et période) d'un testeur qui demande son remerciement. 202 : sa période court encore, il redemandera."""
+        with self.db() as c:
+            row = c.execute("""SELECT p.id, p.out, p.period, e.frame, (SELECT COUNT(DISTINCT day) FROM usage WHERE phone=p.id) AS days
+                FROM phones p JOIN periods e ON e.id=p.period WHERE p.key=? ORDER BY p.period DESC""", (digest(key),)).fetchone()
+            if not row or row["out"]:
+                return 404, None
+            now = self._current(c)
+            return (202, None) if now and now["id"] == row["period"] else (200, dict(row))
+
+    def give(self, phone):
+        with self.db() as c:
+            c.execute("UPDATE phones SET given=? WHERE id=? AND given=0", (self.clock(), phone))
+
+    def set_frame(self, period, frame):
+        """Le cadre que recevront les testeurs de cette période, à sa fin."""
+        with self.db() as c:
+            return c.execute("UPDATE periods SET frame=? WHERE id=?", (frame, period)).rowcount > 0
 
     def leave(self, key):
         """La personne quitte le test : tout ce que son téléphone a envoyé disparaît. Rend son identifiant, ou None."""

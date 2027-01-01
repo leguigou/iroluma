@@ -26,16 +26,19 @@ class SiteBetaTest {
     private var answer: Pair<Int, String>? = null
     private val sent = mutableListOf<Pair<String, JsonObject>>()
     private val granted = mutableListOf<Long>()
+    private val opened = mutableListOf<String>()
+    private val owed = File(folder.path + "-owed")
+    private val gifts = File(com.iroluma.engine.media.PrintLab.artFolder(app), "gifts")
     private val job = Job()
     private val usual = Thread.getDefaultUncaughtExceptionHandler()
-    private fun program() = SiteBetaProgram(app, folder, "ab".repeat(16), "0.1.0 (90)", { granted += it }, CoroutineScope(Dispatchers.Unconfined + job), Dispatchers.Unconfined, { time }) { p, j ->
+    private fun program() = SiteBetaProgram(app, folder, "ab".repeat(16), "0.1.0 (90)", { granted += it }, CoroutineScope(Dispatchers.Unconfined + job), Dispatchers.Unconfined, { time }, { opened += it; File("../site/assets/modeles/${it.removePrefix("films/")}").inputStream() }) { p, j ->
         sent += p to Json.parseToJsonElement(j).jsonObject; answer ?: throw IOException("hors ligne")
     }
     private fun card(until: Long = end, premium: Boolean = false) = 200 to """{"name":"Mars","until":${until / 1000},"premium":$premium,"tickets":[]}"""
     private fun JsonObject.list(name: String) = getValue(name).jsonArray.map { it.jsonObject }
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
     private val last get() = sent.last().second
-    @AfterTest fun stop() { job.cancel(); Thread.setDefaultUncaughtExceptionHandler(usual); folder.deleteRecursively(); left.delete() }
+    @AfterTest fun stop() { job.cancel(); Thread.setDefaultUncaughtExceptionHandler(usual); folder.deleteRecursively(); left.delete(); owed.delete(); gifts.deleteRecursively() }
 
     /** Sans accord : ni demande, ni fichier, ni journal. */
     @Test fun nothingHappensWithoutAnAgreement() = runBlocking<Unit> {
@@ -96,4 +99,26 @@ class SiteBetaTest {
     }
 
     private companion object { const val DAY = 86_400_000L }
+
+    /** Période finie : une seule question au site, avec la clé et rien d'autre, puis le cadre reste, même application relancée. */
+    @Test fun theThankYouFrameIsKept() = runBlocking<Unit> {
+        val reply = File("../tools/cadre-testeur-exemple.json").readText()
+        val p = program(); p.load(); assertNull(p.claim("fr")); assertTrue(sent.isEmpty(), "jamais testeur : rien à demander")
+        answer = card(); p.join(code, "Lou"); val key = last.text("key"); assertNull(p.claim("fr")); assertEquals("/apk/beta/join", sent.last().first)
+        time = end; answer = null; assertEquals(BetaSync.ENDED, p.sync()); assertNull(p.claim("fr")); assertTrue(owed.isFile, "hors ligne : on redemandera")
+        answer = 202 to "{}"; assertNull(p.claim("fr")); answer = 200 to "<html>"; assertNull(p.claim("fr")); assertTrue(owed.isFile)
+        answer = 200 to reply; val film = assertNotNull(p.claim("fr")); assertEquals("/apk/beta/gift", sent.last().first); assertEquals(setOf("key"), last.keys); assertEquals(key, last.text("key"))
+        assertEquals("VIP Mars", film.name); assertEquals(2, opened.toSet().size, "une étiquette et une carte, dans une seule langue"); assertFalse(owed.exists())
+        val count = sent.size; val again = program(); again.load(); assertNull(again.claim("fr")); assertEquals(count, sent.size); assertEquals(listOf(film), again.gifts.value)
+        film.localized("ja").art.forEach { assertTrue(File(gifts.parentFile, it).isFile, it) }
+        // Un dessin perdu : le cadre ne se propose plus, plutôt que de tirer une carte vide.
+        File(gifts.parentFile, film.art.last()).delete(); val broken = program(); broken.load(); assertTrue(broken.gifts.value.isEmpty())
+    }
+
+    /** Partir de soi-même ne laisse rien à demander ; un téléphone qui n'a pas mérité le cadre ne demande qu'une fois. */
+    @Test fun nothingIsAskedForNothing() = runBlocking<Unit> {
+        val p = program(); answer = card(); p.join(code, "Lou"); answer = 200 to "{}"; p.leave(); assertFalse(owed.exists())
+        answer = card(); p.join(code, "Lou"); answer = 410 to "{}"; assertEquals(BetaSync.ENDED, p.sync()); assertTrue(owed.isFile)
+        answer = 404 to "{}"; assertNull(p.claim("fr")); val count = sent.size; assertNull(p.claim("fr")); assertEquals(count, sent.size); assertTrue(p.gifts.value.isEmpty())
+    }
 }

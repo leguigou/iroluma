@@ -52,19 +52,21 @@ def render_films(message="", error=""):
         doc, key = it["doc"], it["id"]
         on = it["state"] == "on"
         turn = button("state", key, "Suspendre" if on else "Activer", f'<input type="hidden" name="state" value="{"off" if on else "on"}">')
-        cards = ", ".join(SHAPES[c["shape"]] for c in doc["cards"])
+        cards, beta = ", ".join(SHAPES[c["shape"]] for c in doc["cards"]), doc.get("audience")
         # Avec une carte ou un papier, l'application le range dans l'onglet Cadre.
         kind = "Cadre" if doc["cards"] or doc["frame"] else "Pellicule"
         return f"""<li class="season">{film_picture(doc["cartridge"], "/apk/films")}<div><b>{html.escape(doc["names"].get("fr") or doc["names"]["en"])}</b>
-<small>Du {film_day(doc["from"])} au {film_day(doc["until"])}</small>
+<small>{"Remis aux testeurs à la fin de leur période" if beta else f"Du {film_day(doc['from'])} au {film_day(doc['until'])}"}</small>
 <small>{kind} · {FILM_STATES[it["state"]].lower()} · {"Premium" if doc["premium"] else "gratuit"}{f" · cartes {cards}" if cards else ""}</small>
-<div class="acts"><a class="key plate" href="{config.FILMS_PATH}/editer?id={html.escape(key)}">Modifier</a>{turn}{button("duplicate", key, "Refaire l'an prochain")}
+<div class="acts"><a class="key plate" href="{config.FILMS_PATH}/editer?id={html.escape(key)}">Modifier</a>{turn}{"" if beta else button("duplicate", key, "Refaire l'an prochain")}
 <details><summary>Supprimer</summary>{button("delete", key, "Supprimer pour toujours", style="plate warn")}</details></div></div></li>"""
+    reserved = [f for f in films if f["doc"].get("audience")]
+    films = [f for f in films if not f["doc"].get("audience")]
     groups = [("En ce moment", [f for f in films if f["state"] == "on" and f["first"] <= today <= f["last"]]), ("À venir", [f for f in films if f["state"] == "on" and f["first"] > today]),
-              ("Brouillons et suspendus", [f for f in films if f["state"] != "on" and f["last"] >= today]), ("Terminés", [f for f in reversed(films) if f["last"] < today])]
+              ("Brouillons et suspendus", [f for f in films if f["state"] != "on" and f["last"] >= today]), ("Terminés", [f for f in reversed(films) if f["last"] < today]), ("Réservés aux bêta-testeurs", reserved)]
     lists = "".join(f'<h2>{title}</h2><ul>{"".join(map(row, found))}</ul>' for title, found in groups if found) or '<p class="sub">Rien pour le moment. Partez d\'un modèle, ou d\'une page blanche.</p>'
     models = "".join(f"""<form method="post" action="{config.FILMS_PATH}/model" class="model"><input type="hidden" name="id" value="{html.escape(m["id"])}">
-<button type="submit">{film_picture(m["doc"]["cartridge"], "/assets/modeles")}<span>{html.escape(m["doc"]["names"].get("fr") or m["doc"]["names"]["en"])}</span></button></form>""" for m in store.FILMS.model_list())
+<button type="submit">{film_picture(m["doc"]["cartridge"], "/assets/modeles")}<span>{html.escape(m["doc"]["names"].get("fr") or m["doc"]["names"]["en"])}</span></button></form>""" for m in store.FILMS.model_list() if not m["doc"].get("audience"))
     hidden = "".join(f"""<label class="check"><input type="checkbox" name="hide_{html.escape(p["id"])}" value="1"{" checked" if p["id"] in settings["hidden"] else ""}> {html.escape(p["name"])} {html.escape(p.get("speed", ""))}</label>"""
                      for p in shipped_films() if p["id"] not in ("original", "soleil-200"))
     return admin_page(f"""<h1>Cadres et pellicules du moment</h1>
@@ -99,7 +101,7 @@ def render_film_editor(it):
     # « < » échappé : aucune donnée ne peut refermer la balise.
     packed = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return admin_page(f"""<div id="app"><h1>Cadre ou pellicule du moment</h1><noscript><p class="msg">Cette page a besoin de JavaScript.</p></noscript></div>
-<script type="application/json" id="data">{packed}</script><script src="/assets/rendu.js?v={version}"></script><script src="/assets/pellicules.js?v={version}"></script>""", f'<a href="{config.FILMS_PATH}/">Tous les cadres et pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
+<script type="application/json" id="data">{packed}</script><script src="/assets/rendu.js?v={version}"></script><script src="/assets/pellicules.js?v={version}"></script>""", (f'<a href="{config.BETA_PATH}/">Bêta-test</a>' if it and it["doc"].get("audience") else "") + f'<a href="{config.FILMS_PATH}/">Tous les cadres et pellicules</a>', '', '<link rel="stylesheet" href="/assets/pellicules.css?v=' + version + '">')
 
 
 class FilmRoutes:

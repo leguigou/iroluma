@@ -765,6 +765,17 @@ class AppModelTest {
         val q = DemoPlatform(AppSettings()); val n = model(q); q.program.pass.value = BetaPass("Mars", 1); n.open(Screen.Beta); n.betaTests.leave(); assertEquals(Screen.Camera, n.screen.value); assertNull(n.notice.value); assertNull(q.program.pass.value)
     }
 
+    /** Le cadre des testeurs : annoncé sur le viseur au repos, rangé en tête, et gardé même sans les pellicules du moment. */
+    @Test fun aThankYouFrame() {
+        val p = DemoPlatform(AppSettings()); val m = model(p); val id = DEMO_GIFT.film.id
+        m.shooting.shutter(); p.program.gift = DEMO_GIFT.film; m.betaTests.sync(); assertEquals(Screen.Camera, m.screen.value); assertNotNull(p.program.gift, "rien pendant une prise"); m.shooting.finish()
+        m.betaTests.sync(); assertEquals(Screen.BetaGift(id), m.screen.value); assertTrue("cadeau:fr" in p.program.asked)
+        m.betaTests.useGift(id); assertEquals(Screen.Camera, m.screen.value); assertEquals(id, m.settings.value!!.frameId)
+        assertTrue(m.content.seasons.first().kept); m.seasons.showSeasons(false); assertEquals(listOf(id), m.content.seasons.map { it.film.id }); assertEquals(id, m.settings.value!!.frameId)
+        // Ailleurs que sur le viseur, un simple message : rien ne s'ouvre sous les doigts.
+        val q = DemoPlatform(AppSettings()); val n = model(q); n.open(Screen.Settings); q.program.gift = DEMO_GIFT.film; n.betaTests.sync(); assertEquals(Screen.Settings, n.screen.value); assertEquals(Notice.BETA_GIFT, n.notice.value?.second)
+    }
+
     /** Le dernier jour passé, la pellicule choisie laisse la place à une autre, et cela se dit. */
     @Test fun anEndedFilmGivesWay() {
         val p = feast(); val m = model(p); assertTrue(m.films.selectFilm(m.content.profile("ev-midnight")))

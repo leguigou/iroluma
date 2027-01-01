@@ -18,7 +18,7 @@ app ──► ui ──► core ◄── engine-android ◄── app          
 | `app` | Relie les trois ; permissions, sélecteurs, réseau (version du site seulement) | |
 | `server/` | Site, administration, dépôt d'APK. Python sans dépendance | |
 | `site/` | Pages publiques et ateliers. JavaScript sans dépendance | |
-| `tools/` | Générateurs de contenus, de textes et d'images (`gen_ocean_drive.js` : dessin du cadre du même nom) | |
+| `tools/` | Générateurs de contenus, de textes et d'images (`gen_ocean_drive.js`, `gen_beta_frame.js` : dessins de ces cadres) | |
 
 **Trois phrases à retenir.** L'interface n'envoie que des réglages ; l'état revient par des `StateFlow`. Un seul moteur de rendu sert au viseur, à l'enregistrement et à l'export. Une fonction = un fichier qui porte son nom.
 
@@ -50,7 +50,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 - **look** : ce qui décrit une image. `FilmProfile` (pellicule), `Lens`, `Lut` (`LutBaker`), `PrintFrame` et `FilmCard` (tirages et cartes), `Overlay` (date, affichages d'époque) et `Osd` (leur tracé), `FilmBorder`, `Finder` (viseurs optiques), `Distance`, `ShutterSound`, `Signature`, `PhotoNote`.
 - **render** : calculs d'image communs à tous les moteurs. `Shaders`, `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
 - **camera** : le contrat `CameraEngine` et ses états, `WideLens`, `ZoomScale`, `Scales`, `ColorTemperature`.
-- **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Media` (prises), `Content` (catalogue), `Kit` (pellicule et cadre, choisis séparément : toutes les règles entre les deux), `Season`, `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Beta`, `Update`, `Search`, `Site` (seule adresse du site).
+- **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Media` (prises), `Content` (catalogue), `Kit` (pellicule et cadre, choisis séparément : toutes les règles entre les deux), `Season`, `Gift` (cadre remis aux testeurs), `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Beta`, `Update`, `Search`, `Site` (seule adresse du site).
 
 ### `engine-android` : gl < data < media < camera
 
@@ -76,7 +76,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 | `model.codes` | `Codes` | QR Codes, liens, fichiers reçus |
 | `model.referrals` | `Referrals` | Parrainage |
 | `model.backups` | `Backups` | Sauvegarde, restauration, transfert |
-| `model.betaTests` | `BetaTests` | Bêta-test : accord, messages, journal technique |
+| `model.betaTests` | `BetaTests` | Bêta-test : accord, messages, journal technique, cadre de remerciement |
 
   `Navigation` contient `Screen`, `Panel`, `Notice` ; `Platform` contient `AppPlatform`, tout ce que l'interface attend du téléphone.
 - **design** : matière et pièces dessinées, sans rien savoir de l'application. `Skin`, `Materials`, `Dials`, `ShutterButton`, `ZoomRing`, `ModeSwitch`, `Rulers`, `Icons` (`Glyph`), `CartridgeView`, `LensView`, `OsdView`, `Needle`, `RecipeArt`.
@@ -87,13 +87,13 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 ### `app`
 
 - `src/main` : `IrolumaApplication`, `MainActivity`, `AndroidPlatform`, `AndroidBackupVault`, `BackupArchive`, `CacheFiles`, `Recipes` (QR et images de recettes), `SignedCopy`, `Feedback` (vibrations et bruits).
-- `src/site` : tout le réseau. `Updates`, `Unlock`, `Seasons`, `Referral`, `Beta` (échanges du bêta-test), `BetaLog` (journal et pannes, sans réseau), `Store`. `src/play` : les mêmes noms, sans réseau ; on construit cette version avec `-Piroluma.store=play`.
+- `src/site` : tout le réseau. `Updates`, `Unlock`, `Seasons`, `Referral`, `Beta` (échanges du bêta-test), `BetaLog` (journal et pannes, sans réseau), `BetaGifts` (cadres de remerciement), `Store`. `src/play` : les mêmes noms, sans réseau ; on construit cette version avec `-Piroluma.store=play`.
 
 ### `server`
 
 `app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `base.py` (réponses), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
 Une partie du service = un fichier de routes avec ses pages : `routes_admin.py`, `routes_films.py`, `routes_referral.py`, `routes_beta.py` (ses pages sont dans `beta_pages.py`), `routes_depot.py`, `routes_site.py`.
-Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre), `beta.py` (périodes, téléphones, usage, pannes), `tickets.py` (messages et suivi). `qrcodegen.py` est une copie (MIT), on n'y touche pas. Essais : `test_app.py`.
+Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre), `beta.py` (périodes, téléphones, usage, pannes, qui mérite le cadre), `tickets.py` (messages et suivi). `qrcodegen.py` est une copie (MIT), on n'y touche pas. Essais : `test_app.py`.
 
 ## 4. Ajouter une fonction : le modèle à suivre
 

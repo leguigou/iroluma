@@ -13,7 +13,8 @@ class SeasonFilms internal constructor(private val app: AppModel, private val sc
     internal fun start() {
         scope.launch {
             val choice = app.stored.map { it.seasonFilms to it.language }.distinctUntilChanged()
-            combine(app.platform.seasons.catalog, app.platform.seasons.past, _day, choice, occupied) { c, past, day, (on, language), busy -> if (busy) null else assemble(c, past, day, on, language) }
+            val site = combine(app.platform.seasons.catalog, app.platform.beta.gifts) { c, gifts -> c to gifts }
+            combine(site, app.platform.seasons.past, _day, choice, occupied) { (c, gifts), past, day, (on, language), busy -> if (busy) null else assemble(c, gifts, past, day, on, language) }
                 .filterNotNull().collect { next ->
                     val before = content; _content.value = next
                     // Le choix enregistré suit : sans cela, la pellicule reviendrait d'elle-même l'année d'après.
@@ -32,14 +33,16 @@ class SeasonFilms internal constructor(private val app: AppModel, private val sc
     private fun today() = Day.of(app.platform.clock(app.platform.nowMs()))
     private val _day = MutableStateFlow(today())
     val day: StateFlow<Day> = _day
-    private fun assemble(c: SeasonCatalog, past: List<FilmProfile>, day: Day, on: Boolean, language: String?): Content {
-        if (!on || c === SeasonCatalog.EMPTY && past.isEmpty()) return base
+    private fun assemble(c: SeasonCatalog, gifts: List<FilmProfile>, past: List<FilmProfile>, day: Day, on: Boolean, language: String?): Content {
+        if (gifts.isEmpty() && (!on || c === SeasonCatalog.EMPTY && past.isEmpty())) return base
         val l = language ?: app.platform.systemLanguage
-        val all = c.seasons.map { it.copy(film = it.film.localized(l)) }; val (now, other) = all.partition { it.on(day) }
-        return base.with(now, c.hidden, past.map { it.localized(l) } + other.map { it.film })
+        // Un cadre offert reste, même si l'on ne veut pas des pellicules du moment.
+        val kept = gifts.map { Season.kept(it.localized(l)) }; if (!on) return base.with(kept, emptySet(), emptyList())
+        val all = c.seasons.filter { s -> gifts.none { it.id == s.film.id } }.map { it.copy(film = it.film.localized(l)) }; val (now, other) = all.partition { it.on(day) }
+        return base.with(kept + now, c.hidden, past.map { it.localized(l) } + other.map { it.film })
     }
     private val base = shipped
-    private val _content = MutableStateFlow(assemble(app.platform.seasons.catalog.value, app.platform.seasons.past.value, _day.value, true, null))
+    private val _content = MutableStateFlow(assemble(app.platform.seasons.catalog.value, app.platform.beta.gifts.value, app.platform.seasons.past.value, _day.value, true, null))
     /** Pellicules, boîtiers et objectifs. Les pellicules du moment y entrent et en sortent à leur date, jamais pendant une prise. */
     val contents: StateFlow<Content> = _content
     val content: Content get() = _content.value

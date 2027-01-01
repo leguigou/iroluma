@@ -75,12 +75,16 @@
     g.save();
     g.translate(t.x, t.y); g.rotate(t.tilt * Math.PI / 180);
     g.fillStyle = t.colour; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const set = s => { g.font = fontOf(t.font, s); if (t.engraved) g.letterSpacing = `${(s * .12).toFixed(1)}px`; return g.measureText(said); };
     let size = t.h, m;
     // La taille s'ajuste seule : une traduction plus longue tient dans la même place.
-    for (let i = 0; i < 3; i++) { g.font = fontOf(t.font, size); m = g.measureText(said); size *= Math.min(t.w / Math.max(1, m.width), t.h / Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)); }
-    g.font = fontOf(t.font, size); m = g.measureText(said);
+    for (let i = 0; i < 3; i++) { m = set(size); size *= Math.min(t.w / Math.max(1, m.width), t.h / Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)); }
+    m = set(size);
     const base = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    if (Math.abs(t.arc) < .02) g.fillText(said, 0, base);
+    if (t.engraved) {  // creusé dans le métal : le bord du bas prend la lumière
+      g.save(); g.fillStyle = "rgba(255,244,210,.75)"; g.fillText(said, 0, base + Math.max(1, t.h * .06)); g.restore();
+      g.fillText(said, 0, base);
+    } else if (Math.abs(t.arc) < .02) g.fillText(said, 0, base);
     else {
       const angle = t.arc * 2.2, r = m.width / angle; let at = -m.width / 2;
       for (const c of said) {
@@ -293,7 +297,8 @@
       const { w, h } = size(), live = (k, v) => { t[k] = v; relay(); redraw(); };
       return el("div", { className: "lay" }, el("h3", {}, `Texte ${i + 1}`, button("Retirer", () => { part.texts.splice(i, 1); changed(); again(); })), spoken("Texte", t.words, 60, false, part),
         el("div", { className: "row" }, pick("Écriture", Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[1]])), t.font, v => live("font", v)), colour("Couleur", t.colour, v => live("colour", v))),
-        el("div", { className: "row" }, slide("Inclinaison", t.tilt, -90, 90, 1, v => live("tilt", v)), slide("Courbe", t.arc, -1, 1, .02, v => live("arc", v))));
+        el("div", { className: "row" }, slide("Inclinaison", t.tilt, -90, 90, 1, v => live("tilt", v)), slide("Courbe", t.arc, -1, 1, .02, v => live("arc", v))),
+        check("Gravé dans la matière", !!t.engraved, v => live("engraved", v)));
     });
     return el("div", {}, ...list, el("div", { className: "btns" }, button("Ajouter un texte traduit", () => {
       const { w, h } = size(); part.texts.push({ words: { en: "Hello" }, font: "Yellowtail", colour: "#F5E6C8", x: w / 2, y: h * .9, w: w * .6, h: Math.min(h * .08, w * .16), tilt: 0, arc: 0 }); changed(); again();
@@ -386,13 +391,13 @@
     const y = scrollY, title = doc.names.fr || doc.names.en || "Nouveau cadre ou nouvelle pellicule", folds = [...app.querySelectorAll("details")].map(d => d.open);
     const day = (label, k) => field(label, el("input", { className: "text", type: "date", value: doc[k], required: true, onchange: e => { doc[k] = e.target.value; changed(); } }));
     const store = to => save(to);
-    app.replaceChildren(el("h1", {}, title), el("p", { className: "sub" }, { draft: "Brouillon : aucun téléphone ne le voit.", on: "Actif : les changements enregistrés partent vers les téléphones.", off: "Suspendu : aucun téléphone ne le voit." }[state]),
-      section("who", "Nom et dates", "",
-        el("div", { className: "row" }, day("Premier jour", "from"), day("Dernier jour inclus", "until")),
+    app.replaceChildren(el("h1", {}, title), el("p", { className: "sub" }, doc.audience ? { draft: "Brouillon : vérifiez-le, puis touchez « Enregistrer et activer ». Sans cela, aucun testeur ne le recevra.", on: "Prêt : les testeurs qui le méritent le recevront à la fin de la période.", off: "Suspendu : aucun testeur ne le reçoit." }[state] : { draft: "Brouillon : aucun téléphone ne le voit.", on: "Actif : les changements enregistrés partent vers les téléphones.", off: "Suspendu : aucun téléphone ne le voit." }[state]),
+      section("who", doc.audience ? "Nom" : "Nom et dates", "",
+        ...(doc.audience ? [] : [el("div", { className: "row" }, day("Premier jour", "from"), day("Dernier jour inclus", "until")),
         check("Afficher la date de fin dans l'application", doc.showEnd, v => { doc.showEnd = v; }),
         el("div", { className: "row" }, field("Compte à rebours, en jours avant la fin (0 : jamais)", el("input", { className: "text", type: "number", min: 0, max: 60, value: doc.countdown, oninput: e => { doc.countdown = +e.target.value; changed(); } })),
           text("Sensibilité écrite (facultatif)", () => doc.speed, v => { doc.speed = v; }, { maxLength: 8, placeholder: "400" })),
-        check("Macaron « Nouveau »", doc.badge, v => { doc.badge = v; }), check("Réservé à Premium", doc.premium, v => { doc.premium = v; }),
+        check("Macaron « Nouveau »", doc.badge, v => { doc.badge = v; }), check("Réservé à Premium", doc.premium, v => { doc.premium = v; })]),
         spoken("Nom", doc.names, 24), spoken("Description", doc.descriptions, 160, true)),
       cartridge(), cards(), look(),
       el("div", { className: "bar" }, message, el("div", { className: "btns" }, button(state === "on" ? "Enregistrer et mettre à jour" : "Enregistrer et activer", () => store("on"), "red"), button(state === "on" ? "Enregistrer et suspendre" : "Enregistrer", () => store(state === "on" ? "off" : state)))));
@@ -408,7 +413,7 @@
       for (const k of doc.cards) await finish(k, k.width, k.height);
       const answer = await send("save", JSON.stringify({ id, doc, state: to }), "application/json");
       id = answer.id; state = to; dirty = false; history.replaceState(null, "", `?id=${encodeURIComponent(id)}`);
-      build(); say(to === "on" ? "Enregistré et actif. Les téléphones le recevront à leur prochaine ouverture, à l'approche du premier jour." : "Enregistré.", true);
+      build(); say(to === "on" && doc.audience ? "Prêt. Chaque testeur qui le mérite le recevra à la fin de la période." : to === "on" ? "Enregistré et actif. Les téléphones le recevront à leur prochaine ouverture, à l'approche du premier jour." : "Enregistré.", true);
     } catch (e) { say(e.message); all.forEach(b => { b.disabled = false; }); }
   };
   addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });

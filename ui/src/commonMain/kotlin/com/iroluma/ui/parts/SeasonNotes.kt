@@ -33,6 +33,7 @@ internal fun seasonArt(model: AppModel, name: String?, side: Int = 1600): ImageB
 internal fun seasonNote(model: AppModel, s: Season): String? {
     val today by model.seasons.day.collectAsState(); val left = s.left(today)
     return when {
+        s.kept -> stringResource(Res.string.beta_vip)
         !s.showEnd -> null
         left == 1 && s.countdown > 0 -> stringResource(Res.string.season_last)
         left in 2..s.countdown -> stringResource(Res.string.season_left, "$left")

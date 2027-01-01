@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 import beta_pages as pages
 import config
 import store
-from beta import Wrong
+from beta import Wrong, missing
 from routes_admin import DEVICE, TOKEN, render_admin_login
 from store import digest_of, too_many
 from tickets import KINDS, STATES
@@ -46,7 +46,7 @@ class BetaRoutes:
                     return True
                 found = self.beta_page(name, key, asked)
                 # Lien d'hier vers un ticket ou un téléphone supprimé : la liste, avec une phrase.
-                self.reply_admin(200 if found else 404, found or pages.render_period(store.BETA, store.TICKETS.counts(), error="Cette page n'existe plus."))
+                self.reply_admin(200 if found else 404, found or pages.render_period(store.BETA, store.TICKETS, store.FILMS, error="Cette page n'existe plus."))
         except (OSError, ValueError, sqlite3.Error) as error:
             self.beta_broken(error)
         return True
@@ -55,7 +55,7 @@ class BetaRoutes:
     def beta_page(name, key, asked):
         counts = store.TICKETS.counts()
         if name == "":
-            return pages.render_past(store.BETA, counts, asked["periode"]) if "periode" in asked else pages.render_period(store.BETA, counts)
+            return pages.render_past(store.BETA, store.TICKETS, store.FILMS, asked["periode"]) if "periode" in asked else pages.render_period(store.BETA, store.TICKETS, store.FILMS)
         if name == "messages":
             state, kind = asked.get("etat", "open"), asked.get("type", "")
             return pages.render_tickets(store.TICKETS, counts, state if state in STATES or state == "open" else "", kind if kind in KINDS else "")
@@ -81,7 +81,7 @@ class BetaRoutes:
 
     def post_beta(self, path):
         parent, _, action = path.rpartition("/")
-        if parent == "/apk/beta" and action in ("join", "sync", "leave"):
+        if parent == "/apk/beta" and action in ("join", "sync", "leave", "gift"):
             self.beta_phone(action)
         elif parent == config.BETA_PATH:
             if self.admin_authorized():
@@ -122,10 +122,35 @@ class BetaRoutes:
             if phone:
                 store.TICKETS.forget(phone)
             return 200, {}
+        if action == "gift":
+            return self.beta_gift(data["key"])
         status, answer, phone = store.BETA.sync(data["key"], data.get("about"), data.get("days"), data.get("errors"))
         if status == 200:
             answer = {**answer, "tickets": store.TICKETS.receive(phone, data.get("tickets"))}
         return status, answer
+
+    @staticmethod
+    def beta_gift(key):
+        """Le cadre de remerciement. 202 : période en cours ou cadre pas encore prêt ; 404 : rien pour ce téléphone, il ne demandera plus."""
+        status, phone = store.BETA.finished(key)
+        if status != 200:
+            return status, {}
+        if any(missing(phone["days"], store.TICKETS.told().get(phone["id"], 0))):
+            return 404, {}
+        found = store.FILMS.gift(phone["frame"])
+        if found:
+            store.BETA.give(phone["id"])
+        return (200, found) if found else (202, {})
+
+    def beta_frame(self, model, period):
+        """Prépare le cadre d'une période à partir d'un modèle, puis ouvre l'éditeur : c'est lui qui peint les mots."""
+        p = next((x for x in store.BETA.periods() if str(x["id"]) == period), None)
+        if not p or model not in {m["id"] for m in store.FILMS.beta_models()}:
+            return False
+        made = store.FILMS.from_model(model, period=p["name"], year=p["first"][:4])
+        store.BETA.set_frame(p["id"], made)
+        self.reply_admin(303, "", {"Location": f"{config.FILMS_PATH}/editer?id={made}"})
+        return True
 
     def beta_action(self, action):
         form = self.read_form(MAX_TICKET_FORM)
@@ -153,6 +178,9 @@ class BetaRoutes:
                 elif action == "forget":
                     message = "Ses données sont effacées. Ses messages restent, sans son nom." if beta.delete(key) else ""
                     tickets.forget(key)
+                elif action == "frame":
+                    if self.beta_frame(key, form.get("period", "")):
+                        return
                 elif action == "create":
                     made = tickets.create(form.get("kind"), form.get("subject"), form.get("message"))
                     text = pages.render_ticket(tickets, tickets.counts(), made, "Ticket ajouté.") if made else pages.render_tickets(tickets, tickets.counts(), error="Donnez un objet au ticket.")
@@ -171,7 +199,7 @@ class BetaRoutes:
                     return
                 if not text:
                     error = error or ("" if message else gone)
-                    text = pages.render_period(beta, tickets.counts(), message, error)
+                    text = pages.render_period(beta, tickets, store.FILMS, message, error)
             self.log_message("beta administration : %s", action)
             self.reply_admin(400 if error else 200, text)
         except (OSError, ValueError, sqlite3.Error) as broken:

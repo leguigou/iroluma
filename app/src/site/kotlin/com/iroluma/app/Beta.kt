@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.iroluma.core.data.*
+import com.iroluma.core.look.FilmProfile
+import com.iroluma.engine.media.PrintLab
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +30,7 @@ fun createBetaProgram(app: Context, scope: CoroutineScope, unlock: UnlockManager
 class SiteBetaProgram(
     private val app: Context, private val folder: File, private val device: String?, private val version: String, private val grant: (Long) -> Unit,
     private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO, private val clock: () -> Long = System::currentTimeMillis,
-    private val post: (String, String) -> Pair<Int, String> = ::postSite,
+    open: (String) -> java.io.InputStream = { SiteUpdateManager.openHttps(it) }, private val post: (String, String) -> Pair<Int, String> = ::postSite,
 ) : BetaProgram {
     override val supported = device != null
     private val _pass = MutableStateFlow<BetaPass?>(null)
@@ -39,16 +41,20 @@ class SiteBetaProgram(
     /** Clé d'un test quitté hors ligne : le site doit encore effacer ce qu'il a reçu. */
     private val left = File(folder.path + "-left")
     private val log = BetaLog(folder, version, clock)
+    private val rewards = BetaGifts(PrintLab.artFolder(app), File(folder.path + "-owed"), { k -> ask("gift", buildJsonObject { put("key", k) }) }, open)
+    override val gifts: StateFlow<List<FilmProfile>> = rewards.frames
+    private val claiming = Mutex()
     private val mutex = Mutex()
     private var key: String? = null
     private var expiry: Job? = null
     private var shownAt = 0L; private var hiddenAt = 0L
 
     override suspend fun load() {
+        withContext(io) { rewards.load() }
         val o = withContext(io) { read(card) } ?: return
         val until = o["until"]?.jsonPrimitive?.longOrNull ?: return
         key = o["key"]?.jsonPrimitive?.content
-        if (until <= clock()) return end()
+        if (until <= clock()) return end(owed = true)
         withContext(io) { log.start(); log.catchCrashes() }
         show(o["name"]?.jsonPrimitive?.content.orEmpty(), until)
         scope.launch(io) { val since = o["exits"]?.jsonPrimitive?.longOrNull ?: 0; val seen = log.exits(app, since); if (seen != since && _pass.value != null) keep("exits" to JsonPrimitive(seen)) }
@@ -56,11 +62,13 @@ class SiteBetaProgram(
 
     private fun show(name: String, until: Long) {
         _pass.value = BetaPass(name, until)
-        expiry?.cancel(); expiry = scope.launch { delay((until - clock()).coerceAtLeast(0)); if (clock() >= until) end() }
+        expiry?.cancel(); expiry = scope.launch { delay((until - clock()).coerceAtLeast(0)); if (clock() >= until) end(owed = true) }
     }
 
-    /** Fin de période, exclusion ou départ : le téléphone redevient comme les autres, et n'a plus rien à envoyer. */
-    private suspend fun end() {
+    /** Fin de période, exclusion ou départ : le téléphone redevient comme les autres, et n'a plus rien à envoyer. [owed] : un remerciement l'attend peut-être. */
+    private suspend fun end(owed: Boolean = false) {
+        val k = key
+        if (owed && k != null) withContext(NonCancellable + io) { rewards.owe(k) }
         _pass.value = null; key = null; expiry?.cancel(); shownAt = 0
         withContext(NonCancellable + io) { log.release(); folder.deleteRecursively() }
         grant(0)
@@ -108,7 +116,7 @@ class SiteBetaProgram(
         if (supported) finishLeaving()
         return mutex.withLock {
             val k = key ?: return BetaSync.NONE; val until = _pass.value?.until ?: return BetaSync.NONE
-            if (until <= clock()) { end(); return BetaSync.ENDED }
+            if (until <= clock()) { end(owed = true); return BetaSync.ENDED }
             settle()
             val (json, files) = withContext(io) { parcel(k) }
             val (status, body) = ask("sync", json) ?: return BetaSync.WAITING
@@ -117,11 +125,13 @@ class SiteBetaProgram(
                     withContext(io) { files.forEach { it.delete() }; dropOldDays() }
                     accept(k, body); BetaSync.SENT
                 }
-                410 -> { end(); BetaSync.ENDED }
+                410 -> { end(owed = true); BetaSync.ENDED }
                 else -> BetaSync.WAITING
             }
         }
     }
+
+    override suspend fun claim(language: String): FilmProfile? = if (!supported) null else claiming.withLock { withContext(io) { rewards.claim(language) } }
 
     /** Ce qui attend, dans la limite d'un envoi ; le reste partira au suivant. */
     private fun parcel(k: String): Pair<JsonObject, List<File>> {

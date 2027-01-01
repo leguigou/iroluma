@@ -484,6 +484,10 @@ class ScreenshotTest {
     @Test fun betaSettings() = shot("227-beta-parametres", fr, screen = Screen.Settings, act = ::tester)
     @Test fun betaMine() = shot("228-beta-participation", fr, screen = Screen.Beta, act = ::tester)
     @Test fun betaReport() = shot("229-beta-signaler", fr, screen = Screen.Report) { tester(it); it.betaTests.edit { r -> r.copy(subject = "Le zoom saute", message = "En passant de 1x à 2x, l'image se fige une seconde.") } }
+    private fun gifted(m: AppModel) { (m.platform as DemoPlatform).program.gifts.value = listOf(DEMO_GIFT.film) }
+    @Test fun betaGift() = shot("231-cadre-testeur", fr, screen = Screen.BetaGift(DEMO_GIFT.film.id), act = ::gifted)
+    @Test @Config(qualifiers = "w384dp-h1100dp-420dpi") fun betaGiftFilms() = shot("232-cadre-testeur-liste", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), screen = Screen.Frames, act = ::gifted)
+    @Test fun betaGiftFinder() = shot("233-cadre-testeur-viseur", fr) { gifted(it); it.betaTests.useGift(DEMO_GIFT.film.id); it.shooting.shutter() }
     @Test fun betaReportEmpty() = shot("230-beta-signaler-ja", AppSettings(language = "ja"), screen = Screen.Report, act = ::tester)
 }
 

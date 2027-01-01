@@ -580,6 +580,11 @@
     <string name="beta_mine">My participation</string>
     <string name="beta_on">Beta test on. Report anything from the settings.</string>
     <string name="beta_ended">The beta test is over on this phone. Thank you!</string>
+    <string name="beta_vip">VIP</string>
+    <string name="beta_gift_title">A frame for you</string>
+    <string name="beta_gift_text">You took the time to test IROLUMA and to write to us. This frame is reserved for testers. It stays on your phone, with the other frames.</string>
+    <string name="beta_gift_use">Use this frame</string>
+    <string name="beta_gift_notice">Thank you! A frame for testers is waiting with the other frames.</string>
     <string name="beta_intro">You are about to help improve IROLUMA. Until the end of the test, you can report a problem or an idea from the settings.</string>
     <string name="beta_name">First name or nickname</string>
     <string name="beta_shared">What is shared</string>
@@ -588,7 +593,7 @@
     <string name="beta_s3">Faults: error messages, and a technical log of the screens and settings used</string>
     <string name="beta_s4">The messages you send</string>
     <string name="beta_never">Never your photos, videos, sound, location or contacts.</string>
-    <string name="beta_keep">Only the maker of IROLUMA sees this, on iroluma.deloffre.fr. Use and faults are erased 90 days after the test, or as soon as you leave it. An encrypted fingerprint recognises this phone if the app is reinstalled.</string>
+    <string name="beta_keep">Only the maker of IROLUMA sees this, on iroluma.deloffre.fr. Use and faults are erased 90 days after the test, or as soon as you leave it. An encrypted fingerprint recognises this phone if the app is reinstalled. When the test ends, the phone asks the site whether something is waiting for it, nothing more.</string>
     <string name="beta_agree">I agree to share this information during the beta test</string>
     <string name="beta_join">Join the beta test</string>
     <string name="beta_unknown">This QR Code is no longer valid. Ask for the new one.</string>
@@ -610,5 +615,5 @@
     <string name="report_send">Send</string>
     <string name="report_sent">Thank you, your message has been sent</string>
     <string name="report_kept">Message saved. It will be sent next time you open IROLUMA online.</string>
-    <string name="privacy_beta">Beta test: only if you film a tester's QR Code and agree, until the end of the test, IROLUMA sends iroluma.deloffre.fr your nickname, the phone's model and language, daily use, faults with a technical log, and the messages you write. Never your photos, videos, sound or location. You can leave the test at any time in the settings.</string>
+    <string name="privacy_beta">Beta test: only if you film a tester's QR Code and agree, until the end of the test, IROLUMA sends iroluma.deloffre.fr your nickname, the phone's model and language, daily use, faults with a technical log, and the messages you write. Never your photos, videos, sound or location. You can leave the test at any time in the settings. When the test ends, the phone asks the site whether something is waiting for it, nothing more.</string>
 </resources>

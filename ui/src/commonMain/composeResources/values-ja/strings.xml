@@ -580,6 +580,11 @@
     <string name="beta_mine">参加状況</string>
     <string name="beta_on">ベータテストを開始しました。気づいた点は設定から報告できます。</string>
     <string name="beta_ended">この端末でのベータテストは終了しました。ありがとうございました。</string>
+    <string name="beta_vip">VIP</string>
+    <string name="beta_gift_title">あなたへのフレーム</string>
+    <string name="beta_gift_text">IROLUMAを試し、ご意見を送っていただきありがとうございました。これはテスター限定のフレームです。ほかのフレームと一緒に、この端末に残ります。</string>
+    <string name="beta_gift_use">このフレームを使う</string>
+    <string name="beta_gift_notice">ありがとうございます。テスター限定のフレームが、ほかのフレームと一緒に入っています。</string>
     <string name="beta_intro">IROLUMAの改善にご協力ください。テスト期間中は、設定から不具合やアイデアを報告できます。</string>
     <string name="beta_name">名前またはニックネーム</string>
     <string name="beta_shared">共有される情報</string>
@@ -588,7 +593,7 @@
     <string name="beta_s3">不具合：エラーメッセージと、使用した画面や設定の技術ログ</string>
     <string name="beta_s4">送信したメッセージ</string>
     <string name="beta_never">写真、動画、音声、位置情報、連絡先が共有されることはありません。</string>
-    <string name="beta_keep">これらの情報を見られるのはIROLUMAの制作者だけです（iroluma.deloffre.fr）。利用状況と不具合の記録は、テスト終了の90日後、または参加をやめた時点で削除されます。再インストール時に同じ端末とわかるよう、暗号化された識別値を使います。</string>
+    <string name="beta_keep">これらの情報を見られるのはIROLUMAの制作者だけです（iroluma.deloffre.fr）。利用状況と不具合の記録は、テスト終了の90日後、または参加をやめた時点で削除されます。再インストール時に同じ端末とわかるよう、暗号化された識別値を使います。テスト終了後、端末はサイトにお知らせの有無だけを問い合わせます。</string>
     <string name="beta_agree">ベータテスト期間中、これらの情報を共有することに同意します</string>
     <string name="beta_join">ベータテストに参加</string>
     <string name="beta_unknown">このQRコードは無効になりました。新しいものをお求めください。</string>
@@ -610,5 +615,5 @@
     <string name="report_send">送信</string>
     <string name="report_sent">ありがとうございます。メッセージを送信しました</string>
     <string name="report_kept">メッセージを保存しました。次回オンラインで起動したときに送信します。</string>
-    <string name="privacy_beta">ベータテスト：テスター用QRコードを読み取り、同意した場合に限り、テスト終了まで、ニックネーム、端末の機種と言語、日ごとの利用状況、技術ログ付きの不具合情報、送信したメッセージをiroluma.deloffre.frに送ります。写真、動画、音声、位置情報は決して送りません。設定からいつでもやめられます。</string>
+    <string name="privacy_beta">ベータテスト：テスター用QRコードを読み取り、同意した場合に限り、テスト終了まで、ニックネーム、端末の機種と言語、日ごとの利用状況、技術ログ付きの不具合情報、送信したメッセージをiroluma.deloffre.frに送ります。写真、動画、音声、位置情報は決して送りません。設定からいつでもやめられます。テスト終了後、端末はサイトにお知らせの有無だけを問い合わせます。</string>
 </resources>

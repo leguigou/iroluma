@@ -18,13 +18,13 @@
 - Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
 
 - Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : « Ocean Drive », dessiné pour IROLUMA et activé seul, et douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
-- Bêta-test (`/adminluma/beta/`, `/beta/`, `/apk/beta/join`, `sync`, `leave`) : périodes, QR Code, accord, usage par jour, pannes, messages suivis comme des tickets. Essayé par les essais automatiques et un serveur local, pas encore sur téléphone.
+- Bêta-test (`/adminluma/beta/`, `/beta/`, `/apk/beta/join`, `sync`, `leave`, `gift`) : périodes, QR Code, accord, usage par jour, pannes, messages suivis comme des tickets, cadre de remerciement pour 3 jours d'usage et 1 message. Essayé par les essais automatiques et un serveur local, pas encore sur téléphone.
 
 ## En cours
 - Essais sur téléphone.
 
 ## Reste à faire
-- Bêta-test : premier essai réel (QR Code, accord, message envoyé puis hors ligne, champ au-dessus du clavier, clôture, exclusion). Les blocages et pannes du moteur ne remontent que depuis Android 11. Chaque version publiée part encore à tout le monde : une version réservée aux testeurs n'existe pas.
+- Bêta-test : premier essai réel (QR Code, accord, message envoyé puis hors ligne, champ au-dessus du clavier, clôture, exclusion, arrivée du cadre de remerciement, qui doit rester après une mise à jour). Mots japonais du cadre à faire relire. Les blocages et pannes du moteur ne remontent que depuis Android 11. Chaque version publiée part encore à tout le monde : une version réservée aux testeurs n'existe pas.
 - Faire relire l'accord du bêta-test (RGPD) par un professionnel avant de l'ouvrir au-delà de proches.
 - Cadre Ocean Drive : à voir sur téléphone (arrivée sans mise à jour, place des palmiers sur les visages).
 - Flamingo 400 : à juger sur téléphone, surtout les peaux en plein soleil et les enseignes la nuit.

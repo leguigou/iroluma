@@ -93,7 +93,16 @@ class BetaTests internal constructor(private val app: AppModel, private val scop
 
     // --- Échanges
     /** À l'ouverture et en quittant l'application, jamais pendant une prise. Sans bêta-test, le site n'est pas joint. */
-    fun sync() { if (program.supported && !busy) scope.launch { program.sync() } }
+    fun sync() { if (program.supported && !busy) scope.launch { program.sync(); thank() } }
+    /** Le cadre de remerciement, s'il vient d'arriver. Il ne se montre que sur le viseur au repos : il est déjà rangé avec les autres. */
+    private suspend fun thank() {
+        if (busy) return
+        val frame = program.claim(app.stored.first().language ?: app.platform.systemLanguage) ?: return
+        app.contents.first { it.available(frame.id) }
+        if (app.screen.value == Screen.Camera && !busy && app.engine.value.poses.isEmpty()) app.open(Screen.BetaGift(frame.id)) else app.say(Notice.BETA_GIFT)
+    }
+    /** Pose le cadre reçu et revient au viseur. */
+    fun useGift(id: String) { if (app.films.selectFrame(app.content.profile(id))) app.toCamera() }
     fun visible(on: Boolean) { program.visible(on); if (!on && program.pass.value != null) sync() }
 
     private companion object {

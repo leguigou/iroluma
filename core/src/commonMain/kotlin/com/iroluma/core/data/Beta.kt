@@ -1,5 +1,6 @@
 package com.iroluma.core.data
 
+import com.iroluma.core.look.FilmProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -52,6 +53,10 @@ interface BetaProgram {
     fun note(line: String)
     /** Une erreur que l'application a surmontée. */
     fun trouble(title: String)
+    /** Cadres reçus en remerciement, gardés après le bêta-test. */
+    val gifts: StateFlow<List<FilmProfile>>
+    /** Période finie : demande au site si un cadre attend ce téléphone, avec sa seule clé. Rend celui qui vient d'arriver, dans [language]. */
+    suspend fun claim(language: String): FilmProfile?
 }
 
 object NoBeta : BetaProgram {
@@ -66,4 +71,6 @@ object NoBeta : BetaProgram {
     override fun took(photo: Boolean) = Unit
     override fun note(line: String) = Unit
     override fun trouble(title: String) = Unit
+    override val gifts: StateFlow<List<FilmProfile>> = MutableStateFlow(emptyList())
+    override suspend fun claim(language: String): FilmProfile? = null
 }

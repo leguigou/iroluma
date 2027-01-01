@@ -32,10 +32,16 @@ data class Season(
     /** La date de fin est montrée. */ val showEnd: Boolean = true,
     /** Nombre de jours avant la fin où l'on compte ce qui reste. */ val countdown: Int = 0,
     /** Pastille « Nouveau » sur la cartouche. */ val badge: Boolean = false,
+    /** Offert à ce téléphone : ni date, ni réglage pour le couper. */ val kept: Boolean = false,
 ) {
     fun on(today: Day) = today in from..until
     /** Jours restants, aujourd'hui compris : 1 le dernier jour. */
     fun left(today: Day) = until.number - today.number + 1
+
+    companion object {
+        /** Un cadre reçu en cadeau se range avec ceux du moment, sans jamais finir. */
+        fun kept(film: FilmProfile) = Season(film, Day(2020, 1, 1), Day(2099, 12, 31), showEnd = false, kept = true)
+    }
 }
 
 /**

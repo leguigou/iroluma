@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import config
-from beta import KEEP_DAYS
+from beta import GIFT_DAYS, GIFT_MESSAGES, KEEP_DAYS, missing
 from formats import film_day, fr_when
 from qr import qr_png
 from routes_admin import admin_page
@@ -24,6 +24,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;padding:12px;bor
 .state{display:inline-block;padding:1px 9px;border-radius:20px;border:1px solid #8a745d;font-size:14px;color:#f3e9d8} .state.new{background:#a50f0a;border-color:#d3261c} .state.doing{background:#7a4a10;border-color:#c98a2c}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:0 0 18px} .facts div{padding:10px 12px;border:1px solid #45342a;border-radius:9px} .facts b{display:block;font-size:22px;font-weight:600}
 details summary{cursor:pointer;min-height:46px;display:flex;align-items:center;color:#f0c79a;list-style:none} summary::before{content:"+";flex:none;width:22px;font-weight:600} details[open]>summary::before{content:"\\2212"}
+.leathers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px} .leathers button{width:100%;padding:6px 4px 8px;border-radius:10px;border:1px solid #5b4636;background:#0e0a07;color:#fff6e6;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer} .leathers img{display:block;width:100%;margin:0 0 6px} .leathers button:focus-visible{outline:3px solid #f2992e}
+.reward{display:flex;gap:16px;align-items:flex-start;margin:0 0 14px} .reward img{width:96px;flex:none}
 .wide td:nth-child(2){min-width:50px} .wide td:nth-child(n+3),.wide th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 """
 
@@ -76,16 +78,43 @@ def period_form(action, button, p=None):
 <button class="key red" type="submit">{button}</button></form>"""
 
 
-def phone_row(p):
+def merit(p, said):
+    """Où en est un téléphone : « mérite le cadre », ou ce qui lui manque."""
+    if p["given"]:
+        return "cadre reçu"
+    days, messages = missing(p["days"], said.get(p["id"], 0))
+    short = [many(days, "jour")] * bool(days) + [many(messages, "message")] * bool(messages)
+    return f'il manque {" et ".join(short)} pour le cadre' if short else "mérite le cadre"
+
+
+def reward(beta, tickets, films, p, phones):
+    """Le cadre remis à la fin d'une période : à choisir, à vérifier, puis prêt."""
+    it = films.get(p["frame"]) if p["frame"] else None
+    said = tickets.told()
+    here = [x for x in phones if not x["out"]]
+    good = [x for x in here if not any(missing(x["days"], said.get(x["id"], 0)))]
+    rule = f"""<p class="sub">Un cadre remis à la fin de la période à ceux qui ont utilisé l'application au moins {GIFT_DAYS} jours et envoyé au moins {many(GIFT_MESSAGES, "message")}. Il reste ensuite sur leur téléphone. Personne n'en est prévenu d'avance.</p>"""
+    choice = f"""<div class="leathers">{"".join(f'<form method="post" action="{config.BETA_PATH}/frame"><input type="hidden" name="id" value="{esc(m["id"])}"><input type="hidden" name="period" value="{p["id"]}"><button type="submit"><img src="/assets/modeles/{m["doc"]["cards"][0]["art"]["en"]}" alt="" loading="lazy">{esc(m["title"])}</button></form>' for m in films.beta_models())}</div>"""
+    if not it:
+        return f"""<h2>Cadre de remerciement</h2>{rule}<p class="sub">Touchez un cuir : l'éditeur s'ouvre avec le nom de la période déjà gravé.</p>{choice}"""
+    ready = it["state"] == "on"
+    return f"""<h2>Cadre de remerciement</h2>{rule}<div class="reward"><img src="/apk/films/{it["doc"]["cards"][0]["art"]["en"]}" alt="Cadre choisi"><div>
+<p class="sub">{f"<strong>Prêt.</strong> {many(len(good), 'testeur')} sur {len(here)} le {'mérite' if len(good) < 2 else 'méritent'}, {many(len([x for x in phones if x['given']]), 'cadre remis', 'cadres remis')}." if ready else "<strong>Pas encore prêt.</strong> Ouvrez-le, vérifiez-le, puis touchez « Enregistrer et activer ». Sans cela, personne ne le recevra."}</p>
+<a class="key {"plate" if ready else "red"}" href="{config.FILMS_PATH}/editer?{urlencode({"id": p["frame"]})}">{"Modifier" if ready else "Ouvrir et vérifier"}</a></div></div>
+<details><summary>Choisir un autre cuir</summary>{choice}</details>"""
+
+
+def phone_row(p, said):
     # La version dit si le testeur a bien reçu la dernière mise à jour.
     return f"""<li><div><a href="{config.BETA_PATH}/telephone?{urlencode({"id": p["id"]})}"><b>{who(p)}</b></a>{' <span class="state">Exclu</span>' if p["out"] else ""}
 <small>{esc(p["model"])} · {esc(p["system"])} · IROLUMA {esc(p["version"])}</small>
-<small>Vu le {when(p["seen"])} · {many(p["opens"], "ouverture")} · {spent(p["seconds"])} · {many(p["photos"], "photo")} · {many(p["videos"], "vidéo")}{f' · {many(p["errors"], "panne")}' if p["errors"] else ""}</small></div>
+<small>Vu le {when(p["seen"])} · {many(p["opens"], "ouverture")} · {spent(p["seconds"])} · {many(p["photos"], "photo")} · {many(p["videos"], "vidéo")}{f' · {many(p["errors"], "panne")}' if p["errors"] else ""}</small>
+{"" if p["out"] else f'<small>{merit(p, said).capitalize()}</small>'}</div>
 {act("readmit", "Réadmettre", p["id"]) if p["out"] else act("exclude", "Exclure", p["id"])}</li>"""
 
 
-def render_period(beta, counts, message="", error=""):
-    p = beta.period()
+def render_period(beta, tickets, films, message="", error=""):
+    p, counts, said = beta.period(), tickets.counts(), tickets.told()
     past = [x for x in beta.periods() if not p or x["id"] != p["id"]]
     if p:
         phones = beta.phones(p["id"])
@@ -100,7 +129,8 @@ def render_period(beta, counts, message="", error=""):
 <p class="sub">Un nouveau QR Code remplace celui-ci ; les téléphones déjà inscrits restent testeurs.</p>
 <h2>{many(len([x for x in phones if not x["out"]]), "testeur")}</h2>
 <div class="facts"><div><b>{total["opens"]}</b>ouvertures</div><div><b>{spent(total["seconds"])}</b>d'utilisation</div><div><b>{total["photos"]}</b>photos</div><div><b>{total["videos"]}</b>vidéos</div></div>
-{f"<ul>{''.join(map(phone_row, phones))}</ul>" if phones else '<p class="sub">Personne n’a encore filmé le QR Code.</p>'}
+{f"<ul>{''.join(phone_row(x, said) for x in phones)}</ul>" if phones else '<p class="sub">Personne n’a encore filmé le QR Code.</p>'}
+{reward(beta, tickets, films, p, phones)}
 <details><summary>Modifier le nom, les dates ou Premium</summary>{period_form("change", "Enregistrer", p)}</details>
 <details><summary>Clôturer maintenant</summary><p class="sub">Chaque téléphone redevient comme les autres à sa prochaine ouverture avec internet, ou au plus tard le {film_day(p["last"])} à minuit. Pour revenir, il faudra filmer le QR Code d'une nouvelle période.</p>{act("close", "Clôturer la période", style="red")}</details>"""
     else:
@@ -112,14 +142,14 @@ def render_period(beta, counts, message="", error=""):
     return page("", body, counts, message, error)
 
 
-def render_past(beta, counts, key):
+def render_past(beta, tickets, films, key):
     """Une période terminée : ses téléphones, tant qu'ils ne sont pas effacés."""
     p = next((x for x in beta.periods() if str(x["id"]) == key), None)
     if not p:
         return None
-    phones = beta.phones(p["id"])
+    phones, said = beta.phones(p["id"]), tickets.told()
     return page("", f"""<h2>{esc(p["name"])}</h2><p class="sub">Du {film_day(p["first"])} au {film_day(p["last"])}</p>
-{f"<ul>{''.join(map(phone_row, phones))}</ul>" if phones else '<p class="sub">Aucun téléphone gardé.</p>'}""", counts)
+{f"<ul>{''.join(phone_row(x, said) for x in phones)}</ul>{reward(beta, tickets, films, p, phones)}" if phones else '<p class="sub">Aucun téléphone gardé.</p>'}""", tickets.counts())
 
 
 def render_phone(beta, tickets, counts, key, message=""):

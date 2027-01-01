@@ -19,6 +19,7 @@ os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_TOKEN="jeton-de-test", APK_
                   SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app  # noqa: E402
+import beta  # noqa: E402
 import config  # noqa: E402
 import routes_admin  # noqa: E402
 import store  # noqa: E402
@@ -610,7 +611,7 @@ class SeasonFilms(Unlocks):
         status, got = self.trial(code)
         ids = [f["film"]["id"] for f in got["films"]]
         self.assertEqual((200, [keys[0], keys[2], keys[1]]), (status, ids[:3]))
-        self.assertEqual(3 + len(store.FILMS.model_list()), len(ids))  # puis les modèles
+        self.assertEqual(3 + len(store.FILMS.model_list()) - len(store.FILMS.beta_models()), len(ids))  # puis les modèles, sans les cadres de testeurs
         self.assertEqual({("2020-01-01", "2099-12-31", False)}, {(f["from"], f["until"], f["showEnd"]) for f in got["films"]})
         for f in got["files"]:
             self.assertEqual(200, self.call_status(f"/apk/films/{f}"))
@@ -677,13 +678,13 @@ class SeasonFilms(Unlocks):
             self.assertEqual(200, self.call("POST", "/adminluma/pellicules/model", {"id": m["id"]}, self.cookie)[0])
         films = store.FILMS.every()
         self.assertEqual({"draft"}, {f["state"] for f in films})
-        self.assertEqual(13, len(films))
+        self.assertEqual(17, len(films))
         page = self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1]
         self.assertIn("Minuit", page)
         key = films[0]["id"]
         self.assertEqual(200, self.call("GET", f"/adminluma/pellicules/editer?id={key}", cookie=self.cookie)[0])
         self.assertEqual(200, self.call("POST", "/adminluma/pellicules/duplicate", {"id": key}, self.cookie)[0])
-        self.assertEqual(14, len(store.FILMS.every()))
+        self.assertEqual(18, len(store.FILMS.every()))
         old = time.time() - 2 * 86400
         for name in os.listdir(store.FILMS.folder):
             os.utime(os.path.join(store.FILMS.folder, name), (old, old))
@@ -829,6 +830,59 @@ class BetaTests(Unlocks):
         self.admin("forget", id=key)
         self.assertEqual(410, self.ask("sync", key="B" * 27)[0])
         self.assertEqual(400, self.admin("exclude", id=key)[0])
+
+    def use(self, key, days, messages, first=1):
+        self.ask("sync", key=key, days=[{"day": self.day(-d), "opens": 1, "seconds": 60, "photos": 0, "videos": 0} for d in range(days)], tickets=[self.ticket(first + n) for n in range(messages)])
+
+    def test_the_frame_goes_to_those_who_really_tested(self):
+        """Trois jours d'usage et un message, pas l'un ou l'autre ; et seulement la période finie, le cadre activé."""
+        code, keys = self.start(), ["A" * 27, "B" * 27, "C" * 27, "D" * 27]
+        for i, (key, days, messages) in enumerate(zip(keys, (3, 3, 2, 4), (1, 0, 2, 1))):
+            self.assertEqual(200, self.join(code, key=key, phone=f"{i:032x}", name=f"Testeur {i}")[0])
+            self.use(key, days, messages, 10 * i)
+        self.admin("exclude", id=next(p["id"] for p in store.BETA.phones(1) if p["name"] == "Testeur 3"))
+        page = self.see()[1]
+        for said in ("Mérite le cadre", "Il manque 1 message pour le cadre", "Il manque 1 jour pour le cadre", "Cuir noir"):
+            self.assertIn(said, page)
+        status, _, headers = self.call("POST", "/adminluma/beta/frame", {"id": "beta-noir", "period": "1"}, self.cookie)
+        self.assertEqual((303, "/adminluma/pellicules/editer?id=ev-vip-mars"), (status, dict(headers)["Location"]))
+        self.assertEqual(400, self.admin("frame", id="christmas", period="1")[0], "un cadre de tout le monde n'est pas un cadeau")
+        doc = store.FILMS.get("ev-vip-mars")["doc"]
+        self.assertEqual(["Mars", self.day()[:4]], [t["words"]["en"] for t in doc["cards"][0]["texts"][1:3]])
+        self.assertEqual(202, self.ask("gift", key=keys[0])[0], "la période court encore")
+        self.assertIn("Pas encore prêt", self.see()[1])
+        self.admin("close")
+        self.assertEqual(202, self.ask("gift", key=keys[0])[0], "cadre en brouillon")
+        store.FILMS.set_state("ev-vip-mars", "on")
+        status, answer = self.ask("gift", key=keys[0])
+        self.assertEqual((200, "VIP Mars"), (status, answer["film"]["name"]))
+        name = answer["film"]["cards"][0]["art"]["values"]["en"]
+        self.assertIn(name, answer["files"])
+        self.assertEqual(200, self.call_status(f"/apk/films/{name}"))
+        self.assertEqual([404, 404, 404, 404], [self.ask("gift", key=k)[0] for k in (*keys[1:], "Z" * 27)])
+        self.assertIn("Cadre reçu", self.see("?periode=1")[1])
+        # Ni dans la liste publique, ni au retour d'une nouvelle période ; il reste dû à l'ancienne clé.
+        self.assertNotIn("ev-vip-mars", [f["film"]["id"] for f in store.FILMS.catalog(date.today())["films"]])
+        self.start()
+        self.assertEqual(200, self.ask("gift", key=keys[0])[0])
+        self.assertIn("Réservés aux bêta-testeurs", self.call("GET", "/adminluma/pellicules/", cookie=self.cookie)[1])
+        store.FILMS.delete("ev-vip-mars")
+        self.assertEqual(202, self.ask("gift", key=keys[0])[0])
+
+    def test_the_first_beta_base_is_completed(self):
+        """La base mise en ligne avant les cadres s'ouvre et se complète seule."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "beta.db")
+            old = beta.SCHEMA
+            for cut in (", frame TEXT NOT NULL DEFAULT ''", " given INTEGER NOT NULL DEFAULT 0,"):
+                self.assertIn(cut, old)
+                old = old.replace(cut, "")
+            with contextlib.closing(sqlite3.connect(path)) as c:
+                c.executescript(old)
+            b = beta.Beta(path, lambda: self.time)
+            b.open("Mars", self.day(), self.day(3), False)
+            self.assertEqual(200, b.join(b.period()["code"], self.KEY, self.PHONE, "Lou", {})[0])
+            self.assertEqual(0, b.phones(1)[0]["given"])
 
     def test_tickets_are_followed_to_the_end(self):
         self.join(self.start())

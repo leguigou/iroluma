@@ -16,6 +16,8 @@ SOUNDS = {"REFLEX": "Reflex", "RANGEFINDER": "Télémétrique", "MEDIUM": "Moyen
           "CINE": "Caméra", "CAMCORDER": "Caméscope", "DIGITAL": "Numérique", "NONE": "Aucun"}
 DISPLAYS = {"CINE": "Film", "CAMCORDER": "Caméscope", "MINIDV": "MiniDV", "DIGITAL": "Numérique", "SURVEILLANCE": "Surveillance"}
 STATES = ("draft", "on", "off")
+# À qui va le cadre : « beta », aux seuls testeurs d'une période, à sa fin (beta.py).
+AUDIENCES = ("", "beta")
 MAX_CELLS, MAX_SIDE, MAX_IMAGE, MAX_DOC = 8, 4096, 6 * 1024 * 1024, 256 * 1024
 FILE = re.compile(r"[0-9a-f]{64}\.(?:webp|png)")
 ID = re.compile(r"ev-[a-z0-9-]{1,40}")
@@ -168,7 +170,7 @@ def clean_texts(given, width, height, what):
         out.append({
             "words": spoken(t.get("words"), 60, f"{what}, texte", True), "font": text(t.get("font"), 30, "Police", True), "colour": colour(t.get("colour"), "Couleur du texte"),
             "x": number(t.get("x"), 0, width, "Place du texte"), "y": number(t.get("y"), 0, height, "Place du texte"), "w": number(t.get("w"), 8, width * 2, "Largeur du texte"),
-            "h": number(t.get("h"), 6, height, "Hauteur du texte"), "tilt": number(t.get("tilt", 0), -90, 90, "Inclinaison du texte"), "arc": number(t.get("arc", 0), -1, 1, "Courbe du texte"),
+            "h": number(t.get("h"), 6, height, "Hauteur du texte"), "tilt": number(t.get("tilt", 0), -90, 90, "Inclinaison du texte"), "arc": number(t.get("arc", 0), -1, 1, "Courbe du texte"), **({"engraved": True} if t.get("engraved") else {}),
         })
     return out
 
@@ -194,7 +196,7 @@ def clean(doc):
             "kind": choice(c.get("kind", "FILM"), KINDS, "Forme de la cartouche"), "label": bool(c.get("label")), "size": {"w": cw, "h": ch},
             "images": drawn(c.get("images"), "Cartouche"), "art": drawn(c.get("art"), "Cartouche"), "texts": clean_texts(c.get("texts"), cw, ch, "Cartouche"),
         },
-        "cards": [],
+        "cards": [], **({"audience": choice(doc["audience"], AUDIENCES, "Destinataires")} if doc.get("audience") else {}),
     }
     for k in (doc.get("cards") if isinstance(doc.get("cards"), list) else [])[:len(SHAPES)]:
         k = table(k)
@@ -216,6 +218,8 @@ def clean(doc):
         })
         if not out["cards"][-1]["art"]:
             raise Wrong(f"{what} : il manque le dessin.")
+    if out.get("audience") and not out["cards"]:
+        raise Wrong("Un cadre réservé aux testeurs a besoin d'une carte.")
     if len({k["shape"] for k in out["cards"]}) != len(out["cards"]):
         raise Wrong("Deux cartes ont le même format de photo : gardez-en une par format.")
     if len(json.dumps(out)) > MAX_DOC:

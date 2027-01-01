@@ -61,6 +61,11 @@ class Tickets:
                 kept.append(t["id"])
         return kept
 
+    def told(self):
+        """Nombre de messages par téléphone."""
+        with self.db() as c:
+            return dict(c.execute("SELECT phone, COUNT(*) FROM tickets WHERE phone<>'' GROUP BY phone").fetchall())
+
     def create(self, kind, subject, message):
         """Ticket ouvert par l'administration. Rend son numéro, ou None sans objet."""
         subject = clean(subject, MAX_SUBJECT).replace("\n", " ")

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Les réglages et recettes se sauvegardent ; l'index des vidéos dépend de fichiers locaux et reste sur l'appareil. -->
 <data-extraction-rules>
-    <cloud-backup><include domain="file" path="settings.json" /><include domain="file" path="luts" /></cloud-backup>
-    <device-transfer><include domain="file" path="settings.json" /><include domain="file" path="luts" /></device-transfer>
+    <cloud-backup><include domain="file" path="settings.json" /><include domain="file" path="luts" /><include domain="file" path="seasons/gifts" /></cloud-backup>
+    <device-transfer><include domain="file" path="settings.json" /><include domain="file" path="luts" /><include domain="file" path="seasons/gifts" /></device-transfer>
 </data-extraction-rules>

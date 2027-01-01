@@ -142,14 +142,15 @@ Dans `/adminluma/beta/`, trois onglets.
   - « Nouveau QR Code » : l'ancien n'inscrit plus personne, les testeurs déjà inscrits restent.
   - « Exclure » : le téléphone redevient comme les autres à sa prochaine ouverture avec internet, et ne peut pas revenir pendant la période, même réinstallé.
   - « Clôturer », ou la date de fin : tout le monde redevient comme avant. Une période close ne se rouvre pas ; la suivante a un nouveau QR Code, que tous doivent filmer.
+  - « Cadre de remerciement » : toucher un des quatre cuirs, vérifier dans l'éditeur, puis « Enregistrer et activer ». À la fin de la période, les testeurs qui ont 3 jours d'usage et au moins 1 message le reçoivent à l'ouverture suivante de l'application. La liste dit ce qui manque à chacun. Le cadre peut aussi être préparé après la clôture, depuis la période passée, dans les 90 jours.
 - **Messages** : un ticket par message. États : nouveau, à faire, en cours, résolu, sans suite. Notes et version qui corrige, avec l'historique. Le testeur n'en voit rien. « Liste à traiter, en texte » sort les tickets ouverts sans les noms.
 - **Pannes** : fermetures brutales, blocages et erreurs, regroupés ; « Créer un ticket » pour en suivre une.
 
-Côté application : rien n'est noté ni envoyé avant l'accord. Ensuite, `/apk/beta/sync` est joint à l'ouverture, en quittant l'application et à l'envoi d'un message, jamais pendant une prise. Une réponse 410 met fin au test sur ce téléphone.
+Côté application : rien n'est noté ni envoyé avant l'accord. Ensuite, `/apk/beta/sync` est joint à l'ouverture, en quittant l'application et à l'envoi d'un message, jamais pendant une prise. Une réponse 410 met fin au test sur ce téléphone. Ensuite, `/apk/beta/gift` est demandé à l'ouverture, avec la seule clé, jusqu'à une réponse : 200 le cadre, 202 pas encore prêt, 404 rien.
 
 - Données : `/data/beta.db` (téléphones sous forme d'empreintes, surnom, modèle, usage par jour, pannes), effacées 90 jours après la période ; `/data/tickets.db`, gardé. À sauvegarder avec le reste.
 - À faire relire par un professionnel : texte de l'accord, information RGPD, durée de conservation.
-- Code : `server/beta.py`, `tickets.py`, `routes_beta.py`, `beta_pages.py`, `app/src/site/.../Beta.kt` et `BetaLog.kt`. Absent de la version Google Play.
+- Code : `server/beta.py`, `tickets.py`, `routes_beta.py`, `beta_pages.py`, `app/src/site/.../Beta.kt`, `BetaLog.kt` et `BetaGifts.kt`. Absent de la version Google Play.
 
 ## Dans l'application
 

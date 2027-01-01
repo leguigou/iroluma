@@ -1,5 +1,6 @@
 package com.iroluma.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
@@ -23,6 +24,7 @@ import com.iroluma.ui.parts.Confirm
 import com.iroluma.ui.parts.MetalButton
 import com.iroluma.ui.parts.NoticeBar
 import com.iroluma.ui.parts.Page
+import com.iroluma.ui.parts.seasonArt
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import org.jetbrains.compose.resources.stringResource
@@ -132,4 +134,19 @@ fun ReportScreen(model: AppModel) {
             Words(stringResource(Res.string.report_note), muted = true)
         } }
     }
+}
+
+/** Le cadre remis à la fin du test : il est déjà rangé avec les autres, cet écran ne fait que l'annoncer. */
+@Composable
+fun BetaGiftScreen(model: AppModel, id: String) {
+    val contents by model.contents.collectAsState(); val skin = LocalSkin.current
+    val frame = contents.profile(id); val card = frame.cards.firstOrNull()
+    val art = seasonArt(model, card?.art?.get(""), 1100)
+    Page(model, stringResource(Res.string.beta_gift_title)) { Scroll {
+        Words(stringResource(Res.string.beta_gift_text))
+        if (card != null) Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(card.width / card.height.toFloat())) {
+            art?.let { Image(it, frame.name, Modifier.fillMaxSize()) }
+        }
+        MetalButton(stringResource(Res.string.beta_gift_use), Modifier.fillMaxWidth()) { model.betaTests.useGift(id) }
+    } }
 }

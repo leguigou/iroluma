@@ -93,6 +93,7 @@ class DemoCamera(recording: Boolean = false) : CameraEngine {
 val DEMO_SPONSOR = Sponsorship("K".repeat(27), "Ab3_-Ab3_-xy", guests = 3, pending = 1, tiers = listOf(ReferralTier(5, 1), ReferralTier(10, 6), ReferralTier(15, 12)), guestDays = 7)
 
 /** Les modèles du site, tels que le serveur les envoie. */
+val DEMO_GIFT by lazy { Gift.parse(File("../tools/cadre-testeur-exemple.json").readText())!! }
 val DEMO_SEASONS by lazy { SeasonCatalog.parse(File("../tools/films-exemple.json").readText())!! }
 
 class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean = true, recording: Boolean = false, update: UpdateState = UpdateState.None) : AppPlatform {
@@ -194,6 +195,10 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
         override fun took(photo: Boolean) { asked += if (photo) "photo" else "vidéo" }
         override fun note(line: String) { journal += line }
         override fun trouble(title: String) { asked += "panne:$title" }
+        override val gifts = MutableStateFlow(emptyList<com.iroluma.core.look.FilmProfile>())
+        /** Ce que le site remettra à la prochaine demande. */
+        var gift: com.iroluma.core.look.FilmProfile? = null
+        override suspend fun claim(language: String) = gift?.also { asked += "cadeau:$language"; gift = null; gifts.value = listOf(it) }
     }
     /** Dessins de démonstration, lus dans les modèles du site. */
     override suspend fun seasonArt(name: String, side: Int): ImageBitmap? = File("../site/assets/modeles/$name").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path).asImageBitmap() }

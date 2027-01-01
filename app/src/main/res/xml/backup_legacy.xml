@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<full-backup-content><include domain="file" path="settings.json" /><include domain="file" path="luts" /></full-backup-content>
+<full-backup-content><include domain="file" path="settings.json" /><include domain="file" path="luts" /><include domain="file" path="seasons/gifts" /></full-backup-content>

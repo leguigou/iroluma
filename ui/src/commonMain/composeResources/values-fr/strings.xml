@@ -580,6 +580,11 @@
     <string name="beta_mine">Ma participation</string>
     <string name="beta_on">Bêta-test activé. Signalez tout depuis les paramètres.</string>
     <string name="beta_ended">Le bêta-test est terminé sur ce téléphone. Merci !</string>
+    <string name="beta_vip">VIP</string>
+    <string name="beta_gift_title">Un cadre pour vous</string>
+    <string name="beta_gift_text">Vous avez pris le temps d'essayer IROLUMA et de nous écrire. Ce cadre est réservé aux testeurs. Il reste sur votre téléphone, avec les autres cadres.</string>
+    <string name="beta_gift_use">Utiliser ce cadre</string>
+    <string name="beta_gift_notice">Merci ! Un cadre réservé aux testeurs vous attend avec les autres cadres.</string>
     <string name="beta_intro">Vous allez aider à améliorer IROLUMA. Jusqu'à la fin du test, vous pourrez signaler un problème ou une idée depuis les paramètres.</string>
     <string name="beta_name">Prénom ou surnom</string>
     <string name="beta_shared">Ce qui est partagé</string>
@@ -588,7 +593,7 @@
     <string name="beta_s3">Pannes : messages d'erreur, et journal technique des écrans et réglages utilisés</string>
     <string name="beta_s4">Les messages que vous envoyez</string>
     <string name="beta_never">Jamais vos photos, vos vidéos, le son, votre position ni vos contacts.</string>
-    <string name="beta_keep">Seul le créateur d'IROLUMA voit ces informations, sur iroluma.deloffre.fr. L'utilisation et les pannes sont effacées 90 jours après le test, ou dès que vous le quittez. Une empreinte chiffrée reconnaît ce téléphone si l'application est réinstallée.</string>
+    <string name="beta_keep">Seul le créateur d'IROLUMA voit ces informations, sur iroluma.deloffre.fr. L'utilisation et les pannes sont effacées 90 jours après le test, ou dès que vous le quittez. Une empreinte chiffrée reconnaît ce téléphone si l'application est réinstallée. À la fin du test, le téléphone demande au site si quelque chose l'attend, rien de plus.</string>
     <string name="beta_agree">J'accepte de partager ces informations pendant le bêta-test</string>
     <string name="beta_join">Rejoindre le bêta-test</string>
     <string name="beta_unknown">Ce QR Code n'est plus valable. Demandez le nouveau.</string>
@@ -610,5 +615,5 @@
     <string name="report_send">Envoyer</string>
     <string name="report_sent">Merci, votre message est envoyé</string>
     <string name="report_kept">Message gardé. Il partira à la prochaine ouverture avec internet.</string>
-    <string name="privacy_beta">Bêta-test : seulement si vous filmez un QR Code de testeur et donnez votre accord, jusqu'à la fin du test, IROLUMA envoie à iroluma.deloffre.fr votre surnom, le modèle et la langue du téléphone, l'utilisation par jour, les pannes avec un journal technique, et les messages que vous écrivez. Jamais vos photos, vos vidéos, le son ni votre position. Vous pouvez quitter le test à tout moment dans les paramètres.</string>
+    <string name="privacy_beta">Bêta-test : seulement si vous filmez un QR Code de testeur et donnez votre accord, jusqu'à la fin du test, IROLUMA envoie à iroluma.deloffre.fr votre surnom, le modèle et la langue du téléphone, l'utilisation par jour, les pannes avec un journal technique, et les messages que vous écrivez. Jamais vos photos, vos vidéos, le son ni votre position. Vous pouvez quitter le test à tout moment dans les paramètres. À la fin du test, le téléphone demande au site si quelque chose l'attend, rien de plus.</string>
 </resources>

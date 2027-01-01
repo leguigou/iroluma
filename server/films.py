@@ -97,7 +97,7 @@ class Films:
                 raise Wrong("Cette pellicule a été supprimée.")
             if not key:
                 root = "ev-" + (re.sub(r"[^a-z0-9]+", "-", re.sub(r"['’]", "", doc["names"]["en"].lower())).strip("-")[:24].strip("-") or "film")
-                if not re.search(r"-20\d\d$", root):
+                if not re.search(r"-20\d\d$", root) and not doc.get("audience"):
                     root += "-" + doc["from"][:4]
                 key, n = root, 1
                 while c.execute("SELECT 1 FROM films WHERE id=?", (key,)).fetchone():
@@ -133,7 +133,7 @@ class Films:
         if not it:
             raise Wrong("Cette pellicule a été supprimée.")
         doc = it["doc"]
-        for name in ("from", "until"):
+        for name in () if doc.get("audience") else ("from", "until"):
             y, rest = int(doc[name][:4]) + 1, doc[name][4:]
             doc[name] = f"{y}-02-28" if rest == "-02-29" else f"{y}{rest}"
         return self.save("", doc)
@@ -158,17 +158,33 @@ class Films:
             with self.db() as c:
                 c.execute("INSERT OR REPLACE INTO facts VALUES('started',?)", (json.dumps(done),))
 
-    def from_model(self, name, state=None):
-        """Un modèle livré avec le site devient un brouillon, sauf [state] contraire."""
+    def from_model(self, name, state=None, period="Beta", year=None):
+        """Un modèle livré avec le site devient un brouillon, sauf [state] contraire. [period] et [year] remplissent les mots d'un cadre de testeurs."""
         doc = next((m for m in self.model_list() if m["id"] == name), None)
         if doc is None:
             raise Wrong("Ce modèle n'existe pas.")
-        doc = clean(doc["doc"])
+        filled = json.dumps(doc["doc"], ensure_ascii=False)
+        for word, value in (("{periode}", period[:20].strip()), ("{annee}", str(year or time.localtime().tm_year))):
+            filled = filled.replace(word, json.dumps(value, ensure_ascii=False)[1:-1])
+        doc = clean(json.loads(filled))
         os.makedirs(self.folder, exist_ok=True)
         for f in files_of(doc):
             if not self.image(f):
                 shutil.copyfile(os.path.join(self.models, f), os.path.join(self.folder, f))
         return self.save("", doc, state)
+
+    # --- Cadres réservés aux bêta-testeurs
+    def beta_models(self):
+        return [m for m in self.model_list() if m["doc"].get("audience") == "beta"]
+
+    def gift(self, key):
+        """Ce que reçoit un testeur, avec la taille de chaque dessin. `None` tant que le cadre n'est pas activé."""
+        it = self.get(key) if key else None
+        if not it or it["state"] != "on" or it["doc"].get("audience") != "beta":
+            return None
+        film = public(key, it["doc"])["film"]
+        names = {f for part in (film["cartridge"], *film["cards"]) for f in part.get("art", {}).get("values", {}).values()}
+        return {"schema": 1, "film": film, "files": {f: os.path.getsize(self.picture(f)) for f in sorted(names) if self.picture(f)}}
 
     # --- Réglages
     def _fact(self, c, name, default):
@@ -206,7 +222,7 @@ class Films:
             return None
         docs = [(r["id"], json.loads(r["doc"])) for r in rows]
         names = {d["names"]["en"] for _, d in docs}
-        docs += [("ev-" + m["id"], clean(m["doc"])) for m in reversed(self.model_list()) if m["doc"]["names"]["en"] not in names]
+        docs += [("ev-" + m["id"], clean(m["doc"])) for m in reversed(self.model_list()) if m["doc"]["names"]["en"] not in names and not m["doc"].get("audience")]
         films, size = [], 0
         for key, doc in docs:
             it = {**public(key, doc), "from": "2020-01-01", "until": "2099-12-31", "showEnd": False, "countdown": 0}
@@ -223,7 +239,8 @@ class Films:
             # Il est déjà demain au Japon et encore hier à Hawaï : la date exacte se juge sur chaque téléphone.
             rows = c.execute("SELECT id,doc FROM films WHERE state='on' AND first<=? AND last>=? ORDER BY last, id",
                              ((today + timedelta(days=lead + 1)).isoformat(), (today - timedelta(days=1)).isoformat())).fetchall()
-        return self._listed([public(r["id"], json.loads(r["doc"])) for r in rows], hidden)
+        docs = [(r["id"], json.loads(r["doc"])) for r in rows]
+        return self._listed([public(k, d) for k, d in docs if not d.get("audience")], hidden)
 
     def _listed(self, films, hidden):
         used = {f for it in films for part in (it["film"]["cartridge"], *it["film"].get("cards", [])) for f in part.get("art", {}).get("values", {}).values()}
