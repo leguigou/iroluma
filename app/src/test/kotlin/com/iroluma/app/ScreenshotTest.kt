@@ -488,6 +488,13 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w384dp-h1100dp-420dpi") fun betaGiftFilms() = shot("232-cadre-testeur-liste", fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO)), screen = Screen.Frames, act = ::gifted)
     @Test fun betaGiftFinder() = shot("233-cadre-testeur-viseur", fr) { gifted(it); it.betaTests.useGift(DEMO_GIFT.film.id); it.shooting.shutter() }
     @Test fun betaReportEmpty() = shot("230-beta-signaler-ja", AppSettings(language = "ja"), screen = Screen.Report, act = ::tester)
+
+    private fun known(vararg fresh: String) = shippedContent().run { shipped.map { it.id } + lenses.map { it.id } }.toSet() - fresh.toSet()
+    private fun news(m: AppModel) { val p = m.platform as DemoPlatform; p.feed.catalog.value = DEMO_SEASONS; p.today = christmas; m.seasons.checkDay() }
+    @Test fun novelties() = shot("257-nouveautes", fr.copy(known = known("beauty-85", "glamour-100")))
+    @Test fun noveltiesSeason() = shot("258-nouveautes-du-moment-ja", AppSettings(language = "ja", themeId = "graphite", known = known()), act = ::news)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun noveltiesLandscape() = shot("259-nouveautes-paysage", AppSettings(language = "de", known = known("beauty-85", "glamour-100")), act = ::news)
+    @Test fun beautyLens() = shot("260-objectif-beaute", fr.copy(known = known("beauty-85", "glamour-100"))) { it.news.see(it.news.items.value.first()) }
 }
 
 private const val A54 = "w384dp-h832dp-450dpi"

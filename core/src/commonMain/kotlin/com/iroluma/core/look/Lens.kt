@@ -46,10 +46,12 @@ data class LensLook(
     val diffusion: Float = 0f,
     val halation: Float = 0f,
     val contrast: Float = 0f,
+    /** Grain de peau lissé, contours gardés. Reconnaît une couleur, jamais un visage. */
+    val skin: Float = 0f,
 ) {
     fun scaled(k: Float) = LensLook(
         1f + (crop - 1f) * k, distortion * k, edgeBlur * k, swirl * k, streak * k, mist * k, fringe * k,
-        vignette * k, softness * k, bloom * k, diffusion * k, halation * k, contrast * k,
+        vignette * k, softness * k, bloom * k, diffusion * k, halation * k, contrast * k, skin * k,
     )
 }
 

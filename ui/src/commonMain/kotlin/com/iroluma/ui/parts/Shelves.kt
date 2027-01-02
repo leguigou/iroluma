@@ -39,7 +39,7 @@ fun LensStrip(model: AppModel, lensId: String, onLens: (LensProfile) -> Unit, mo
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
     val lenses = model.content.lenses
-    val state = rememberLazyListState(lenses.indexOfFirst { it.id == lensId }.coerceAtLeast(1) - 1)
+    val state = rememberLazyListState((remember { model.news.place(lenses.map { it.id }) } ?: lenses.indexOfFirst { it.id == lensId }).coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(lenses, key = { it.id }) { p ->
             val on = p.id == lensId; val locked = p.premium && !premium.premium
@@ -73,7 +73,7 @@ fun FilmStrip(
     val films = remember(favorites, films) { films.sortedByDescending { it.id in favorites } }
     // Dans le viseur, la recette chargée le reste pendant qu'on la modifie.
     val activeRecipe = if (onOptions != null) recipes.firstOrNull { it.id == recipeId } else recipes.firstOrNull { it.profileId == profileId && it.adjustments == adjustments && (it.lens == null || it.lens == lens) }
-    val state = rememberLazyListState((recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)
+    val state = rememberLazyListState((remember { model.news.place(films.map { it.id }) }?.plus(recipes.size) ?: recipes.indexOf(activeRecipe).takeIf { it >= 0 } ?: (recipes.size + films.indexOfFirst { it.id == profileId })).coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(recipes, key = { "recipe-" + it.id }) { r ->
             FilmItem(model.content.profile(r.profileId), r.name, activeRecipe?.id == r.id, !premium.premium && Entitlements.needsPremium(r, model.content), false, onOptions?.let { o -> { o(FilmMenu(r.profileId, r.id)) } }, cartridge, { onRecipe(r) })

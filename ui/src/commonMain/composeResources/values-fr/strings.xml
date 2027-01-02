@@ -209,7 +209,7 @@
     <string name="a11y_lens">Objectif : %1$s</string>
     <string name="s_watermark">Signature IROLUMA sur les photos et vidéos</string>
     <string name="s_watermark_off">Retirer la signature IROLUMA</string>
-    <string name="p_line_lenses">Six objectifs virtuels de plus, dont Anamorphic et Swirl</string>
+    <string name="p_line_lenses">Neuf objectifs virtuels de plus, dont deux objectifs beauté</string>
     <string name="p_line_watermark">La signature IROLUMA peut être désactivée</string>
     <string name="options">Options</string>
     <string name="look_edit">Modifier les valeurs</string>
@@ -569,6 +569,8 @@
     <string name="season_left">Plus que %1$s jours</string>
     <string name="season_last">Dernier jour</string>
     <string name="season_new">NOUVEAU</string>
+    <string name="news_title">Nouveautés</string>
+    <string name="news_see">Voir</string>
     <string name="film_ended">Cette pellicule n'est plus disponible. Vos photos et vidéos ne changent pas.</string>
     <string name="frame_ended">Ce cadre n'est plus disponible. Vos photos ne changent pas.</string>
     <string name="privacy_seasons">Pellicules du moment : à l'ouverture, cette version demande à iroluma.deloffre.fr les pellicules du moment et leurs dessins, puis les garde sur votre téléphone. Aucun identifiant n'est envoyé ; comme pour tout site web, le serveur voit votre adresse IP. Vous pouvez désactiver cette recherche dans les paramètres.</string>

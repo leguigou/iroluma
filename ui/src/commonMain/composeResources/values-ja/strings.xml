@@ -209,7 +209,7 @@
     <string name="a11y_lens">レンズ：%1$s</string>
     <string name="s_watermark">写真と動画にIROLUMAの署名を入れる</string>
     <string name="s_watermark_off">IROLUMAの署名を消す</string>
-    <string name="p_line_lenses">AnamorphicやSwirlなど、さらに6本の仮想レンズ</string>
+    <string name="p_line_lenses">ビューティーレンズ2本を含む、さらに9本の仮想レンズ</string>
     <string name="p_line_watermark">IROLUMAの署名をオフにできます</string>
     <string name="options">オプション</string>
     <string name="look_edit">値を調整</string>
@@ -569,6 +569,8 @@
     <string name="season_left">残り%1$s日</string>
     <string name="season_last">最終日</string>
     <string name="season_new">NEW</string>
+    <string name="news_title">新着</string>
+    <string name="news_see">見る</string>
     <string name="film_ended">このフィルムは終了しました。撮影した写真と動画はそのままです。</string>
     <string name="frame_ended">このフレームは提供を終了しました。写真はそのまま残ります。</string>
     <string name="privacy_seasons">期間限定フィルム:このバージョンは起動時にiroluma.deloffre.frから期間限定フィルムとそのイラストを受け取り、スマートフォンに保存します。識別子は送信されません。ほかのウェブサイトと同様に、サーバーにはIPアドレスが伝わります。設定でオフにできます。</string>

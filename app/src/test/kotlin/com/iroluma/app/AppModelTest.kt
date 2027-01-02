@@ -758,6 +758,51 @@ class AppModelTest {
     private fun at(y: Int, m: Int, d: Int) = OsdClock(y, m, d, 9, 0, 0)
     private fun feast(s: AppSettings = AppSettings(), day: OsdClock = at(2027, 10, 31)) = DemoPlatform(s).apply { today = day; feed.catalog.value = DEMO_SEASONS }
 
+    private fun AppModel.news() = news.items.value.map { it.id }
+    private fun newsModel(known: Set<String>?, version: Int = AppSettings.VERSION) = DemoPlatform(AppSettings(version = version, known = known)).let { p -> p.today = com.iroluma.core.look.OsdClock(2027, 12, 24, 10, 0, 0); p to model(p) }
+    private val shippedIds get() = (content.shipped.map { it.id } + content.lenses.map { it.id }).toSet()
+
+    /** Première ouverture : aucune annonce. Ce qui arrive ce jour-là attend la suivante. */
+    @Test fun firstOpeningAnnouncesNothing() {
+        val (p, m) = newsModel(null)
+        assertEquals(emptyList(), m.news()); assertEquals(shippedIds, m.settings.value!!.known)
+        p.feed.catalog.value = DEMO_SEASONS; m.seasons.checkDay(); assertEquals(emptyList(), m.news())
+        assertEquals(listOf("ev-christmas", "ev-ho-ho-ho", "ev-ocean-drive"), model(p).news())
+    }
+
+    /** Une nouveauté s'annonce une fois, même si la fiche est fermée sans aller voir. */
+    @Test fun noveltiesAreAnnouncedOnce() {
+        val (p, m) = newsModel(shippedIds)
+        assertEquals(emptyList(), m.news()); p.feed.catalog.value = DEMO_SEASONS; m.seasons.checkDay(); assertEquals(3, m.news().size)
+        m.news.close(); assertEquals(emptyList(), m.news()); assertEquals(emptyList(), model(p).news()); assertEquals(Panel.NONE, m.panel.value)
+        // Repartie puis revenue, elle n'est plus nouvelle ; tout remettre à zéro ne la ramène pas non plus.
+        m.seasons.showSeasons(false); m.seasons.showSeasons(true); m.resetAll(); assertEquals(emptyList(), m.news()); assertEquals(emptyList(), model(p).news())
+    }
+
+    /** Aller voir ouvre le bon onglet, sans rien charger, et pas pendant une prise. */
+    @Test fun seeingANoveltyOpensItsDrawer() {
+        val (_, m) = newsModel(shippedIds - "glamour-100" - "jade-400"); assertEquals(listOf("jade-400", "glamour-100"), m.news())
+        val before = m.settings.value!!; val lens = m.news.items.value.last()
+        m.shooting.shutter(); m.news.see(lens); assertEquals(Panel.NONE, m.panel.value); assertEquals(2, m.news().size); m.shooting.finish()
+        m.news.see(lens); assertEquals(Panel.LENSES, m.panel.value); assertEquals(emptyList(), m.news())
+        assertEquals(before.copy(known = shippedIds), m.settings.value)
+    }
+
+    /** Une mise à jour depuis une version qui n'annonçait rien montre les objectifs beauté, et eux seuls. */
+    @Test fun updatingAnnouncesTheBeautyLenses() {
+        assertEquals(listOf("beauty-85", "glamour-100"), newsModel(null, version = 12).second.news())
+    }
+
+    /** Un cadre offert a son propre écran : il ne s'annonce pas deux fois. */
+    @Test fun aGiftIsNotAnnouncedTwice() {
+        val (p, m) = newsModel(shippedIds); p.program.gifts.value = listOf(DEMO_GIFT.film); assertTrue(m.content.available(DEMO_GIFT.film.id)); assertEquals(emptyList(), m.news())
+    }
+
+    /** Le mode essai montre tout : rien n'y est annoncé. */
+    @Test fun trialAnnouncesNothing() {
+        val (p, m) = newsModel(shippedIds); p.feed.trial.value = true; p.feed.catalog.value = DEMO_SEASONS; m.seasons.checkDay(); assertEquals(emptyList(), m.news())
+    }
+
     @Test fun seasonFilmsComeAndGoOnTheirDates() {
         val p = feast(day = at(2027, 9, 30)); val m = model(p); fun ids() = m.content.profiles.map { it.id }.filter { it.startsWith("ev-") }
         assertEquals(listOf("ev-autumn", "ev-ocean-drive"), ids()); assertFalse(m.content.available("jade-400"), "masquée à distance")

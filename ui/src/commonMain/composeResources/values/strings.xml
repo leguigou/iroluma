@@ -209,7 +209,7 @@
     <string name="a11y_lens">Lens: %1$s</string>
     <string name="s_watermark">IROLUMA signature on photos and videos</string>
     <string name="s_watermark_off">Remove the IROLUMA signature</string>
-    <string name="p_line_lenses">Six more virtual lenses, including Anamorphic and Swirl</string>
+    <string name="p_line_lenses">Nine more virtual lenses, including two beauty lenses</string>
     <string name="p_line_watermark">The IROLUMA signature can be turned off</string>
     <string name="options">Options</string>
     <string name="look_edit">Adjust values</string>
@@ -569,6 +569,8 @@
     <string name="season_left">%1$s days left</string>
     <string name="season_last">Last day</string>
     <string name="season_new">NEW</string>
+    <string name="news_title">What’s new</string>
+    <string name="news_see">View</string>
     <string name="film_ended">This film is no longer available. Your photos and videos stay as they are.</string>
     <string name="frame_ended">This frame is no longer available. Your photos stay as they are.</string>
     <string name="privacy_seasons">Limited-time films: when you open it, this version asks iroluma.deloffre.fr for the films of the moment and their artwork, and keeps them on your phone. No identifier is sent; as with any website, the server sees your IP address. You can turn this off in the settings.</string>

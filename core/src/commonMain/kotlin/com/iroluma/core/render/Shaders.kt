@@ -192,6 +192,7 @@ uniform vec4 uAnalogB;     // gigue, bruit, commutation de têtes, lignes visibl
 uniform vec4 uTape;        // décrochage, sa hauteur, pertes de signal, bords noirs
 uniform vec4 uLens;        // recadrage, barillet, flou des bords, flou tournant
 uniform vec4 uLensB;       // traînées, contraste, auréoles, fish-eye
+uniform float uSkin;       // grain de peau lissé
 uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -219,7 +220,7 @@ vec2 seeds(vec2 p, float cells, float density, float small, float large, float s
   return vec2(1.0 - smoothstep(r * (1.0 - soft), r * (1.0 + soft), length(v)), fract(a * 7.0 + c));
 }
 
-// Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
+""" + SKIN_FUNCTIONS + """// Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
 vec2 peephole(vec2 uv, float ratio) {
   vec2 e = (uv - vec2(0.505, 0.508)) * vec2(ratio, 1.0) / (0.5 * min(ratio, 1.0) * 0.86);
   // Le verre est serti à la main : son bord n'est pas un cercle parfait.
@@ -356,6 +357,8 @@ void main() {
     float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uAnalogA.x);
     if (k > 0.0) col = mix(col, edges(uv, ratio), k);
   }
+  // En dernier : ni la netteté de la pellicule ni le flou des bords ne ramènent le grain de peau. Une bande l'a déjà perdu.
+  if (uSkin > 0.0) { vec4 s = smoothen(uv, px); col = mix(col, s.rgb, s.a * uSkin * (1.0 - uAnalogA.x)); }
 
   // --- Lumière dans l'émulsion, en linéaire approché (gamma 2)
   vec3 lin = col * col;

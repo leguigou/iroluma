@@ -39,8 +39,8 @@ class ContentTest {
 
     @Test fun lensesAreValidAndStayInFrame() = runTest {
         val c = content()
-        assertEquals(10, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
-        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(10, c.lenses.map { it.look }.toSet().size)
+        assertEquals(12, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
+        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(12, c.lenses.map { it.look }.toSet().size)
         c.lenses.forEach { assertEquals(setOf("fr", "en", "es", "it", "de", "ja"), it.description.values.keys) }
         // Force nulle : l'image de la pellicule, inchangée. Force pleine : aucun effet ne sort de ses bornes.
         val film = c.profile("epoca-1930")

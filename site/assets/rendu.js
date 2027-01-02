@@ -111,7 +111,7 @@
       uSeconds: [t % 3600], uSeed: [R(1)], uWeave: weave, uGlow: [l.halation, l.bloom, l.diffusion, flicker], uOptics: [l.vignette, l.aberration, l.sharpness, light],
       uGrainA: [l.grain.amount, l.grain.size, l.grain.color, R(4) > .5 ? 1 : -1], uGrainB: [R(2), R(3)], uLeak: [leak[0], leak[1], Math.max(leak[2], .05), leak[3]],
       uAnalogA: [a.amount, a.lines > 0 ? a.lines : 480, a.chromaBleed, a.chromaShift], uAnalogB: [a.lineJitter, a.noise, a.headSwitch, a.scanlines], uTape: [slip, slipPos, drops, a.border],
-      uDust: dust, uScratch: scratch, uWear: [l.dust * gust, l.sparkle, l.dust, R(33)], uHair: hair, uLens: [1, 0, 0, 0], uLensB: [0, 0, 0, l.fisheye], uMirrors: [l.mirrors],
+      uDust: dust, uScratch: scratch, uWear: [l.dust * gust, l.sparkle, l.dust, R(33)], uHair: hair, uSkin: [0], uLens: [1, 0, 0, 0], uLensB: [0, 0, 0, l.fisheye], uMirrors: [l.mirrors],
     };
   };
 

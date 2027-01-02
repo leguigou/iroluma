@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "glamour-100",
+  "name": "Glamour 100",
+  "description": {
+    "values": {
+      "fr": "Peau très douce et lumière de studio",
+      "en": "Very soft skin, studio glow",
+      "es": "Piel muy suave y luz de estudio",
+      "it": "Pelle molto morbida e luce da studio",
+      "de": "Sehr weiche Haut, Studiolicht",
+      "ja": "とてもやわらかな肌とスタジオの光"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#2A1A20",
+    "ring": "#E7B98F",
+    "coating": "#C9566B"
+  },
+  "look": {
+    "skin": 0.95,
+    "mist": 0.3,
+    "bloom": 0.12,
+    "diffusion": 0.12,
+    "edgeBlur": 0.4,
+    "vignette": 0.15
+  }
+}

@@ -90,8 +90,12 @@ fun CameraScreen(model: AppModel, s: AppSettings, skins: Map<String, Skin>) {
         if (scanning) ScanView(model)
         // Jamais pendant une prise ni par-dessus un tiroir ouvert.
         val found by model.codes.found.collectAsState()
-        FoundCard(model, found?.takeIf { !open && !scanning && !e.recording.isBusy && panel == Panel.NONE }, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
-        UpdateCard(model, !open && !scanning && found == null && !e.recording.isBusy && panel == Panel.NONE, Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp))
+        val news by model.news.items.collectAsState()
+        val free = !open && !scanning && !e.recording.isBusy && panel == Panel.NONE
+        val place = Modifier.align(if (w <= h) Alignment.TopCenter else Alignment.TopStart).safeDrawingPadding().padding(top = 48.dp, start = 18.dp, end = 18.dp)
+        FoundCard(model, found?.takeIf { free }, place)
+        NewsCard(model, news, free && found == null, place)
+        UpdateCard(model, free && found == null && news.isEmpty(), place)
         Filing(model, fresh, picture, area)
     } }
 }
