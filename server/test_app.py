@@ -1,6 +1,7 @@
 """python3 -m unittest server/test_app.py — service lancé sur un port libre, données temporaires."""
 import contextlib
 import http.client
+import io
 import json
 import os
 import re
@@ -25,7 +26,26 @@ import routes_admin  # noqa: E402
 import store  # noqa: E402
 from film_doc import files_of  # noqa: E402
 from films import Films  # noqa: E402
+from journal import Journal  # noqa: E402
 from referral import view_of  # noqa: E402
+
+
+class Visits(unittest.TestCase):
+    def test_addresses_last_thirty_days(self):
+        with tempfile.TemporaryDirectory() as folder:
+            j, start = Journal(folder), date(2027, 1, 1)
+            for n in range(40):
+                j.write(f"visite {n}", start + timedelta(days=n))
+            with open(os.path.join(folder, "note.txt"), "w"):
+                pass
+            j.write("encore", start + timedelta(days=40))
+            kept = sorted(os.listdir(folder))
+            self.assertEqual("note.txt", kept.pop())
+            self.assertEqual([f"{start + timedelta(days=n)}.log" for n in range(11, 41)], kept)
+
+    def test_full_disk_stays_quiet(self):
+        with tempfile.NamedTemporaryFile() as f:
+            Journal(os.path.join(f.name, "x")).write("visite")
 
 
 class Unlocks(unittest.TestCase):
@@ -153,6 +173,18 @@ class Unlocks(unittest.TestCase):
         token = store.create_unlock(1, "")
         self.redeem(token)
         self.assertEqual(409, self.call("POST", "/adminluma/cancel", {"id": store.digest_of(token)}, cookie)[0])
+
+    def test_address_stays_out_of_the_service_output(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+            c.request("GET", "/confidentialite/", headers={"X-Forwarded-For": "203.0.113.7"})
+            self.assertEqual(200, c.getresponse().status)
+            c.close()
+        self.assertIn("GET /confidentialite/", said.getvalue())
+        self.assertNotIn("203.0.113.7", said.getvalue())
+        with open(os.path.join(store.JOURNAL.folder, f"{date.today()}.log")) as f:
+            self.assertIn("203.0.113.7", f.read())
 
     def test_used_code_forgets_its_person(self):
         token, cookie = store.create_unlock(6, "Camille"), self.login()

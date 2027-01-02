@@ -45,7 +45,7 @@
 - Traitement du son par époque (souffle, projecteur) : non commencé, l'enregistrement garde le son naturel.
 - `site/.well-known/assetlinks.json` : ajouter l'identifiant et l'empreinte de la version publiée, et changer l'empreinte avec la clé.
 - Avant d'ouvrir le parrainage : essai entre deux téléphones, clé de signature privée (tout est prêt : lancer `bash tools/signing_key.sh`, remplir deux secrets GitHub, ajouter `assetlinks.json` ; elle change l'empreinte des téléphones et retire du site l'interrupteur Premium caché), version de diffusion essayée sur un vrai téléphone (compactée par R8, seulement compilée à ce jour), règlement et information RGPD relus par un professionnel, sauvegarde de `/data` (`referral.db`, `unlocks.db`).
-- Politique de confidentialité (`site/confidentialite/`) : **brouillon**. Compléter éditeur, contact, hébergeur et durée du journal, faire relire, retirer le bandeau et `noindex`. Ne pas publier l'application avant : elle y mène.
+- Politique de confidentialité (`site/confidentialite/`) : **brouillon**. Compléter éditeur, contact et hébergeur, vérifier que Dokploy/Traefik ne garde pas les visites plus de 30 jours, faire relire, retirer le bandeau et `noindex`. Ne pas publier l'application avant : elle y mène.
 - Version Google Play : suite de docs/GOOGLE-PLAY.md (compte, clé, produits, essais d'achat jamais faits, bouton de `/i/` vers la fiche une fois en ligne).
 - Durée de garde à fixer pour le parrainage, les QR Codes Premium et les messages de bêta-test.
 - Clé de signature privée avant une diffusion large du site.

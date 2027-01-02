@@ -131,7 +131,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - Trois codes : l'invitation (`/i/`, publique), le lien de suivi (`/p/`, lit le compteur et ne change rien), la clé de secours (`/s/`, secrète, déplace tout). Le lien de suivi est un condensé de la clé : il ne permet pas de la retrouver.
 - Limites : un téléphone n'est filleul qu'une fois, jamais s'il est parrain ou installé depuis plus de 30 jours ; 5 filleuls par jour, par adresse Internet et par parrain (en mémoire : un redémarrage du service remet à zéro).
 - Un tricheur habile peut quand même simuler des téléphones. Le signe : une rafale « depuis 24 h » dans la liste des parrains.
-- Données : `/data/referral.db` (SQLite) ne contient que des empreintes de clés et de téléphones, des codes d'invitation, des dates et des compteurs. Le journal du service garde les adresses IP, comme pour le reste du site.
+- Données : `/data/referral.db` (SQLite) ne contient que des empreintes de clés et de téléphones, des codes d'invitation, des dates et des compteurs. Les adresses IP sont dans `/data/journal/`, un fichier par jour, effacé au bout de 30 jours (`server/journal.py`), comme pour le reste du site ; la sortie du service ne les montre pas.
 - Changer la clé de signature de l'application change l'empreinte des téléphones : le faire avant l'ouverture, sinon les parrains doivent passer par leur QR Code de secours.
 - À faire relire par un professionnel avant l'ouverture : règlement, information RGPD, durée de conservation.
 - Code : `server/referral.py`, `app/src/online/.../Referral.kt`. Commun aux deux versions.

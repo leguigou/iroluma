@@ -94,7 +94,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 ### `server`
 
-`app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `database.py` (ouverture d'une base SQLite), `base.py` (réponses), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
+`app.py` assemble et démarre. `config.py` (environnement, limites), `store.py` (bases ouvertes et verrou), `database.py` (ouverture d'une base SQLite), `base.py` (réponses), `journal.py` (visites avec adresses, effacées au bout de 30 jours), `depot.py` (APK sur le disque), `qr.py`, `formats.py`.
 Une partie du service = un fichier de routes avec ses pages : `routes_admin.py`, `routes_films.py`, `routes_referral.py`, `routes_beta.py` (ses pages sont dans `beta_pages.py`), `routes_depot.py`, `routes_site.py`.
 Données et règles, sans HTTP ni HTML ✔ : `unlocks.py`, `referral.py`, `films.py` (stockage) avec `film_doc.py` (contrôle d'un cadre), `beta.py` (périodes, téléphones, usage, pannes, qui mérite le cadre), `tickets.py` (messages et suivi). `qrcodegen.py` est une copie réduite (MIT), comme `site/assets/qrcode.js` : voir DECISIONS.md, 109. Essais : `test_app.py`.
 

@@ -26,8 +26,9 @@ Page : `site/confidentialite/index.html`, en français et en anglais, ouverte pa
 À compléter, aux deux endroits (français et anglais), dans les passages surlignés :
 1. nom de l'éditeur, le même que sur la fiche Google Play ;
 2. adresse de contact ;
-3. hébergeur du site et pays ;
-4. durée de garde du journal technique (`docker logs` et Traefik) : à lire sur le serveur, ou à fixer.
+3. hébergeur du site et pays.
+
+Journal des visites : 30 jours, appliqués par `server/journal.py`. **À vérifier sur le serveur** : si Dokploy ou Traefik note aussi les visites (journal d'accès, « Requests »), le couper ou le limiter à 30 jours ; sinon la page dit faux.
 
 Puis : relecture par un professionnel (RGPD, bases légales, durées), retirer le bandeau « Brouillon » et la ligne `noindex`, mettre la date à jour, ajouter la page à `site/sitemap.xml`.
 

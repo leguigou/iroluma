@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 import config
 from beta import Beta
 from films import Films
+from journal import Journal
 from referral import DAY, Referrals
 from tickets import Tickets
 from unlocks import Unlocks
@@ -48,6 +49,7 @@ def digest_of(text):
 
 
 # L'ancien fichier est repris dans la base au démarrage, puis supprimé.
+JOURNAL = Journal(os.path.join(config.DATA_DIR, "journal"))
 UNLOCKS = Unlocks(os.path.join(config.DATA_DIR, "unlocks.db"), config.UNLOCKS_FILE)
 FILMS = Films(os.path.join(config.DATA_DIR, "films.db"), os.path.join(config.DATA_DIR, "films"), os.path.join(config.SITE_DIR, "assets", "modeles"))
 REFERRALS = Referrals(os.path.join(config.DATA_DIR, "referral.db"), add_months_ts, lambda: int(time.time()))

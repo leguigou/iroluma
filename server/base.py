@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs
 
 import config
-from store import iso, now
+from store import JOURNAL, iso, now
 
 
 def request_origin(handler):
@@ -54,7 +54,9 @@ class Base(BaseHTTPRequestHandler):
         return self.client_address[0]
 
     def log_message(self, format, *args):
-        print(f"{iso(now())} {self.client_ip()} {format % args}", flush=True)
+        at, text = iso(now()), format % args
+        print(f"{at} {text}", flush=True)
+        JOURNAL.write(f"{at} {self.client_ip()} {text}")
 
     def reply(self, code, payload, headers=None):
         self._send(code, "application/json", json.dumps(payload, ensure_ascii=False), headers)

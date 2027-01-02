@@ -2,7 +2,7 @@
 
 ## 0.1.0 — non publiée
 - Version Google Play : pellicules et cadres du moment, parrainage, QR Codes Premium et bêta-test, comme sur la version du site. La mise à jour intégrée n'y est pas, Google l'interdit.
-- Confidentialité : texte de l'application revu, et politique complète sur le site (brouillon). Administration : effacer un parrainage, ou le nom lié à un QR Code utilisé.
+- Confidentialité : texte de l'application revu, et politique complète sur le site (brouillon). Administration : effacer un parrainage, ou le nom lié à un QR Code utilisé. Les adresses des visiteurs du site s'effacent au bout de 30 jours.
 - Deux objectifs beauté, Premium : Beauty 85 (peau lissée, yeux et cheveux nets) et Glamour 100 (peau très douce, voile de lumière). Viseur, photo, vidéo et développement.
 - Carte « Nouveautés » à l'ouverture : les pellicules, cadres et objectifs arrivés depuis la dernière fois, montrés une fois. « Voir », ou toucher l'un d'eux, ouvre son onglet.
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
