@@ -66,16 +66,32 @@ void main() {
   // Teint : les rougeurs et les taches rejoignent la couleur du visage, sans éclaircir ni foncer la peau.
   float flesh = skin(soft) * oval * (1.0 - parts) * force;
   c *= mix(vec3(1.0), clamp(tone * (sy / ty) / soft, 0.8, 1.25), flesh * 0.30);
-  // Brillances calmées, cernes ramenés vers la clarté de la joue.
+  // Brillances calmées.
   c *= 1.0 - 0.16 * flesh * smoothstep(1.15, 1.55, sy / ty);
   float under = 0.0, blush = 0.0;
   for (int k = f * 2; k < f * 2 + 2; k++) {
-    vec2 d = at - uBag[k].xy; under += bump(vec2(dot(d, axis), dot(d, vec2(axis.y, -axis.x))), 0.24, 0.11);
+    vec2 d = at - uBag[k].xy, b = vec2(dot(d, axis), dot(d, vec2(axis.y, -axis.x)));
+    // La paupière remonte vers les coins : la zone suit sa courbe.
+    float low = b.y + 1.1 * b.x * b.x;
+    under = max(under, smoothstep(-0.12, -0.03, low) * (1.0 - smoothstep(0.09, 0.27, low)) * (1.0 - smoothstep(0.24, 0.42, abs(b.x))));
     d = at - uCheek[k].xy; vec2 q = vec2(dot(d, axis), dot(d, vec2(axis.y, -axis.x)));
     // Le fard remonte vers la tempe.
     q.y += abs(p.x) * 0.55 - 0.30; blush += bump(q, 0.34, 0.24) * uCheek[k].z;
   }
-  c *= mix(vec3(1.0), clamp(tone * 0.97 / soft, 1.0, 1.32), min(under, 1.0) * (1.0 - parts) * step(0.0, p.y) * force * 0.62);
+  // Cernes : l'ombre et le violet rejoignent la joue juste en dessous, éclairée comme eux. Les plis et le grain restent.
+  under *= (1.0 - parts) * (1.0 - m.a) * force;
+  if (under > 0.0) {
+    vec3 own = vec3(0.0); float total = 0.0;
+    for (int k = 0; k < 12; k++) {
+      float g = float(k) * 2.39996; vec3 s = src(vUv + (su * cos(g) + sv * sin(g)) * 0.055 * sqrt((float(k) + 0.5) / 12.0));
+      float w = 0.02 + skin(s) * smoothstep(0.25, 0.5, dot(s, LUMA) / ty); own += s * w; total += w;
+    }
+    own = max(own / total, 0.02);
+    vec3 cheek = mix(texture(uTint, vUv + sv * 0.30).rgb, tone * 0.97, 0.35);
+    float gain = max(dot(cheek, LUMA) / dot(own, LUMA), 1.0);
+    vec3 hue = clamp(cheek / own / gain, 0.88, 1.14);
+    c *= mix(vec3(1.0), min(gain, 1.55) * mix(vec3(1.0), hue, smoothstep(1.0, 1.08, gain)), under * 0.85);
+  }
   // Lumière de studio : front, arête du nez et pommettes prennent la lumière, le bas des joues se creuse.
   float glow = bump(p - vec2(0.0, -0.42), 0.34, 0.18) + bump(p - vec2(0.0, 0.34), 0.055, 0.28) + 0.8 * bump(vec2(abs(p.x) - 0.60, p.y - 0.36), 0.20, 0.09) + 0.5 * bump(p - vec2(0.0, 1.52), 0.16, 0.10);
   float shade = bump(vec2(abs(p.x) - 0.80, p.y - 0.98), 0.17, 0.34);
