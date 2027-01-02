@@ -125,7 +125,7 @@ class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val l
             check(expectedId == null || p.id == expectedId, "identifiant différent du fichier")
             val l = p.look
             check(l.crop in 1f..2f && l.distortion in 0f..2f, "géométrie hors limites")
-            check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast).all { it in 0f..1f }, "valeur hors de [0,1]")
+            check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast, l.skin).all { it in 0f..1f }, "valeur hors de [0,1]")
             check(listOf(p.barrel.body, p.barrel.ring, p.barrel.coating).all(::isColor), "couleur invalide")
             return p
         }

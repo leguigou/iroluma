@@ -156,7 +156,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
         glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
         if (bent) glUniform4f(finish["uLens"], 1f, 0f, 0f, 0f) else glUniform4fv(finish["uLens"], 1, u.lens, 0)
-        glUniform4fv(finish["uLensB"], 1, u.lensB, 0)
+        glUniform4fv(finish["uLensB"], 1, u.lensB, 0); glUniform1fv(finish["uSkin"], 1, u.skin, 0)
         if (look.watermark) {
             watermark()
             // À l'intérieur de la bordure de pellicule, s'il y en a une.

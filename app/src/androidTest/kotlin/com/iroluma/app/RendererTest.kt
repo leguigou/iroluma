@@ -76,6 +76,24 @@ class RendererTest {
         } finally { egl.release() }
     }
 
+    /** Objectif beauté : le grain de peau s'efface, du teint clair au teint foncé ; un trait sombre et une autre matière restent, et la peau garde sa clarté. */
+    @Test fun beautyLensSmoothsSkinOnly() {
+        val plain = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
+        val tones = listOf(intArrayOf(234, 196, 170), intArrayOf(160, 110, 80), intArrayOf(92, 60, 46), intArrayOf(70, 100, 170)); val n = 1080; val band = n / tones.size
+        val px = IntArray(n * n) { i -> val x = i % n; val y = i / n; val c = tones[x / band]; val grain = if (x / 4 + y / 4 and 1 == 0) 5 else -5; val k = if (x % band in 130..137) .25f else 1f
+            android.graphics.Color.rgb(((c[0] + grain) * k).toInt(), ((c[1] + grain) * k).toInt(), ((c[2] + grain) * k).toInt()) }
+        fun develop(skin: Float) = com.iroluma.engine.media.StillDeveloper.develop(android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888), LookResolver.resolve(plain, LookAdjustments(), lens = LensLook(skin = skin), watermark = false))
+        val off = develop(0f); val on = develop(1f)
+        for ((i, c) in tones.withIndex()) {
+            fun values(b: android.graphics.Bitmap) = (30..100).flatMap { x -> (500..560).map { y -> android.graphics.Color.green(b.getPixel(i * band + x, y)) } }
+            fun spread(v: List<Int>) = v.average().let { m -> kotlin.math.sqrt(v.sumOf { (it - m) * (it - m) } / v.size) }
+            val a = values(off); val b = values(on)
+            assertTrue(abs(a.average() - b.average()) < 2, "clarté de ${c.toList()} : ${a.average()} puis ${b.average()}")
+            if (i < 3) assertTrue(spread(b) < spread(a) * .6, "grain de ${c.toList()} : ${spread(a)} puis ${spread(b)}") else assertTrue(spread(b) > spread(a) * .9, "le bleu n'est pas de la peau : ${spread(a)} puis ${spread(b)}")
+            val line = android.graphics.Color.green(on.getPixel(i * band + 133, 530)); assertTrue(line < b.average() * .5, "trait effacé sur ${c.toList()} : $line")
+        }
+    }
+
     /** Une photo développée reste à l'endroit, et la signature tombe en bas à droite de l'image Android. */
     @Test fun developedPhotoStaysUpright() {
         val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "beauty-85",
+  "name": "Beauty 85",
+  "description": {
+    "values": {
+      "fr": "Peau lissée, regard net. Effet naturel",
+      "en": "Smooth skin, sharp eyes. Natural look",
+      "es": "Piel lisa, mirada nítida. Efecto natural",
+      "it": "Pelle levigata, sguardo nitido. Effetto naturale",
+      "de": "Glatte Haut, klarer Blick. Natürlich",
+      "ja": "肌はなめらか、目元はくっきり。自然な仕上がり"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#E9C9C4",
+    "ring": "#F7EBDD",
+    "coating": "#E08E9B"
+  },
+  "look": {
+    "skin": 0.75,
+    "mist": 0.08,
+    "bloom": 0.04,
+    "edgeBlur": 0.2
+  }
+}

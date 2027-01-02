@@ -48,7 +48,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 - **model** : mots de base. `Capture` (formats, modes, réglages manuels), `Theme`, `Logo`.
 - **look** : ce qui décrit une image. `FilmProfile` (pellicule), `Lens`, `Lut` (`LutBaker`), `PrintFrame` et `FilmCard` (tirages et cartes), `Overlay` (date, affichages d'époque) et `Osd` (leur tracé), `FilmBorder`, `Finder` (viseurs optiques), `Distance`, `ShutterSound`, `Signature`, `PhotoNote`.
-- **render** : calculs d'image communs à tous les moteurs. `Shaders`, `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
+- **render** : calculs d'image communs à tous les moteurs. `Shaders`, `SkinShader` (la peau lissée des objectifs beauté), `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
 - **camera** : le contrat `CameraEngine` et ses états, `WideLens`, `ZoomScale`, `Scales`, `ColorTemperature`.
 - **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Media` (prises), `Content` (catalogue), `Kit` (pellicule et cadre, choisis séparément : toutes les règles entre les deux), `Season`, `Gift` (cadre remis aux testeurs), `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Beta`, `Update`, `Search`, `Site` (seule adresse du site).
 
@@ -77,12 +77,13 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 | `model.codes` | `Codes` | QR Codes, liens, fichiers reçus |
 | `model.referrals` | `Referrals` | Parrainage |
 | `model.backups` | `Backups` | Sauvegarde, restauration, transfert |
+| `model.news` | `News` | Pellicules, cadres et objectifs arrivés depuis la dernière ouverture, annoncés une fois |
 | `model.betaTests` | `BetaTests` | Bêta-test : accord, messages, journal technique, cadre de remerciement |
 
   `Navigation` contient `Screen`, `Panel`, `Notice` ; `Platform` contient `AppPlatform`, tout ce que l'interface attend du téléphone.
 - **design** : matière et pièces dessinées, sans rien savoir de l'application. `Skin`, `Materials`, `Dials`, `ShutterButton`, `ZoomRing`, `ModeSwitch`, `Rulers`, `Icons` (`Glyph`), `CartridgeView`, `LensView`, `OsdView`, `Needle`, `RecipeArt`.
 - **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Layout` (pages toutes faites : qui défile, d'ajout ; filet, creux, message en bas), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`, `SwitchRow` (interrupteur), `ActionKey` (grande touche nommée), `PreparingCard` (copie signée en cours, avant la liste des applications).
-- **camera** : l'écran d'accueil. `CameraScreen` (mise en page), `Viewfinder`, `Hud`, `ControlPlate`, `Drawers`, `KitPanels`, `QuickPanel`, `RecipeBar`, `FinderView`, `PoseViews`, `ScanView`, `FoundCard`, `UpdateCard`, `ResultView` (la photo en grand dès la prise et son trajet vers la miniature).
+- **camera** : l'écran d'accueil. `CameraScreen` (mise en page), `Viewfinder`, `Hud`, `ControlPlate`, `Drawers`, `KitPanels`, `QuickPanel`, `RecipeBar`, `FinderView`, `PoseViews`, `ScanView`, `FoundCard`, `UpdateCard`, `NewsCard` (les nouveautés), `ResultView` (la photo en grand dès la prise et son trajet vers la miniature).
 - **screens** : les autres écrans, un fichier par sujet (`GalleryScreen` : la planche ; `PlayerScreen` : une prise à l'écran). `camera` et `screens` ne s'utilisent pas entre eux ✔.
 
 ### `app`

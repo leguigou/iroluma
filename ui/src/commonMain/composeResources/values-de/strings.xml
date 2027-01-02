@@ -209,7 +209,7 @@
     <string name="a11y_lens">Objektiv: %1$s</string>
     <string name="s_watermark">IROLUMA-Signatur auf Fotos und Videos</string>
     <string name="s_watermark_off">IROLUMA-Signatur entfernen</string>
-    <string name="p_line_lenses">Sechs weitere virtuelle Objektive, darunter Anamorphic und Swirl</string>
+    <string name="p_line_lenses">Neun weitere virtuelle Objektive, darunter zwei Beauty-Objektive</string>
     <string name="p_line_watermark">Die IROLUMA-Signatur lässt sich ausschalten</string>
     <string name="options">Optionen</string>
     <string name="look_edit">Werte ändern</string>
@@ -569,6 +569,8 @@
     <string name="season_left">Noch %1$s Tage</string>
     <string name="season_last">Letzter Tag</string>
     <string name="season_new">NEU</string>
+    <string name="news_title">Neuheiten</string>
+    <string name="news_see">Ansehen</string>
     <string name="film_ended">Dieser Film ist nicht mehr verfügbar. Deine Fotos und Videos bleiben unverändert.</string>
     <string name="frame_ended">Dieser Rahmen ist nicht mehr verfügbar. Deine Fotos bleiben unverändert.</string>
     <string name="privacy_seasons">Filme der Saison: Beim Öffnen fragt diese Version iroluma.deloffre.fr nach den aktuellen Filmen und ihren Bildern und speichert sie auf deinem Telefon. Es wird keine Kennung gesendet; wie bei jeder Website sieht der Server deine IP-Adresse. Du kannst das in den Einstellungen abschalten.</string>

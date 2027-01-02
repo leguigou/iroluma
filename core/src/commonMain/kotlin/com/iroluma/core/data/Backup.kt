@@ -121,7 +121,7 @@ object Backup {
         val p = saved.migrated()
         return p.copy(
             capture = p.capture.copy(lensId = s.capture.lensId.takeIf { p.capture.facing == s.capture.facing }), lastShot = s.lastShot,
-            recipes = s.recipes, luts = s.luts, bodies = s.bodies, overlays = s.overlays, favoriteProfiles = s.favoriteProfiles,
+            recipes = s.recipes, luts = s.luts, bodies = s.bodies, overlays = s.overlays, favoriteProfiles = s.favoriteProfiles, known = s.known,
             recipeId = p.recipeId?.takeIf { id -> s.recipes.any { it.id == id } },
         )
     }

@@ -99,6 +99,8 @@ data class AppSettings(
     /** Demander au site les pellicules du moment, et les montrer. */
     val seasonFilms: Boolean = true,
     val quickSettings: List<QuickSetting> = QuickSetting.entries,
+    /** Pellicules, cadres et objectifs déjà annoncés. `null` à la première ouverture ; vide en venant d'une version qui n'annonçait rien. */
+    val known: Set<String>? = null,
 ) {
     /** Réglages écrits par une version antérieure : les nouvelles commandes rejoignent le menu Fn. */
     fun migrated(): AppSettings {
@@ -129,6 +131,7 @@ data class AppSettings(
         if (version < 11) s = s.copy(capture = s.capture.copy(mirrorSelfie = true))
         // « Originale seule » a laissé place à un interrupteur ; garder les deux ne fait rien perdre.
         if (version < 12 && s.photoSaveMode == SaveMode.ORIGINAL) s = s.copy(photoSaveMode = SaveMode.BOTH)
+        if (version < 13) s = s.copy(known = emptySet())
         return if (version >= VERSION) this else s.copy(version = VERSION)
     }
 
@@ -175,7 +178,7 @@ data class AppSettings(
     /** Format choisi à la main : il ne sera plus rendu automatiquement. */
     fun withCapture(t: (CaptureConfig) -> CaptureConfig) = t(capture).let { copy(capture = it, formatBeforeLens = if (it.format == capture.format) formatBeforeLens else null) }
 
-    companion object { const val VERSION = 12 }
+    companion object { const val VERSION = 13 }
 }
 
 /** Pellicule ou recette chargée, avec ses réglages. */

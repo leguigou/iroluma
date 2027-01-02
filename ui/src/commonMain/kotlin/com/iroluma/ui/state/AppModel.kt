@@ -62,6 +62,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
     val referrals = Referrals(this, scope)
     val backups = Backups(this, scope)
     val betaTests = BetaTests(this, scope)
+    val news = News(this, scope)
 
     /** À chaque démarrage : la carte si une version est prête, sinon un mot pour dire que tout est à jour. */
     fun checkForUpdates() {
@@ -116,7 +117,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
         edit { it.withCapture(t) }
     }
     fun resetAll() {
-        edit { s -> AppSettings(recipes = s.recipes, bodies = s.bodies, overlays = s.overlays, luts = s.luts, favoriteProfiles = s.favoriteProfiles) }
+        edit { s -> AppSettings(recipes = s.recipes, bodies = s.bodies, overlays = s.overlays, luts = s.luts, favoriteProfiles = s.favoriteProfiles, known = s.known) }
         shooting.setManual { ManualControls() }
     }
 
@@ -134,7 +135,7 @@ class AppModel(val platform: AppPlatform, shipped: Content, private val scope: C
 
     // En dernier : tout ce qui précède est construit quand les premières valeurs arrivent.
     init {
-        films.start(); shooting.start(); developments.start(); seasons.start(); referrals.start(); betaTests.start()
+        films.start(); shooting.start(); developments.start(); seasons.start(); referrals.start(); betaTests.start(); news.start()
         scope.launch { settings.filterNotNull().map { it.sounds || it.shutterSound }.distinctUntilChanged().collect { if (it) platform.sounds.load() } }
         scope.launch { combine(screen, engine) { s, e -> (s == Screen.Camera) to e.recording.isBusy }.distinctUntilChanged().collect { (v, r) -> platform.holdDisplay(v, r) } }
     }

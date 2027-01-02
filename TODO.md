@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 10 objectifs virtuels, signature IROLUMA.
+- Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 12 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Parrainage par paliers (application, `/p/`, `/i/`, `/s/`, `/adminluma/parrains/`), fermé par défaut. Le filleul reçoit Premium et compte à sa 5e prise ; « J'ai une invitation » dans les paramètres, absente pour un parrain ; suivi en pellicule ; récupération en trois cas. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
@@ -90,6 +90,8 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Dépôt automatique de l'APK sur iroluma.deloffre.fr/apk : taille et empreinte conformes (build 7).
 
 ## À vérifier sur téléphone (Galaxy A54)
+- Objectifs beauté : rendu sur de vrais visages, du teint le plus clair au plus foncé, à l'intérieur et au soleil ; fluidité en vidéo (24 lectures de texture de plus par pixel).
+- Carte « Nouveautés » : elle paraît une fois après la mise à jour, puis à l'arrivée d'un cadre du moment.
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
 - Publier vers Instagram et Facebook, photo et vidéo : fil, story et Reel ; signature lisible une fois en ligne ; durée de la copie signée d'une vidéo longue ; mêmes contrastes que l'original (sur émulateur, l'original se relit plus pâle que sa copie, voir `CaptureTest`).

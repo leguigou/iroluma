@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Deux objectifs beauté, Premium : Beauty 85 (peau lissée, yeux et cheveux nets) et Glamour 100 (peau très douce, voile de lumière). Viseur, photo, vidéo et développement.
+- Carte « Nouveautés » à l'ouverture : les pellicules, cadres et objectifs arrivés depuis la dernière fois, montrés une fois. « Voir », ou toucher l'un d'eux, ouvre son onglet.
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
 - La photo sort en grand dès la prise, avec « Fermer » et « Partager », puis glisse dans la miniature. Déclencher de nouveau la range aussitôt. La toucher ouvre l'écran de lecture. Réglage « Montrer la photo dès la prise ».
 - Écran de lecture : grande touche « Partager », à la couleur lumineuse du boîtier, avec son nom et une nouvelle icône.

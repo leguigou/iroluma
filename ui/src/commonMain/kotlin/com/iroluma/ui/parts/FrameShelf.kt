@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FrameStrip(model: AppModel, s: AppSettings, modifier: Modifier = Modifier, cartridge: Dp = 80.dp) {
     val premium by model.premium.collectAsState(); val content by model.contents.collectAsState()
     val frames = remember(content, s.favoriteProfiles) { content.frames.sortedBy { f -> when { content.season(f.id) != null -> 0; f.id in s.favoriteProfiles -> 1; f.special -> 3; else -> 2 } } }
-    val state = rememberLazyListState(frames.indexOfFirst { it.id == s.frameId }.coerceAtLeast(0))
+    val state = rememberLazyListState((remember { model.news.place(frames.map { it.id }) } ?: frames.indexOfFirst { it.id == s.frameId }).coerceAtLeast(0))
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         item("none") { NoFrame(s.frameId == null, cartridge) { model.films.selectFrame(null) } }
         items(frames, key = { it.id }) { f ->
