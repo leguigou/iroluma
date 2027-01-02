@@ -62,6 +62,9 @@ android {
         androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/site/AndroidManifest.xml") }
     }
 
+    // Le modèle de visage pèse 13 Mo de plus pour les processeurs x86, disparus des téléphones : sans lui, seul l'objectif Idol 85 y perd son maquillage.
+    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { it.packaging.jniLibs.excludes.add("lib/x86*/libtensorflowlite_jni.so") }
+
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
