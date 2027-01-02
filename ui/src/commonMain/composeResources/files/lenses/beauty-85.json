@@ -4,12 +4,12 @@
   "name": "Beauty 85",
   "description": {
     "values": {
-      "fr": "Peau lissée, regard net. Effet naturel",
-      "en": "Smooth skin, sharp eyes. Natural look",
-      "es": "Piel lisa, mirada nítida. Efecto natural",
-      "it": "Pelle levigata, sguardo nitido. Effetto naturale",
-      "de": "Glatte Haut, klarer Blick. Natürlich",
-      "ja": "肌はなめらか、目元はくっきり。自然な仕上がり"
+      "fr": "Peau lissée, regard net. Cernes adoucis en photo",
+      "en": "Smooth skin, sharp eyes. Softer dark circles in photos",
+      "es": "Piel lisa, mirada nítida. Ojeras suavizadas en fotos",
+      "it": "Pelle levigata, sguardo nitido. Occhiaie attenuate in foto",
+      "de": "Glatte Haut, klarer Blick. Auf Fotos mildere Augenringe",
+      "ja": "肌はなめらか、目元はくっきり。写真ではくまも控えめに"
     }
   },
   "premium": true,

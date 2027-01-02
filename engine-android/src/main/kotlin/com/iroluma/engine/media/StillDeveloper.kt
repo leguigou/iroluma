@@ -24,6 +24,9 @@ object StillDeveloper {
             val target = renderer.Target()
             val input = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GL_TEXTURE_2D, 0, source, 0)
+            // Objectif beauté : les cernes s'adoucissent avant la pellicule. Une bande n'a pas assez de détail pour en montrer.
+            val skin = look.optics.skin * (1 - look.effects.analog.amount)
+            if (skin > 0f && source.config == Bitmap.Config.ARGB_8888) for (p in EyeCare.patches(source, skin)) { GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, p.x, p.y, p.image); p.image.recycle() }
             val out = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
             val fbo = IntArray(1); glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])

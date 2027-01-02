@@ -97,6 +97,19 @@ class RendererTest {
         }
     }
 
+    /** Cernes : Android trouve les yeux du portrait d'essai (domaine public, NASA), et seul le dessous des yeux change. */
+    @Test fun eyesAreFoundOnAPhoto() {
+        val photo = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets.open("visage.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
+        val faces = com.iroluma.engine.media.EyeCare.faces(photo); val f = faces.minByOrNull { abs(it.x - EYES[0]) + abs(it.y - EYES[1]) }
+        assertTrue(f != null && abs(f.x - EYES[0]) < EYES[2] * .2f && abs(f.y - EYES[1]) < EYES[2] * .2f && abs(f.gap - EYES[2]) < EYES[2] * .25f, "yeux : ${faces.map { listOf(it.x, it.y, it.gap) }}")
+        val p = com.iroluma.engine.media.EyeCare.patches(photo, 1f, listOf(f)).single(); var changed = 0
+        for (y in 0 until p.image.height) for (x in 0 until p.image.width) if (p.image.getPixel(x, y) != photo.getPixel(p.x + x, p.y + y)) { changed++; assertTrue(p.y + y > EYES[1] && p.y + y < EYES[1] + EYES[2] * .65f, "hors du dessous des yeux : $x, $y") }
+        assertTrue(changed > 50, "rien n'a changé ($changed)")
+        val empty = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
+        assertEquals(0, com.iroluma.engine.media.EyeCare.patches(empty, 1f).size)
+        com.iroluma.engine.media.StillDeveloper.develop(photo, LookResolver.resolve(FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF")), LookAdjustments(), lens = LensLook(skin = 1f)))
+    }
+
     /** Une photo développée reste à l'endroit, et la signature tombe en bas à droite de l'image Android. */
     @Test fun developedPhotoStaysUpright() {
         val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"))
@@ -255,4 +268,7 @@ class RendererTest {
             assertNotNull(c.packageManager.resolveActivity(i, 0), uri); assertEquals(token, com.iroluma.core.data.UnlockCode.parse(Recipes.fromIntent(c, i)!!))
         }
     }
+
+    /** Milieu des yeux et écart, relevés à la main sur `visage.jpg`. */
+    private val EYES = floatArrayOf(225f, 102f, 44f)
 }
