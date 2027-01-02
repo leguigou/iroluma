@@ -48,7 +48,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 - **model** : mots de base. `Capture` (formats, modes, réglages manuels), `Theme`, `Logo`.
 - **look** : ce qui décrit une image. `FilmProfile` (pellicule), `Lens`, `Lut` (`LutBaker`), `PrintFrame` et `FilmCard` (tirages et cartes), `Overlay` (date, affichages d'époque) et `Osd` (leur tracé), `FilmBorder`, `Finder` (viseurs optiques), `Distance`, `ShutterSound`, `Signature`, `PhotoNote`.
-- **render** : calculs d'image communs à tous les moteurs. `Shaders`, `LensShader` (recadrage, courbure et bords), `SkinShader` (la peau lissée des objectifs beauté), `UnderEyes` (cernes adoucis sur une photo), `LightShaders` (étoile, bokeh, nuit, prisme, miniature), `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
+- **render** : calculs d'image communs à tous les moteurs. `Shaders`, `LensShader` (recadrage, courbure et bords), `SkinShader` (la peau lissée des objectifs beauté), `Portrait` (visage embelli sur une photo : `FaceGrid` le réduit, `Complexion` fait le teint, `UnderEyes` les cernes, `Features` le regard, les dents, les lèvres et les joues), `LightShaders` (étoile, bokeh, nuit, prisme, miniature), `FilmUniforms`, `FrameDynamics` (tout ce qui bouge dépend de l'heure de l'image), `Framing`, `Orientation`, `GrainTexture`, `SlitScan`, `StereoMatch`, `PhotoZoom`.
 - **camera** : le contrat `CameraEngine` et ses états, `WideLens`, `ZoomScale`, `Scales`, `ColorTemperature`.
 - **data** : ce qui est enregistré, échangé ou vendu. `Settings`, `Media` (prises), `Content` (catalogue), `Kit` (pellicule et cadre, choisis séparément : toutes les règles entre les deux), `Season`, `Gift` (cadre remis aux testeurs), `Export`, `DevelopJob`, `DevelopQueue`, `Backup`, `RecipeCode`, `BodyCode`, `OverlayCode`, `PhotoNotes`, `Unlock`, `Referral`, `Beta`, `Update`, `Search`, `Site` (seule adresse du site).
 
@@ -56,7 +56,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 - **gl** : `FilmRenderer`, l'unique moteur ; `LightPasses`, ses petites passes d'étoile et de flou ; `GlObjects`, images et programmes du GPU ; `LookSlot` (rendu prêt pour le GPU), `OsdPainter`, `Egl`, et les deux seules lectures GPU → CPU permises, `CodeScanner` et `LightMeter`.
 - **data** : `Stores`, réglages et planche dans DataStore.
-- **media** : `StillDeveloper`, `EyeCare` (yeux repérés par Android, pour les cernes), `PhotoLab`, `PrintLab` (photos), `AndroidExportEngine`, `FilmVideoEffect`, `AndroidPlayer` (vidéos), `Albums`.
+- **media** : `StillDeveloper`, `FaceCare` (visages repérés par Android, pour `Portrait`), `PhotoLab`, `PrintLab` (photos), `AndroidExportEngine`, `FilmVideoEffect`, `AndroidPlayer` (vidéos), `Albums`.
 - **camera** : `AndroidCameraEngine` (session CameraX), `FilmSurfaceProcessor`, `Capabilities`.
 
 ### `ui` : state < design < parts < (camera, screens) ; `App` au sommet

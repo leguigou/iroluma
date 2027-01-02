@@ -59,11 +59,13 @@ data class LensLook(
     val prism: Float = 0f,
     /** Ombres nettoyées, noirs profonds, couleurs des lumières plus riches. */
     val night: Float = 0f,
+    /** Maquillage léger d'un portrait, sur la photo finie seulement : lèvres, joues, lumière de studio. */
+    val makeup: Float = 0f,
 ) {
     fun scaled(k: Float) = LensLook(
         1f + (crop - 1f) * k, distortion * k, edgeBlur * k, swirl * k, streak * k, mist * k, fringe * k,
         vignette * k, softness * k, bloom * k, diffusion * k, halation * k, contrast * k, skin * k,
-        star * k, points, bokeh * k, miniature * k, prism * k, night * k,
+        star * k, points, bokeh * k, miniature * k, prism * k, night * k, makeup * k,
     )
 }
 

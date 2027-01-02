@@ -4,18 +4,19 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.media.FaceDetector
 import android.util.Log
-import com.iroluma.core.render.UnderEyes
+import com.iroluma.core.render.Portrait
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Cernes adoucis sur une photo prise ou développée avec un objectif beauté. Les visages sont repérés par Android, sur le téléphone et sans
+ * Visages embellis sur une photo prise ou développée avec un objectif beauté. Ils sont repérés par Android, sur le téléphone et sans
  * réseau ; leur place ne sert qu'à cette photo et n'est écrite nulle part. Pas de visage trouvé : la photo se développe comme avant.
  */
-object EyeCare {
+object FaceCare {
     /** Milieu des yeux et écart entre eux, en pixels de la photo. */
     class Face(val x: Float, val y: Float, val gap: Float)
     /** Morceau corrigé, à poser en ([x], [y]). L'image d'origine n'est jamais modifiée. */
@@ -23,8 +24,7 @@ object EyeCare {
 
     private const val SIDE = 960
     private const val FACES = 6
-    /** Part du lissage de l'objectif : une correction entière ferait un masque. */
-    private const val SHARE = .75f
+    private const val ROWS = 64
 
     fun faces(source: Bitmap): List<Face> = try {
         val k = min(1f, SIDE / max(source.width, source.height).toFloat())
@@ -39,12 +39,24 @@ object EyeCare {
         }
     } catch (e: Exception) { Log.w("IrolumaPhoto", "Repérage des visages", e); emptyList() }
 
-    /** @param skin lissage de peau de l'objectif, de 0 à 1 */
-    fun patches(source: Bitmap, skin: Float, faces: List<Face> = faces(source)): List<Patch> = faces.mapNotNull { f ->
-        val x = max(0, (f.x - f.gap * UnderEyes.SIDE).toInt()); val y = max(0, (f.y - f.gap * UnderEyes.ABOVE).toInt())
-        val w = min(source.width, (f.x + f.gap * UnderEyes.SIDE).toInt()) - x; val h = min(source.height, (f.y + f.gap * UnderEyes.BELOW).toInt()) - y
-        if (w < 2 || h < 2) return@mapNotNull null
-        val px = IntArray(w * h); source.getPixels(px, 0, w, x, y, w, h)
-        if (UnderEyes.soften(px, w, h, f.x - x, f.y - y, f.gap, skin * SHARE)) Patch(x, y, Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)) else null
+    /** @param care teint, cernes, regard et dents ; @param makeup lèvres, joues et lumière. De 0 à 1. */
+    fun patches(source: Bitmap, care: Float, makeup: Float, faces: List<Face> = faces(source)): List<Patch> {
+        val done = ArrayList<Patch>()
+        for (f in faces) {
+            val x = max(0, (f.x - f.gap * Portrait.SIDE).toInt()); val y = max(0, (f.y - f.gap * Portrait.ABOVE).toInt())
+            val w = min(source.width, (f.x + f.gap * Portrait.SIDE).toInt()) - x; val h = min(source.height, (f.y + f.gap * Portrait.BELOW).toInt()) - y
+            if (w < 2 || h < 2) continue
+            val before = done.toList()
+            fun read(at: Int, rows: Int, into: IntArray) {
+                source.getPixels(into, 0, w, x, y + at, w, rows)
+                // Deux visages joue contre joue : le second part du premier déjà corrigé.
+                for (p in before) { val r = Rect(x, y + at, x + w, y + at + rows); if (r.intersect(p.x, p.y, p.x + p.image.width, p.y + p.image.height)) p.image.getPixels(into, (r.top - y - at) * w + r.left - x, w, r.left - p.x, r.top - p.y, r.width(), r.height()) }
+            }
+            val portrait = Portrait.plan(w, h, f.x - x, f.y - y, f.gap, care, makeup, ::read) ?: continue
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val px = IntArray(w * ROWS)
+            for (at in 0 until h step ROWS) { val rows = min(ROWS, h - at); read(at, rows, px); portrait.apply(px, w, at, rows); out.setPixels(px, 0, w, 0, at, w, rows) }
+            done += Patch(x, y, out)
+        }
+        return done
     }
 }
