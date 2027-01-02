@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "miniature",
+  "name": "Miniature",
+  "description": {
+    "values": {
+      "fr": "Une vue d'en haut devient une maquette",
+      "en": "A view from above becomes a scale model",
+      "es": "Una vista desde arriba parece una maqueta",
+      "it": "Una vista dall'alto diventa un plastico",
+      "de": "Der Blick von oben wird zum Modell",
+      "ja": "高い所からの眺めがミニチュアに"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#2F5D50",
+    "ring": "#F1E6C8",
+    "coating": "#E4674A"
+  },
+  "look": {
+    "miniature": 0.9,
+    "contrast": 0.18
+  }
+}

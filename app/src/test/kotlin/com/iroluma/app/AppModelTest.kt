@@ -790,7 +790,7 @@ class AppModelTest {
 
     /** Une mise à jour depuis une version qui n'annonçait rien montre les objectifs beauté, et eux seuls. */
     @Test fun updatingAnnouncesTheBeautyLenses() {
-        assertEquals(listOf("beauty-85", "glamour-100"), newsModel(null, version = 12).second.news())
+        assertEquals(listOf("beauty-85", "glamour-100", "bokeh-75", "star-6", "nocturne-50", "prism", "miniature"), newsModel(null, version = 12).second.news())
     }
 
     /** Un cadre offert a son propre écran : il ne s'annonce pas deux fois. */

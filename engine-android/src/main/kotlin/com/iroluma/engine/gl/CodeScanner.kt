@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [offer] et [release] s'appellent sur le fil GL.
  */
 class CodeScanner(private val onImage: (ScanPath) -> Unit = {}, private val onCode: (String) -> Unit) {
-    private var buffer: FilmRenderer.Buffer? = null
+    private var buffer: Buffer? = null
     private var target: FilmRenderer.Target? = null
     private var pixels: ByteBuffer? = null
     private var light = ByteArray(0)
@@ -41,7 +41,7 @@ class CodeScanner(private val onImage: (ScanPath) -> Unit = {}, private val onCo
 
     private fun request(r: FilmRenderer, input: Int, matrix: FloatArray, width: Int, height: Int, timeNs: Long) {
         val k = minOf(1f, SIDE / maxOf(width, height)); val w = (width * k).toInt(); val h = (height * k).toInt()
-        val b = buffer?.takeIf { it.w == w && it.h == h } ?: run { buffer?.delete(); FilmRenderer.Buffer(w, h).also { buffer = it; pixels = ByteBuffer.allocateDirect(w * h * 4); light = ByteArray(w * h) } }
+        val b = buffer?.takeIf { it.w == w && it.h == h } ?: run { buffer?.delete(); Buffer(w, h).also { buffer = it; pixels = ByteBuffer.allocateDirect(w * h * 4); light = ByteArray(w * h) } }
         r.draw(target ?: r.Target().also { target = it }, input, matrix, framebuffer = b.id, width = w, height = h, timeNs = timeNs, bypass = true)
         glBindFramebuffer(GL_FRAMEBUFFER, b.id)
         if (pbo[0] == 0) glGenBuffers(1, pbo, 0)

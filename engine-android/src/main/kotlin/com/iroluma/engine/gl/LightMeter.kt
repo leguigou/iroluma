@@ -11,7 +11,7 @@ import java.nio.ByteBuffer
  */
 class LightMeter {
     private var target: FilmRenderer.Target? = null
-    private var buffer: FilmRenderer.Buffer? = null
+    private var buffer: Buffer? = null
     private val pbo = IntArray(1)
     private val px = ByteArray(SIDE * SIDE * 4)
     private var pending = false
@@ -30,7 +30,7 @@ class LightMeter {
         if (timeNs - last in 0 until EVERY_NS) return false
         last = timeNs
         Orientation.sceneTextureMatrix(matrix, orient, scene)
-        val b = buffer ?: FilmRenderer.Buffer(SIDE, SIDE).also { buffer = it }
+        val b = buffer ?: Buffer(SIDE, SIDE).also { buffer = it }
         r.draw(target ?: r.Target().also { target = it }, input, scene, framebuffer = b.id, width = SIDE, height = SIDE, timeNs = timeNs, bypass = true)
         glBindFramebuffer(GL_FRAMEBUFFER, b.id)
         if (pbo[0] == 0) { glGenBuffers(1, pbo, 0); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0]); glBufferData(GL_PIXEL_PACK_BUFFER, px.size, null, GL_STREAM_READ) } else glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0])

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "prism",
+  "name": "Prism",
+  "description": {
+    "values": {
+      "fr": "Reflets dédoublés et bords arc-en-ciel",
+      "en": "Doubled reflections, rainbow edges",
+      "es": "Reflejos dobles y bordes de arcoíris",
+      "it": "Riflessi doppi e bordi arcobaleno",
+      "de": "Doppelte Spiegelungen, Regenbogenränder",
+      "ja": "重なる反射と虹色のふち"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#C7CCD2",
+    "ring": "#FFFFFF",
+    "coating": "#63C7B2"
+  },
+  "look": {
+    "prism": 0.85,
+    "fringe": 0.3,
+    "bloom": 0.1
+  }
+}

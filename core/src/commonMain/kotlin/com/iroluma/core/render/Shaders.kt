@@ -77,88 +77,6 @@ out vec4 o;
 void main() { o = texture(uStamp, vec2(vScene.x, 1.0 - vScene.y)); }
 """
 
-    /** Géométrie et flou des bords de l'objectif. Demande uSrc, uRes, uLens, vScene et LUMA. */
-    private const val LENS_FUNCTIONS = """float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-vec3 src(vec2 uv) { return texture(uSrc, uv).rgb; }
-
-// Objectif : barillet normalisé au coin, pour que la lecture ne sorte jamais du cadre.
-vec2 lens(vec2 uv, float ratio) {
-  vec2 d = uv - 0.5, i = d * vec2(ratio, 1.0);
-  float r2 = dot(i, i) / (0.25 * (ratio * ratio + 1.0));
-  return 0.5 + d * (1.0 + uLens.y * r2) / ((1.0 + uLens.y) * uLens.x);
-}
-
-// Bords doux et flou tournant : seize lectures, décalées au hasard d'un pixel à l'autre pour ne pas dessiner de fantômes.
-vec3 edges(vec2 uv, float ratio) {
-  vec2 i = (uv - 0.5) * vec2(ratio, 1.0);
-  float r = length(i) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
-  float turn = uLens.w * 0.13 * smoothstep(0.30, 1.15, r);
-  float soft = uLens.z * 0.013 * min(ratio, 1.0) * smoothstep(0.35, 1.2, r);
-  float h = hash(vScene * uRes * 0.37);
-  vec3 sum = vec3(0.0); float total = 0.0;
-  for (int k = 0; k < 16; k++) {
-    float t = (float(k) + h) / 16.0 * 2.0 - 1.0;
-    float a = turn * t, g = float(k) * 2.39996 + h * 6.2831853;
-    vec2 p = vec2(cos(a) * i.x - sin(a) * i.y, sin(a) * i.x + cos(a) * i.y) + vec2(cos(g), sin(g)) * soft * sqrt((float(k) + 0.5) / 16.0);
-    vec3 c = src(clamp(p / vec2(ratio, 1.0) + 0.5, 0.0, 1.0));
-    // Les points clairs pèsent plus lourd : ils s'étalent en taches, comme à travers une vraie lentille.
-    float w = 0.25 + dot(c, LUMA) * dot(c, LUMA);
-    sum += c * w; total += w;
-  }
-  return sum / total;
-}
-"""
-
-    /**
-     * Ce qui précède la pellicule quand il faut une passe de plus : les miroirs d'un kaléidoscope, ou
-     * l'objectif seul, avant d'écrire la date sur une bande : un caméscope la pose sur l'image déjà formée.
-     * Sans cette passe, un objectif qui recadre agrandirait la date et la couperait. FINISH reçoit alors un uLens neutre.
-     */
-    const val LENS = """#version 300 es
-precision highp float;
-in vec2 vScene;
-out vec4 o;
-uniform sampler2D uSrc;
-uniform vec2 uRes;
-uniform vec4 uLens;
-uniform float uSharp; // part de netteté déjà perdue par le signal vidéo
-uniform float uMirrors; // côté des miroirs, en part du petit côté ; 0 = absents
-const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-
-""" + LENS_FUNCTIONS + """
-// Trois miroirs en triangle, l'un des sommets au centre : l'image se replie jusqu'à tomber dans le triangle,
-// étiré à la largeur de la scène. Chaque reflet perd un peu de lumière, comme sur un vrai miroir.
-vec3 kaleidoscope(vec2 uv, float ratio) {
-  vec2 unit = vec2(ratio, 1.0) / min(ratio, 1.0);
-  vec2 p = (uv - 0.5) * unit / uMirrors;
-  float n = 0.0;
-  for (int k = 0; k < 8; k++) {
-    float d = dot(p, vec2(0.8660254, 0.5));
-    if (d < 0.0) { p -= 2.0 * d * vec2(0.8660254, 0.5); n += 1.0; }
-    d = dot(p, vec2(-0.8660254, 0.5));
-    if (d < 0.0) { p -= 2.0 * d * vec2(-0.8660254, 0.5); n += 1.0; }
-    if (p.y > 0.8660254) { p.y = 1.7320508 - p.y; n += 1.0; }
-  }
-  return vec3(clamp(0.5 + (p - vec2(0.0, 0.4330127)) / unit, 0.0, 1.0), pow(0.95, n));
-}
-void main() {
-  float ratio = uRes.x / uRes.y;
-  vec2 uv = lens(vScene, ratio);
-  float lit = 1.0;
-  if (uMirrors > 0.0) { vec3 m = kaleidoscope(uv, ratio); uv = m.xy; lit = m.z; }
-  vec3 c = src(uv) * lit;
-  float r = length((uv - 0.5) * vec2(ratio, 1.0)) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
-  float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uSharp);
-  if ((uLens.z > 0.0 || uLens.w > 0.0) && k > 0.0) c = mix(c, edges(uv, ratio), k);
-  o = vec4(c, 1.0);
-}
-"""
-
     const val FINISH = """#version 300 es
 precision highp float;
 in vec2 vScene;
@@ -197,7 +115,7 @@ uniform vec4 uStampRect;   // x, y, largeur, hauteur ; largeur 0 = absent
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-""" + LENS_FUNCTIONS + """
+""" + LensShader.FUNCTIONS + """
 // Interpolation trilinéaire : deux lectures bilinéaires, jamais à cheval sur deux tranches.
 vec3 develop(vec3 c) {
   c = clamp(c, 0.0, 1.0) * (uLutSize - 1.0);
@@ -220,7 +138,8 @@ vec2 seeds(vec2 p, float cells, float density, float small, float large, float s
   return vec2(1.0 - smoothstep(r * (1.0 - soft), r * (1.0 + soft), length(v)), fract(a * 7.0 + c));
 }
 
-""" + SKIN_FUNCTIONS + """// Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
+""" + SKIN_FUNCTIONS + LightShaders.FUNCTIONS + LightShaders.NIGHT + """uniform sampler2D uRays; // étoiles
+// Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
 vec2 peephole(vec2 uv, float ratio) {
   vec2 e = (uv - vec2(0.505, 0.508)) * vec2(ratio, 1.0) / (0.5 * min(ratio, 1.0) * 0.86);
   // Le verre est serti à la main : son bord n'est pas un cercle parfait.
@@ -360,6 +279,10 @@ void main() {
   // En dernier : ni la netteté de la pellicule ni le flou des bords ne ramènent le grain de peau. Une bande l'a déjà perdu.
   if (uSkin > 0.0) { vec4 s = smoothen(uv, px); col = mix(col, s.rgb, s.a * uSkin * (1.0 - uAnalogA.x)); }
 
+  col = soften(uv, ratio, col, 1.0 - 0.3 * uAnalogA.x);
+  if (uAir.y > 0.0) col = prism(uv, ratio, col);
+  if (uAir.z > 0.0) col = nocturne(uv, px, col);
+
   // --- Lumière dans l'émulsion, en linéaire approché (gamma 2)
   vec3 lin = col * col;
   vec4 near = texture(uNear, uv);
@@ -401,6 +324,10 @@ void main() {
     vec3 m = near.rgb * (1.0 - near.rgb) * 0.7 + far.rgb * sqrt(far.rgb) * (1.0 - far.rgb) * 2.6;
     lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-m * uLensB.z * 0.8);
   }
+  if (uAir.x > 0.0) {
+    vec3 s = texture(uRays, uv).rgb;
+    lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-s * s * uAir.x * 3.2);
+  }
   // Diffusion : voile laiteux proportionnel à la lumière environnante.
   float veil = far.a * far.a;
   lin = mix(lin, lin * 0.92 + veil * 0.2 + bloom * 0.3, uGlow.z * 0.7);
@@ -408,6 +335,8 @@ void main() {
   lin *= 1.0 - uOptics.x * smoothstep(0.08, 0.62, r2) * 0.85;
   col = sqrt(clamp(lin, 0.0, 1.0));
 
+  // Une maquette est peinte de couleurs franches.
+  if (uBlur.y > 0.0) { float g = dot(col, LUMA); col = clamp(g + (col - g) * (1.0 + 0.38 * uBlur.y), 0.0, 1.0); }
   if (uLensB.y > 0.0) col = mix(col, col * col * (3.0 - 2.0 * col), uLensB.y);
 
   // --- Développement

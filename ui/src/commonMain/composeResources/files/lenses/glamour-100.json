@@ -4,12 +4,12 @@
   "name": "Glamour 100",
   "description": {
     "values": {
-      "fr": "Peau très douce et lumière de studio",
-      "en": "Very soft skin, studio glow",
-      "es": "Piel muy suave y luz de estudio",
-      "it": "Pelle molto morbida e luce da studio",
-      "de": "Sehr weiche Haut, Studiolicht",
-      "ja": "とてもやわらかな肌とスタジオの光"
+      "fr": "Peau très douce, lumière de studio. Cernes adoucis en photo",
+      "en": "Very soft skin, studio glow. Softer dark circles in photos",
+      "es": "Piel muy suave, luz de estudio. Ojeras suavizadas en fotos",
+      "it": "Pelle molto morbida, luce da studio. Occhiaie attenuate in foto",
+      "de": "Sehr weiche Haut, Studiolicht. Auf Fotos mildere Augenringe",
+      "ja": "とてもやわらかな肌とスタジオの光。写真ではくまも控えめに"
     }
   },
   "premium": true,

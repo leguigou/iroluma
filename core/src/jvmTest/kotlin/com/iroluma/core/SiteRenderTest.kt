@@ -13,7 +13,7 @@ class SiteRenderTest {
     /** Après un changement de shader : `./gradlew :core:jvmTest --tests '*SiteRenderTest*' -PwriteSite`. */
     @Test fun theSiteHasTheShadersOfTheApp() {
         val text = buildJsonObject {
-            put("vertex", Shaders.VERTEX); put("source", Shaders.SOURCE_2D); put("highlights", Shaders.HIGHLIGHTS); put("blur", Shaders.BLUR); put("lens", Shaders.LENS); put("finish", Shaders.FINISH)
+            put("vertex", Shaders.VERTEX); put("source", Shaders.SOURCE_2D); put("highlights", Shaders.HIGHLIGHTS); put("blur", Shaders.BLUR); put("lens", LensShader.LENS); put("finish", Shaders.FINISH)
             put("grain", Base64.getEncoder().encodeToString(GrainTexture.generate()))
         }.toString() + "\n"
         val file = File(System.getProperty("iroluma.root"), "site/assets/moteur.json")

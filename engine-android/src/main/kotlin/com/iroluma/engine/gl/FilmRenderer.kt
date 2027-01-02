@@ -34,7 +34,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val blur = Program(Shaders.VERTEX, Shaders.BLUR)
     private val finish = Program(Shaders.VERTEX, Shaders.FINISH)
     private val writing = Program(Shaders.VERTEX, Shaders.STAMP)
-    private val glass = Program(Shaders.VERTEX, Shaders.LENS)
+    private val glass = Program(Shaders.VERTEX, LensShader.LENS)
+    private var lights: LightPasses? = null
     private val vao = IntArray(1).also { glGenVertexArrays(1, it, 0) }[0]
     private val grain = texture(GL_TEXTURE_2D, GL_REPEAT).also {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GrainTexture.SIZE, GrainTexture.SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, tile())
@@ -58,6 +59,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         internal var bare: Buffer? = null
         internal val near = arrayOfNulls<Buffer>(2)
         internal val far = arrayOfNulls<Buffer>(2)
+        internal val lit = LightPasses.Images()
         internal var held = Long.MIN_VALUE
         internal val dynamics = FrameDynamics()
         internal var osdTex = 0; internal var osdBitmap: Bitmap? = null; internal var osdOverlay: Overlay? = null; internal var osdLifted = false
@@ -77,6 +79,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         fun release() {
             src?.delete(); src = null; bare?.delete(); bare = null
             for (i in 0..1) { near[i]?.delete(); near[i] = null; far[i]?.delete(); far[i] = null }
+            lit.release()
             if (osdTex != 0) { glDeleteTextures(1, intArrayOf(osdTex), 0); osdTex = 0 }
             osdBitmap?.recycle(); osdBitmap = null; osdOverlay = null
             w = 0; h = 0; held = Long.MIN_VALUE
@@ -110,7 +113,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         // Sur une bande, la date fait partie de l'image : elle en prend les défauts.
         val taped = look.overlay.baked && e.analog.dropouts > 0f && e.fisheye <= 0f
         val u = uniforms; u.update(look, d)
-        val bent = taped && (u.lens[0] != 1f || u.lens[1] != 0f || u.lens[2] > 0f || u.lens[3] > 0f)
+        val bent = taped && (u.lens[0] != 1f || u.lens[1] != 0f || u.lens[2] > 0f || u.lens[3] > 0f || u.blur[0] > 0f || u.blur[1] > 0f || u.air[1] > 0f)
+        val blurred = u.blur[0] > 0f || u.blur[1] > 0f
         // Le kaléidoscope est devant la pellicule : halos, grain et date gardent leur place.
         val folded = u.mirrors[0] > 0f
         // Cadence simulée : l'image captée est tenue jusqu'au cran suivant, le fichier garde sa cadence.
@@ -122,17 +126,24 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             if (bent || folded) {
                 val bare = target.bare ?: Buffer(src.w, src.h).also { target.bare = it; bind(0, kind, input, source, "uSrc") }
                 bare.bind(); quad()
+                if (bent && blurred) { glow(target, bare); passes().soften(target.lit, bare, target.near[0]!!, target.far[1]!!, u, sw, sh) }
                 glass.use(identity, upright); bind(0, GL_TEXTURE_2D, bare.tex, glass, "uSrc")
                 glUniform2f(glass["uRes"], sw.toFloat(), sh.toFloat()); if (bent) glUniform4fv(glass["uLens"], 1, u.lens, 0) else glUniform4f(glass["uLens"], 1f, 0f, 0f, 0f)
                 glUniform1f(glass["uSharp"], u.analogA[0]); glUniform1fv(glass["uMirrors"], 1, u.mirrors, 0)
+                bind(1, GL_TEXTURE_2D, (target.lit.soft[1] ?: target.near[0]!!).tex, glass, "uSoft"); glActiveTexture(GL_TEXTURE0)
+                if (bent) { glUniform4fv(glass["uBlur"], 1, u.blur, 0); glUniform4fv(glass["uAir"], 1, u.air, 0) } else { glUniform4f(glass["uBlur"], 0f, 0f, 0f, 0f); glUniform4f(glass["uAir"], 0f, 0f, 0f, 0f) }
             }
             src.bind(); if (slit != null) freeze(slit, src, timeNs) else quad()
+            // Avant la date : ses chiffres clairs ne doivent pas briller comme des lampes.
+            if (u.air[0] > 0f) { glow(target, src); passes().stars(target.lit, src, target.near[0]!!, target.far[1]!!, look.optics.points) }
             if (taped) {
                 overlay(target, look, sw, sh, timeNs)
                 writing.use(identity, upright); bind(5, GL_TEXTURE_2D, target.osdTex, writing, "uStamp"); src.bind()
                 glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); quad(); glDisable(GL_BLEND)
             }
-            if (e.halation > 0f || e.bloom > 0f || e.diffusion > 0f || look.optics.streak > 0f || look.optics.mist > 0f) glow(target, src)
+            val soften = blurred && !bent
+            if (soften || e.halation > 0f || e.bloom > 0f || e.diffusion > 0f || look.optics.streak > 0f || look.optics.mist > 0f) glow(target, src)
+            if (soften) passes().soften(target.lit, src, target.near[0]!!, target.far[1]!!, u, sw, sh)
         }
         val osd = look.overlay.baked && !taped
         // Avant de brancher l'image : créer la texture de la date occupe l'unité 0, celle de uSrc.
@@ -145,6 +156,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         bind(4, GL_TEXTURE_2D, lut, finish, "uLut")
         bind(5, GL_TEXTURE_2D, if (osd) target.osdTex else stamp, finish, "uStamp")
         bind(6, GL_TEXTURE_2D, mark, finish, "uMark")
+        bind(7, GL_TEXTURE_2D, (target.lit.soft[1] ?: target.near[0]!!).tex, finish, "uSoft")
+        bind(8, GL_TEXTURE_2D, (target.lit.star[3] ?: target.near[0]!!).tex, finish, "uRays")
         glUniform1f(finish["uLutSize"], p.size.toFloat())
         glUniform2f(finish["uRes"], sw.toFloat(), sh.toFloat())
         glUniform1f(finish["uUnit"], minOf(sw, sh) / 1080f)
@@ -155,7 +168,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         glUniform4fv(finish["uAnalogA"], 1, u.analogA, 0); glUniform4fv(finish["uAnalogB"], 1, u.analogB, 0); glUniform4fv(finish["uTape"], 1, u.tape, 0)
         glUniform4fv(finish["uDust"], FrameDynamics.MAX_DUST, u.dust, 0); glUniform4fv(finish["uWear"], 1, u.wear, 0); glUniform4fv(finish["uHair"], FrameDynamics.MAX_HAIR, u.hair, 0)
         glUniform4fv(finish["uScratch"], FrameDynamics.MAX_SCRATCH, u.scratch, 0)
-        if (bent) glUniform4f(finish["uLens"], 1f, 0f, 0f, 0f) else glUniform4fv(finish["uLens"], 1, u.lens, 0)
+        if (bent) {
+            glUniform4f(finish["uLens"], 1f, 0f, 0f, 0f); glUniform4f(finish["uBlur"], 0f, 0f, 0f, 0f); glUniform4f(finish["uAir"], u.air[0], 0f, u.air[2], 0f)
+        } else { glUniform4fv(finish["uLens"], 1, u.lens, 0); glUniform4fv(finish["uBlur"], 1, u.blur, 0); glUniform4fv(finish["uAir"], 1, u.air, 0) }
         glUniform4fv(finish["uLensB"], 1, u.lensB, 0); glUniform1fv(finish["uSkin"], 1, u.skin, 0)
         if (look.watermark) {
             watermark()
@@ -206,6 +221,8 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         pass(n0, n1, 1f / n0.w, 0f); pass(n1, n0, 0f, 1f / n0.h)
         pass(n0, f0, 1.6f / f0.w, 0f); pass(f0, f1, 0f, 1.6f / f0.h)
     }
+
+    private fun passes() = lights ?: LightPasses().also { lights = it }
 
     private fun upload(p: PreparedLook) {
         if (uploaded === p) return
@@ -271,44 +288,9 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
     fun release() {
         listOf(source, highlights, blur, finish, writing, glass).forEach { it.delete() }
+        lights?.release(); lights = null
         glDeleteTextures(4, intArrayOf(grain, lut, stamp, mark), 0); glDeleteVertexArrays(1, intArrayOf(vao), 0)
         uploaded = null
-    }
-
-    internal class Buffer(width: Int, height: Int) {
-        val w = width.coerceAtLeast(2); val h = height.coerceAtLeast(2)
-        val tex = texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
-        private val fbo = IntArray(1)
-        val id get() = fbo[0]
-        init {
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
-            glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0)
-            check(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) { "Tampon GL incomplet $w×$h" }
-        }
-        fun bind() { glBindFramebuffer(GL_FRAMEBUFFER, fbo[0]); glViewport(0, 0, w, h) }
-        fun delete() { glDeleteFramebuffers(1, fbo, 0); glDeleteTextures(1, intArrayOf(tex), 0) }
-    }
-
-    internal class Program(vertex: String, fragment: String) {
-        private val id = glCreateProgram()
-        private val locations = HashMap<String, Int>()
-        init {
-            val v = shader(GL_VERTEX_SHADER, vertex); val f = shader(GL_FRAGMENT_SHADER, fragment)
-            glAttachShader(id, v); glAttachShader(id, f); glLinkProgram(id); glDeleteShader(v); glDeleteShader(f)
-            val ok = IntArray(1); glGetProgramiv(id, GL_LINK_STATUS, ok, 0)
-            check(ok[0] == GL_TRUE) { "Édition de liens GLSL : ${glGetProgramInfoLog(id)}" }
-        }
-        operator fun get(name: String): Int = locations[name] ?: glGetUniformLocation(id, name).also { locations[name] = it }
-        fun use(tex: FloatArray, orient: FloatArray) { glUseProgram(id); glUniformMatrix4fv(this["uTex"], 1, false, tex, 0); glUniform4fv(this["uOrient"], 1, orient, 0) }
-        fun delete() = glDeleteProgram(id)
-
-        private fun shader(type: Int, src: String): Int {
-            val s = glCreateShader(type); glShaderSource(s, src); glCompileShader(s)
-            val ok = IntArray(1); glGetShaderiv(s, GL_COMPILE_STATUS, ok, 0)
-            check(ok[0] == GL_TRUE) { "Compilation GLSL : ${glGetShaderInfoLog(s)}" }
-            return s
-        }
     }
 
     companion object {
