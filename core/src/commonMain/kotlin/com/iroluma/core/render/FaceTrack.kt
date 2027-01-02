@@ -123,16 +123,17 @@ class FaceTrack {
 
     /**
      * Les visages à l'instant d'une image.
-     * @param still une photo : pas de fondu d'apparition
+     * @param file image d'un fichier : le fondu d'apparition ne joue qu'entre deux images qui se suivent, jamais sur une photo, une pause ou un saut
      */
-    fun read(timeNs: Long, ratio: Float, out: FaceSet, still: Boolean = false) {
+    fun read(timeNs: Long, ratio: Float, out: FaceSet, file: Boolean = false) {
+        val alone = file && (shown == Long.MIN_VALUE || timeNs - shown !in 1..100_000_000L)
         val dt = if (shown == Long.MIN_VALUE) 0f else ((timeNs - shown) / 1e9f).coerceIn(0f, .1f); shown = timeNs
         out.count = 0
         for (f in faces) {
             if (!f.placed) continue
             // Sans nouvelles depuis trop longtemps, un visage s'efface.
             val on = f.live && timeNs - f.at < LOST_NS
-            f.presence = if (still) (if (on) 1f else 0f) else (f.presence + if (on) dt / .18f else -dt / .22f).coerceIn(0f, 1f)
+            f.presence = if (alone) (if (on) 1f else 0f) else (f.presence + if (on) dt / .18f else -dt / .22f).coerceIn(0f, 1f)
             if (f.presence <= 0f) { if (!f.live) f.placed = false; continue }
             val n = out.count++; val k = lead(f, timeNs); val o = n * FaceMesh.POINTS * 2
             for (i in 0 until FaceMesh.POINTS) { out.points[o + i * 2] = (f.p[i * 2] + f.vx * k) / ratio; out.points[o + i * 2 + 1] = 1 - f.p[i * 2 + 1] - f.vy * k }

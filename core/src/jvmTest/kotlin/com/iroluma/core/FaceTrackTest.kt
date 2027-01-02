@@ -77,15 +77,24 @@ class FaceTrackTest {
         assertTrue(t.next(5000 * ms, .75f, c)); assertEquals(-1, c.face)
     }
 
+    /** Vidéo lue ou développée : une image en pause, relue ou atteinte d'un saut porte tout de suite son maquillage. */
+    @Test fun aPausedFrameIsMadeUpAtOnce() {
+        val t = FaceTrack(); val c = FaceCrop(); val out = FaceSet()
+        for (at in longArrayOf(0, 0, 4000 * ms, 1000 * ms)) {
+            for (k in 1..2) if (t.next(at, .75f, c)) if (c.face < 0) box(2 * (16 * 8 + 8), .3f).let { (b, s) -> t.detected(c, b, s) } else t.meshed(c, answer(c, .39f, .53f, .3f), yes, pixels, side)
+            t.read(at, .75f, out, file = true); assertEquals(1, out.count, "à $at"); assertEquals(1f, out.tone[3], "à $at")
+        }
+    }
+
     @Test fun twoFacesAtMostAndNeverTheSameTwice() {
         val t = FaceTrack(); val c = FaceCrop(); val out = FaceSet(); t.next(0, 1f, c)
         val b = FloatArray(FaceTrack.BOXES * 16); val s = FloatArray(FaceTrack.BOXES) { -9f }
         for (i in listOf(2 * (16 * 8 + 3), 2 * (16 * 8 + 3) + 1, 2 * (16 * 8 + 12), 2 * (16 * 2 + 8))) { b[i * 16 + 2] = 30f; b[i * 16 + 3] = 30f; b[i * 16 + 6] = 9f; s[i] = if (i < 128) 2f else 3f }
         t.detected(c, b, s); val seen = ArrayList<Float>()
         repeat(2) { assertTrue(t.next(ms, 1f, c)); assertTrue(c.face >= 0); seen += c.x; t.meshed(c, answer(c, c.x, c.y, .2f), yes, pixels, side) }
-        assertTrue(abs(seen[0] - seen[1]) > .4f, "$seen"); t.read(ms, 1f, out, still = true); assertEquals(2, out.count)
+        assertTrue(abs(seen[0] - seen[1]) > .4f, "$seen"); t.read(ms, 1f, out, file = true); assertEquals(2, out.count)
         // Les deux suivis glissent sur la même personne : un seul reste.
-        t.next(40 * ms, 1f, c); t.meshed(c, answer(c, seen.first { it != c.x && abs(it - c.x) > .1f }, .53f, .2f), yes, pixels, side); t.read(40 * ms, 1f, out, still = true); assertEquals(1, out.count)
+        t.next(40 * ms, 1f, c); t.meshed(c, answer(c, seen.first { it != c.x && abs(it - c.x) > .1f }, .53f, .2f), yes, pixels, side); t.read(200 * ms, 1f, out, file = true); assertEquals(1, out.count)
     }
 
     /** La vidéo peut être tournée, retournée et recadrée autrement que le viseur : le maquillage tombe au même endroit de la scène. */

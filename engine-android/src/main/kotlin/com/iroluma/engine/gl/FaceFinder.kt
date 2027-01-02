@@ -55,7 +55,7 @@ class FaceFinder {
             ask(r, input, ratio, asked); if (!collect()) break
             read(asked)
         }
-        track.read(timeNs, ratio, faces, still)
+        track.read(timeNs, ratio, faces, file = true)
         return faces
     }
 
