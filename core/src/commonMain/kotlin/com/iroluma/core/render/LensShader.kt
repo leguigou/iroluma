@@ -45,6 +45,7 @@ vec3 edges(vec2 uv, float ratio) {
      * Sans cette passe, un objectif qui recadre agrandirait la date et la couperait. FINISH reçoit alors un uLens neutre.
      */
     const val LENS = """#version 300 es
+#define OPTICS 1
 precision highp float;
 in vec2 vScene;
 out vec4 o;
@@ -55,7 +56,7 @@ uniform float uSharp; // part de netteté déjà perdue par le signal vidéo
 uniform float uMirrors; // côté des miroirs, en part du petit côté ; 0 = absents
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-""" + FUNCTIONS + LightShaders.FUNCTIONS + """
+""" + FUNCTIONS + "#if OPTICS == 1\n" + LightShaders.FUNCTIONS + """#endif
 // Trois miroirs en triangle, l'un des sommets au centre : l'image se replie jusqu'à tomber dans le triangle,
 // étiré à la largeur de la scène. Chaque reflet perd un peu de lumière, comme sur un vrai miroir.
 vec3 kaleidoscope(vec2 uv, float ratio) {
@@ -80,8 +81,10 @@ void main() {
   float r = length((uv - 0.5) * vec2(ratio, 1.0)) / (0.5 * min(ratio, 1.0) + 0.5 * max(ratio, 1.0) * 0.5);
   float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uSharp);
   if ((uLens.z > 0.0 || uLens.w > 0.0) && k > 0.0) c = mix(c, edges(uv, ratio), k);
+#if OPTICS == 1
   c = soften(uv, ratio, c, 1.0 - 0.3 * uSharp);
   if (uAir.y > 0.0) c = prism(uv, ratio, c);
+#endif
   o = vec4(c, 1.0);
 }
 """

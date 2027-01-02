@@ -97,6 +97,24 @@ vec3 prism(vec2 uv, float ratio, vec3 col) {
 }
 """
 
+    /** [Shaders.FINISH] ou [LensShader.LENS] sans la peau ni les lumières : même image tant qu'aucun objectif ne les demande, et bien moins de calcul. */
+    fun everyday(full: String) = full.replace("#define OPTICS 1", "#define OPTICS 0")
+
+    /** Ce que la pellicule reçoit de ces objectifs et de ceux de beauté. Demande uSkin et uAnalogA. */
+    internal const val FILM = """uniform sampler2D uRays; // étoiles
+vec3 optics(vec2 uv, vec2 px, float ratio, vec3 col) {
+  // En dernier : ni la netteté de la pellicule ni le flou des bords ne ramènent le grain de peau. Une bande l'a déjà perdu.
+  if (uSkin > 0.0) { vec4 s = smoothen(uv, px); col = mix(col, s.rgb, s.a * uSkin * (1.0 - uAnalogA.x)); }
+  col = soften(uv, ratio, col, 1.0 - 0.3 * uAnalogA.x);
+  if (uAir.y > 0.0) col = prism(uv, ratio, col);
+  return uAir.z > 0.0 ? nocturne(uv, px, col) : col;
+}
+vec3 starlit(vec2 uv, vec3 lin) {
+  vec3 s = texture(uRays, uv).rgb;
+  return 1.0 - (1.0 - min(lin, 1.0)) * exp(-s * s * uAir.x * 3.2);
+}
+"""
+
     /** Réduit l'image sans perdre les petites lumières. Alpha : part de la case occupée par une source vive isolée ; ni un ciel, ni une fenêtre, ni un visage éclairé n'en sont. */
     const val SHRINK = """#version 300 es
 precision highp float;

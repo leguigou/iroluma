@@ -137,14 +137,14 @@ jobs:
             core/build/reports
 
   capture:
-    # Deux émulateurs côte à côte : l'un filme, l'autre compare les images et range les fichiers.
+    # Trois émulateurs côte à côte : l'un filme, l'autre compare les fichiers au viseur, le dernier fait le reste.
     name: Émulateur (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        suite: [camera, moteur]
+        suite: [camera, images, moteur]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

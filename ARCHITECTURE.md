@@ -54,7 +54,7 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
 ### `engine-android` : gl < data < media < camera
 
-- **gl** : `FilmRenderer`, l'unique moteur ; `LightPasses`, ses petites passes d'étoile et de flou ; `GlObjects`, images et programmes du GPU ; `LookSlot` (rendu prêt pour le GPU), `OsdPainter`, `Egl`, `FacePass` (maquillage d'un visage suivi), `FaceModel` (le modèle de visage, dans `src/main/resources/face`, exécuté par LiteRT), et les trois seules lectures GPU → CPU permises, `CodeScanner`, `LightMeter` et `FaceFinder`.
+- **gl** : `FilmRenderer`, l'unique moteur ; `LightPasses`, ses petites passes d'étoile et de flou ; `GlObjects`, images et programmes du GPU (`Variants` : version courante, et complète pour les objectifs de beauté et de lumière) ; `LookSlot` (rendu prêt pour le GPU), `OsdPainter`, `Egl`, `FacePass` (maquillage d'un visage suivi), `FaceModel` (le modèle de visage, dans `src/main/resources/face`, exécuté par LiteRT), et les trois seules lectures GPU → CPU permises, `CodeScanner`, `LightMeter` et `FaceFinder`.
 - **data** : `Stores`, réglages et planche dans DataStore.
 - **media** : `StillDeveloper`, `FaceCare` (visages repérés par Android, pour `Portrait`), `PhotoLab`, `PrintLab` (photos), `AndroidExportEngine`, `FilmVideoEffect`, `AndroidPlayer` (vidéos), `Albums`.
 - **camera** : `AndroidCameraEngine` (session CameraX), `FilmSurfaceProcessor`, `Capabilities`.

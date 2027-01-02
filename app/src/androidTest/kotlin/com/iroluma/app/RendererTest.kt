@@ -198,8 +198,9 @@ class RendererTest {
             assertTrue(lit.size > 500, "date absente"); return listOf(lit.minOf { it.first }, lit.minOf { it.second }, lit.maxOf { it.first }, lit.maxOf { it.second })
         }
         val plain = box(LensLook()); assertTrue(plain[0] > 30 && plain[3] < 930, "marges : $plain")
-        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f), LensLook(star = 1f), LensLook(bokeh = 1f), LensLook(miniature = 1f)))
-            box(l).zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> ${box(l)}") }
+        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f), LensLook(star = 1f), LensLook(bokeh = 1f), LensLook(miniature = 1f))) {
+            val there = box(l); there.zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> $there") }
+        }
     }
 
     /** Éditeur d'incrustations : bordure, place au doigt et opacité arrivent dans le fichier, sur film comme sur bande. */
