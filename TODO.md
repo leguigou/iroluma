@@ -91,6 +91,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 
 ## À vérifier sur téléphone (Galaxy A54)
 - Objectifs beauté : rendu sur de vrais visages, du teint le plus clair au plus foncé, à l'intérieur et au soleil ; fluidité en vidéo (24 lectures de texture de plus par pixel).
+- Reprise d'un développement : lancer un développement, fermer l'application, la rouvrir ; la vidéo doit arriver. Non vérifié pour la version 109 : l'émulateur s'éteint pendant cet essai, avec l'ancien code (105) comme avec le nouveau, 3 fois sur 3 chacun. Cause inconnue, ce n'est pas la mémoire.
 - Carte « Nouveautés » : elle paraît une fois après la mise à jour, puis à l'arrivée d'un cadre du moment.
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
