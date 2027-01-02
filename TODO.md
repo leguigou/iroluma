@@ -1,7 +1,7 @@
 # État réel du projet
 
 ## Fait
-- Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 12 objectifs virtuels, signature IROLUMA.
+- Socle, pipeline GPU, LUT, `.cube`, 37 pellicules et « Original » (dont « Epoca » 1930 à 2020), 8 boîtiers, 17 objectifs virtuels, signature IROLUMA.
 - Premium par QR Code à usage unique et à durée limitée (site et application), QR Code de recette lu dans le viseur.
 - Parrainage par paliers (application, `/p/`, `/i/`, `/s/`, `/adminluma/parrains/`), fermé par défaut. Le filleul reçoit Premium et compte à sa 5e prise ; « J'ai une invitation » dans les paramètres, absente pour un parrain ; suivi en pellicule ; récupération en trois cas. Essayé avec le vrai serveur en local, jamais entre deux vrais téléphones.
 - Date et affichages d'époque (4 styles), réglables et masquables.
@@ -95,6 +95,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Objectifs beauté : rendu sur de vrais visages, du teint le plus clair au plus foncé, à l'intérieur et au soleil ; fluidité en vidéo (24 lectures de texture de plus par pixel).
 - Reprise d'un développement : lancer un développement, fermer l'application, la rouvrir ; la vidéo doit arriver. Non vérifié pour la version 109 : l'émulateur s'éteint pendant cet essai, avec l'ancien code (105) comme avec le nouveau, 3 fois sur 3 chacun. Cause inconnue, ce n'est pas la mémoire.
 - Carte « Nouveautés » : elle paraît une fois après la mise à jour, puis à l'arrivée d'un cadre du moment.
+- Star 6, Bokeh 75, Nocturne 50, Prism et Miniature (réglés au laboratoire, sur de vraies photos) : rendu de nuit sur de vrais réverbères, phares et enseignes ; stabilité des étoiles quand on bouge ; fluidité en vidéo 1080p, 60 i/s et 4K. Bokeh et Miniature sont les plus lourds (128 lectures par pixel, sur une image réduite à 270 points).
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».
 - Publier vers Instagram et Facebook, photo et vidéo : fil, story et Reel ; signature lisible une fois en ligne ; durée de la copie signée d'une vidéo longue ; mêmes contrastes que l'original (sur émulateur, l'original se relit plus pâle que sa copie, voir `CaptureTest`).

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "bokeh-75",
+  "name": "Bokeh 75",
+  "description": {
+    "values": {
+      "fr": "Centre net, fond fondu, lumières en ronds",
+      "en": "Sharp centre, melting background, round lights",
+      "es": "Centro nítido, fondo fundido, luces redondas",
+      "it": "Centro nitido, sfondo fuso, luci a cerchio",
+      "de": "Scharfe Mitte, weicher Rand, runde Lichter",
+      "ja": "中央はくっきり、まわりはとろけて光は丸く"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#1A1712",
+    "ring": "#D8B878",
+    "coating": "#7E5FB8"
+  },
+  "look": {
+    "bokeh": 0.9,
+    "vignette": 0.12
+  }
+}

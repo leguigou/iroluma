@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "nocturne-50",
+  "name": "Nocturne 50",
+  "description": {
+    "values": {
+      "fr": "Nuits profondes, lumières chaudes et colorées",
+      "en": "Deep nights, warm and colourful lights",
+      "es": "Noches profundas, luces cálidas y vivas",
+      "it": "Notti profonde, luci calde e colorate",
+      "de": "Tiefe Nächte, warme, farbige Lichter",
+      "ja": "深い夜、あたたかく色鮮やかな光"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#101522",
+    "ring": "#B9C4D6",
+    "coating": "#E08A2E"
+  },
+  "look": {
+    "night": 0.95,
+    "mist": 0.45,
+    "halation": 0.3,
+    "bloom": 0.2,
+    "vignette": 0.15
+  }
+}

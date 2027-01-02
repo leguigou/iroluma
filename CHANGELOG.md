@@ -3,6 +3,7 @@
 ## 0.1.0 — non publiée
 - Version Google Play : pellicules et cadres du moment, parrainage, QR Codes Premium et bêta-test, comme sur la version du site. La mise à jour intégrée n'y est pas, Google l'interdit.
 - Confidentialité : texte de l'application revu, et politique complète sur le site (brouillon). Administration : effacer un parrainage, ou le nom lié à un QR Code utilisé. Les adresses des visiteurs du site s'effacent au bout de 30 jours.
+- Cinq objectifs, Premium : Star 6 (les lumières en étoile à six branches), Bokeh 75 (centre net, tour fondu, lumières en ronds), Nocturne 50 (nuits nettoyées, noirs profonds, lumières colorées), Prism (reflets dédoublés et arc-en-ciel) et Miniature (une vue d'en haut devient une maquette). Viseur, photo, vidéo et développement.
 - Deux objectifs beauté, Premium : Beauty 85 (peau lissée, yeux et cheveux nets) et Glamour 100 (peau très douce, voile de lumière). Viseur, photo, vidéo et développement.
 - Carte « Nouveautés » à l'ouverture : les pellicules, cadres et objectifs arrivés depuis la dernière fois, montrés une fois. « Voir », ou toucher l'un d'eux, ouvre son onglet.
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.

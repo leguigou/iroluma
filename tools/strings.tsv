@@ -209,7 +209,7 @@ lens_strength	Lens strength	Force de l'objectif	Fuerza del objetivo	Forza dell'o
 a11y_lens	Lens: %1$s	Objectif : %1$s	Objetivo: %1$s	Obiettivo: %1$s	Objektiv: %1$s	レンズ：%1$s
 s_watermark	IROLUMA signature on photos and videos	Signature IROLUMA sur les photos et vidéos	Firma IROLUMA en las fotos y los vídeos	Firma IROLUMA su foto e video	IROLUMA-Signatur auf Fotos und Videos	写真と動画にIROLUMAの署名を入れる
 s_watermark_off	Remove the IROLUMA signature	Retirer la signature IROLUMA	Quitar la firma IROLUMA	Rimuovi la firma IROLUMA	IROLUMA-Signatur entfernen	IROLUMAの署名を消す
-p_line_lenses	Nine more virtual lenses, including two beauty lenses	Neuf objectifs virtuels de plus, dont deux objectifs beauté	Nueve objetivos virtuales más, dos de ellos de belleza	Nove obiettivi virtuali in più, due dei quali beauty	Neun weitere virtuelle Objektive, darunter zwei Beauty-Objektive	ビューティーレンズ2本を含む、さらに9本の仮想レンズ
+p_line_lenses	Fourteen more virtual lenses: star, bokeh, night, beauty…	Quatorze objectifs virtuels de plus : étoile, bokeh, nuit, beauté…	Catorce objetivos virtuales más: estrella, bokeh, noche, belleza…	Quattordici obiettivi virtuali in più: stella, bokeh, notte, beauty…	Vierzehn weitere virtuelle Objektive: Stern, Bokeh, Nacht, Beauty …	さらに14本の仮想レンズ：スター、ボケ、夜景、ビューティーなど
 p_line_watermark	The IROLUMA signature can be turned off	La signature IROLUMA peut être désactivée	La firma IROLUMA se puede desactivar	La firma IROLUMA si può disattivare	Die IROLUMA-Signatur lässt sich ausschalten	IROLUMAの署名をオフにできます
 options	Options	Options	Opciones	Opzioni	Optionen	オプション
 look_edit	Adjust values	Modifier les valeurs	Modificar los valores	Modifica i valori	Werte ändern	値を調整

@@ -39,8 +39,8 @@ class ContentTest {
 
     @Test fun lensesAreValidAndStayInFrame() = runTest {
         val c = content()
-        assertEquals(12, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
-        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(12, c.lenses.map { it.look }.toSet().size)
+        assertEquals(17, c.lenses.size); assertEquals(LensChoice.DEFAULT, c.lenses.first().id); assertEquals(LensLook(), c.lenses.first().look)
+        assertEquals(3, c.lenses.count { !it.premium }); assertEquals(17, c.lenses.map { it.look }.toSet().size)
         c.lenses.forEach { assertEquals(setOf("fr", "en", "es", "it", "de", "ja"), it.description.values.keys) }
         // Force nulle : l'image de la pellicule, inchangée. Force pleine : aucun effet ne sort de ses bornes.
         val film = c.profile("epoca-1930")
@@ -51,6 +51,9 @@ class ContentTest {
         }
         val json = File(root, "files/lenses/swirl.json").readText()
         assertFailsWith<ContentException> { Content.parseLens(json.replace(Regex("\"swirl\": [0-9.]+"), "\"swirl\": 4")) }
+        val star = File(root, "files/lenses/star-6.json").readText()
+        assertEquals(6, Content.parseLens(star).look.points); assertEquals(4, Content.parseLens(star.replace("\"star\":", "\"points\": 4, \"star\":")).look.points)
+        assertFailsWith<ContentException> { Content.parseLens(star.replace("\"star\":", "\"points\": 5, \"star\":")) }
     }
 
     @Test fun filmsAreVisiblyDifferent() = runTest {
@@ -129,8 +132,8 @@ class ContentTest {
             }
             val osd = if (r.profile.dated || id.startsWith("date-") || id.startsWith("site-") || r.overlay.border.visible) r.overlay.border.draw(1000f, 1000f * 4 / 3) + Osd.draw(r.overlay, OsdState(OsdClock(1988, 5, 1, 17, 13, 0), 72.takeIf { id == "site-vhs-1995" }, 80), 1000f, 1000f * 4 / 3, true, id.startsWith("site-"), r.watermark) else emptyList()
             val writing = osd.joinToString(",") { "{\"d\":${q(it.data)},\"c\":${it.color.toUInt()},\"s\":${it.stroke},\"h\":${it.halo.toUInt()},\"hw\":${it.haloWidth},\"n\":${if (it.soft) Osd.SOFT else 1},\"x\":${it.x},\"y\":${it.y},\"a\":${it.angle}}" }
-            "{\"id\":${q(id)},\"mark\":${r.watermark},\"edge\":[${r.overlay.border.insets(1000f, 1000f * 4 / 3).run { "$right,$bottom" }}],\"taped\":${r.effects.analog.dropouts > 0f && r.effects.fisheye <= 0f},\"osd\":[$writing],\"frames\":[$frames]}"
+            "{\"id\":${q(id)},\"rays\":[${(0 until r.optics.points).joinToString(",") { k -> "[${LightShaders.rayX(k, r.optics.points)},${LightShaders.rayY(k, r.optics.points)}]" }}],\"mark\":${r.watermark},\"edge\":[${r.overlay.border.insets(1000f, 1000f * 4 / 3).run { "$right,$bottom" }}],\"taped\":${r.effects.analog.dropouts > 0f && r.effects.fisheye <= 0f},\"osd\":[$writing],\"frames\":[$frames]}"
         }
-        File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"lens":${q(Shaders.LENS)},"stamp":${q(Shaders.STAMP)},"logo":[${q(Logo.LETTERS)},${q(Logo.SUN)}],"lut":${LutBaker.SIZE},"looks":[$looks]}""")
+        File(dir, "lab.json").writeText("""{"vertex":${q(Shaders.VERTEX)},"source":${q(Shaders.SOURCE_2D)},"highlights":${q(Shaders.HIGHLIGHTS)},"blur":${q(Shaders.BLUR)},"finish":${q(Shaders.FINISH)},"lens":${q(LensShader.LENS)},"stamp":${q(Shaders.STAMP)},"shrink":${q(LightShaders.SHRINK)},"soft":${q(LightShaders.SOFT)},"pick":${q(LightShaders.PICK)},"ray":${q(LightShaders.RAY)},"logo":[${q(Logo.LETTERS)},${q(Logo.SUN)}],"lut":${LutBaker.SIZE},"looks":[$looks]}""")
     }
 }

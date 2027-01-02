@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "star-6",
+  "name": "Star 6",
+  "description": {
+    "values": {
+      "fr": "Les lumières brillent en étoile à six branches",
+      "en": "Lights shine as six-pointed stars",
+      "es": "Las luces brillan como estrellas de seis puntas",
+      "it": "Le luci brillano come stelle a sei punte",
+      "de": "Lichter strahlen als sechszackige Sterne",
+      "ja": "光が六本の星のように輝く"
+    }
+  },
+  "premium": true,
+  "barrel": {
+    "body": "#20242B",
+    "ring": "#F3F0E6",
+    "coating": "#E3B23C"
+  },
+  "look": {
+    "star": 0.9,
+    "mist": 0.12
+  }
+}

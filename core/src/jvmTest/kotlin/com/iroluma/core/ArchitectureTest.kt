@@ -49,7 +49,7 @@ class ArchitectureTest {
 
     /** Un fichier trop long a plusieurs métiers. Les plafonds des anciens ne font que baisser. */
     @Test fun filesStayReadable() {
-        val known = mapOf("AndroidCameraEngine.kt" to 805, "Shaders.kt" to 515, "Osd.kt" to 425, "AndroidPlatform.kt" to 385, "FilmRenderer.kt" to 335)
+        val known = mapOf("AndroidCameraEngine.kt" to 805, "Shaders.kt" to 445, "Osd.kt" to 425, "AndroidPlatform.kt" to 385, "FilmRenderer.kt" to 320)
         val main = (core + ui + engine + app).filter { "est/" !in it.path }
         none("Plus de $LIMIT lignes : en sortir une partie dans un fichier voisin", main.filter { it.lines > (known[File(it.path).name] ?: LIMIT) }.map { "${it.path} : ${it.lines}" })
         none("Plafond devenu inutile : le baisser ou le retirer", known.filter { (name, max) -> main.first { it.path.endsWith("/$name") }.lines.let { it <= LIMIT || it < max - 40 } }.map { "${it.key} : ${it.value}" })

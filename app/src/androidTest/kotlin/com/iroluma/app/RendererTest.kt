@@ -8,6 +8,9 @@ import com.iroluma.core.model.LocalizedText
 import com.iroluma.engine.gl.*
 import java.nio.ByteBuffer
 import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.roundToInt
+import kotlin.math.cos
 import kotlin.test.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +59,7 @@ class RendererTest {
                 assertEquals(GL_NO_ERROR, glGetError(), "erreur GL")
                 val b = ByteBuffer.allocateDirect(w * h * 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, b); return ByteArray(w * h * 4).also(b::get)
             }
-            val all = LensLook(crop = 1.2f, distortion = .3f, edgeBlur = 1f, swirl = 1f, streak = 1f, mist = 1f, contrast = .3f)
+            val all = LensLook(crop = 1.2f, distortion = .3f, edgeBlur = 1f, swirl = 1f, streak = 1f, mist = 1f, contrast = .3f, star = 1f, bokeh = 1f, miniature = 1f, prism = 1f, night = 1f)
             render(all, false)
             val marked = render(LensLook(), true)
             var bright = 0; var red = 0
@@ -154,6 +157,24 @@ class RendererTest {
         assertTrue(lit(630..700, 90..400) > 150, "date verticale absente"); assertEquals(0, lit(0..600, 0..959))
     }
 
+    /** Étoile et bokeh : une petite lampe dans le noir lance six branches, ou s'élargit en rond loin du centre. Un grand ciel clair ne change pas. */
+    @Test fun starAndBokehFollowTheLamps() {
+        val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"), look = FilmLook())
+        val night = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            eraseColor(0xFF101010.toInt()); android.graphics.Canvas(this).drawCircle(150f, 150f, 9f, android.graphics.Paint().apply { color = 0xFFFFFFFF.toInt() })
+        }
+        fun shot(src: android.graphics.Bitmap, lens: LensLook) = com.iroluma.engine.media.StillDeveloper.develop(src, LookResolver.resolve(profile, LookAdjustments(), lens = lens))
+        fun red(b: android.graphics.Bitmap, x: Int, y: Int) = android.graphics.Color.red(b.getPixel(x, y))
+        fun around(b: android.graphics.Bitmap, r: Double) = (0 until 360).map { red(b, (150 + r * cos(Math.toRadians(it.toDouble()))).roundToInt(), (150 + r * sin(Math.toRadians(it.toDouble()))).roundToInt()) }
+        val star = around(shot(night, LensLook(star = 1f)), 50.0)
+        val arms = star.indices.count { star[it] > 90 && star[(it + 359) % 360] <= 90 }
+        assertEquals(6, arms, "branches : $star"); assertTrue(star.count { it < 40 } > 150, "branches trop larges")
+        val disc = shot(night, LensLook(bokeh = 1f))
+        assertTrue(around(disc, 15.0).min() > 80, "rond trop petit : ${around(disc, 15.0).min()}"); assertTrue(around(disc, 75.0).max() < 40, "rond trop grand")
+        val sky = android.graphics.Bitmap.createBitmap(720, 960, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFF4F4F4.toInt()) }
+        for (l in listOf(LensLook(star = 1f), LensLook(bokeh = 1f))) for ((x, y) in listOf(40 to 40, 360 to 480, 680 to 900)) assertTrue(abs(red(shot(sky, l), x, y) - 0xF4) < 6, "ciel changé : $l")
+    }
+
     /** Sur une bande, la date garde sa place et sa taille derrière un objectif qui recadre ou qui courbe. */
     @Test fun aTapedDateIsNeverCutByTheLens() {
         val profile = FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF"), look = FilmLook(analog = AnalogVideo(dropouts = .01f)))
@@ -164,7 +185,7 @@ class RendererTest {
             assertTrue(lit.size > 500, "date absente"); return listOf(lit.minOf { it.first }, lit.minOf { it.second }, lit.maxOf { it.first }, lit.maxOf { it.second })
         }
         val plain = box(LensLook()); assertTrue(plain[0] > 30 && plain[3] < 930, "marges : $plain")
-        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f)))
+        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f), LensLook(star = 1f), LensLook(bokeh = 1f), LensLook(miniature = 1f)))
             box(l).zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> ${box(l)}") }
     }
 

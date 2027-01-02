@@ -63,6 +63,6 @@ class News internal constructor(private val app: AppModel, private val scope: Co
 
     private companion object {
         /** Arrivés en même temps que cette annonce : ceux qui mettent à jour les découvrent. */
-        val ADDED = setOf("beauty-85", "glamour-100")
+        val ADDED = setOf("beauty-85", "glamour-100", "bokeh-75", "star-6", "nocturne-50", "prism", "miniature")
     }
 }

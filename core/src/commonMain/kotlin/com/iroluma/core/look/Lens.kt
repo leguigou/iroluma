@@ -48,10 +48,22 @@ data class LensLook(
     val contrast: Float = 0f,
     /** Grain de peau lissé, contours gardés. Reconnaît une couleur, jamais un visage. */
     val skin: Float = 0f,
+    /** Branches de lumière autour des sources vives, et leur nombre : 4, 6 ou 8. */
+    val star: Float = 0f,
+    val points: Int = 6,
+    /** Centre net, tour très flou, lumières en ronds. Suit la distance au centre, pas la profondeur. */
+    val bokeh: Float = 0f,
+    /** Bande nette au milieu, flou au-dessus et au-dessous. */
+    val miniature: Float = 0f,
+    /** Reflets de la scène et arc-en-ciel sur deux facettes de verre. */
+    val prism: Float = 0f,
+    /** Ombres nettoyées, noirs profonds, couleurs des lumières plus riches. */
+    val night: Float = 0f,
 ) {
     fun scaled(k: Float) = LensLook(
         1f + (crop - 1f) * k, distortion * k, edgeBlur * k, swirl * k, streak * k, mist * k, fringe * k,
         vignette * k, softness * k, bloom * k, diffusion * k, halation * k, contrast * k, skin * k,
+        star * k, points, bokeh * k, miniature * k, prism * k, night * k,
     )
 }
 

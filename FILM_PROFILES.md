@@ -14,8 +14,8 @@ Un profil = un JSON dans `ui/src/commonMain/composeResources/files/profiles`, d�
 `grain.amount`, `grain.size` (0,4 à 4), `grain.color`, `halation`, `bloom`, `diffusion`, `vignette`, `aberration`, `sharpness` (-1 à 1), `dust` (saletés, taches, poils, densité inégale), `sparkle` (éclats d'argent), `scratches`, `lightLeaks`, `weave`, `flicker`, `visualFps`, `analog` (VHS, MiniDV).
 
 ## Objectifs virtuels
-Dix JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles) et `contrast` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
-Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
+Dix-sept JSON dans `files/lenses`, indépendants de la pellicule et du boîtier. `crop`, `distortion`, `edgeBlur`, `swirl`, `streak` (traînées), `mist` (auréoles), `contrast`, `skin` (peau lissée), `star` (étoiles ; `points` : 4, 6 ou 8 branches), `bokeh`, `miniature`, `prism` et `night` sont propres à l'objectif ; `vignette`, `fringe`, `softness`, `bloom`, `diffusion`, `halation` s'ajoutent à ceux de la pellicule sans dépasser 1. La force (0 à 100 %) est gardée par objectif. `format` : l'objectif impose un format et le rend quand on le retire.
+Limites : pas de profondeur de champ simulée (Portrait 50 adoucit les bords, il ne détoure pas le sujet ; Bokeh 75 fond le tour de l'image, où que soit le sujet) ; `crop` recadre, donc perd un peu de définition ; les chiffres des noms évoquent un caractère, pas une focale mesurée.
 
 ## Cadres
 `frame` (ou `cards`) donne un tirage (`PrintFrame`), réuni par `PrintLab`. Le profil se choisit alors dans l'onglet Cadre, avec n'importe quelle pellicule : son `look` n'est qu'un style suggéré. Règles : `core/data/Kit.kt`. En vidéo, le cadre est mis de côté.
