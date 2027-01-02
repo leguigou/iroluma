@@ -18,7 +18,7 @@ jobs:
         copie: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ matrix.code == 'ancien' && '5929c7b' || '6028926' }}", fetch-depth: 0 }
+        with: { ref: "${{ matrix.code == 'ancien' && '5929c7b2635ef03c11e83405872092da6cc84096' || '6028926a877e5c63edf0eae5628f80881892b080' }}", fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
