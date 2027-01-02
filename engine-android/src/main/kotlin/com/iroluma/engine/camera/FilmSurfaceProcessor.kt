@@ -20,6 +20,7 @@ import com.iroluma.core.render.PixelSize
 import com.iroluma.core.render.SlitScan
 import com.iroluma.engine.gl.CodeScanner
 import com.iroluma.engine.gl.Egl
+import com.iroluma.engine.gl.FaceFinder
 import com.iroluma.engine.gl.FilmRenderer
 import com.iroluma.engine.gl.LightMeter
 import com.iroluma.engine.gl.LookSlot
@@ -119,6 +120,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         if (!recording) r.recordingSinceNs = Long.MIN_VALUE else if (r.recordingSinceNs == Long.MIN_VALUE) r.recordingSinceNs = timeNs else if (paused) r.recordingSinceNs += timeNs - lastTime
         lastTime = timeNs
         for ((o, out) in outputs) o.updateTransformMatrix(out.matrix, matrix)
+        faces(r, tex, timeNs, shot != null)
         var broken: SurfaceOutput? = null
         for ((o, out) in outputs) {
             // Le flux partagé viseur + vidéo arrive dans le sens du capteur ; CameraX le redresse ensuite.
@@ -139,6 +141,16 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
         broken?.let(::drop)
         gl.makeIdle()
         stats.frame(timeNs, System.nanoTime() - begin)
+    }
+
+    private var finder: FaceFinder? = null
+    /** Un objectif qui maquille suit les visages du viseur ; la vidéo reçoit les mêmes, à la même image. */
+    private fun faces(r: FilmRenderer, tex: Int, timeNs: Long, still: Boolean) {
+        val out = outputs.values.firstOrNull { it.preview } ?: outputs.values.firstOrNull()
+        if (out == null || still || (slot.current?.look?.optics?.face ?: 0f) <= 0f) { finder?.let { r.faces = null; it.release(); finder = null }; return }
+        Orientation.bufferToScene(upright, out.matrix, out.orient, mirrored && out.video && out.preview)
+        val f = finder ?: FaceFinder().also { finder = it; r.faces = it.faces }; val w = out.size.width.toFloat(); val h = out.size.height.toFloat()
+        try { f.follow(r, tex, out.matrix, out.orient, if (Orientation.swapsAxes(out.orient)) h / w else w / h, timeNs, if (tier == QualityTier.ECO) 90_000_000L else 0L) } catch (e: RuntimeException) { Log.e(TAG, "Suivi du visage", e) }
     }
 
     /** Demandé par un viseur optique : la lumière de la scène, quelques fois par seconde. */
@@ -170,7 +182,7 @@ class FilmSurfaceProcessor(private val slot: LookSlot, private val onVideoSize: 
     fun release() {
         handler.post {
             outputs.keys.toList().forEach { drop(it); it.close() }
-            egl?.makeIdle(); scanner?.release(); scanner = null; light?.release(); light = null
+            egl?.makeIdle(); scanner?.release(); scanner = null; light?.release(); light = null; finder?.release(); finder = null
             renderer?.release(); renderer = null; egl?.release(); egl = null
             thread.quitSafely()
         }

@@ -28,6 +28,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     /** Horodatage de la première image de la prise en direct. */
     var recordingSinceNs = Long.MIN_VALUE
     var battery: () -> Int? = { null }
+    var faces: FaceSet? = null // visages de l'image à dessiner, pour un objectif qui les maquille
 
     private val source = Program(Shaders.VERTEX, if (external) Shaders.SOURCE_OES else Shaders.SOURCE_2D)
     private val highlights = Program(Shaders.VERTEX, Shaders.HIGHLIGHTS)
@@ -35,7 +36,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
     private val finish = Program(Shaders.VERTEX, Shaders.FINISH)
     private val writing = Program(Shaders.VERTEX, Shaders.STAMP)
     private val glass = Program(Shaders.VERTEX, LensShader.LENS)
-    private var lights: LightPasses? = null
+    private var lights: LightPasses? = null; private var makeup: FacePass? = null
     private val vao = IntArray(1).also { glGenVertexArrays(1, it, 0) }[0]
     private val grain = texture(GL_TEXTURE_2D, GL_REPEAT).also {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GrainTexture.SIZE, GrainTexture.SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, tile())
@@ -59,7 +60,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         internal var bare: Buffer? = null
         internal val near = arrayOfNulls<Buffer>(2)
         internal val far = arrayOfNulls<Buffer>(2)
-        internal val lit = LightPasses.Images()
+        internal val lit = LightPasses.Images(); internal val face = FacePass.Images()
         internal var held = Long.MIN_VALUE
         internal val dynamics = FrameDynamics()
         internal var osdTex = 0; internal var osdBitmap: Bitmap? = null; internal var osdOverlay: Overlay? = null; internal var osdLifted = false
@@ -79,7 +80,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
         fun release() {
             src?.delete(); src = null; bare?.delete(); bare = null
             for (i in 0..1) { near[i]?.delete(); near[i] = null; far[i]?.delete(); far[i] = null }
-            lit.release()
+            lit.release(); face.release()
             if (osdTex != 0) { glDeleteTextures(1, intArrayOf(osdTex), 0); osdTex = 0 }
             osdBitmap?.recycle(); osdBitmap = null; osdOverlay = null
             w = 0; h = 0; held = Long.MIN_VALUE
@@ -122,9 +123,12 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
             target.held = d.slot
             val src = target.src!!
             Orientation.sceneTextureMatrix(texMatrix, bufferToScene, scene)
+            val bare = if (bent || folded) target.bare ?: Buffer(src.w, src.h).also { target.bare = it } else null
+            val pass = if (look.optics.face > 0f && faces != null && slit == null) makeup ?: FacePass().also { makeup = it } else null
+            val raw = pass?.begin(target.face, faces!!, scene, src, sw, sh)
             source.use(scene, upright); bind(0, kind, input, source, "uSrc")
-            if (bent || folded) {
-                val bare = target.bare ?: Buffer(src.w, src.h).also { target.bare = it; bind(0, kind, input, source, "uSrc") }
+            if (raw != null) { raw.bind(); quad(); pass.ready(target.face, sw, sh, look.optics.face, vao, identity, upright) }
+            if (bare != null) {
                 bare.bind(); quad()
                 if (bent && blurred) { glow(target, bare); passes().soften(target.lit, bare, target.near[0]!!, target.far[1]!!, u, sw, sh) }
                 glass.use(identity, upright); bind(0, GL_TEXTURE_2D, bare.tex, glass, "uSrc")
@@ -288,7 +292,7 @@ class FilmRenderer(private val external: Boolean, private val slot: LookSlot) {
 
     fun release() {
         listOf(source, highlights, blur, finish, writing, glass).forEach { it.delete() }
-        lights?.release(); lights = null
+        lights?.release(); lights = null; makeup?.release(); makeup = null
         glDeleteTextures(4, intArrayOf(grain, lut, stamp, mark), 0); glDeleteVertexArrays(1, intArrayOf(vao), 0)
         uploaded = null
     }

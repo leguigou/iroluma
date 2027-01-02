@@ -56,7 +56,7 @@ Puis : relecture par un professionnel (RGPD, bases légales, durées), retirer l
 | Journaux de plantage | oui | non | oui | Analyse | bêta-test |
 | Diagnostics | oui | non | **non** | Analyse | journal du bêta-test, et bibliothèque d'achats de Google, qui n'a pas de réglage |
 | Identifiants de l'appareil ou autres | oui | non | oui | Fonctions, prévention de la fraude | empreinte du téléphone, numéro d'installation |
-| Photos, vidéos, son | **non** | non | | | traités sur le téléphone ; place des visages repérée sur le téléphone avec un objectif beauté, jamais gardée |
+| Photos, vidéos, son | **non** | non | | | traités sur le téléphone ; place et contours des visages repérés sur le téléphone avec un objectif beauté, jamais gardés ni envoyés ; personne n'est identifié |
 | Position | **non** | non | | | |
 
 À vérifier dans la Play Console :

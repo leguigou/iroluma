@@ -75,7 +75,8 @@ class SeasonFilms internal constructor(private val app: AppModel, private val sc
             } finally { entering = false }
         }
     }
-    fun leaveTrial() { scope.launch { app.platform.seasons.leaveTrial(app.stored.first().language ?: app.platform.systemLanguage) } }
+    /** Un objectif à l'essai se démonte avec le mode. */
+    fun leaveTrial() { app.edit { s -> if (content.trials.any { it.id == s.lens.id }) s.copy(lens = com.iroluma.core.look.LensChoice()) else s }; scope.launch { app.platform.seasons.leaveTrial(app.stored.first().language ?: app.platform.systemLanguage) } }
     /** De retour après un passage par l'administration : en mode essai, la dernière modification se voit tout de suite. */
     fun returned() { if (trial.value) scope.launch { refreshSeasons() } }
 }

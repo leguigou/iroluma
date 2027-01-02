@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 fun LensStrip(model: AppModel, lensId: String, onLens: (LensProfile) -> Unit, modifier: Modifier = Modifier) {
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val premium by model.premium.collectAsState()
-    val lenses = model.content.lenses
+    val trial by model.seasons.trial.collectAsState(); val lenses = model.content.run { if (trial) lenses + trials else lenses }
     val state = rememberLazyListState((remember { model.news.place(lenses.map { it.id }) } ?: lenses.indexOfFirst { it.id == lensId }).coerceAtLeast(1) - 1)
     LazyRow(modifier, state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(lenses, key = { it.id }) { p ->

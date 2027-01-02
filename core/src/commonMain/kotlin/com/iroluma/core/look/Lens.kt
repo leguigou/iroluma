@@ -15,6 +15,8 @@ data class LensProfile(
     val name: String,
     val description: LocalizedText,
     val premium: Boolean = false,
+    /** À l'essai : montré seulement sur un téléphone en mode essai. */
+    val trial: Boolean = false,
     val barrel: Barrel,
     /** Format proposé avec l'objectif, rendu quand on le retire. */
     val format: AspectFormat? = null,
@@ -61,11 +63,13 @@ data class LensLook(
     val night: Float = 0f,
     /** Maquillage léger d'un portrait, sur la photo finie seulement : lèvres, joues, lumière de studio. */
     val makeup: Float = 0f,
+    /** Maquillage posé sur un visage suivi point par point, dans le viseur, la vidéo et la photo. */
+    val face: Float = 0f,
 ) {
     fun scaled(k: Float) = LensLook(
         1f + (crop - 1f) * k, distortion * k, edgeBlur * k, swirl * k, streak * k, mist * k, fringe * k,
         vignette * k, softness * k, bloom * k, diffusion * k, halation * k, contrast * k, skin * k,
-        star * k, points, bokeh * k, miniature * k, prism * k, night * k, makeup * k,
+        star * k, points, bokeh * k, miniature * k, prism * k, night * k, makeup * k, face * k,
     )
 }
 

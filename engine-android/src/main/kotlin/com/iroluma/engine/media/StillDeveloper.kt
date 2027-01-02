@@ -6,6 +6,7 @@ import android.opengl.GLUtils
 import com.iroluma.core.look.ResolvedLook
 import com.iroluma.core.model.QualityTier
 import com.iroluma.engine.gl.Egl
+import com.iroluma.engine.gl.FaceFinder
 import com.iroluma.engine.gl.FilmRenderer
 import com.iroluma.engine.gl.LookSlot
 import java.nio.ByteBuffer
@@ -21,12 +22,13 @@ object StillDeveloper {
         val egl = Egl()
         try {
             val renderer = FilmRenderer(external = false, LookSlot().apply { setNow(look) }).apply { tier = QualityTier.HIGH; still = true; stampTimeMs = takenAt }
-            val target = renderer.Target()
+            val target = renderer.Target(); var finder: FaceFinder? = null
             val input = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GL_TEXTURE_2D, 0, source, 0)
             // Objectif beauté : le visage s'embellit avant la pellicule. Une bande n'a pas assez de détail pour le montrer.
             val sharp = 1 - look.effects.analog.amount; val care = look.optics.skin * sharp
-            if (care > 0f && source.config == Bitmap.Config.ARGB_8888) for (p in FaceCare.patches(source, care, look.optics.makeup * sharp)) { GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, p.x, p.y, p.image); p.image.recycle() }
+            if (look.optics.face > 0f) { val f = FaceFinder(); finder = f; renderer.faces = f.find(renderer, input, FLIP, UPRIGHT, w.toFloat() / h, timeNs, still = true) }
+            if (care > 0f && (renderer.faces?.count ?: 0) == 0 && source.config == Bitmap.Config.ARGB_8888) for (p in FaceCare.patches(source, care, look.optics.makeup * sharp)) { GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, p.x, p.y, p.image); p.image.recycle() }
             val out = FilmRenderer.texture(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
             val fbo = IntArray(1); glGenFramebuffers(1, fbo, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
@@ -36,11 +38,12 @@ object StillDeveloper {
             check(glGetError() == GL_NO_ERROR) { "Développement de la photo refusé par le GPU" }
             glBindFramebuffer(GL_FRAMEBUFFER, fbo[0])
             val px = ByteBuffer.allocateDirect(w * h * 4); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); px.position(0)
-            target.release(); renderer.release()
+            finder?.release(); target.release(); renderer.release()
             val raw = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(px) }
             return Bitmap.createBitmap(raw, 0, 0, w, h, android.graphics.Matrix().apply { setScale(1f, -1f) }, false).also { if (it !== raw) raw.recycle() }
         } finally { egl.release() }
     }
 
+    private val UPRIGHT = FloatArray(4).also(com.iroluma.core.render.Orientation::identity)
     private val FLIP = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f)
 }

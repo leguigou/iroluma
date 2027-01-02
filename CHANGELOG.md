@@ -3,6 +3,7 @@
 ## 0.1.0 — non publiée
 - Version Google Play : pellicules et cadres du moment, parrainage, QR Codes Premium et bêta-test, comme sur la version du site. La mise à jour intégrée n'y est pas, Google l'interdit.
 - Confidentialité : texte de l'application revu, et politique complète sur le site (brouillon). Administration : effacer un parrainage, ou le nom lié à un QR Code utilisé. Les adresses des visiteurs du site s'effacent au bout de 30 jours.
+- À l'essai, visible seulement sur un téléphone en mode essai : l'objectif Idol 85. Le téléphone suit le visage point par point et y pose un maquillage (lèvres, joues, cils, regard, dents, lumière) dans le viseur, la vidéo et la photo. Rien n'est envoyé.
 - Objectifs beauté, deux styles. Beauty 85 donne bonne mine : en photo, teint uni, cernes adoucis, regard plus clair, sourire blanc. Glamour 100 est une séance de studio : la même base, plus les lèvres et les joues rehaussées et une lumière douce. La forme du visage ne change jamais. La vidéo et le viseur gardent la peau lissée et le voile de lumière.
 - Cinq objectifs, Premium : Star 6 (les lumières en étoile à six branches), Bokeh 75 (centre net, tour fondu, lumières en ronds), Nocturne 50 (nuits nettoyées, noirs profonds, lumières colorées), Prism (reflets dédoublés et arc-en-ciel) et Miniature (une vue d'en haut devient une maquette). Viseur, photo, vidéo et développement.
 - Deux objectifs beauté, Premium : Beauty 85 (peau lissée, yeux et cheveux nets) et Glamour 100 (peau très douce, voile de lumière). Viseur, photo, vidéo et développement.

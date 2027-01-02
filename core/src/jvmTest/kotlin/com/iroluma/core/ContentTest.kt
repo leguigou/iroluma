@@ -114,7 +114,7 @@ class ContentTest {
         File(dir, "grain.bin").writeBytes(GrainTexture.generate())
         val c = content(); val base = c.profile("soleil-200")
         val all = c.profiles.map { it.id to LookResolver.resolve(it, LookAdjustments()) } +
-            c.lenses.map { "lens-" + it.id to LookResolver.resolve(base, LookAdjustments(), lens = it.look, watermark = true) } +
+            (c.lenses + c.trials).map { "lens-" + it.id to LookResolver.resolve(base, LookAdjustments(), lens = it.look, watermark = true) } +
             // La date sur chaque pellicule, puis sur les bandes derrière chaque objectif : rien ne doit être coupé.
             c.profiles.map { "date-" + it.id to LookResolver.resolve(it, LookAdjustments(), overlay = Overlay(date = true, time = true).on(it), watermark = true) } +
             c.profiles.filter { it.dated }.flatMap { f -> c.lenses.map { "date-${f.id}-${it.id}" to LookResolver.resolve(f, LookAdjustments(), lens = it.look, overlay = Overlay().on(f), watermark = true) } } +
