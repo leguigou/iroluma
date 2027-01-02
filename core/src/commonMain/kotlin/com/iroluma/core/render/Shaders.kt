@@ -78,6 +78,7 @@ void main() { o = texture(uStamp, vec2(vScene.x, 1.0 - vScene.y)); }
 """
 
     const val FINISH = """#version 300 es
+#define OPTICS 1
 precision highp float;
 in vec2 vScene;
 out vec4 o;
@@ -138,7 +139,8 @@ vec2 seeds(vec2 p, float cells, float density, float small, float large, float s
   return vec2(1.0 - smoothstep(r * (1.0 - soft), r * (1.0 + soft), length(v)), fract(a * 7.0 + c));
 }
 
-""" + SKIN_FUNCTIONS + LightShaders.FUNCTIONS + LightShaders.NIGHT + """uniform sampler2D uRays; // étoiles
+#if OPTICS == 1
+""" + SKIN_FUNCTIONS + LightShaders.FUNCTIONS + LightShaders.NIGHT + LightShaders.FILM + """#endif
 // Fish-eye de judas : un petit cercle au bout d'un tube, où toute la scène tient. Position dans le cercle, 1 à son bord.
 vec2 peephole(vec2 uv, float ratio) {
   vec2 e = (uv - vec2(0.505, 0.508)) * vec2(ratio, 1.0) / (0.5 * min(ratio, 1.0) * 0.86);
@@ -276,12 +278,9 @@ void main() {
     float k = smoothstep(0.30, 0.55, r) * (1.0 - 0.5 * uAnalogA.x);
     if (k > 0.0) col = mix(col, edges(uv, ratio), k);
   }
-  // En dernier : ni la netteté de la pellicule ni le flou des bords ne ramènent le grain de peau. Une bande l'a déjà perdu.
-  if (uSkin > 0.0) { vec4 s = smoothen(uv, px); col = mix(col, s.rgb, s.a * uSkin * (1.0 - uAnalogA.x)); }
-
-  col = soften(uv, ratio, col, 1.0 - 0.3 * uAnalogA.x);
-  if (uAir.y > 0.0) col = prism(uv, ratio, col);
-  if (uAir.z > 0.0) col = nocturne(uv, px, col);
+#if OPTICS == 1
+  col = optics(uv, px, ratio, col);
+#endif
 
   // --- Lumière dans l'émulsion, en linéaire approché (gamma 2)
   vec3 lin = col * col;
@@ -324,10 +323,9 @@ void main() {
     vec3 m = near.rgb * (1.0 - near.rgb) * 0.7 + far.rgb * sqrt(far.rgb) * (1.0 - far.rgb) * 2.6;
     lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-m * uLensB.z * 0.8);
   }
-  if (uAir.x > 0.0) {
-    vec3 s = texture(uRays, uv).rgb;
-    lin = 1.0 - (1.0 - min(lin, 1.0)) * exp(-s * s * uAir.x * 3.2);
-  }
+#if OPTICS == 1
+  if (uAir.x > 0.0) lin = starlit(uv, lin);
+#endif
   // Diffusion : voile laiteux proportionnel à la lumière environnante.
   float veil = far.a * far.a;
   lin = mix(lin, lin * 0.92 + veil * 0.2 + bloom * 0.3, uGlow.z * 0.7);
@@ -335,8 +333,10 @@ void main() {
   lin *= 1.0 - uOptics.x * smoothstep(0.08, 0.62, r2) * 0.85;
   col = sqrt(clamp(lin, 0.0, 1.0));
 
+#if OPTICS == 1
   // Une maquette est peinte de couleurs franches.
   if (uBlur.y > 0.0) { float g = dot(col, LUMA); col = clamp(g + (col - g) * (1.0 + 0.38 * uBlur.y), 0.0, 1.0); }
+#endif
   if (uLensB.y > 0.0) col = mix(col, col * col * (3.0 - 2.0 * col), uLensB.y);
 
   // --- Développement

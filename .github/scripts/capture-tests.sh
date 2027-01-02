@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Installe l'application, filme avec la caméra de l'émulateur et rapatrie les preuves, même en cas d'échec.
-# camera : tout ce qui filme, puis la panne du service caméra. moteur : tous les autres essais, puis la fermeture en plein développement.
+# camera : tout ce qui filme, puis la panne du service caméra. images : fichiers comparés au viseur. moteur : tous les autres essais, puis la fermeture en plein développement.
 set -u
-SUITE=${1:?camera ou moteur}
-CAMERA_TESTS=com.iroluma.app.CaptureTest
+SUITE=${1:?camera, images ou moteur}
+CAMERA_TESTS=com.iroluma.app.CaptureTest; IMAGE_TESTS=com.iroluma.app.SameImageTest
 # `notClass` : une nouvelle classe d'essais est prise sans avoir à la nommer ici.
-case $SUITE in camera) FILTER="-e class $CAMERA_TESTS";; moteur) FILTER="-e notClass $CAMERA_TESTS";; *) echo "Suite inconnue : $SUITE"; exit 2;; esac
+case $SUITE in camera) FILTER="-e class $CAMERA_TESTS";; images) FILTER="-e class $IMAGE_TESTS";; moteur) FILTER="-e notClass $CAMERA_TESTS,$IMAGE_TESTS";; *) echo "Suite inconnue : $SUITE"; exit 2;; esac
 mkdir -p capture-out
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -53,6 +53,7 @@ done
 sleep 8; adb exec-out screencap -p > capture-out/reprise.png
 echo "REPRISE APRÈS PANNE CAMÉRA : $VERDICT ($PASSED sur 3)" | tee capture-out/reprise.txt
 
+elif [ $SUITE = images ]; then VERDICT=ok
 else
 # Fermeture réelle en plein développement : la demande doit repartir seule au lancement suivant et aller au bout.
 LIB=/data/data/$PKG/files/library.json

@@ -22,12 +22,15 @@ class ContentException(message: String, cause: Throwable? = null) : IllegalArgum
  * @param hidden pellicules livrées, retirées du choix à distance
  * @param past pellicules hors dates : hors du choix, mais les images et recettes qui les emploient les retrouvent
  */
-class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val lenses: List<LensProfile>, val seasons: List<Season> = emptyList(), hidden: Set<String> = emptySet(), past: List<FilmProfile> = emptyList()) {
+class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, private val optics: List<LensProfile>, val seasons: List<Season> = emptyList(), hidden: Set<String> = emptySet(), past: List<FilmProfile> = emptyList()) {
     /** Ce qui se choisit aujourd'hui, les pellicules du moment d'abord. */
     val profiles: List<FilmProfile> = seasons.map { it.film } + shipped.filter { it.id == ORIGINAL || it.id !in hidden }
     /** Ce qui se choisit dans l'onglet Pellicule, puis dans l'onglet Cadre. */
     val films: List<FilmProfile> = profiles.filter { !it.isFrame }
     val frames: List<FilmProfile> = profiles.filter { it.isFrame }
+    val lenses: List<LensProfile> = optics.filter { !it.trial }
+    /** Objectifs à l'essai, à proposer seulement sur un téléphone en mode essai. */
+    val trials: List<LensProfile> = optics.filter { it.trial }
     private val byId = (past + shipped + seasons.map { it.film }).associateBy { it.id }
     private val choice = profiles.mapTo(HashSet()) { it.id }
     val original: FilmProfile = byId.getValue(ORIGINAL)
@@ -39,10 +42,10 @@ class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val l
     /** Déjà vue, même si elle ne se choisit plus. */
     fun knows(id: String) = id in byId
     fun season(id: String): Season? = seasons.firstOrNull { it.film.id == id }
-    fun with(seasons: List<Season>, hidden: Set<String>, past: List<FilmProfile>) = Content(shipped, themes, lenses, seasons, hidden, past)
+    fun with(seasons: List<Season>, hidden: Set<String>, past: List<FilmProfile>) = Content(shipped, themes, optics, seasons, hidden, past)
     fun theme(id: String?): BodyTheme = themes.firstOrNull { it.id == id } ?: themes.first()
 
-    fun lens(id: String?): LensProfile = lenses.firstOrNull { it.id == id } ?: lenses.first()
+    fun lens(id: String?): LensProfile = optics.firstOrNull { it.id == id } ?: lenses.first()
     fun optics(c: LensChoice): LensLook = lens(c.id).look.scaled(c.intensity.coerceIn(0f, 1f))
 
     companion object {
@@ -125,7 +128,7 @@ class Content(val shipped: List<FilmProfile>, val themes: List<BodyTheme>, val l
             check(expectedId == null || p.id == expectedId, "identifiant différent du fichier")
             val l = p.look
             check(l.crop in 1f..2f && l.distortion in 0f..2f, "géométrie hors limites")
-            check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast, l.skin, l.star, l.bokeh, l.miniature, l.prism, l.night).all { it in 0f..1f }, "valeur hors de [0,1]")
+            check(listOf(l.edgeBlur, l.swirl, l.streak, l.mist, l.fringe, l.vignette, l.softness, l.bloom, l.diffusion, l.halation, l.contrast, l.skin, l.star, l.bokeh, l.miniature, l.prism, l.night, l.makeup, l.face).all { it in 0f..1f }, "valeur hors de [0,1]")
             check(l.points in setOf(4, 6, 8), "nombre de branches")
             check(listOf(p.barrel.body, p.barrel.ring, p.barrel.coating).all(::isColor), "couleur invalide")
             return p

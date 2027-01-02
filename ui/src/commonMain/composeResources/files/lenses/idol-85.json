@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "idol-85",
+  "name": "Idol 85",
+  "description": {
+    "values": {
+      "fr": "Essai. Maquillage de star qui suit le visage, même en vidéo",
+      "en": "Trial. Star make-up that follows the face, even on video",
+      "es": "Prueba. Maquillaje de estrella que sigue el rostro, también en vídeo",
+      "it": "Prova. Trucco da star che segue il viso, anche in video",
+      "de": "Test. Star-Make-up, das dem Gesicht folgt, auch im Video",
+      "ja": "試作。顔の動きに合わせるスターメイク、動画でも"
+    }
+  },
+  "premium": false,
+  "barrel": {
+    "body": "#F4EFE6",
+    "ring": "#D9B25F",
+    "coating": "#C2304A"
+  },
+  "look": {
+    "skin": 0.9,
+    "makeup": 0.9,
+    "face": 1,
+    "mist": 0.08,
+    "bloom": 0.03
+  },
+  "trial": true
+}

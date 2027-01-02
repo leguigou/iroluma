@@ -1,6 +1,8 @@
 package com.iroluma.engine.gl
 
 import android.opengl.GLES30.*
+import com.iroluma.core.render.LightShaders
+import com.iroluma.core.render.Shaders
 
 /** Image de travail sur le GPU. */
 internal class Buffer(width: Int, height: Int) {
@@ -38,4 +40,11 @@ internal class Program(vertex: String, fragment: String) {
         check(ok[0] == GL_TRUE) { "Compilation GLSL : ${glGetShaderInfoLog(s)}" }
         return s
     }
+}
+
+/** Un programme en deux versions : la courante, et la complète, compilée au premier objectif qui travaille la peau ou les lumières. */
+internal class Variants(private val full: String) {
+    private val everyday = Program(Shaders.VERTEX, LightShaders.everyday(full)); private var complete: Program? = null
+    fun pick(optics: Boolean) = if (!optics) everyday else complete ?: Program(Shaders.VERTEX, full).also { complete = it }
+    fun delete() { everyday.delete(); complete?.delete(); complete = null }
 }

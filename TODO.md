@@ -81,6 +81,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
 
 - CameraX 1.5.1 peut garder une liste de caméras vide après un redémarrage du service caméra : contourné par `recover()`. À revoir en changeant de version.
+- CameraX 1.5.1 peut aussi oublier la seule caméra arrière, si elle revient d'une panne pendant un changement de caméra (« Cannot invoke removeObserver on a background thread », vu sur émulateur, série 122 : quatre essais de `CaptureTest` échouent alors faute de caméra arrière). `recover()` ne couvre que la liste vide : à traiter, et à surveiller sur de vrais téléphones.
 - Reprise caméra : une image reçue fait foi, pas l'état publié par CameraX. Relance après 8 s sans image, ou tout de suite sur erreur grave.
 - Développement : Media3 abandonnait après 10 s sans image produite (vu sur émulateur, build 15) ; délai porté à 60 s.
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). Si l'application est fermée avant la fin, le développement repart une fois au démarrage suivant.
@@ -95,7 +96,8 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Objectifs beauté : rendu sur de vrais visages, du teint le plus clair au plus foncé, à l'intérieur et au soleil ; fluidité en vidéo (24 lectures de texture de plus par pixel).
 - Reprise d'un développement : lancer un développement, fermer l'application, la rouvrir ; la vidéo doit arriver. Non vérifié pour la version 109 : l'émulateur s'éteint pendant cet essai, avec l'ancien code (105) comme avec le nouveau, 3 fois sur 3 chacun. Cause inconnue, ce n'est pas la mémoire.
 - Carte « Nouveautés » : elle paraît une fois après la mise à jour, puis à l'arrivée d'un cadre du moment.
-- Cernes adoucis en photo (réglés sur des visages fictifs) : vrais visages, du teint le plus clair au plus foncé, avec lunettes, tête penchée, à plusieurs, caméra avant ; temps ajouté au développement.
+- Objectif à l'essai Idol 85, en mode essai : fluidité du viseur et de la vidéo, chaleur et batterie, retard du maquillage quand la tête bouge, caméra avant et arrière, téléphone tourné, deux personnes, lunettes, main devant la bouche. Puis décider : public ou retiré, Premium ou non.
+- Visages embellis en photo (réglés sur des visages fictifs) : vrais visages, du teint le plus clair au plus foncé, avec lunettes, barbe, tête penchée, à plusieurs, caméra avant ; temps ajouté au développement d'une photo de 12 Mpx.
 - Star 6, Bokeh 75, Nocturne 50, Prism et Miniature (réglés au laboratoire, sur de vraies photos) : rendu de nuit sur de vrais réverbères, phares et enseignes ; stabilité des étoiles quand on bouge ; fluidité en vidéo 1080p, 60 i/s et 4K. Bokeh et Miniature sont les plus lourds (128 lectures par pixel, sur une image réduite à 270 points).
 - Fluidité avec les objectifs Swirl, Toy Lens et Anamorphic (jusqu'à 36 lectures de texture de plus par pixel).
 - Scanner une fiche avec l'appareil photo Samsung : ouverture directe d'IROLUMA, ou page web avec le bouton « Ouvrir ».

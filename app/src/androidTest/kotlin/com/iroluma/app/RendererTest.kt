@@ -97,17 +97,17 @@ class RendererTest {
         }
     }
 
-    /** Cernes : Android trouve les yeux du portrait d'essai (domaine public, NASA), et seul le dessous des yeux change. */
+    /** Objectif beauté : Android trouve les yeux du portrait d'essai (domaine public, NASA), et seul le visage change. */
     @Test fun eyesAreFoundOnAPhoto() {
         val photo = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets.open("visage.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
-        val faces = com.iroluma.engine.media.EyeCare.faces(photo); val f = faces.minByOrNull { abs(it.x - EYES[0]) + abs(it.y - EYES[1]) }
+        val faces = com.iroluma.engine.media.FaceCare.faces(photo); val f = faces.minByOrNull { abs(it.x - EYES[0]) + abs(it.y - EYES[1]) }
         assertTrue(f != null && abs(f.x - EYES[0]) < EYES[2] * .2f && abs(f.y - EYES[1]) < EYES[2] * .2f && abs(f.gap - EYES[2]) < EYES[2] * .25f, "yeux : ${faces.map { listOf(it.x, it.y, it.gap) }}")
-        val p = com.iroluma.engine.media.EyeCare.patches(photo, 1f, listOf(f)).single(); var changed = 0
-        for (y in 0 until p.image.height) for (x in 0 until p.image.width) if (p.image.getPixel(x, y) != photo.getPixel(p.x + x, p.y + y)) { changed++; assertTrue(p.y + y > EYES[1] && p.y + y < EYES[1] + EYES[2] * .65f, "hors du dessous des yeux : $x, $y") }
-        assertTrue(changed > 50, "rien n'a changé ($changed)")
+        val p = com.iroluma.engine.media.FaceCare.patches(photo, 1f, 1f, listOf(f)).single(); var changed = 0
+        for (y in 0 until p.image.height) for (x in 0 until p.image.width) if (p.image.getPixel(x, y) != photo.getPixel(p.x + x, p.y + y)) { changed++; assertTrue(kotlin.math.hypot((p.x + x - EYES[0]) / 1.35f, (p.y + y - EYES[1] - EYES[2] * .5f) / 1.7f) < EYES[2], "hors du visage : $x, $y") }
+        assertTrue(changed > 1000, "rien n'a changé ($changed)")
         val empty = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF305070.toInt()) }
-        assertEquals(0, com.iroluma.engine.media.EyeCare.patches(empty, 1f).size)
-        com.iroluma.engine.media.StillDeveloper.develop(photo, LookResolver.resolve(FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF")), LookAdjustments(), lens = LensLook(skin = 1f)))
+        assertEquals(0, com.iroluma.engine.media.FaceCare.patches(empty, 1f, 1f).size)
+        com.iroluma.engine.media.StillDeveloper.develop(photo, LookResolver.resolve(FilmProfile(id = "t", name = "t", description = LocalizedText(emptyMap()), cartridge = Cartridge("#000000", "#FFFFFF")), LookAdjustments(), lens = LensLook(skin = 1f, makeup = 1f)))
     }
 
     /** Une photo développée reste à l'endroit, et la signature tombe en bas à droite de l'image Android. */
@@ -198,8 +198,9 @@ class RendererTest {
             assertTrue(lit.size > 500, "date absente"); return listOf(lit.minOf { it.first }, lit.minOf { it.second }, lit.maxOf { it.first }, lit.maxOf { it.second })
         }
         val plain = box(LensLook()); assertTrue(plain[0] > 30 && plain[3] < 930, "marges : $plain")
-        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f), LensLook(star = 1f), LensLook(bokeh = 1f), LensLook(miniature = 1f)))
-            box(l).zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> ${box(l)}") }
+        for (l in listOf(LensLook(crop = 1.25f), LensLook(distortion = .3f), LensLook(crop = 1.05f, swirl = .9f, edgeBlur = 1f), LensLook(star = 1f), LensLook(bokeh = 1f), LensLook(miniature = 1f))) {
+            val there = box(l); there.zip(plain) { a, b -> assertTrue(abs(a - b) <= 2, "$l déplace la date : $plain -> $there") }
+        }
     }
 
     /** Éditeur d'incrustations : bordure, place au doigt et opacité arrivent dans le fichier, sur film comme sur bande. */

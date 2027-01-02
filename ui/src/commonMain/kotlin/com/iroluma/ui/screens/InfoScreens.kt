@@ -98,6 +98,7 @@ private val components = listOf(
     "Compose Multiplatform — JetBrains" to "Apache License 2.0",
     "AndroidX (CameraX, Media3, DataStore, Activity, Core) — The Android Open Source Project" to "Apache License 2.0",
     "Okio — Square, Inc." to "Apache License 2.0",
+    "LiteRT, MediaPipe Face Landmarker — Google" to "Apache License 2.0",
     "ZXing core — The ZXing Authors" to "Apache License 2.0",
     "Barlow — The Barlow Project Authors" to "SIL Open Font License 1.1",
     "Yellowtail — Astigmatic (AOETI)" to "Apache License 2.0",
