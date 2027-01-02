@@ -337,6 +337,28 @@ class ScreenshotTest {
         repeat(2) { val d = android.os.SystemClock.uptimeMillis(); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)); stage.idle(20); v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + 20, android.view.MotionEvent.ACTION_UP, cx, cy, 0)); stage.idle(80) }
         stage.idle(500); v.captureRoboImage("build/screens/152-photo-entiere.png"); stage.stop()
     }
+    /** D'une prise à l'autre du doigt, tri sans revenir à la planche, et la planche retrouvée où on l'avait laissée. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun swipingThroughTheReel() {
+        val stage = Stage(DemoPlatform(fr.copy(animations = false)), step = 16); val model = stage.model; val ids = model.library.value.map { it.id }
+        model.gallery.openGallery(); stage.start(); stage.idle(300); val v = stage.view; val w = v.width.toFloat(); val y = v.height * .4f
+        stage.drag(w / 2, v.height * .8f, w / 2, v.height * .3f); stage.idle(300); model.open(Screen.Player(ids[1])); stage.idle(600)
+        val place = model.gallery.row to model.gallery.rowOffset; kotlin.test.assertTrue(place.first + place.second > 0, "la planche a défilé")
+        stage.drag(w * .8f, y, w * .2f, y); stage.idle(900); kotlin.test.assertEquals(Screen.Player(ids[2]), model.screen.value)
+        v.captureRoboImage("build/screens/255-prise-suivante.png")
+        stage.drag(w * .2f, y, w * .8f, y); stage.idle(900); kotlin.test.assertEquals(Screen.Player(ids[1]), model.screen.value)
+        stage.drag(w * .2f, y, w * .8f, y); stage.idle(900); stage.drag(w * .2f, y, w * .8f, y); stage.idle(900); kotlin.test.assertEquals(Screen.Player(ids[0]), model.screen.value, "rien avant la première")
+        model.gallery.deleteMedia(ids[0], ids[1]); stage.idle(600); kotlin.test.assertEquals(Screen.Player(ids[1]), model.screen.value, "la suivante prend sa place")
+        stage.drag(w * .8f, y, w * .2f, y); stage.idle(900); kotlin.test.assertEquals(Screen.Player(ids[2]), model.screen.value)
+        model.back(); stage.idle(600); kotlin.test.assertEquals(Screen.Gallery, model.screen.value); kotlin.test.assertEquals(place, model.gallery.row to model.gallery.rowOffset); stage.stop()
+    }
+    /** Agrandie, l'image se déplace sous le doigt et ne laisse pas passer à la voisine. */
+    @Test fun aZoomedPhotoStaysPut() {
+        val stage = Stage(DemoPlatform(fr.copy(animations = false)), step = 16); stage.model.open(Screen.Player("p1")); stage.start(); stage.idle(400)
+        val v = stage.view; val w = v.width.toFloat(); val y = v.height * .4f
+        repeat(2) { val d = android.os.SystemClock.uptimeMillis(); for ((k, a) in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP).withIndex()) { v.dispatchTouchEvent(android.view.MotionEvent.obtain(d, d + k * 20, a, w / 2, y, 0)); stage.idle(20) }; stage.idle(60) }
+        stage.idle(500); stage.drag(w * .8f, y, w * .2f, y); stage.idle(900); kotlin.test.assertEquals(Screen.Player("p1"), stage.model.screen.value)
+        v.captureRoboImage("build/screens/256-photo-agrandie-deplacee.png"); stage.stop()
+    }
     private fun finder(name: String, s: AppSettings, r: com.iroluma.core.camera.CameraReading? = null, act: (AppModel) -> Unit = {}) = shot(name, s) { m -> r?.let { (m.camera as DemoCamera).reading.value = it }; act(m) }
     private fun lit(m: AppModel, light: Float) { (m.camera.reading as kotlinx.coroutines.flow.MutableStateFlow).let { it.value = it.value.copy(light = light) } }
     @Test fun finderReflex82() = finder("153-viseur-reflex-82", fr.copy(finder = Finder.REFLEX_82))
@@ -391,15 +413,12 @@ class ScreenshotTest {
     @Test fun german() = shot("13-allemand", AppSettings(language = "de"), screen = Screen.Settings)
     @Test fun tall() = shot("14-format-9-16", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), grid = true, level = true))
     @Test fun fullscreen() = shot("15-plein-ecran", fr.copy(capture = CaptureConfig(format = AspectFormat.R9_16), fullscreen = true))
-    /** Écran de lecture, panneau de publication ouvert. */
-    private fun publishing(name: String, id: String, s: AppSettings = fr, premium: Boolean = true, act: (AppModel, com.iroluma.core.data.MediaEntry) -> Unit = { _, _ -> }) =
-        shot(name, s, screen = Screen.Player(id), premium = premium) { m -> val e = m.library.value.first { it.id == id }; m.sharing.toggleShare(e); act(m, e) }
-    @Test fun publishSigned() = publishing("180-publier", "p1")
-    @Test fun publishOriginal() = publishing("181-publier-original", "m2")
-    @Test fun publishFree() = publishing("182-publier-gratuit", "m2", premium = false)
-    @Test fun publishGerman() = publishing("183-publier-allemand", "m2", AppSettings(language = "de"))
-    @Test fun publishPreparing() = publishing("184-publier-copie", "m2") { m, e -> m.demo().holdCopy = .42f; m.sharing.publish(e, m.sharing.targets.value.first(), true) }
-    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun publishLandscape() = publishing("185-publier-paysage", "m2")
+    /** Écran de lecture, pendant que la copie signée se prépare. */
+    private fun preparing(name: String, s: AppSettings = fr) =
+        shot(name, s, screen = Screen.Player("m2")) { m -> m.demo().holdCopy = .42f; m.sharing.share(m.library.value.first { it.id == "m2" }) }
+    @Test fun sharePreparing() = preparing("184-partager-copie")
+    @Test fun sharePreparingGerman() = preparing("183-partager-copie-allemand", AppSettings(language = "de"))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun sharePreparingLandscape() = preparing("185-partager-copie-paysage")
     /** Avec les animations : la photo sort du boîtier, puis glisse dans la miniature, et l'écran redevient libre. */
     @Test fun photoTravels() {
         val stage = Stage(DemoPlatform(fr.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))).apply { reduceMotion = false }); val model = stage.model
@@ -419,10 +438,10 @@ class ScreenshotTest {
     @Test fun sheetStarted() = season("253-planche-deux-poses", "chrome-64", christmas, reflex) { m -> m.films.selectFrame(m.content.profile("ev-christmas")); repeat(2) { m.shooting.shutter() } }
     @Test fun sheetOpened() = season("254-planche-agrandie", "chrome-64", christmas, reflex) { m -> m.films.selectFrame(m.content.profile("ev-christmas")); m.shooting.shutter(); m.shooting.toggleSheet() }
     /** Photo montrée en grand dès la prise. [n] : image de démonstration. */
-    private fun result(name: String, s: AppSettings = fr, n: Int = 1, w: Int = 3000, h: Int = 4000, act: (AppModel) -> Unit = {}) =
-        shot(name, s.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))) { m -> runBlocking { m.demo().camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:$n", 0, 1, w, h, photo = true), true)) }; act(m) }
+    private fun result(name: String, s: AppSettings = fr, n: Int = 1, w: Int = 3000, h: Int = 4000, signed: Boolean = true, act: (AppModel) -> Unit = {}) =
+        shot(name, s.copy(capture = CaptureConfig(mode = CaptureMode.PHOTO))) { m -> runBlocking { m.demo().camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:$n", 0, 1, w, h, photo = true), signed)) }; act(m) }
     @Test fun resultShown() = result("240-resultat")
-    @Test fun resultShare() = result("241-resultat-partager") { it.reveal.share() }
+    @Test fun resultShare() = result("241-resultat-partager", fr.copy(photoSaveMode = com.iroluma.core.model.SaveMode.ORIGINAL), signed = false) { it.demo().holdCopy = .42f; it.reveal.share() }
     @Test fun resultGerman() = result("242-resultat-allemand", AppSettings(language = "de", themeId = "graphite"))
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun resultLandscape() = result("243-resultat-paysage", AppSettings(language = "it"))
     @Test fun resultFullscreen() = result("244-resultat-plein-ecran", fr.copy(fullscreen = true))

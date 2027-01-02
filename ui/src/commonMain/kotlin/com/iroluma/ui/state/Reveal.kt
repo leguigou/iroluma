@@ -20,14 +20,14 @@ class Reveal internal constructor(private val app: AppModel) {
     }
     /** La photo a fini de sortir. */
     fun arrived() { app.tick(); _fresh.update { it?.copy(out = true) } }
-    fun close() { app.click(); app.sharing.closeShare(); _fresh.update { it?.copy(open = false) } }
-    /** Retour du téléphone : le panneau de partage d'abord, la photo ensuite. */
-    fun back() { if (app.sharing.targets.value.isNotEmpty()) app.sharing.closeShare() else close() }
-    fun share() { val m = _fresh.value?.takeIf { it.open } ?: return; app.click(); app.sharing.toggleShare(m.entry) }
+    fun close() { app.click(); app.sharing.cancel(); _fresh.update { it?.copy(open = false) } }
+    /** Retour du téléphone : la copie en cours d'abord, la photo ensuite. */
+    fun back() { if (app.sharing.preparing.value != null) app.sharing.cancel() else close() }
+    fun share() { val m = _fresh.value?.takeIf { it.open } ?: return; app.click(); app.sharing.share(m.entry) }
     /** L'écran de lecture : agrandir, favori, informations, supprimer. La photo attend le retour. */
-    fun look() { val m = _fresh.value?.takeIf { it.open } ?: return; app.tick(); app.sharing.closeShare(); app.open(Screen.Player(m.entry.id)) }
+    fun look() { val m = _fresh.value?.takeIf { it.open } ?: return; app.tick(); app.sharing.cancel(); app.open(Screen.Player(m.entry.id)) }
     /** La photo est dans la miniature. */
     fun stored() { _fresh.update { if (it?.open == false) null else it } }
     /** Sans attendre : on déclenche à nouveau, on ouvre la planche, ou la photo est supprimée. */
-    internal fun dismiss() { if (_fresh.value?.open == true) app.sharing.closeShare(); _fresh.value = null }
+    internal fun dismiss() { if (_fresh.value?.open == true) app.sharing.cancel(); _fresh.value = null }
 }

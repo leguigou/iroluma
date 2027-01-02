@@ -31,7 +31,27 @@ class Gallery internal constructor(private val app: AppModel, private val scope:
     }
 
     // --- Galerie
-    fun openGallery() { app.click(); app.reveal.dismiss(); app.open(Screen.Gallery); scope.launch { app.platform.media.prune() } }
+    private val _favorites = MutableStateFlow(false)
+    /** La planche ne montre que les favoris. */
+    val favorites: StateFlow<Boolean> = _favorites
+    fun showFavorites(on: Boolean) { _favorites.value = on }
+    /** Place dans la planche, retrouvée au retour d'une prise. */
+    var row = 0; var rowOffset = 0
+
+    fun openGallery() {
+        _favorites.value = false; row = 0; rowOffset = 0
+        app.click(); app.reveal.dismiss(); app.open(Screen.Gallery); scope.launch { app.platform.media.prune() }
+    }
+    /** Prises que l'on parcourt du doigt autour de [id] : celles de la planche, favoris seuls s'ils y sont seuls affichés. */
+    fun order(id: String): List<String> {
+        val all = app.library.value; val kept = all.filter { it.favorite }.takeIf { f -> _favorites.value && f.any { it.id == id } }
+        return (kept ?: all).map { it.id }
+    }
+    /** Une autre prise vient à l'écran. Si celle d'avant n'existe plus, qui l'a retirée décide de la suite. */
+    fun turnTo(id: String) = app.restack { st ->
+        val last = st.last(); if (last is Screen.Player && app.library.value.any { it.id == last.id }) st.dropLast(1) + Screen.Player(id) else st
+    }
+    fun closePlayer() = app.restack { st -> st.filterNot { it is Screen.Player } }
     fun importVideo() {
         scope.launch {
             val v = app.platform.pickVideo() ?: return@launch
@@ -43,7 +63,12 @@ class Gallery internal constructor(private val app: AppModel, private val scope:
     }
 
     fun toggleMediaFavorite(id: String) { scope.launch { app.platform.media.update(id) { it.copy(favorite = !it.favorite) } } }
-    fun deleteMedia(id: String) {
-        scope.launch { if (app.platform.media.delete(id)) { if (app.reveal.fresh.value?.entry?.id == id) app.reveal.dismiss(); app.restack { st -> st.filterNot { it is Screen.Player && it.id == id } } } else app.say(Notice.DELETE_FAILED) }
+    /** Depuis la planche, la prise [next] prend la place de celle qui part : on trie sans revenir à chaque fois. */
+    fun deleteMedia(id: String, next: String? = null) {
+        scope.launch {
+            if (!app.platform.media.delete(id)) return@launch app.say(Notice.DELETE_FAILED)
+            if (app.reveal.fresh.value?.entry?.id == id) app.reveal.dismiss()
+            app.restack { st -> if (next != null && Screen.Gallery in st) st.map { if (it == Screen.Player(id)) Screen.Player(next) else it } else st.filterNot { it == Screen.Player(id) } }
+        }
     }
 }

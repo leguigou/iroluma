@@ -4,7 +4,10 @@
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
 - La photo sort en grand dès la prise, avec « Fermer » et « Partager », puis glisse dans la miniature. Déclencher de nouveau la range aussitôt. La toucher ouvre l'écran de lecture. Réglage « Montrer la photo dès la prise ».
 - Écran de lecture : grande touche « Partager », à la couleur lumineuse du boîtier, avec son nom et une nouvelle icône.
-- Panneau de partage : plus de message quand la signature est déjà dans l'image. Onglets des tiroirs : trait à la couleur lumineuse du boîtier, et non plus rouge.
+- « Partager » ouvre directement la liste de toutes les applications du téléphone (Instagram, Facebook, messages, WhatsApp…), sans panneau intermédiaire.
+- Lecture : on passe d'une photo ou d'une vidéo à l'autre d'un glissement du doigt. Après une suppression, la suivante s'affiche. Une photo apparaît sans passer par un écran noir.
+- La planche se retrouve où on l'avait laissée, favoris compris.
+- Onglets des tiroirs : trait à la couleur lumineuse du boîtier, et non plus rouge.
 - Cadres à plusieurs poses : la planche ne couvre plus l'image ni la vitesse. Elle se lit en petit en haut, avec le compte ; la toucher l'agrandit.
 - Cadre « VIP » réservé aux bêta-testeurs : cuir, laiton, photos déchirées posées de travers, objectif et grue de papier qui dépassent. Il arrive à la fin de la période chez ceux qui ont 3 jours d'usage et au moins 1 message, et reste sur leur téléphone. Quatre cuirs au choix dans l'administration.
 - Bêta-test (version du site seulement) : un QR Code par période, à filmer ; la personne lit ce qui est partagé, coche son accord, et trouve dans les paramètres « Signaler un problème ou une idée » (type, objet, message). Hors ligne, le message part à l'ouverture suivante. « Ma participation » permet de tout relire et de quitter.
@@ -23,8 +26,7 @@
 - Mode essai des pellicules : un QR Code de l'administration montre sur son téléphone toutes les pellicules, brouillons et modèles compris, sans leurs dates, la dernière modifiée en premier.
 - QR Code Premium « à vie ».
 - L'échelle de distance ne passe plus sous la feuille des pellicules à plusieurs poses.
-- Publier : « Partager » propose Instagram et Facebook d'un geste, s'ils sont sur le téléphone, et « Autre application » comme avant.
-- Une image sans signature IROLUMA (original, ou signature coupée) peut la recevoir dans une copie faite pour la publication. Le fichier d'origine ne change pas. Sur une vidéo, elle se place en haut, hors des boutons du réseau.
+- Une image sans signature IROLUMA (un original, par exemple) la reçoit au partage, dans une copie, sauf si le réglage l'a coupée. Le fichier d'origine ne change pas. Sur une vidéo, elle se place en haut, hors des boutons des réseaux.
 - Parrainage : le filleul reçoit son Premium, et compte pour son parrain, après 5 photos ou vidéos. L'avancement s'affiche à chaque prise.
 - Paramètres : « J'ai une invitation » (filmer le QR Code ou coller le lien) et « Mon parrainage ». Un parrain ne peut pas devenir filleul ; un filleul peut devenir parrain.
 - « Mon parrainage » : pellicule de 15 vues, QR Code à montrer dans l'application, message à chaque filleul de plus.

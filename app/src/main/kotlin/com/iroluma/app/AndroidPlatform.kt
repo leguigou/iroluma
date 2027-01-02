@@ -217,21 +217,12 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     override fun pasteText(): String? = app.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(app)?.toString()
     override fun openLink(url: String) { try { start(Intent(Intent.ACTION_VIEW, url.toUri())) } catch (e: android.content.ActivityNotFoundException) { shareText(url) } }
 
-    override fun share(uri: String) = share(uri, null)
-    private fun share(uri: String, to: String?) {
+    override fun share(uri: String) {
         val u = uri.toUri()
-        val i = Intent(Intent.ACTION_SEND).setType(if (isImage(u)) "image/jpeg" else "video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage(to)
+        val i = Intent(Intent.ACTION_SEND).setType(if (isImage(u)) "image/jpeg" else "video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         i.clipData = ClipData.newRawUri(null, u)
-        // Un réseau peut proposer plusieurs entrées (fil, story, message) : le choix reste offert à chaque fois.
         start(Intent.createChooser(i, null))
     }
-
-    override fun shareTargets(photo: Boolean): List<ShareTarget> = SOCIAL.mapNotNull { id ->
-        val i = Intent(Intent.ACTION_SEND).setType(if (photo) "image/jpeg" else "video/mp4").setPackage(id)
-        if (app.packageManager.queryIntentActivities(i, 0).isEmpty()) null
-        else runCatching { app.packageManager.run { ShareTarget(id, getApplicationLabel(getApplicationInfo(id, 0)).toString()) } }.getOrNull()
-    }
-    override fun publish(uri: String, target: ShareTarget) = share(uri, target.id)
 
     private var copying = false
     override suspend fun signedCopy(m: MediaEntry, look: ResolvedLook, progress: (Float) -> Unit): String? {
@@ -365,9 +356,6 @@ class AndroidPlatform(private val app: Context, private val scope: CoroutineScop
     @Composable
     override fun OnBack(enabled: Boolean, action: () -> Unit) = BackHandler(enabled, action)
 }
-
-/** Réseaux proposés d'un geste. Les mêmes sont déclarés dans le manifeste, sans quoi Android les cache. */
-private val SOCIAL = listOf("com.instagram.android", "com.facebook.katana")
 
 private fun Context.findActivity(): ComponentActivity? {
     var c: Context? = this
