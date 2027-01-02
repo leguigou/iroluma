@@ -12,7 +12,7 @@ internal class Eyes(val lx: Float, val ly: Float, val rx: Float, val ry: Float) 
 }
 
 /**
- * Portrait embelli sur une photo (objectifs beauté) : teint uni, cernes adoucis, regard plus clair, dents moins jaunes, et un maquillage
+ * Portrait embelli sur une photo (objectifs beauté) : teint uni, cernes adoucis, regard plus clair, sourire blanc, et un maquillage
  * léger si l'objectif en porte un. La personne se compare à elle-même, quel que soit son teint. Aucune forme ne bouge : ni nez, ni yeux, ni contour.
  * Chaque effet est une correction douce de la lumière, calculée en petit ([FaceGrid]) et multipliée à la photo.
  */
