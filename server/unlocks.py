@@ -94,6 +94,11 @@ class Unlocks:
         with self.db() as c:
             return c.execute("DELETE FROM codes WHERE id=? AND until=0", (key,)).rowcount > 0
 
+    def forget(self, key):
+        """Une personne demande l'effacement : le code reste utilisé, sans pense-bête ni lien avec son téléphone."""
+        with self.db() as c:
+            return c.execute("UPDATE codes SET name='', device=NULL WHERE id=? AND until>0", (key,)).rowcount > 0
+
     def page(self, now, search="", number=1, size=50):
         """Une page de la liste, la plus récente d'abord, et les totaux de tous les codes."""
         with self.db() as c:

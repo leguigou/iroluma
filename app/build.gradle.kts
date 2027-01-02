@@ -53,7 +53,10 @@ android {
         }
     }
 
-    sourceSets["main"].kotlin.srcDir("src/$channel/kotlin")
+    // `online` : les échanges avec le site, communs aux deux versions. `site` et `play` : ce qui les sépare.
+    sourceSets["main"].kotlin.srcDirs("src/online/kotlin", "src/$channel/kotlin")
+    sourceSets["test"].kotlin.srcDir("src/${channel}Test/kotlin")
+    androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/online/AndroidManifest.xml") }
     if (channel == "site") {
         sourceSets["main"].res.srcDir("src/site/res")
         androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/site/AndroidManifest.xml") }

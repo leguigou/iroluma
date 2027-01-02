@@ -240,6 +240,17 @@ class Referrals:
                 self._award(c, self._rules(c)["tiers"], invite)
             return done
 
+    def forget(self, invite):
+        """Une personne demande l'effacement : son parrainage, ses clés et sa propre venue comme filleule. Ses filleuls gardent leur cadeau, sans parrain."""
+        with self.db() as c:
+            s = c.execute("SELECT device FROM sponsors WHERE invite=?", (invite,)).fetchone()
+            if s is None:
+                return False
+            c.execute("DELETE FROM guests WHERE device=?", (s["device"],))
+            for table in ("sponsors", "keys", "views"):
+                c.execute(f"DELETE FROM {table} WHERE invite=?", (invite,))
+            return True
+
     def report(self, limit=30):
         """Où les parrains s'arrêtent, et les plus actifs. `recent` : filleuls validés depuis 24 h, une rafale trahit la triche."""
         with self.db() as c:

@@ -1,0 +1,19 @@
+/* Politique de confidentialité : du texte à lire, sans décor. */
+main { padding: 3.5rem 0 5rem; }
+article { scroll-margin-top: 5rem; } article + article { margin-top: 5rem; padding-top: 4rem; border-top: 2px dashed #f3dcb255; }
+h1 { font-size: clamp(2rem, 5.4vw, 3.1rem); line-height: 1.08; }
+article > h3 { margin-top: 2.6rem; font-size: 1.45rem; }
+article p, article ul { max-width: 44rem; margin: .9rem 0 0; } article ul { padding-left: 1.2rem; } article li + li { margin-top: .45rem; }
+article a { color: var(--ambre); }
+.brouillon { margin-bottom: 2rem; padding: .9rem 1.1rem; border-left: 4px solid var(--ambre); background: #0005; font-weight: 600; }
+mark { padding: 0 .2em; background: var(--ambre); color: var(--encre); }
+.tableau { margin-top: 1.2rem; } table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; }
+th, td { padding: .8rem .9rem .8rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid #f3dcb233; } thead th { color: #d8c8b2; } tbody th { width: 13%; } td:nth-child(3), td:nth-child(5) { width: 26%; }
+/* Téléphone : une fiche par fonction plutôt qu'un tableau à faire défiler. */
+@media (max-width: 860px) {
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table, tbody, tr, th, td { display: block; width: auto !important; } tr { padding: 1.1rem 0; border-bottom: 1px solid #f3dcb233; } th, td { padding: .2rem 0; border: 0; } tbody th { font-size: 1.15rem; }
+  td::before { display: block; margin-top: .4rem; color: #d8c8b2; font-size: .92rem; }
+  td:nth-child(2)::before { content: "Quand"; } td:nth-child(3)::before { content: "Ce qui est envoyé"; } td:nth-child(4)::before { content: "Pourquoi"; } td:nth-child(5)::before { content: "Conservation"; }
+  :lang(en) td:nth-child(2)::before { content: "When"; } :lang(en) td:nth-child(3)::before { content: "What is sent"; } :lang(en) td:nth-child(4)::before { content: "Why"; } :lang(en) td:nth-child(5)::before { content: "Kept"; }
+}

@@ -48,7 +48,10 @@ def render_referrals(rules, report, message="", error=""):
 <table><tr><th scope="col">Filleuls</th><th scope="col"></th><th scope="col">Parrains</th><th scope="col">Palier</th></tr>{bars}</table>
 <h2>Parrains les plus actifs</h2>
 <p class="sub">Bloquer retire le Premium gagné par parrainage au prochain démarrage de l'application, et ferme le lien d'invitation.</p>
-{f"<ul>{people}</ul>" if people else '<p class="sub">Aucun parrain pour le moment.</p>'}""", f'<a href="{config.ADMIN_PATH}/">QR Codes</a>')
+{f"<ul>{people}</ul>" if people else '<p class="sub">Aucun parrain pour le moment.</p>'}
+<h2>Effacer un parrainage</h2>
+<p class="sub">À la demande de la personne : elle donne son lien d'invitation. Parrainage, clés et Premium gagné disparaissent, sans retour possible.</p>
+<form method="post" action="{config.REFERRAL_PATH}/forget"><div class="tier"><input class="text" name="id" maxlength="200" required aria-label="Lien ou code d'invitation"><button class="key plate" type="submit">Effacer</button></div></form>""", f'<a href="{config.ADMIN_PATH}/">QR Codes</a>')
 
 
 class ReferralRoutes:
@@ -73,7 +76,7 @@ class ReferralRoutes:
         parent, _, action = path.rpartition("/")
         if parent == "/apk/referral" and action in NEEDS:
             self.referral(action)
-        elif parent == config.REFERRAL_PATH and action in ("rules", "block", "unblock"):
+        elif parent == config.REFERRAL_PATH and action in ("rules", "block", "unblock", "forget"):
             if self.admin_authorized():
                 self.referral_admin(action)
             else:
@@ -141,6 +144,12 @@ class ReferralRoutes:
                         message = "Parrain bloqué." if action == "block" else "Parrain débloqué."
                     else:
                         error = "Ce parrain n'existe pas."
+                elif action == "forget":
+                    # Le lien entier convient : le code est ce qui suit le #.
+                    if store.REFERRALS.forget(form.get("id", "").rpartition("#")[2]):
+                        message = "Parrainage effacé."
+                    else:
+                        error = "Aucun parrainage pour ce lien."
                 page_text = render_referrals(store.REFERRALS.rules(), store.REFERRALS.report(), message, error)
             self.reply_admin(400 if error else 200, page_text)
         except (OSError, ValueError, sqlite3.Error) as e:

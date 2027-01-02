@@ -84,13 +84,14 @@ curl -fsS -X POST --data-binary @app-debug.apk \
 
 - Un code sert à un seul téléphone. La durée démarre quand il est filmé ; un second code s'ajoute au temps restant.
 - « À vie » vaut pour une installation : réinstaller l'application ou changer de téléphone demande un nouveau code, comme pour les autres durées.
+- « Effacer le nom » retire d'un code utilisé le pense-bête et le lien avec le téléphone, sur demande de la personne.
 - Un code pas encore utilisé s'annule depuis la liste. Un code utilisé ne se reprend pas : le téléphone ne rappelle plus le site.
 - Le QR Code ne contient qu'un secret tiré au hasard : ni durée, ni nom. `/data/unlocks.db` (SQLite) ne garde que son empreinte SHA-256, la durée, le pense-bête et les dates.
 - Internet est nécessaire au moment de filmer, plus ensuite. Si la réponse se perd, le même téléphone peut refilmer son code. Le numéro qui le permet est tiré au hasard à la première utilisation ; il ne vient pas du téléphone.
 - Mot de passe : variable `UNLOCK_CODE` du service (en choisir un long) ; absente, c'est `ADMIN_TOKEN`. Dix essais par quart d'heure et par adresse, session de 12 h.
 - Réinstaller l'application fait perdre l'autorisation : il faut un nouveau QR Code.
 - Ce n'est pas un verrou inviolable : une application modifiée peut s'en passer.
-- Absent de la version Google Play.
+- Présent aussi dans la version Google Play : ne jamais y vendre un QR Code (docs/GOOGLE-PLAY.md).
 - Tests : `python3 -B -m unittest server/test_app.py`.
 
 ## Cadres et pellicules du moment
@@ -111,7 +112,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - La liste publique `/apk/films.json` ne contient ni brouillon, ni pellicule finie, ni pellicule trop lointaine.
 - Données : `/data/films.db` et `/data/films/`. À sauvegarder avec le reste de `/data`.
 - Aperçu des couleurs : `site/assets/rendu.js` et `moteur.json`, les shaders de l'application dans le navigateur (WebGL2). Sans WebGL2, la page le dit et le reste fonctionne.
-- Code : `server/films.py` et `film_doc.py`, `site/assets/pellicules.js`, `app/src/site/.../Seasons.kt`. Absent de la version Google Play.
+- Code : `server/films.py` et `film_doc.py`, `site/assets/pellicules.js`, `app/src/online/.../Seasons.kt`. Commun aux deux versions.
 
 ## Parrainage
 
@@ -124,6 +125,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - Les mois gagnés commencent quand l'application du parrain les reçoit, à la suite du Premium en cours (QR Code compris). Elle relit son compteur à chaque ouverture.
 - Baisser un palier récompense aussitôt ceux qui l'ont déjà. Le relever ne reprend rien.
 - « Où s'arrêtent les parrains » : beaucoup de monde juste sous un palier veut dire qu'il est trop haut.
+- « Effacer un parrainage » répond à une demande d'effacement : le lien d'invitation suffit, c'est sans retour.
 - Bloquer un parrain retire le Premium gagné par parrainage à l'ouverture suivante de l'application, et ferme son lien.
 - « Récupérer mon parrainage » : même téléphone, le site le reconnaît ; nouveau téléphone, filmer le QR Code de « Changer de téléphone » affiché par l'ancien ; téléphone perdu, choisir l'image de ce QR Code enregistrée à l'avance. Un changement tous les 30 jours. Sans image ni ancien téléphone, rien ne permet de prouver qui était le parrain.
 - Trois codes : l'invitation (`/i/`, publique), le lien de suivi (`/p/`, lit le compteur et ne change rien), la clé de secours (`/s/`, secrète, déplace tout). Le lien de suivi est un condensé de la clé : il ne permet pas de la retrouver.
@@ -132,7 +134,7 @@ Avec une carte ou un papier, c'est un cadre : il se choisit à part, et son rend
 - Données : `/data/referral.db` (SQLite) ne contient que des empreintes de clés et de téléphones, des codes d'invitation, des dates et des compteurs. Le journal du service garde les adresses IP, comme pour le reste du site.
 - Changer la clé de signature de l'application change l'empreinte des téléphones : le faire avant l'ouverture, sinon les parrains doivent passer par leur QR Code de secours.
 - À faire relire par un professionnel avant l'ouverture : règlement, information RGPD, durée de conservation.
-- Code : `server/referral.py`, `app/src/site/.../Referral.kt`. Absent de la version Google Play.
+- Code : `server/referral.py`, `app/src/online/.../Referral.kt`. Commun aux deux versions.
 
 ## Bêta-test
 
@@ -150,7 +152,7 @@ Côté application : rien n'est noté ni envoyé avant l'accord. Ensuite, `/apk/
 
 - Données : `/data/beta.db` (téléphones sous forme d'empreintes, surnom, modèle, usage par jour, pannes), effacées 90 jours après la période ; `/data/tickets.db`, gardé. À sauvegarder avec le reste.
 - À faire relire par un professionnel : texte de l'accord, information RGPD, durée de conservation.
-- Code : `server/beta.py`, `tickets.py`, `routes_beta.py`, `beta_pages.py`, `app/src/site/.../Beta.kt`, `BetaLog.kt` et `BetaGifts.kt`. Absent de la version Google Play.
+- Code : `server/beta.py`, `tickets.py`, `routes_beta.py`, `beta_pages.py`, `app/src/online/.../Beta.kt`, `BetaLog.kt` et `BetaGifts.kt`. Commun aux deux versions.
 
 ## Dans l'application
 
@@ -159,7 +161,7 @@ Côté application : rien n'est noté ni envoyé avant l'accord. Ensuite, `/apk/
 - « Télécharger » prend `/apk/<file>`, vérifie taille et SHA-256, puis ouvre l'installateur d'Android. La première fois, Android demande d'autoriser IROLUMA à installer des applications.
 - Clé privée : `bash tools/signing_key.sh`, une fois, sur son ordinateur. Dès que les secrets `IROLUMA_KEYSTORE_B64` et `IROLUMA_KEYSTORE_PASSWORD` existent, la CI dépose la version de diffusion signée au lieu de l'APK de test. C'est une autre application pour Android (`com.iroluma.camera`) : désinstaller l'ancienne à la main. Essayer d'abord l'APK sur un téléphone.
 - Android refuse une mise à jour signée par une autre clé : garder la même clé d'un envoi à l'autre. La clé de debug actuelle est publique ; avant une diffusion large, passer à une clé privée (les testeurs devront alors réinstaller une fois).
-- Version Google Play : compiler avec `-Piroluma.store=play`, sans ce mécanisme.
+- Version Google Play : compiler avec `-Piroluma.store=play`, sans ce mécanisme. Voir docs/GOOGLE-PLAY.md.
 
 ## Pousser sans publier
 

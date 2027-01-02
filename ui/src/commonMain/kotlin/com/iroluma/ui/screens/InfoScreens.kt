@@ -67,7 +67,7 @@ fun PremiumScreen(model: AppModel) {
             }
             if (model.platform.referral.supported) {
                 if (referral.sponsor == null) {
-                    MetalButton(stringResource(Res.string.rf_site), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
+                    MetalButton(stringResource(Res.string.rf_site), Modifier.fillMaxWidth()) { model.referrals.openRules() }
                     BasicText(stringResource(Res.string.rf_site_help), style = fonts.label.copy(color = skin.textMuted))
                 }
                 MetalButton(stringResource(Res.string.rf_title), Modifier.fillMaxWidth()) { model.referrals.openReferral() }
@@ -79,7 +79,17 @@ fun PremiumScreen(model: AppModel) {
 
 @Composable
 fun PrivacyScreen(model: AppModel) = Page(model, stringResource(Res.string.s_privacy)) {
-    Scroll { BasicText(stringResource(Res.string.privacy_text) + if (model.platform.updates.supported) "\n\n" + stringResource(Res.string.privacy_updates) + "\n\n" + stringResource(Res.string.privacy_unlock) + (if (model.platform.seasons.supported) "\n\n" + stringResource(Res.string.privacy_seasons) else "") + "\n\n" + stringResource(Res.string.rf_privacy) + (if (model.platform.beta.supported) "\n\n" + stringResource(Res.string.privacy_beta) else "") else "", Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text)) }
+    val p = model.platform
+    Scroll {
+        // Seulement les échanges que cette version peut faire.
+        val parts = listOfNotNull(
+            Res.string.privacy_text, Res.string.privacy_store.takeIf { p.purchases.store }, Res.string.privacy_updates.takeIf { p.updates.supported },
+            Res.string.privacy_seasons.takeIf { p.seasons.supported }, Res.string.privacy_unlock.takeIf { p.unlock.supported },
+            Res.string.rf_privacy.takeIf { p.referral.supported }, Res.string.privacy_beta.takeIf { p.beta.supported },
+        ).map { stringResource(it) }
+        BasicText(parts.joinToString("\n\n"), Modifier.fillMaxWidth().cell(LocalSkin.current).padding(20.dp), style = LocalFonts.current.body.copy(color = LocalSkin.current.text))
+        MetalButton(stringResource(Res.string.privacy_full), Modifier.fillMaxWidth()) { model.click(); p.openLink(Site.PRIVACY) }
+    }
 }
 
 private val billing = "Google Play Billing Library — Google" to "Android Software Development Kit License"

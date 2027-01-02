@@ -11,6 +11,10 @@ object Site {
     const val URL = "https://$HOST"
     /** Les façons d'ouvrir Premium, expliquées. */
     const val UNLOCK = "$URL/debloquer/"
+    /** La même page pour la version d'une boutique : ni autre achat que le sien, ni fichier à installer. */
+    const val UNLOCK_STORE = "$UNLOCK?magasin"
+    /** Politique de confidentialité, aussi déclarée dans la Play Console. */
+    const val PRIVACY = "$URL/confidentialite/"
 
     /** Ce qui suit l'adresse du site, ou `null` si [text] mène ailleurs. */
     fun path(text: String, former: List<String> = FORMER): String? = (listOf(HOST) + former).firstNotNullOfOrNull { h -> "https://$h/".takeIf(text::startsWith)?.let { text.substring(it.length - 1) } }

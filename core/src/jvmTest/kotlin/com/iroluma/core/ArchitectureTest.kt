@@ -43,8 +43,8 @@ class ArchitectureTest {
         })
     }
 
-    /** Hors ligne : seule la version du site parle au réseau. La facturation de Google Play passe par son service. */
-    @Test fun networkStaysInTheSiteFlavour() = none("Réseau hors de app/src/site", (core + ui + engine + app).filter { "/site/" !in it.path && "Test/" !in it.path && "/test/" !in it.path }
+    /** Hors ligne, sauf ce dossier, commun aux deux versions. La facturation de Google Play passe par son service. */
+    @Test fun networkStaysInItsFolder() = none("Réseau hors de app/src/online", (core + ui + engine + app).filter { "/online/" !in it.path && "Test/" !in it.path && "/test/" !in it.path }
         .filter { Regex("java\\.net\\.(?!URI\\b|URLDecoder|URLEncoder)|HttpURLConnection|okhttp|openConnection|WebView").containsMatchIn(it.code) }.map { it.path })
 
     /** Un fichier trop long a plusieurs métiers. Les plafonds des anciens ne font que baisser. */

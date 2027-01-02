@@ -187,7 +187,9 @@
     <string name="p_renews">自動更新されます。日付は Google Play で確認できます。</string>
     <string name="p_ends">解約済み：支払い済み期間の終了まで有効です。日付は Google Play で確認できます。</string>
     <string name="p_manage">Google Play で管理</string>
-    <string name="privacy_text">IROLUMAはすべて端末内で動作します。\n\nカメラ：ファインダー表示中のみ使用します。\nマイク：音声録音を有効にした録画中のみ使用します。\n動画：ギャラリーに保存されます。IROLUMAが参照するのは、作成した動画と読み込んだ動画だけです。\n\nアカウント、サーバー、広告、解析、位置情報は一切ありません。購入は公式ストアが処理します。</string>
+    <string name="privacy_text">IROLUMAはすべて端末内で動作します。\n\nカメラ：ファインダー表示中のみ使用します。\nマイク：音声録音を有効にした録画中のみ使用します。\n動画：ギャラリーに保存されます。IROLUMAが参照するのは、作成した動画と読み込んだ動画だけです。\n\n写真や動画が当方に送信されることはありません。アカウント、広告、位置情報もありません。インターネットとのやり取りは、以下に記すものだけです。</string>
+    <string name="privacy_store">購入：支払いはGoogle Playが処理します。購入用ライブラリは技術的な統計情報もGoogleに送信します。IROLUMAがお名前や支払い情報を受け取ることはありません。</string>
+    <string name="privacy_full">ポリシー全文を読む</string>
     <string name="up_title">新しいバージョンがあります</string>
     <string name="up_download">ダウンロード</string>
     <string name="up_later">あとで</string>

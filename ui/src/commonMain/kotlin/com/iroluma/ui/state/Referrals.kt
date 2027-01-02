@@ -47,6 +47,8 @@ class Referrals internal constructor(private val app: AppModel, private val scop
         val code = app.platform.pasteText()?.let(InviteCode::find)
         if (code == null) { _refusal.value = ReferralResult.NO_INVITE } else { showReferral(Screen.Invite(code)) }
     }
+    /** Les conditions, sur le site. Une boutique refuse qu'une page ouverte par l'application mène à un autre achat ou à un APK. */
+    fun openRules() { app.click(); app.platform.openLink(if (app.platform.purchases.store) Site.UNLOCK_STORE else Site.UNLOCK) }
     fun openGuest() { app.click(); _refusal.value = null; app.open(Screen.Guest) }
     fun filmInvite() { app.click(); app.codes.scan(true) }
     fun openRecover() { app.click(); _refusal.value = null; app.open(Screen.Recover) }

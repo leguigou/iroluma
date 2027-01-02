@@ -133,7 +133,7 @@ fun ReferralScreen(model: AppModel) {
                 Text(stringResource(Res.string.rf_privacy), skin.textMuted)
                 MetalButton(stringResource(Res.string.rf_become), Modifier.fillMaxWidth(), !asking) { model.referrals.becomeSponsor() }
                 Refusal(model)
-                MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.click(); model.platform.openLink(Site.UNLOCK) }
+                MetalButton(stringResource(Res.string.rf_rules), Modifier.fillMaxWidth()) { model.referrals.openRules() }
                 Text(stringResource(Res.string.rf_lost))
                 MetalButton(stringResource(Res.string.rf_recover), Modifier.fillMaxWidth()) { model.referrals.openRecover() }
             } else if (s.blocked) Text(stringResource(Res.string.rf_blocked), skin.active)

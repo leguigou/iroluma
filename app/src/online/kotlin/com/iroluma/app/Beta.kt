@@ -30,7 +30,7 @@ fun createBetaProgram(app: Context, scope: CoroutineScope, unlock: UnlockManager
 class SiteBetaProgram(
     private val app: Context, private val folder: File, private val device: String?, private val version: String, private val grant: (Long) -> Unit,
     private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO, private val clock: () -> Long = System::currentTimeMillis,
-    open: (String) -> java.io.InputStream = { SiteUpdateManager.openHttps(it) }, private val post: (String, String) -> Pair<Int, String> = ::postSite,
+    open: (String) -> java.io.InputStream = { openHttps(it) }, private val post: (String, String) -> Pair<Int, String> = ::postSite,
 ) : BetaProgram {
     override val supported = device != null
     private val _pass = MutableStateFlow<BetaPass?>(null)

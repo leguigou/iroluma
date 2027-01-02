@@ -8,9 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.*
 import java.io.IOException
-import java.net.URL
 import java.security.SecureRandom
-import javax.net.ssl.HttpsURLConnection
 
 fun createUnlockManager(app: Context, scope: CoroutineScope): UnlockManager = SiteUnlockManager(app, scope)
 
@@ -75,17 +73,4 @@ class SiteUnlockManager(
     }
 
     private companion object { const val TAG = "IrolumaUnlock" }
-}
-
-/** Une demande au site : (statut, réponse si elle est acceptée). Rien n'est envoyé d'autre que [json]. */
-internal fun postSite(path: String, json: String): Pair<Int, String> {
-    val c = URL(Site.URL + path).openConnection() as HttpsURLConnection
-    try {
-        c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = 20_000; c.useCaches = false
-        c.requestMethod = "POST"; c.doOutput = true
-        c.setRequestProperty("User-Agent", "IROLUMA"); c.setRequestProperty("Content-Type", "application/json")
-        val data = json.toByteArray(); c.setFixedLengthStreamingMode(data.size); c.outputStream.use { it.write(data) }
-        val status = c.responseCode
-        return status to if (status == 200) c.inputStream.use { s -> with(SiteUpdateManager) { s.readAtMost(4096).decodeToString() } } else ""
-    } finally { c.disconnect() }
 }

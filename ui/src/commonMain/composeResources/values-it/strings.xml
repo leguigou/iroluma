@@ -187,7 +187,9 @@
     <string name="p_renews">Si rinnova automaticamente. La data è indicata in Google Play.</string>
     <string name="p_ends">Disdetto: attivo fino alla fine del periodo pagato. La data è indicata in Google Play.</string>
     <string name="p_manage">Gestisci in Google Play</string>
-    <string name="privacy_text">IROLUMA funziona interamente sul tuo telefono.\n\nFotocamera: usata solo mentre il mirino è aperto.\nMicrofono: usato solo durante la registrazione, se attivi l'audio.\nVideo: salvati nella tua galleria. IROLUMA vede solo i video che ha creato e quelli che importi.\n\nNessun account, server, pubblicità, statistica o posizione. Gli acquisti sono gestiti dallo store ufficiale.</string>
+    <string name="privacy_text">IROLUMA funziona interamente sul tuo telefono.\n\nFotocamera: usata solo mentre il mirino è aperto.\nMicrofono: usato solo durante la registrazione, se attivi l'audio.\nVideo: salvati nella tua galleria. IROLUMA vede solo i video che ha creato e quelli che importi.\n\nLe tue foto e i tuoi video non ci vengono mai inviati. Nessun account, pubblicità o posizione. Gli unici scambi con internet sono descritti qui sotto.</string>
+    <string name="privacy_store">Acquisti: il pagamento è gestito da Google Play. La sua libreria di acquisti invia anche statistiche tecniche a Google. IROLUMA non riceve né il tuo nome né i dati di pagamento.</string>
+    <string name="privacy_full">Leggi l'informativa completa</string>
     <string name="up_title">È pronta una nuova versione</string>
     <string name="up_download">Scarica</string>
     <string name="up_later">Più tardi</string>

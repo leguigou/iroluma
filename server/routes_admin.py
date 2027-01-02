@@ -88,8 +88,9 @@ def render_admin(message="", error="", fresh=None, search="", page=1):
             state = "Utilisé, actif à vie" if until >= FOREVER else ("Terminé le " if until <= time.time() else "Utilisé, actif jusqu'au ") + end
         else:
             state = f"Pas encore utilisé, créé le {fr_when(it['at'])}"
-        cancel = "" if until else f"""<form method="post" action="{config.ADMIN_PATH}/cancel"><input type="hidden" name="id" value="{html.escape(it["id"])}">
-<button class="key plate" type="submit">Annuler</button></form>"""
+        action, label = ("forget", "Effacer le nom") if until else ("cancel", "Annuler")
+        cancel = "" if until and not it["name"] and not it["device"] else f"""<form method="post" action="{config.ADMIN_PATH}/{action}"><input type="hidden" name="id" value="{html.escape(it["id"])}">
+<button class="key plate" type="submit">{label}</button></form>"""
         rows.append(f"""<li><div><b>{duration(it["months"]).capitalize()}</b> · {html.escape(it["name"] or "sans nom")}<small>{html.escape(state)}</small></div>{cancel}</li>""")
     body = f'<ul>{"".join(rows)}</ul>' if rows else f'<p class="sub">{"Aucun QR Code ne porte ce pense-bête." if search else "Aucun QR Code pour le moment."}</p>'
 
@@ -152,7 +153,7 @@ class AdminRoutes:
             self.admin_login()
         elif path == "/apk/redeem":
             self.redeem_code()
-        elif path in (f"{config.ADMIN_PATH}/create", f"{config.ADMIN_PATH}/cancel"):
+        elif path in (f"{config.ADMIN_PATH}/create", f"{config.ADMIN_PATH}/cancel", f"{config.ADMIN_PATH}/forget"):
             if self.admin_authorized():
                 self.admin_action(path.rsplit("/", 1)[1])
             else:
@@ -247,6 +248,11 @@ class AdminRoutes:
                 token = create_unlock(int(months), form.get("name", ""))
                 self.log_message("qr code cree (%s)", duration(int(months)))
                 self.reply_admin(200, render_admin(fresh=(token, int(months))))
+                return
+            if action == "forget":
+                with store.LOCK:
+                    known = store.UNLOCKS.forget(form.get("id", ""))
+                self.reply_admin(200 if known else 409, render_admin("Nom et téléphone effacés. Premium continue jusqu'à sa fin.") if known else render_admin(error="Ce QR Code n'a pas encore été utilisé."))
                 return
             with store.LOCK:
                 waiting = store.UNLOCKS.cancel(form.get("id", ""))

@@ -29,6 +29,13 @@
   };
   Object.keys(T).forEach(function (l) { T[l] = Object.assign({}, P.textes[l], MOTS[l], T[l]); });
   var t = Langue.choisir(T); document.title = t.titre2;
+  // Ouverte depuis la version Google Play : la page explique le parrainage, sans autre achat ni fichier à installer.
+  if (new URLSearchParams(location.search).has('magasin')) {
+    document.querySelectorAll('.voies, .barre nav, footer, a[href$=".apk"]').forEach(function (e) { e.remove(); });
+    document.querySelector('.marque').removeAttribute('href');
+    document.querySelector('h1').textContent = t.titre; document.querySelector('h1 + p').textContent = P.textes[t.code].lead;
+    document.querySelector('.langue').onchange = function () { location.href = '?magasin&l=' + this.value; };
+  }
   document.querySelectorAll('[data-suite]').forEach(function (a) { a.href += Langue.suite(); });
   if (P.android) { $('ouvrir').href = P.lien('referral', '').replace('?#', '#').replace(/\?$/, ''); $('ouvrir').hidden = false; }
   function dire(s) { $('ferme').textContent = s; $('ferme').hidden = false; }

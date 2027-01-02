@@ -15,7 +15,7 @@ app ──► ui ──► core ◄── engine-android ◄── app          
 | `core` | Règles, calculs, contrats. Kotlin pur, essayable sans téléphone | Android, Compose, les autres modules ✔ |
 | `ui` | Ce qu'on voit et l'état de l'application | CameraX, Media3, OpenGL, `app`, `engine` ✔ |
 | `engine-android` | Caméra, GPU, encodage, rangement des fichiers | `ui`, Compose, `app` ✔ |
-| `app` | Relie les trois ; permissions, sélecteurs, réseau (version du site seulement) | |
+| `app` | Relie les trois ; permissions, sélecteurs, réseau (`src/online`) | |
 | `server/` | Site, administration, dépôt d'APK. Python sans dépendance | |
 | `site/` | Pages publiques et ateliers. JavaScript sans dépendance | |
 | `tools/` | Générateurs de contenus, de textes et d'images (`gen_ocean_drive.js`, `gen_beta_frame.js` : dessins de ces cadres) | |
@@ -37,7 +37,7 @@ app ──► ui ──► core ◄── engine-android ◄── app          
 | Un cadre photo | `PrintFrame` et `Print` (`core/look/PrintFrame.kt`), son dessin dans `PrintLab` | `SameImageTest` |
 | Un effet visuel | `FilmUniforms` (calcul) et `Shaders` (GLSL), jamais dans l'interface | `SiteRenderTest -PwriteSite`, puis `site/assets/rendu.js` |
 | Un service du téléphone | une méthode dans `AppPlatform` (`ui/state/Platform.kt`), réalisée par `AndroidPlatform` et `DemoPlatform` | |
-| Une demande au réseau | `app/src/site` uniquement ✔, avec son jumeau vide dans `app/src/play` | jamais pendant une prise |
+| Une demande au réseau | `app/src/online` uniquement ✔, commun aux deux versions ; `Network.kt` joint le site. La page `site/confidentialite/` et docs/GOOGLE-PLAY.md le disent | jamais pendant une prise |
 | Une adresse du site | un `server/routes_nom.py` ; ses règles et sa base dans un module sans HTTP ✔ | un essai dans `server/test_app.py` |
 
 ## 3. Les dossiers, du bas vers le haut ✔
@@ -89,7 +89,8 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 ### `app`
 
 - `src/main` : `IrolumaApplication`, `MainActivity`, `AndroidPlatform`, `AndroidBackupVault`, `BackupArchive`, `CacheFiles`, `Recipes` (QR et images de recettes), `SignedCopy`, `Feedback` (vibrations et bruits).
-- `src/site` : tout le réseau. `Updates`, `Unlock`, `Seasons`, `Referral`, `Beta` (échanges du bêta-test), `BetaLog` (journal et pannes, sans réseau), `BetaGifts` (cadres de remerciement), `Store`. `src/play` : les mêmes noms, sans réseau ; on construit cette version avec `-Piroluma.store=play`.
+- `src/online` : tout le réseau, commun aux deux versions. `Network` (lire un fichier, poser une question), `Unlock`, `Seasons`, `Referral`, `Beta` (échanges du bêta-test), `BetaLog` (journal et pannes, sans réseau), `BetaGifts` (cadres de remerciement).
+- `src/site` : `Updates` (mise à jour intégrée) et `Store` sans boutique. `src/play` : `Updates` vide, que Google impose, `Store` et `PlayPurchaseManager` ; on construit cette version avec `-Piroluma.store=play`. Essais propres à chacune : `src/siteTest`, `src/playTest`.
 
 ### `server`
 
@@ -157,7 +158,7 @@ Jamais d'image dans Kotlin partagé ou Compose, jamais de lecture GPU → CPU pa
 ```
 ./gradlew :core:jvmTest                                   règles, calculs, contenus, architecture
 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true   logique et captures d'écran
-./gradlew :app:compileDebugKotlin -Piroluma.store=play    version Google Play
+./gradlew :app:testDebugUnitTest --tests '*PlayStoreTest*' -Piroluma.store=play    version Google Play
 python3 -B -m unittest server/test_app.py                 site et administration
 node tools/gen_look_samples.js --check                    même rendu sur le site
 ```

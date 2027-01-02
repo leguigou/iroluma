@@ -1,6 +1,8 @@
 # Journal
 
 ## 0.1.0 — non publiée
+- Version Google Play : pellicules et cadres du moment, parrainage, QR Codes Premium et bêta-test, comme sur la version du site. La mise à jour intégrée n'y est pas, Google l'interdit.
+- Confidentialité : texte de l'application revu, et politique complète sur le site (brouillon). Administration : effacer un parrainage, ou le nom lié à un QR Code utilisé.
 - Deux objectifs beauté, Premium : Beauty 85 (peau lissée, yeux et cheveux nets) et Glamour 100 (peau très douce, voile de lumière). Viseur, photo, vidéo et développement.
 - Carte « Nouveautés » à l'ouverture : les pellicules, cadres et objectifs arrivés depuis la dernière fois, montrés une fois. « Voir », ou toucher l'un d'eux, ouvre son onglet.
 - Code réduit sans changement visible : répétitions réunies, parties inutilisées retirées. Le QR Code du site se prépare plus vite et sa page pèse moins lourd.
@@ -12,7 +14,7 @@
 - Onglets des tiroirs : trait à la couleur lumineuse du boîtier, et non plus rouge.
 - Cadres à plusieurs poses : la planche ne couvre plus l'image ni la vitesse. Elle se lit en petit en haut, avec le compte ; la toucher l'agrandit.
 - Cadre « VIP » réservé aux bêta-testeurs : cuir, laiton, photos déchirées posées de travers, objectif et grue de papier qui dépassent. Il arrive à la fin de la période chez ceux qui ont 3 jours d'usage et au moins 1 message, et reste sur leur téléphone. Quatre cuirs au choix dans l'administration.
-- Bêta-test (version du site seulement) : un QR Code par période, à filmer ; la personne lit ce qui est partagé, coche son accord, et trouve dans les paramètres « Signaler un problème ou une idée » (type, objet, message). Hors ligne, le message part à l'ouverture suivante. « Ma participation » permet de tout relire et de quitter.
+- Bêta-test : un QR Code par période, à filmer ; la personne lit ce qui est partagé, coche son accord, et trouve dans les paramètres « Signaler un problème ou une idée » (type, objet, message). Hors ligne, le message part à l'ouverture suivante. « Ma participation » permet de tout relire et de quitter.
 - Administration, « Bêta-test » : ouvrir et clôturer une période, changer ses dates ou son QR Code, l'usage de chaque téléphone, l'exclure ; les messages deviennent des tickets (nouveau, à faire, en cours, résolu, sans suite) avec notes et version qui corrige ; les pannes, regroupées, se changent en tickets.
 - Cadre « Ocean Drive » : deux photos au crépuscule, palmiers, hôtels art déco, flamants roses. Piloté depuis l'administration comme les autres cadres du moment ; il s'active seul à sa mise en ligne.
 - Pellicule Flamingo 400 : crépuscule tropical, ciel rose et mauve, mer turquoise, ombres violettes, halos sur les enseignes.

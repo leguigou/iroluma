@@ -187,7 +187,9 @@
     <string name="p_renews">Renews automatically. Google Play shows the date.</string>
     <string name="p_ends">Cancelled: active until the end of the paid period. Google Play shows the date.</string>
     <string name="p_manage">Manage in Google Play</string>
-    <string name="privacy_text">IROLUMA works entirely on your phone.\n\nCamera: used only while the viewfinder is open.\nMicrophone: used only while recording, if you enable sound.\nVideos: saved in your gallery. IROLUMA sees only the videos it made and those you import.\n\nNo account, no server, no advertising, no analytics, no location. Purchases, if any, are handled by the official store.</string>
+    <string name="privacy_text">IROLUMA works entirely on your phone.\n\nCamera: used only while the viewfinder is open.\nMicrophone: used only while recording, if you enable sound.\nVideos: saved in your gallery. IROLUMA sees only the videos it made and those you import.\n\nYour photos and videos are never sent to us. No account, no advertising, no location. The only exchanges with the internet are described below.</string>
+    <string name="privacy_store">Purchases: Google Play handles payment. Its purchase library also sends technical statistics to Google. IROLUMA receives neither your name nor your payment details.</string>
+    <string name="privacy_full">Read the full policy</string>
     <string name="up_title">A new version is ready</string>
     <string name="up_download">Download</string>
     <string name="up_later">Later</string>

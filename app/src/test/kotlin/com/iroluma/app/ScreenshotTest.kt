@@ -494,6 +494,8 @@ class ScreenshotTest {
     @Test fun novelties() = shot("257-nouveautes", fr.copy(known = known("beauty-85", "glamour-100")))
     @Test fun noveltiesSeason() = shot("258-nouveautes-du-moment-ja", AppSettings(language = "ja", themeId = "graphite", known = known()), act = ::news)
     @Test @Config(qualifiers = "w800dp-h360dp-land-420dpi") fun noveltiesLandscape() = shot("259-nouveautes-paysage", AppSettings(language = "de", known = known("beauty-85", "glamour-100")), act = ::news)
+    @Test fun privacy() = shot("261-confidentialite", fr) { it.open(Screen.Privacy) }
+    @Test fun privacyJapanese() = shot("262-confidentialite-ja", AppSettings(language = "ja")) { it.open(Screen.Privacy) }
     @Test fun beautyLens() = shot("260-objectif-beaute", fr.copy(known = known("beauty-85", "glamour-100"))) { it.news.see(it.news.items.value.first()) }
 }
 

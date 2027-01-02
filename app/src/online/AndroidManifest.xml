@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Échanges avec iroluma.deloffre.fr, communs à la version du site et à celle de Google Play. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="false">
+        <!-- QR Code Premium ou de parrainage, filmé avec l'appareil photo du téléphone. -->
+        <activity android:name="com.iroluma.app.MainActivity" android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/u/" />
+                <!-- Invitation d'un parrain, puis sa clé de secours. Sa page de suivi, /p/, reste dans le navigateur. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/i/" />
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/s/" />
+                <!-- Mode essai des pellicules, pour l'administration. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/t/" />
+                <!-- QR Code de bêta-testeur. -->
+                <data android:scheme="https" android:host="${siteHost}" android:pathPrefix="/beta/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="iroluma" android:host="unlock" />
+                <data android:scheme="iroluma" android:host="invite" />
+                <data android:scheme="iroluma" android:host="sponsor" />
+                <data android:scheme="iroluma" android:host="referral" />
+                <data android:scheme="iroluma" android:host="trial" />
+                <data android:scheme="iroluma" android:host="beta" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

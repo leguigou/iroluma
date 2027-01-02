@@ -22,8 +22,8 @@ fun createSeasonFeed(app: Context, scope: CoroutineScope): SeasonFeed = SiteSeas
  */
 class SiteSeasonFeed(
     private val folder: File, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val openTrial: (String, String) -> InputStream = { path, code -> SiteUpdateManager.openHttps(path, code) },
-    private val open: (String) -> InputStream = { SiteUpdateManager.openHttps(it) },
+    private val openTrial: (String, String) -> InputStream = { path, code -> openHttps(path, code) },
+    private val open: (String) -> InputStream = { openHttps(it) },
 ) : SeasonFeed {
     override val supported = true
     private val _catalog = MutableStateFlow(SeasonCatalog.EMPTY)
@@ -79,7 +79,7 @@ class SiteSeasonFeed(
     }
 
     private suspend fun fetch(language: String, code: String?) {
-        val text = (if (code != null) openTrial("trial.json", code) else open("films.json")).use { with(SiteUpdateManager) { it.readAtMost(SeasonCatalog.MAX_BYTES) } }.decodeToString()
+        val text = (if (code != null) openTrial("trial.json", code) else open("films.json")).use { it.readAtMost(SeasonCatalog.MAX_BYTES) }.decodeToString()
         val next = SeasonCatalog.parse(text) ?: if (code != null) throw IOException("liste illisible") else return
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("dossier refusé")
         for (name in next.seasons.flatMap { next.files(it, language) }.distinct()) {

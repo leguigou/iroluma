@@ -101,6 +101,31 @@ jobs:
         run: ./gradlew :app:lintDebug
       - name: Compilation de la version release
         run: ./gradlew :app:assembleRelease
+      # Mêmes fonctions que la version du site, sans la mise à jour intégrée. Le fichier à envoyer à Google n'est gardé que signé.
+      - name: Version Google Play
+        env:
+          KEYSTORE_B64: ${{ secrets.IROLUMA_KEYSTORE_B64 }}
+          IROLUMA_KEYSTORE_PASSWORD: ${{ secrets.IROLUMA_KEYSTORE_PASSWORD }}
+          IROLUMA_KEY_PASSWORD: ${{ secrets.IROLUMA_KEYSTORE_PASSWORD }}
+          IROLUMA_KEY_ALIAS: iroluma
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 -Drobolectric.dependency.repo.id=mirror
+        run: |
+          set -euo pipefail
+          ./gradlew :app:testDebugUnitTest --tests '*PlayStoreTest*' -Piroluma.store=play --stacktrace
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            export IROLUMA_KEYSTORE="$RUNNER_TEMP/iroluma.keystore"
+            trap 'rm -f "$IROLUMA_KEYSTORE"' EXIT
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$IROLUMA_KEYSTORE"
+            echo "PLAY_SIGNED=1" >> "$GITHUB_ENV"
+          fi
+          ./gradlew :app:bundleRelease -Piroluma.store=play --no-configuration-cache --stacktrace
+      - name: Fichier pour Google Play
+        if: env.PLAY_SIGNED == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iroluma-google-play
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
       - name: Captures et rapports
         if: always()
         uses: actions/upload-artifact@v4

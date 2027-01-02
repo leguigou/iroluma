@@ -98,7 +98,7 @@ enum class TrialResult { OK, UNKNOWN, UNREACHABLE }
 
 /** Pellicules du moment, venues du site. Le téléphone garde la liste et les dessins : sans réseau, les dates s'appliquent quand même. */
 interface SeasonFeed {
-    /** Faux dans la version Google Play, qui n'accède pas au réseau. */
+    /** Faux là où le site n'est pas joint (aperçus, essais). */
     val supported: Boolean
     /** Dernière liste reçue, réduite à ce dont les dessins sont sur le téléphone. */
     val catalog: StateFlow<SeasonCatalog>

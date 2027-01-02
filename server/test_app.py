@@ -154,6 +154,17 @@ class Unlocks(unittest.TestCase):
         self.redeem(token)
         self.assertEqual(409, self.call("POST", "/adminluma/cancel", {"id": store.digest_of(token)}, cookie)[0])
 
+    def test_used_code_forgets_its_person(self):
+        token, cookie = store.create_unlock(6, "Camille"), self.login()
+        key = {"id": store.digest_of(token)}
+        self.assertEqual(403, self.call("POST", "/adminluma/forget", key)[0])
+        self.assertEqual(409, self.call("POST", "/adminluma/forget", key, cookie)[0], "pas encore utilisé : il s'annule")
+        self.redeem(token)
+        self.assertIn("Camille", self.call("GET", "/adminluma/", cookie=cookie)[1])
+        page = self.call("POST", "/adminluma/forget", key, cookie)
+        self.assertEqual(200, page[0]); self.assertNotIn("Camille", page[1]); self.assertNotIn("Effacer le nom", page[1])
+        self.assertEqual(409, self.redeem(token)[0], "le code ne sert pas deux fois")
+
     def test_secret_is_never_stored(self):
         token = store.create_unlock(1, "")
         with open(store.UNLOCKS.path, "rb") as f:
@@ -466,6 +477,18 @@ class Sponsoring(unittest.TestCase):
         self.assertGreater(self.sponsor()["until"], self.time)
         self.assertEqual(400, self.call("POST", "/adminluma/parrains/block", {"id": "x"}, cookie)[0])
 
+    def test_a_sponsor_can_be_forgotten(self):
+        me = self.sponsor()
+        self.bring(me["invite"], 5)
+        cookie = self.login()
+        self.assertEqual(400, self.call("POST", "/adminluma/parrains/forget", {"id": "x" * 12}, cookie)[0])
+        self.assertEqual(200, self.call("POST", "/adminluma/parrains/forget", {"id": "https://iroluma.deloffre.fr/i/#" + me["invite"]}, cookie)[0])
+        self.assertEqual(404, self.ask("find", key=self.KEY, device=self.PHONE)[0])
+        self.assertEqual(404, self.ask("join", invite=me["invite"], device="9" * 32)[0])
+        with store.REFERRALS.db() as c:
+            self.assertEqual([0, 0, 0], [c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("sponsors", "keys", "views")])
+        self.assertEqual(0, self.sponsor()["guests"], "on peut recommencer, à zéro")
+
     def test_one_network_cannot_bring_a_crowd(self):
         me = self.sponsor()
         answers = [self.ask("join", invite=me["invite"], device=f"{i:032x}")[0] for i in range(7)]
@@ -502,7 +525,7 @@ class Sponsoring(unittest.TestCase):
 
     def test_admin_needs_a_login(self):
         self.assertEqual(303, self.call("GET", "/adminluma/parrains/")[0])
-        for action in ("rules", "block", "unblock"):
+        for action in ("rules", "block", "unblock", "forget"):
             self.assertEqual(403, self.call("POST", f"/adminluma/parrains/{action}", {"id": "x"})[0])
 
     def test_damaged_file_is_left_alone(self):

@@ -15,7 +15,7 @@ import java.io.InputStream
  * Ensuite, c'est un cadre comme un autre, rangé dans [art]/gifts et gardé par les sauvegardes d'Android.
  * Toutes les méthodes se lancent hors du fil principal.
  */
-class BetaGifts(private val art: File, private val owed: File, private val ask: suspend (String) -> Pair<Int, String>?, private val open: (String) -> InputStream = { SiteUpdateManager.openHttps(it) }) {
+class BetaGifts(private val art: File, private val owed: File, private val ask: suspend (String) -> Pair<Int, String>?, private val open: (String) -> InputStream = { openHttps(it) }) {
     private val folder = File(art, FOLDER)
     private val _frames = MutableStateFlow<List<FilmProfile>>(emptyList())
     val frames: StateFlow<List<FilmProfile>> = _frames

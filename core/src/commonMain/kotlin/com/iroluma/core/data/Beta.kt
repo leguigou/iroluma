@@ -33,7 +33,7 @@ enum class BetaSync { NONE, SENT, WAITING, ENDED }
  * Les comptes et les pannes attendent sur le téléphone ; [sync] les envoie, jamais pendant une prise.
  */
 interface BetaProgram {
-    /** Faux dans la version Google Play, qui n'accède pas au réseau. */
+    /** Faux là où le site n'est pas joint (aperçus, essais). */
     val supported: Boolean
     /** `null` : ce téléphone n'est pas testeur. */
     val pass: StateFlow<BetaPass?>
