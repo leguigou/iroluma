@@ -71,8 +71,6 @@
     <string name="camera_error">Impossibile aprire la fotocamera. Forse è in uso da un'altra app.</string>
     <string name="retry">Riprova</string>
     <string name="err_publish">Impossibile creare la copia da pubblicare. L'originale è intatto.</string>
-    <string name="pub_sign">Aggiungi la firma IROLUMA</string>
-    <string name="pub_other">Altra app, file invariato</string>
     <string name="pub_preparing">Preparazione della copia firmata: %1$s</string>
     <string name="saved">Salvato sul telefono</string>
     <string name="developing">Sviluppo in corso…</string>

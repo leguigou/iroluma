@@ -428,32 +428,40 @@ class AppModelTest {
         paid.toggleWatermark(false); assertFalse(paid.films.look.value!!.watermark)
     }
 
-    @Test fun publishingSignsOnlyWhatNeedsIt() {
-        val p = DemoPlatform(); val m = model(p); val ig = p.targets.first(); fun e(id: String) = m.library.value.first { it.id == id }
-        m.sharing.publish(e("m0"), ig, true); assertEquals("a:demo:0", p.sent.last()); assertTrue(p.copies.isEmpty(), "déjà signée : part telle quelle")
-        m.sharing.publish(e("m2"), ig, false); assertEquals("a:demo:2", p.sent.last()); assertTrue(p.copies.isEmpty())
-        m.sharing.publish(e("m2"), ig, true); assertEquals("a:copie:m2", p.sent.last())
+    @Test fun sharingSignsOnlyWhatNeedsIt() {
+        val p = DemoPlatform(); val m = model(p); fun e(id: String) = m.library.value.first { it.id == id }
+        m.sharing.share(e("m0")); assertEquals("demo:0", p.sent.last()); assertTrue(p.copies.isEmpty(), "déjà signée : part telle quelle")
+        m.sharing.share(e("m2")); assertEquals("copie:m2", p.sent.last())
         p.copies.last().let { assertTrue(it.watermark); assertEquals(Corner.TOP_LEFT, it.markAt); assertEquals(Content.ORIGINAL, it.profile.id); assertFalse(it.overlay.baked) }
-        val alien = e("m2").copy(kind = MediaKind.IMPORTED); m.sharing.publish(alien, ig, true); assertEquals("a:demo:2", p.sent.last(), "une vidéo importée ne se signe pas")
-        assertNull(m.sharing.preparing.value); assertEquals(9 - 1, m.library.value.size, "la planche ne garde pas la copie")
+        val alien = e("m2").copy(kind = MediaKind.IMPORTED); m.sharing.share(alien); assertEquals("demo:2", p.sent.last(), "une vidéo importée ne se signe pas")
+        assertNull(m.sharing.preparing.value); assertEquals(9 - 1, m.library.value.size, "la planche ne garde pas la copie"); assertEquals(3, p.sent.size)
     }
 
-    @Test fun sharePanelNeedsANetwork() {
-        val p = DemoPlatform(); val m = model(p); val e = m.library.value.first { it.id == "m2" }
-        m.sharing.toggleShare(e); assertEquals(2, m.sharing.targets.value.size); assertTrue(p.sent.isEmpty()); m.sharing.toggleShare(e); assertTrue(m.sharing.targets.value.isEmpty())
-        m.sharing.toggleShare(e); p.holdCopy = .1f; m.sharing.publish(e, p.targets.first(), true); m.sharing.closeShare(); assertNull(m.sharing.preparing.value); assertTrue(p.sent.isEmpty(), "écran quitté : rien ne part")
-        p.targets = emptyList(); m.sharing.toggleShare(e); assertEquals(listOf(e.uri), p.sent, "sans réseau, le partage habituel")
+    @Test fun sharingFollowsTheSignatureSetting() {
+        fun sent(premium: Boolean): String { val p = DemoPlatform(AppSettings(watermark = false), premiumOwned = premium); val m = model(p); m.sharing.share(m.library.value.first { it.id == "m2" }); return p.sent.single() }
+        assertEquals("demo:2", sent(true), "signature coupée : le fichier intact"); assertEquals("copie:m2", sent(false), "sans Premium, elle reste")
     }
 
-    @Test fun unfinishedCopyIsNeverPublished() {
+    @Test fun unfinishedCopyIsNeverShared() {
         val p = DemoPlatform(); val m = model(p); val e = m.library.value.first { it.id == "m2" }
-        p.holdCopy = .4f; m.sharing.publish(e, p.targets.first(), true); assertEquals(.4f, m.sharing.preparing.value)
-        m.sharing.publish(e, p.targets.last(), true); assertEquals(1, p.copies.size, "un seul envoi à la fois")
-        m.sharing.cancelPublish(); assertNull(m.sharing.preparing.value); assertTrue(p.sent.isEmpty())
-        p.holdCopy = null; p.copyFails = true; m.sharing.publish(e, p.targets.first(), true); assertEquals(Notice.PUBLISH_FAILED, m.notice.value?.second); assertTrue(p.sent.isEmpty())
+        p.holdCopy = .4f; m.sharing.share(e); assertEquals(.4f, m.sharing.preparing.value)
+        m.sharing.share(e); assertEquals(1, p.copies.size, "un seul envoi à la fois")
+        m.sharing.cancel(); assertNull(m.sharing.preparing.value); assertTrue(p.sent.isEmpty(), "annulée ou écran quitté : rien ne part")
+        p.holdCopy = null; p.copyFails = true; m.sharing.share(e); assertEquals(Notice.PUBLISH_FAILED, m.notice.value?.second); assertTrue(p.sent.isEmpty())
         // Un développement en cours garde l'encodeur : la copie attend son tour.
-        p.copyFails = false; p.copies.clear(); p.exporter.state.value = ExportState.Running("x", .5f); m.sharing.publish(e, p.targets.first(), true); assertTrue(p.copies.isEmpty())
-        p.exporter.state.value = ExportState.Idle; assertEquals("a:copie:m2", p.sent.last())
+        p.copyFails = false; p.copies.clear(); p.exporter.state.value = ExportState.Running("x", .5f); m.sharing.share(e); assertTrue(p.copies.isEmpty())
+        p.exporter.state.value = ExportState.Idle; assertEquals("copie:m2", p.sent.last())
+    }
+
+    @Test fun sortingStaysInTheReel() {
+        val m = model(DemoPlatform()); val ids = m.library.value.map { it.id }; val g = m.gallery
+        assertEquals(ids, g.order(ids[0])); m.library.value.filter { it.favorite }.let { f ->
+            g.showFavorites(true); assertEquals(f.map { it.id }, g.order(f.first().id)); assertEquals(ids, g.order(ids.first { id -> f.none { it.id == id } }), "hors des favoris, toute la planche")
+        }
+        g.openGallery(); assertFalse(g.favorites.value); m.open(Screen.Player(ids[0])); g.turnTo(ids[1]); assertEquals(Screen.Player(ids[1]), m.screen.value)
+        g.deleteMedia(ids[1], ids[2]); assertEquals(Screen.Player(ids[2]), m.screen.value); g.deleteMedia(ids[2]); assertEquals(Screen.Gallery, m.screen.value, "plus rien après")
+        g.turnTo(ids[3]); assertEquals(Screen.Gallery, m.screen.value, "aucune lecture ouverte")
+        m.toCamera(); m.open(Screen.Player(ids[3])); g.deleteMedia(ids[3], ids[4]); assertEquals(Screen.Camera, m.screen.value, "ouverte depuis le viseur, on y revient")
     }
 
     @Test fun takesRememberTheirSignature() = runBlocking {
@@ -470,9 +478,16 @@ class AppModelTest {
         val p = DemoPlatform(); val m = model(p); val r = m.reveal
         p.camera.events.emit(snap(7)); val f = r.fresh.value!!; assertTrue(f.open); assertEquals("demo:7", f.entry.uri); assertNull(m.notice.value, "le message est déjà sous la photo")
         assertTrue(m.library.value.any { it.id == f.entry.id }, "rangée avant même d'être fermée")
-        r.share(); assertEquals(2, m.sharing.targets.value.size); r.back(); assertTrue(m.sharing.targets.value.isEmpty()); assertTrue(r.fresh.value!!.open, "le retour ferme d'abord le partage")
-        r.stored(); assertNotNull(r.fresh.value); r.share(); r.close(); assertFalse(r.fresh.value!!.open); assertTrue(m.sharing.targets.value.isEmpty()); r.share(); assertTrue(m.sharing.targets.value.isEmpty(), "fermée, elle ne se partage plus d'ici")
+        r.share(); assertEquals("demo:7", p.sent.single()); assertTrue(r.fresh.value!!.open, "elle attend après le partage")
+        r.stored(); assertNotNull(r.fresh.value); r.close(); assertFalse(r.fresh.value!!.open); r.share(); assertEquals(1, p.sent.size, "fermée, elle ne se partage plus d'ici")
         r.stored(); assertNull(r.fresh.value)
+    }
+
+    /** Une photo sans signature : le retour annule d'abord la copie, puis ferme la photo. */
+    @Test fun backCancelsTheCopyFirst() = runBlocking {
+        val p = DemoPlatform(AppSettings(photoSaveMode = SaveMode.ORIGINAL)); val m = model(p); val r = m.reveal
+        p.camera.events.emit(EngineEvent.Saved(CapturedMedia("demo:7", 0, 1, 3000, 4000, photo = true), false)); assertFalse(r.fresh.value!!.entry.isSigned)
+        p.holdCopy = .3f; r.share(); assertEquals(.3f, m.sharing.preparing.value); r.back(); assertNull(m.sharing.preparing.value); assertTrue(r.fresh.value!!.open); r.back(); assertFalse(r.fresh.value!!.open); assertTrue(p.sent.isEmpty())
     }
 
     @Test fun theShutterNeverWaitsForThePhoto() = runBlocking {

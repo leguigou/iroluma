@@ -71,8 +71,8 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 | `model.workshop` | `Workshop` | Boîtiers et incrustations installés |
 | `model.seasons` | `SeasonFilms` | Pellicules du moment, dates, mode essai |
 | `model.developments` | `Developments` | Développements, reprise après interruption |
-| `model.gallery` | `Gallery` | Planche, import, nettoyage |
-| `model.sharing` | `Sharing` | Publication et copie signée |
+| `model.gallery` | `Gallery` | Planche, place retrouvée, passage d'une prise à l'autre, import, nettoyage |
+| `model.sharing` | `Sharing` | Partage et copie signée |
 | `model.reveal` | `Reveal` | Photo montrée dès la prise, puis rangée dans la miniature |
 | `model.codes` | `Codes` | QR Codes, liens, fichiers reçus |
 | `model.referrals` | `Referrals` | Parrainage |
@@ -81,9 +81,9 @@ Un dossier n'utilise que ceux écrits **avant** lui. Aucune boucle. Si une pièc
 
   `Navigation` contient `Screen`, `Panel`, `Notice` ; `Platform` contient `AppPlatform`, tout ce que l'interface attend du téléphone.
 - **design** : matière et pièces dessinées, sans rien savoir de l'application. `Skin`, `Materials`, `Dials`, `ShutterButton`, `ZoomRing`, `ModeSwitch`, `Rulers`, `Icons` (`Glyph`), `CartridgeView`, `LensView`, `OsdView`, `Needle`, `RecipeArt`.
-- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Layout` (pages toutes faites : qui défile, d'ajout ; filet, creux, message en bas), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`, `SwitchRow` (interrupteur), `ActionKey` (grande touche nommée), `PublishCard` (vers Instagram, Facebook ou une autre application).
+- **parts** : pièces communes qui lisent `AppModel`. `Common` (page, touche, confirmation), `Layout` (pages toutes faites : qui défile, d'ajout ; filet, creux, message en bas), `Shelves` (rangées de pellicules et d'objectifs), `FrameShelf` (rangée des cadres), `Controls`, `QuickControls`, `NoticeBar`, `SeasonNotes`, `Titles`, `Plate`, `Daylight`, `SwitchRow` (interrupteur), `ActionKey` (grande touche nommée), `PreparingCard` (copie signée en cours, avant la liste des applications).
 - **camera** : l'écran d'accueil. `CameraScreen` (mise en page), `Viewfinder`, `Hud`, `ControlPlate`, `Drawers`, `KitPanels`, `QuickPanel`, `RecipeBar`, `FinderView`, `PoseViews`, `ScanView`, `FoundCard`, `UpdateCard`, `ResultView` (la photo en grand dès la prise et son trajet vers la miniature).
-- **screens** : les autres écrans, un fichier par sujet. `camera` et `screens` ne s'utilisent pas entre eux ✔.
+- **screens** : les autres écrans, un fichier par sujet (`GalleryScreen` : la planche ; `PlayerScreen` : une prise à l'écran). `camera` et `screens` ne s'utilisent pas entre eux ✔.
 
 ### `app`
 

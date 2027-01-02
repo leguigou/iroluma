@@ -71,8 +71,6 @@
     <string name="camera_error">La caméra n'a pas pu s'ouvrir. Une autre application l'utilise peut-être.</string>
     <string name="retry">Réessayer</string>
     <string name="err_publish">La copie à publier n'a pas pu être faite. L'original est intact.</string>
-    <string name="pub_sign">Ajouter la signature IROLUMA</string>
-    <string name="pub_other">Autre application, fichier intact</string>
     <string name="pub_preparing">Préparation de la copie signée : %1$s</string>
     <string name="saved">Enregistrée sur le téléphone</string>
     <string name="developing">Développement en cours…</string>

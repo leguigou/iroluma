@@ -57,7 +57,6 @@ internal fun ResultView(model: AppModel, fresh: Reveal.Fresh?, picture: Picture?
     if (fresh == null || !open) return
     val slide = remember(fresh.entry.id) { Animatable(if (fresh.out || !motion) 0f else 1f) }
     LaunchedEffect(picture) { if (picture != null && !fresh.out) { if (motion) slide.animateTo(0f, tween(620, easing = CubicBezierEasing(.25f, .6f, .3f, 1f))); model.reveal.arrived() } }
-    val targets by model.sharing.targets.collectAsState()
     // Rien de ce qui est dessous ne reçoit le doigt.
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
         picture?.image?.let { image ->
@@ -68,7 +67,7 @@ internal fun ResultView(model: AppModel, fresh: Reveal.Fresh?, picture: Picture?
             }.graphicsLayer { if (sideways) translationX = slide.value * area.width else translationY = slide.value * area.height }
                 .shadow(14.dp).clickable(role = Role.Button, onClick = model.reveal::look), contentScale = ContentScale.FillBounds)
         }
-        if (targets.isNotEmpty()) PublishCard(model, fresh.entry, targets, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        PreparingCard(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
         NoticeBar(model, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 14.dp), progress = false)
     }
 }

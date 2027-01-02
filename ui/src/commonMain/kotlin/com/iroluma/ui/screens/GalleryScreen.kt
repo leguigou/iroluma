@@ -1,40 +1,31 @@
 package com.iroluma.ui.screens
 
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iroluma.core.data.*
-import com.iroluma.core.render.Framing
-import com.iroluma.core.render.PhotoZoom
 import com.iroluma.ui.design.*
 import com.iroluma.ui.parts.*
 import com.iroluma.ui.res.*
 import com.iroluma.ui.state.AppModel
 import com.iroluma.ui.state.Screen
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val filmBase = Color(0xFF17100B)
@@ -44,11 +35,13 @@ private val edgeInk = Color(0xFFE79A2E)
 @Composable
 fun GalleryScreen(model: AppModel) {
     val library by model.library.collectAsState()
-    var favorites by remember { mutableStateOf(false) }
+    val favorites by model.gallery.favorites.collectAsState()
     val skin = LocalSkin.current; val fonts = LocalFonts.current
     val shown = if (favorites) library.filter { it.favorite } else library
+    val place = rememberLazyListState(model.gallery.row, model.gallery.rowOffset)
+    DisposableEffect(Unit) { onDispose { model.gallery.row = place.firstVisibleItemIndex; model.gallery.rowOffset = place.firstVisibleItemScrollOffset } }
     Page(model, stringResource(Res.string.gallery_title), trailing = {
-        PhysicalKey({ model.click(); favorites = !favorites }, stringResource(if (favorites) Res.string.g_all else Res.string.g_favorites), size = 40.dp) { GlyphIcon(if (favorites) Glyph.STAR_ON else Glyph.STAR, skin.buttonInk, size = 22.dp) }
+        PhysicalKey({ model.click(); model.gallery.showFavorites(!favorites) }, stringResource(if (favorites) Res.string.g_all else Res.string.g_favorites), size = 40.dp) { GlyphIcon(if (favorites) Glyph.STAR_ON else Glyph.STAR, skin.buttonInk, size = 22.dp) }
         PhysicalKey({ model.click(); model.gallery.importVideo() }, stringResource(Res.string.g_import), size = 40.dp) { GlyphIcon(Glyph.IMPORT, skin.buttonInk, size = 22.dp) }
     }) {
         DevelopBand(model)
@@ -57,7 +50,7 @@ fun GalleryScreen(model: AppModel) {
             BoxWithConstraints {
                 val columns = if (maxWidth > 700.dp) 5 else 3
                 val rows = shown.chunked(columns)
-                LazyColumn(contentPadding = PaddingValues(top = 18.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyColumn(state = place, contentPadding = PaddingValues(top = 18.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     itemsIndexed(rows) { r, row -> Strip(model, row, r * columns, shown.size, columns) }
                 }
             }
@@ -124,129 +117,5 @@ private fun Frame(model: AppModel, m: MediaEntry, modifier: Modifier) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         if (m.favorite) GlyphIcon(Glyph.STAR_ON, Color(0xFFF0A81C), Modifier.align(Alignment.TopEnd).padding(5.dp), size = 17.dp)
         if (m.kind == MediaKind.ORIGINAL) GlyphIcon(Glyph.DEVELOP, Color.White, Modifier.align(Alignment.BottomEnd).padding(5.dp), size = 17.dp)
-    }
-}
-
-@Composable
-fun PlayerScreen(model: AppModel, id: String) {
-    val library by model.library.collectAsState()
-    val m = library.firstOrNull { it.id == id } ?: return Box(Modifier.fillMaxSize().background(Color.Black)).also { LaunchedEffect(id) { model.back() } }
-    val skin = LocalSkin.current
-    val player = remember(id) { if (m.photo) null else model.platform.player(m.uri) }
-    DisposableEffect(player) { player?.play(); onDispose { player?.release() } }
-    var info by remember { mutableStateOf(false) }
-    val targets by model.sharing.targets.collectAsState()
-    // Un réseau ne s'ouvre pas de lui-même une fois l'écran quitté.
-    DisposableEffect(Unit) { onDispose { model.sharing.closeShare() } }
-    var confirm by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize()) {
-        Page(model, model.platform.formatDate(m.createdAt)) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
-                if (player != null) VideoFrame(model, player, m, null) else PhotoFrame(model, m)
-                if (info) InfoCard(model, m, Modifier.align(Alignment.BottomCenter))
-                else if (targets.isNotEmpty()) PublishCard(model, m, targets, Modifier.align(Alignment.BottomCenter))
-                NoticeBar(model, Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
-            }
-            Column(Modifier.metalPlate(skin, 0.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 6.dp, vertical = 6.dp)) {
-                if (player != null) Transport(model, player, skin.engraving)
-                val share: @Composable (Modifier) -> Unit = { at -> ActionKey(Glyph.SHARE, stringResource(Res.string.g_share), true, at) { model.click(); player?.pause(); info = false; model.sharing.toggleShare(m) } }
-                // Partager d'abord : sur toute la largeur, ou au milieu des touches quand la hauteur manque.
-                BoxWithConstraints { val wide = maxWidth > 560.dp; Column {
-                if (!wide) share(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp))
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                    @Composable fun key(g: Glyph, l: String, a: () -> Unit) = PhysicalKey({ model.click(); a() }, l, size = 46.dp) { GlyphIcon(g, skin.buttonInk, size = 25.dp) }
-                    key(if (m.favorite) Glyph.STAR_ON else Glyph.STAR, stringResource(Res.string.favorite)) { model.gallery.toggleMediaFavorite(id) }
-                    if (player != null) key(Glyph.DEVELOP, stringResource(Res.string.develop_title)) { player.pause(); model.open(Screen.Develop(id)) }
-                    if (wide) share(Modifier.width(260.dp))
-                    key(Glyph.INFO, stringResource(Res.string.g_info)) { model.sharing.closeShare(); info = !info }
-                    key(Glyph.TRASH, stringResource(Res.string.delete)) { player?.pause(); confirm = true }
-                }
-                } }
-            }
-        }
-        if (confirm) Confirm(
-            stringResource(if (m.kind == MediaKind.IMPORTED) Res.string.g_remove_confirm else Res.string.g_delete_confirm), stringResource(Res.string.delete), { confirm = false },
-        ) { model.gallery.deleteMedia(id) }
-    }
-}
-
-/** Photo de la planche : deux doigts pour l'agrandir, un pour s'y déplacer, double appui pour s'approcher ou revenir. */
-@Composable
-private fun PhotoFrame(model: AppModel, m: MediaEntry) {
-    val image by produceState<ImageBitmap?>(null, m.uri) { value = model.platform.photo(m.uri) }
-    var zoom by remember(m.uri) { mutableStateOf(PhotoZoom()) }
-    // Une image plus fine n'occupe la mémoire que si l'on s'approche.
-    val near = zoom.scale > 1.5f; var approached by remember(m.uri) { mutableStateOf(false) }
-    LaunchedEffect(near) { if (near) approached = true }
-    val fine by produceState<ImageBitmap?>(null, m.uri, approached) { if (approached) value = model.platform.photo(m.uri, FINE_SIDE) }
-    val label = stringResource(Res.string.mode_photo); val motion = LocalMotion.current; val scope = rememberCoroutineScope()
-    var glide by remember { mutableStateOf<Job?>(null) }
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
-        val vw = constraints.maxWidth.toFloat(); val vh = constraints.maxHeight.toFloat()
-        val (w, h) = Framing.fit(vw, vh, m.width.toFloat() / m.height.coerceAtLeast(1))
-        fun held(z: PhotoZoom) = z.within(w, h, vw, vh)
-        Box(Modifier.fillMaxSize()
-            .pointerInput(m.uri, vw, vh) { detectTransformGestures { c, pan, k, _ -> glide?.cancel(); zoom = held(zoom.by(k, c.x - vw / 2, c.y - vh / 2, pan.x, pan.y)) } }
-            .pointerInput(m.uri, vw, vh) {
-                detectTapGestures(onDoubleTap = { p ->
-                    val from = zoom; val to = held(from.toggled(p.x - vw / 2, p.y - vh / 2)); glide?.cancel()
-                    if (!motion) zoom = to else glide = scope.launch { animate(0f, 1f, animationSpec = tween(220)) { f, _ -> zoom = held(from.towards(to, f)) } }
-                })
-            }) {
-            // L'écran peut avoir tourné depuis le dernier geste : le cadre se vérifie à chaque dessin.
-            (fine ?: image)?.let { Image(it, label, Modifier.fillMaxSize().graphicsLayer { val z = held(zoom); scaleX = z.scale; scaleY = z.scale; translationX = z.x; translationY = z.y }, contentScale = ContentScale.Fit) }
-        }
-    }
-}
-
-private const val FINE_SIDE = 4096
-
-@Composable
-fun BoxScope.VideoFrame(model: AppModel, player: PlayerController, m: MediaEntry, cropRatio: Float?) {
-    BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
-        val ratio = m.width.toFloat() / m.height.coerceAtLeast(1)
-        val (w, h) = Framing.fit(maxWidth.value, maxHeight.value, ratio)
-        Box(Modifier.size(w.dp, h.dp)) {
-            model.platform.VideoSurface(player, Modifier.fillMaxSize())
-            // Hors cadre assombri : exactement la zone que l'export retirera.
-            if (cropRatio != null) Box(Modifier.fillMaxSize().drawBehind {
-                val shade = Color.Black.copy(alpha = .72f)
-                val (cw, ch) = Framing.fit(size.width, size.height, cropRatio)
-                val x = (size.width - cw) / 2; val y = (size.height - ch) / 2
-                if (x > .5f) { drawRect(shade, Offset.Zero, Size(x, size.height)); drawRect(shade, Offset(size.width - x, 0f), Size(x, size.height)) }
-                if (y > .5f) { drawRect(shade, Offset.Zero, Size(size.width, y)); drawRect(shade, Offset(0f, size.height - y), Size(size.width, y)) }
-            })
-        }
-    }
-}
-
-@Composable
-fun Transport(model: AppModel, player: PlayerController, ink: Color) {
-    val st by player.state.collectAsState()
-    val fonts = LocalFonts.current; val skin = LocalSkin.current
-    val steps = 101
-    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        PhysicalKey({ model.click(); if (st.playing) player.pause() else player.play() }, stringResource(if (st.playing) Res.string.e_pause else Res.string.e_play), size = 40.dp) { GlyphIcon(if (st.playing) Glyph.PAUSE else Glyph.PLAY, skin.buttonInk, size = 22.dp) }
-        val i = if (st.durationMs > 0) (st.positionMs * (steps - 1) / st.durationMs).toInt().coerceIn(0, steps - 1) else 0
-        DialRuler(steps, i, stringResource(Res.string.i_duration), formatDuration(st.positionMs), { player.seekTo(st.durationMs * it / (steps - 1)) }, Modifier.weight(1f))
-        BasicText("${formatDuration(st.positionMs)} / ${formatDuration(st.durationMs)}", Modifier.padding(end = 6.dp), style = fonts.label.copy(color = ink, fontFeatureSettings = "tnum"))
-    }
-}
-
-@Composable
-private fun InfoCard(model: AppModel, m: MediaEntry, modifier: Modifier) {
-    val skin = LocalSkin.current; val fonts = LocalFonts.current
-    val kind = stringResource(when (m.kind) { MediaKind.DEVELOPED -> Res.string.kind_developed; MediaKind.ORIGINAL -> Res.string.kind_original; MediaKind.IMPORTED -> Res.string.kind_imported })
-    val rows = buildList {
-        add(stringResource(Res.string.i_date) to model.platform.formatDate(m.createdAt)); add(stringResource(Res.string.i_kind) to kind)
-        m.profileId?.let { add(stringResource(Res.string.i_film) to model.content.profile(it).fullName + (m.adjustments?.let { a -> "  ${(a.intensity * 100).roundToInt()} %" } ?: "")) }
-        m.frameId?.let { add(stringResource(Res.string.frames_title) to model.content.profile(it).fullName) }
-        if (!m.photo) add(stringResource(Res.string.i_duration) to formatDuration(m.durationMs))
-        m.original?.let { add(stringResource(Res.string.kind_original) to formatBytes(m.originalBytes)) }
-        add(stringResource(Res.string.i_dimensions) to "${m.width} × ${m.height}"); add(stringResource(Res.string.i_size) to formatBytes(m.sizeBytes))
-    }
-    Column(modifier.fillMaxWidth().padding(12.dp).cell(skin).padding(16.dp), Arrangement.spacedBy(8.dp)) {
-        rows.forEach { (k, v) -> Row { BasicText(k, Modifier.weight(.4f), style = fonts.label.copy(color = skin.textMuted)); BasicText(v, Modifier.weight(.6f), style = fonts.label.copy(color = skin.text)) } }
-        MetalButton(stringResource(Res.string.bk_send_one), Modifier.fillMaxWidth()) { model.backups.sendProject(m.id) }
     }
 }

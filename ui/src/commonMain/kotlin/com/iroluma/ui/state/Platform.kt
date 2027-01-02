@@ -21,9 +21,6 @@ data class PickedVideo(val uri: String, val durationMs: Long, val sizeBytes: Lon
 enum class CacheKind { UPDATES, EXPORTS, SHARED, OTHER }
 data class StorageInfo(val free: Long, val total: Long, val cache: Map<CacheKind, Long>) { val used: Long get() = cache.values.sum() }
 
-/** Réseau social installé sur le téléphone, sous le nom que lui donne le téléphone. */
-data class ShareTarget(val id: String, val label: String)
-
 interface AppPlatform {
     val camera: CameraEngine
     val settings: SettingsRepository
@@ -67,11 +64,8 @@ interface AppPlatform {
 
     fun player(uri: String, develop: Boolean = false): PlayerController
     suspend fun thumbnail(uri: String): ImageBitmap?
+    /** Ouvre la liste de toutes les applications du téléphone qui acceptent ce fichier. */
     fun share(uri: String)
-    /** Réseaux présents sur ce téléphone et prêts à recevoir une photo ou une vidéo. */
-    fun shareTargets(photo: Boolean): List<ShareTarget>
-    /** Ouvre directement [target] avec le fichier ; la personne choisit là-bas entre fil, story et message. */
-    fun publish(uri: String, target: ShareTarget)
     /** Copie temporaire de [m], signée par le moteur de rendu avec [look]. `null` = impossible. La galerie n'en garde rien. */
     suspend fun signedCopy(m: MediaEntry, look: ResolvedLook, progress: (Float) -> Unit): String?
     fun shareText(text: String)

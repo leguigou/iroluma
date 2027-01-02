@@ -242,9 +242,6 @@ class DemoPlatform(initial: AppSettings = AppSettings(), premiumOwned: Boolean =
     }
     val sent = mutableListOf<String>()
     override fun share(uri: String) { sent += uri }
-    var targets = listOf(ShareTarget("a", "Instagram"), ShareTarget("b", "Facebook"))
-    override fun shareTargets(photo: Boolean) = targets
-    override fun publish(uri: String, target: ShareTarget) { sent += "${target.id}:$uri" }
     /** Retient la copie en cours, pour la voir à l'écran ou l'annuler. */
     var holdCopy: Float? = null; var copyFails = false
     val copies = mutableListOf<ResolvedLook>()

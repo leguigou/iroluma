@@ -16,7 +16,7 @@
 - Pellicule et cadre choisis séparément : dix cadres livrés (dont cinq à plusieurs poses) et ceux du moment, avec n'importe quelle pellicule ; recettes qui retiennent les deux. Deux pellicules négatives, réservées à la photo.
 - CI : tests, APK de debug, captures d'écran, lint, compilation release, prise de vue sur émulateur.
 - Photo montrée en grand dès la prise, « Fermer » et « Partager », puis glissement dans la miniature ; planche des poses dans le bandeau du haut. Écrans, logique et mouvement essayés sans téléphone.
-- Publication vers Instagram et Facebook depuis la lecture, avec signature garantie (copie signée si besoin). Écrans et logique testés ; jamais essayée avec les vraies applications.
+- Partage par la liste des applications du téléphone, avec signature garantie (copie signée si besoin). La liste s'ouvre sur le téléphone de l'utilisateur (v102) ; l'envoi lui-même reste à confirmer.
 
 - Pellicules du moment (`/adminluma/pellicules/`, `/apk/films.json`) : « Ocean Drive », dessiné pour IROLUMA et activé seul, et douze modèles tirés des visuels fournis (Noël, Minuit, Bisou, Nouvel An, Ho Ho Ho, Jungle, Foot, Ski, Printemps, Pâques, Été, Automne), en brouillon tant que personne ne les active. QR Code Premium « à vie ». Essayé automatiquement et sur émulateur, pas encore sur téléphone.
 - Bêta-test (`/adminluma/beta/`, `/beta/`, `/apk/beta/join`, `sync`, `leave`, `gift`) : périodes, QR Code, accord, usage par jour, pannes, messages suivis comme des tickets, cadre de remerciement pour 3 jours d'usage et 1 message. Essayé par les essais automatiques et un serveur local, pas encore sur téléphone.
@@ -100,7 +100,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Formats hauts : rien d'écrit sous la barre d'état.
 - Échelle de distance en photo (sur émulateur, build 71, 36 essais sur 36 : le repère se pose sur les 0,5 m annoncés par la caméra simulée) : chiffres ou fleur et montagne selon le téléphone, justesse à 30 cm, 1 m et 3 m, objectif 0,5× et caméra avant.
 - Viseurs optiques : vitesse et ouverture crédibles, réaction des repères à la mise au point, collimateur touché, lisibilité en plein soleil.
-- Zoom à deux doigts sur une photo : fluidité et finesse.
+- Lecture : passage d'une prise à l'autre (netteté à l'arrivée, démarrage des vidéos), zoom à deux doigts, suppressions à la suite.
 - Transfert entre deux téléphones par le partage à proximité, puis ouverture du fichier reçu depuis la notification ; sauvegarde de plusieurs gigaoctets.
 - Développement long interrompu en fermant l'application, puis en la laissant en arrière-plan.
 - Modèle d'incrustation : filmer le QR Code de l'atelier, puis « Ouvrir ».
