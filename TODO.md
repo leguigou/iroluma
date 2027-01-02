@@ -81,6 +81,7 @@ Un boîtier est déjà un petit fichier JSON (`BodyTheme`, moins de 700 octets c
 - Émulateur : environ une image par seconde, et son service caméra s'arrête parfois lors d'un changement de réglage (`waitFlushingDone`). Ne rien en déduire sur la fluidité.
 
 - CameraX 1.5.1 peut garder une liste de caméras vide après un redémarrage du service caméra : contourné par `recover()`. À revoir en changeant de version.
+- CameraX 1.5.1 peut aussi oublier la seule caméra arrière, si elle revient d'une panne pendant un changement de caméra (« Cannot invoke removeObserver on a background thread », vu sur émulateur, série 122 : quatre essais de `CaptureTest` échouent alors faute de caméra arrière). `recover()` ne couvre que la liste vide : à traiter, et à surveiller sur de vrais téléphones.
 - Reprise caméra : une image reçue fait foi, pas l'état publié par CameraX. Relance après 8 s sans image, ou tout de suite sur erreur grave.
 - Développement : Media3 abandonnait après 10 s sans image produite (vu sur émulateur, build 15) ; délai porté à 60 s.
 - Développements : l'un après l'autre (`DevelopQueue`), avec deux nouveaux essais si l'encodeur refuse de démarrer (vu sur émulateur, build 17). Si l'application est fermée avant la fin, le développement repart une fois au démarrage suivant.
